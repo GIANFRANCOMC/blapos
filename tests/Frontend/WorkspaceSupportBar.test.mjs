@@ -2,24 +2,19 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 
-test("la ayuda del inicio muestra contactos configurables en una barra adaptable", () => {
-
+test("la ayuda de Inicio está dentro de la ficha y ofrece solo los canales configurados", () => {
     const view = readFileSync(new URL("../../resources/js/System/Pages/Essentials/workspace/main.vue", import.meta.url), "utf8");
+    const company = readFileSync(new URL("../../resources/js/System/Pages/Essentials/workspace/CompanyCard.vue", import.meta.url), "utf8");
     const styles = readFileSync(new URL("../../resources/css/System/fg/modules/workspace.css", import.meta.url), "utf8");
 
-    assert.match(view, /fg-workspace__support-intro/);
-    assert.match(view, /Estamos para ayudarte\. Contáctanos\./);
-    assert.match(view, /:href="`mailto:\$\{support\.email\}`"/);
-    assert.match(view, /:href="`tel:\$\{support\.phone_href\}`"/);
-    assert.match(view, /fg-workspace__support-channel-copy[\s\S]*?Envíanos un correo/);
-    assert.match(view, /fg-workspace__support-channel-copy[\s\S]*?Llámanos/);
-    assert.match(view, /class="fg-workspace__support-cta"/);
+    assert.match(company, /<details[^>]*>[\s\S]*?<section v-if="hasSupport"[^>]+aria-labelledby="workspace-support-title"[\s\S]*?<\/details>/);
+    assert.match(company, /Boolean\(this\.support\.email \|\| this\.support\.phone_href\)/);
+    assert.match(company, /<h3 id="workspace-support-title">Ayuda de Blapos<\/h3>/);
+    assert.match(company, /v-if="support\.email"[^>]+mailto:.*support\.email/);
+    assert.match(company, /v-if="support\.phone_href"[^>]+tel:.*support\.phone_href/);
+    assert.match(company, /fg-workspace__support-links[\s\S]*?Escríbenos[\s\S]*?Llámanos/);
     assert.ok(view.indexOf('class="fg-workspace__main"') < view.indexOf('class="fg-workspace__aside"'));
-    assert.ok(view.indexOf('class="fg-workspace__aside"') < view.indexOf('class="fg-workspace__support"'));
-    assert.doesNotMatch(styles, /\.br-workspace__aside\s*\{[^}]*order:\s*-1;/);
-    assert.match(styles, /\.fg-workspace\s*\{[^}]*container-type: inline-size;/);
-    assert.match(styles, /@container \(max-width: 50rem\)/);
-    assert.match(styles, /@container \(max-width: 34rem\)/);
-    assert.match(styles, /\.fg-workspace__support-channel-copy\s*\{[^}]*display: grid;/);
-
+    assert.doesNotMatch(view, /workspace-support-title/);
+    assert.match(styles, /container: fg-workspace \/ inline-size/);
+    assert.match(styles, /@container fg-workspace \(max-width: 38rem\)/);
 });

@@ -5,6 +5,26 @@ export function canFavoritePage(page) {
     return !EXCLUDED_FAVORITE_ROUTES.has(page?.dom_route);
 }
 
+export function getFavoriteGroups(sections, preferences) {
+    const favoriteIds = new Set(
+        (preferences?.config_companies_sub_sections?.sub_sections || [])
+            .filter(preference => preference?.is_favorite)
+            .map(preference => Number(preference.sub_section_id))
+    );
+
+    return (sections || []).map(section => {
+        const items = (section?.sub_sections || section?.subSections || [])
+            .filter(page => canFavoritePage(page) && favoriteIds.has(Number(page.id)))
+            .map(page => ({
+                label: page.dom_label,
+                url: page.dom_route_url,
+                icon: page.dom_icon || "fa-regular fa-file",
+            }));
+
+        return {section: section?.dom_label, items};
+    }).filter(group => group.items.length > 0);
+}
+
 export function initializeMenu(createTooltip) {
     const closeMobilePanel = initializeWorldNavigation(createTooltip);
     initializeNavbarSearch(closeMobilePanel);
@@ -442,51 +462,8 @@ function initializeFavorites() {
     const body = document.getElementById("brFabFavoritesBody");
     const count = document.getElementById("brFabFavoritesCount");
     const empty = document.getElementById("brFabFavoritesEmpty");
-    function getFavoriteItems(preferences) {
-
-        const preferenceConfig = preferences?.config_companies_sub_sections;
-        const favoriteIds = new Set(
-            (preferenceConfig?.sub_sections || [])
-                .filter(function (preference) { return preference?.is_favorite; })
-                .map(function (preference) { return Number(preference.sub_section_id); })
-        );
-        const groups = [];
-
-        (window.sections || []).forEach(function (section) {
-
-            const subSections = section?.sub_sections || section?.subSections || [];
-            const items = [];
-
-            subSections.forEach(function (subSection) {
-
-                if(!canFavoritePage(subSection) || !favoriteIds.has(Number(subSection.id))) return;
-
-                items.push({
-                    label: subSection.dom_label,
-                    url: subSection.dom_route_url,
-                    icon: subSection.dom_icon || "fa-regular fa-file",
-                });
-
-            });
-
-            if(items.length > 0) {
-
-                groups.push({
-                    section: section.dom_label,
-                    items: items
-                });
-
-            }
-
-        });
-
-        return groups;
-
-    }
-
-
     function renderFavoriteItems(preferences) {
-        const groups = getFavoriteItems(preferences);
+        const groups = getFavoriteGroups(window.sections, preferences);
         const totalItems = groups.reduce((total, group) => total + group.items.length, 0);
         count.textContent = String(totalItems);
         count.hidden = totalItems === 0;

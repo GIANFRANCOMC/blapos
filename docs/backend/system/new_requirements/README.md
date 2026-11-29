@@ -3,6 +3,7 @@
 Esta carpeta conserva el razonamiento de ampliaciones backend relevantes: seguridad y permisos, ventas/stock/membresías, asistencia/biometría y calidad de datos.
 
 - [Evolución de los indicadores de inventario](05_analytics.md) registra los requisitos de datos para calcular rotación y cobertura.
+- [Caja: experiencia y escala](06_cash_experience_and_scale.md) registra la primera entrega implementada y la ruta pendiente por capa para alto volumen.
 
 ## Criterio
 

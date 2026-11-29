@@ -217,6 +217,7 @@ return [
         "cash_sessions.list" => ["cash_sessions.index"],
         "cash_sessions.open" => ["cash_sessions.index", "cash_registers.index"],
         "cash_sessions.close" => ["cash_sessions.index", "cash_registers.index"],
+        "cash_sessions.preview" => ["cash_sessions.index", "cash_registers.index"],
         "cash_movements.list" => ["cash_movements.index"],
         "cash_movements.store" => ["cash_movements.index"],
         "cash_movements.export" => ["cash_movements.index"],

@@ -2,15 +2,29 @@
 
 ## Propósito
 
-`Inicio` presenta las funciones más utilizadas por cada usuario y completa hasta seis accesos con otras opciones permitidas. No muestra un historial de páginas recientes.
+Inicio es la pantalla de entrada de System. Saluda por el primer nombre y ofrece un botón que enfoca el buscador de módulos de la barra superior.
 
-La sección «¿Qué quiero hacer ahora?» muestra dos tarjetas por fila en escritorio. Cada tarjeta incluye el nombre, la descripción del submódulo almacenada en la base de datos y un icono de acceso. El contador de visitas ordena las primeras opciones, pero no se muestra en la interfaz.
+«Accesos frecuentes» muestra hasta seis destinos con su icono y descripción del catálogo. Prioriza el uso acumulado del usuario y completa con otros destinos permitidos. La interfaz presenta los accesos sin exponer los contadores. Los registros del catálogo sin una URL navegable quedan fuera de Inicio.
 
-Si faltan acciones habituales, se añaden funciones habilitadas para la empresa y el perfil sin repetir las seleccionadas. La pantalla saluda al usuario y mantiene visible un panel con el logo, la identificación y el contacto de la empresa. En escritorio el panel queda a la derecha; en pantallas estrechas aparece antes de los accesos.
+«Favoritos» muestra hasta tres accesos de las preferencias existentes. Comparte el catálogo autorizado y la condición de visibilidad del navbar. «Configurar favoritos» abre el directorio existente.
 
-Debajo de «¿Qué quiero hacer ahora?» se muestra una ayuda breve con enlaces de correo y teléfono de Blapos. Los datos no pertenecen al tenant: se leen de `landlord.platform_settings` mediante `PlatformSupportService`, al igual que en el inicio de sesión y las páginas de error.
+«Tu empresa» muestra el isotipo, el nombre y el documento como texto. El desplegable reúne los datos disponibles y los canales de Ayuda de Blapos configurados en el panel central mediante `PlatformSupportService`. En móvil, la ficha queda después de los accesos de trabajo.
 
-La autenticación de System lleva a `/home` (`home.index`). Si Inicio es la única página visible y permitida de su sección, su enlace directo ocupa la parte superior del riel de mundos. Cuando la sección reúne otras páginas visibles y permitidas, el acceso se encuentra en el panel que abre ese mundo desde el riel. `/workspace` redirige a `/home` dentro de la sesión autenticada. [Reglas de navegación](../../../frontend/patrones/TENANT_NAVIGATION.md#modelo-visual).
+La autenticación de System lleva a `/home` (`home.index`). El isotipo de la barra superior abre Inicio cuando el rol puede entrar. `/workspace` redirige a `/home` con la sesión vigente. [Diseño y validación de Inicio](../../../frontend/figma/IMPLEMENTACION_FG.md#inicio-de-system) · [Reglas de navegación](../../../frontend/patrones/TENANT_NAVIGATION.md#modelo-visual).
+
+## Pendientes y recursos de trabajo
+
+`GET /home/data` y su alias incorporan `pending` y `resources` a la respuesta existente. Son proyecciones de lectura de la conexión tenant activa. Antes de consultar los datos, se comprueba que la ruta exista y que el submódulo esté habilitado para la empresa y permitido para el perfil.
+
+| Pendiente | Regla de origen | Destino |
+| --- | --- | --- |
+| Entregas por completar | Entregas pendientes o parciales de ventas activas, según el alcance de sucursal y almacén. | Entregas pendientes |
+| Compras por recibir | Compras aprobadas por recibir, incluso las parciales, dentro del alcance de almacenes. | Ingresos pendientes |
+| Cuotas vencidas | Cuotas vencidas que conservan saldo, de cuentas por cobrar vigentes en las sucursales permitidas. | Cuentas por cobrar con el filtro Vencido |
+
+Cada fila indica si existe trabajo, si la consulta está al día o si no se pudo confirmar el estado. La respuesta no serializa los documentos, clientes, importes ni totales de las colas. Actualizar vuelve a leer los estados y recursos.
+
+Los recursos muestran hasta dos sucursales, almacenes o cajas activos por tipo, con sus nombres y el contexto de sucursal cuando corresponde. El enlace se resuelve contra los módulos disponibles para el perfil. Los grupos sin recursos disponibles se omiten.
 
 ## Persistencia
 

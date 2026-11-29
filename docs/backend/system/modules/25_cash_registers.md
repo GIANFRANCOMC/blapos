@@ -87,7 +87,7 @@ La vista se monta desde:
 - Los cuatro frontends tienen entradas Vite independientes y reutilizan un único componente operativo; no duplican reglas ni consultas.
 - `movement`: registra ingresos, salidas y ajustes manuales.
 - `export`: descarga movimientos de caja.
-- `CashRegisterConfigService` entrega productos inventariables por almacén y sucursal permitida para preparar el conteo físico del cierre principal.
+- `CashRegisterConfigService` entrega referencias mínimas de sucursales y métodos (`id/name`); no consulta inventario ni duplica el listado de cajas. El inventario se prepara al solicitar un cierre y solo para la sucursal de la sesión autorizada.
 - `CashRegisterService::closeSession()` valida que una caja principal con inventario contable no cierre sin recibir conteos y sincroniza `cash_session_inventory_counts`.
 - Los errores `422` usan el contrato común de `CompanyFormRequest` y no duplican validadores dentro del controlador.
 
@@ -113,3 +113,21 @@ La vista se monta desde:
 - Solo puede listar, abrir, cerrar o usar cajas incluidas en `role_cash_registers`/`user_cash_registers` y en sus sucursales permitidas.
 - POS venta reutiliza esta misma restricción para evitar que un usuario cobre en una caja de una sucursal que no le corresponde.
 - Los accesos `Cajas`, `Aperturas y cierres`, `Movimientos` y `Resumen` conservan permisos por acción independientes aunque compartan controlador.
+
+## Optimización y experiencia: primera entrega del 29 de noviembre de 2026
+
+- Cajas muestra contadores de cajas en operación, listas para abrir e inactivas. Sus acciones de apertura y arqueo llevan texto; una caja inactiva no permite iniciar apertura desde la vista.
+- Aperturas y cierres muestra responsables mínimos. El contado permanece «Pendiente» y la diferencia sin importe hasta el cierre; una sesión anulada conserva su etiqueta específica.
+- Sesiones, movimientos y resumen ofrecen filtros de fecha y método. Sesiones añade estado y Movimientos añade tipo. Buscar aplica el borrador de filtros; paginar, reintentar y descargar conservan la selección aplicada. Limpiar vuelve a consultar.
+- La fecha filtra `opened_at` en sesiones/resumen y `occurred_at` en movimientos. El resumen selecciona turnos completos; las fechas no recortan su actividad interna.
+- Los listados seleccionan columnas concretas y relaciones `id/name`; no envían auditoría de usuarios ni cargan sus preferencias al serializar. Páginas de 15 por defecto, máximo 100; orden estable por fecha e ID. Todavía usan OFFSET/COUNT.
+- `CashFilterRequest` valida búsqueda, IDs de filtro, tipos, estados, fechas y tamaño de página. La referencia de un movimiento manual admite 100 caracteres, igual que `cash_movements.reference`.
+- `GET /cash-sessions/{id}/close-preview` (`cash_sessions.preview`) verifica el acceso a la caja y prepara esperado por método e inventario vigente. Usa los permisos del cierre. La vista presenta carga local, error recuperable, contado y diferencia provisional; el servicio recalcula el esperado al cerrar.
+- La previsualización conserva los métodos usados en los movimientos aunque ya estén inactivos. El inventario deja de depender del saldo almacenado en la caché inicial.
+- El cierre actual admite hasta 500 posiciones de inventario. La previsualización consulta como máximo 501 y avisa cuando se requiere el futuro conteo por lotes; no trunca existencias ni habilita un cierre parcial.
+- `CashRegisterService::summary()` agrega en SQL, sin hidratar todas las sesiones ni construir una lista de IDs en PHP. Respuesta: `session_count`, `payments`, `totals`. Se retira `sessions` del JSON de resumen y se actualiza su consumidor Vue en conjunto.
+- El CSV reutiliza `movementsQuery()`, incluidos búsqueda, tipo y sesión. Comprueba `reports.export_max_rows` (25 000 por defecto) antes de transmitir; procesa bloques de 500, conserva UTF-8 con BOM y protege textos interpretables como fórmulas. Limita IDs al máximo observado al preparar el archivo, sin prometer una fotografía de modificaciones posteriores.
+- Apertura bloquea la fila de caja; cierre y movimiento manual bloquean la sesión. Queda pendiente unificar ese protocolo en todos los escritores de Ventas, cobros y gastos antes de declarar resuelta la concurrencia integral.
+- No cambia el esquema en esta entrega. Al activar, publicar frontend/backend juntos e invalidar la caché de `CashRegisterConfigService` dentro del tenant correspondiente.
+
+[Ruta completa por migraciones, modelos, controladores, rutas, Vue, JS, Blade y reportes](../new_requirements/06_cash_experience_and_scale.md). [Decisiones de interfaz y verificación](../../../frontend/modulos/caja/README.md).

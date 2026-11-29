@@ -3,6 +3,54 @@
     flex-direction: column;
     gap: 1rem;
 }
+.fg-cash-overview {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--fg-space-3);
+}
+.fg-cash-overview__item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--fg-space-2);
+    padding: var(--fg-space-4);
+    border: 1px solid var(--fg-border);
+    border-radius: var(--fg-radius);
+    background: var(--fg-surface);
+}
+.fg-cash-overview__item strong {
+    color: var(--fg-heading);
+    font-size: var(--fg-section-size);
+    font-weight: var(--fg-title-weight);
+    font-variant-numeric: tabular-nums;
+}
+.fg-cash-overview__item > span:last-child {
+    color: var(--fg-muted);
+    font-size: var(--fg-help-size);
+}
+.fg-cash-payment-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--fg-space-4);
+}
+.fg-cash-summary__card {
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.fg-cash-summary__card strong {
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+@media (min-width: 768px) {
+    .fg-cash-filters--registers .fg-responsive-filters__fields > .fg-field-cell { grid-column: span 8; }
+}
+@media (max-width: 575.98px) {
+    .fg-cash-overview,
+    .fg-cash-payment-grid { grid-template-columns: minmax(0, 1fr); }
+    .fg-cash-close-summary,
+    .fg-cash-inventory-count__header,
+    .fg-cash-inventory-count__summary { flex-wrap: wrap; }
+}
 .fg-cash__context {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(20rem, 30rem);

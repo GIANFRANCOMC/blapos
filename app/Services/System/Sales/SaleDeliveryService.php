@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\System\Sales;
 
 use App\Helpers\System\{Numbers};
+use App\Models\System\Organizations\{User};
 use App\Models\System\Sales\{SaleBody, SaleDelivery, SaleDeliveryEvent, SaleDeliveryEventItem, SaleDeliveryItem, SaleHeader};
 use App\Models\System\Warehouses\{Warehouse};
 use App\Services\System\Organizations\{AccessScopeService};
@@ -88,25 +89,37 @@ final class SaleDeliveryService {
                 "events.items.item:id,name,internal_code,barcode",
             ]);
 
-        $allowedWarehouseIds = null;
-
         if($userId !== null) {
 
-            $user = \App\Models\System\Organizations\User::query()
-                ->find($userId);
+            $user = User::query()->find($userId);
 
-            $allowedWarehouseIds = $user ? AccessScopeService::allowedIds($user, AccessScopeService::WAREHOUSE) : [];
+            if(!$user) {
 
-        }
+                return $query->whereIn("warehouse_id", []);
 
-        if($allowedWarehouseIds !== null) {
+            }
 
-            $query->where(function($query) use ($allowedWarehouseIds) {
+            $allowedWarehouseIds = AccessScopeService::allowedIds($user, AccessScopeService::WAREHOUSE);
+            $allowedBranchIds = AccessScopeService::allowedIds($user, AccessScopeService::BRANCH);
 
-                $query->whereNull("warehouse_id")
-                    ->orWhereIn("warehouse_id", $allowedWarehouseIds);
+            if($allowedWarehouseIds === [] || $allowedBranchIds === []) {
 
-            });
+                return $query->whereIn("warehouse_id", []);
+
+            }
+
+            if($allowedWarehouseIds !== null) {
+
+                $query->where(fn(Builder $warehouse) => $warehouse->whereNull("warehouse_id")
+                    ->orWhereIn("warehouse_id", $allowedWarehouseIds));
+
+            }
+
+            if($allowedBranchIds !== null) {
+
+                $query->whereHas("saleHeader.serie", fn(Builder $serie) => $serie->whereIn("branch_id", $allowedBranchIds));
+
+            }
 
         }
 
@@ -160,6 +173,12 @@ final class SaleDeliveryService {
         }
 
         return $query;
+
+    }
+
+    public static function hasPendingForUser(User $user): bool {
+
+        return self::queryPending([], (int) $user->id)->exists();
 
     }
 

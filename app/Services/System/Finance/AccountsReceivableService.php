@@ -50,6 +50,12 @@ final class AccountsReceivableService {
 
     }
 
+    public function hasOverdueForUser(int $userId): bool {
+
+        return $this->query($userId, ["status" => "overdue"])->exists();
+
+    }
+
     private function query(int $userId, array $filters = []): Builder {
 
         $query = SaleAccountReceivable::query();
@@ -94,7 +100,8 @@ final class AccountsReceivableService {
 
         if($status === "overdue") {
 
-            $query->whereHas("installments", fn(Builder $installments) => CommercialCreditAccountService::overdueInstallments($installments));
+            $query->outstanding()
+                ->whereHas("installments", fn(Builder $installments) => CommercialCreditAccountService::overdueInstallments($installments));
 
         }elseif(in_array($status, ["pending", "partial", "paid", "canceled"], true)) {
 

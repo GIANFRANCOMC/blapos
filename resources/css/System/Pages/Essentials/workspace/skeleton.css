@@ -1,109 +1,121 @@
-.fg-workspace-skeleton .fg-skeleton-line { flex: none; }
+.fg-workspace-skeleton .fg-skeleton-line {
+    flex: none;
+}
 
 .fg-workspace-skeleton__heading {
-  display: grid;
-  justify-items: start;
-  gap: 0.36rem;
+    display: grid;
+    align-items: center;
+    min-block-size: calc(var(--fg-feedback-title-size) * 1.3);
 }
 
 .fg-workspace-skeleton__title {
-  width: min(88%, 30rem);
-  height: clamp(1.8rem, 1.42rem + 1vw, 2.25rem);
-  margin-top: 0.55rem;
+    inline-size: min(75%, 13rem);
+    block-size: 1.7rem;
+    background: color-mix(in srgb, var(--fg-primary-muted) 50%, transparent);
 }
 
-.fg-workspace-skeleton__subtitle {
-  width: min(96%, 34rem);
-  height: 0.78rem;
-}
-
-.fg-workspace-skeleton__link {
-  box-shadow: none;
-}
-
-.fg-workspace-skeleton__logo {
-  width: 3.4rem;
-  height: 3.4rem;
+.fg-workspace-skeleton__search {
+    inline-size: var(--fg-workspace-search-width);
+    background: color-mix(in srgb, var(--fg-surface) 88%, var(--fg-primary-muted));
 }
 
 .fg-workspace-skeleton__action-icon {
-  inline-size: var(--fg-control-height);
-  block-size: var(--fg-control-height);
-  border-radius: 50%;
-  background: var(--fg-primary-soft);
-}
-
-.fg-workspace-skeleton__action-copy,
-.fg-workspace-skeleton__company-head-copy,
-.fg-workspace-skeleton__detail-copy,
-.fg-workspace-skeleton__support-copy {
-  display: grid;
-  align-content: center;
-  gap: 0.32rem;
-  min-width: 0;
-}
-
-.fg-workspace-skeleton__action-title {
-  width: 58%;
-  height: 0.76rem;
-}
-
-.fg-workspace-skeleton__action-description {
-  width: 92%;
-  height: 0.62rem;
-}
-
-.fg-workspace-skeleton__action-description--short {
-  width: 66%;
+    inline-size: var(--fg-workspace-card-icon-size);
+    block-size: var(--fg-workspace-card-icon-size);
+    border-radius: var(--fg-workspace-icon-radius);
 }
 
 .fg-workspace-skeleton__logo {
-  flex: 0 0 3.4rem;
-  border-radius: 0.55rem;
-  background: #daeafa;
+    flex: 0 0 var(--fg-control-height);
+    inline-size: var(--fg-control-height);
+    block-size: var(--fg-control-height);
+    border-radius: var(--fg-workspace-icon-radius);
+}
+
+.fg-workspace-skeleton__section-label,
+.fg-workspace-skeleton__side-title {
+    inline-size: 7rem;
+    block-size: 0.78rem;
+}
+
+.fg-workspace-skeleton__side-title {
+    margin-block: 0.16rem;
+}
+
+.fg-workspace-skeleton__action-title {
+    inline-size: 58%;
+    block-size: 0.75rem;
+}
+
+.fg-workspace-skeleton__action-description {
+    inline-size: 86%;
+    block-size: 0.63rem;
+    margin-block-start: 0.21rem;
+}
+
+.fg-workspace-skeleton__action-arrow {
+    inline-size: 0.45rem;
+    block-size: 0.65rem;
+}
+
+.fg-workspace-skeleton__favorite {
+    inline-size: 6rem;
+}
+
+.fg-workspace-skeleton__favorites-config {
+    display: grid;
+    align-items: center;
+    inline-size: 4rem;
+}
+
+.fg-workspace-skeleton__favorite-label {
+    inline-size: 75%;
+    block-size: 0.7rem;
 }
 
 .fg-workspace-skeleton__company-head-copy {
-  flex: 1;
+    display: grid;
+    gap: var(--fg-space-1);
+    flex: 1;
+    min-inline-size: 0;
 }
 
-.fg-workspace-skeleton__detail {
-  min-height: 2.5rem;
+.fg-workspace-skeleton__company-name {
+    inline-size: 82%;
+    block-size: 0.8rem;
 }
 
-.fg-workspace-skeleton__detail--compact {
-  min-height: 2.15rem;
+.fg-workspace-skeleton__company-document {
+    inline-size: 54%;
+    block-size: 0.65rem;
 }
 
-.fg-workspace-skeleton__detail-icon {
-  width: 0.9rem;
-  height: 0.9rem;
-  border-radius: 0.25rem;
+.fg-workspace-skeleton__disclosure {
+    display: grid;
+    align-items: center;
+    min-block-size: var(--fg-control-height);
 }
 
-.fg-workspace-skeleton__detail-label {
-  width: 65%;
-  height: 0.62rem;
+.fg-workspace-skeleton .fg-workspace__overview-icon {
+    background: var(--fg-border);
 }
 
-.fg-workspace-skeleton__detail-value {
-  width: 82%;
-  height: 0.7rem;
+.fg-workspace-skeleton__overview-state {
+    inline-size: min(100%, 5.5rem);
+    block-size: 1.35rem;
 }
 
-.fg-workspace-skeleton__support-copy {
-  width: 100%;
+.fg-workspace-skeleton__overview-action {
+    inline-size: min(100%, 6rem);
+    min-block-size: var(--fg-control-height-small);
 }
 
-.fg-workspace-skeleton__support-symbol {
-  width: 2.45rem;
-  height: 2.45rem;
-  border-radius: 50%;
-  background: #cfe3fb;
-}
+@container fg-workspace (max-width: 38rem) {
+    .fg-workspace-skeleton__title {
+        block-size: 1.35rem;
+    }
 
-.fg-workspace-skeleton__support-button {
-  width: 7.8rem;
-  height: 2.65rem;
-  background: #d1e4fa;
+    .fg-workspace-skeleton__disclosure {
+        min-block-size: calc(var(--fg-control-height) + var(--fg-space-2));
+    }
 }

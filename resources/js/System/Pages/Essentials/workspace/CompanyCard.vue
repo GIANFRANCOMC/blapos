@@ -1,74 +1,86 @@
 <template>
-    <section class="fg-workspace__panel fg-workspace__company" :aria-labelledby="headingId">
-        <div class="fg-workspace__company-head">
-            <span class="fg-workspace__company-logo">
-                <img :src="company.logomark_url" :alt="`Isotipo de ${company.commercial_name || company.name}`">
+    <section class="fg-workspace__panel fg-workspace__context" aria-labelledby="workspace-company-title">
+        <h2 id="workspace-company-title">Tu empresa</h2>
+
+        <div class="fg-workspace__company-summary">
+            <span class="fg-workspace__company-logo" aria-hidden="true">
+                <img v-if="company.logomark_url" :src="company.logomark_url" alt="">
+                <i v-else class="fa-regular fa-building"></i>
             </span>
             <div class="fg-workspace__company-identity">
-                <h2 :id="headingId">{{ company.name }}</h2>
-                <p class="fg-workspace__company-document">
-                    <span class="visually-hidden">Tipo de documento:</span>
-                    <span class="fg-workspace__company-document-type">{{ company.document_type || 'Sin información' }}</span>
-                    <span class="visually-hidden">Número de documento:</span>
-                    <span class="fg-copy-value">
-                        <span class="fg-workspace__company-document-number">{{ company.document_number || 'Sin información' }}</span>
-                        <CopyButton v-if="company.document_number" :value="company.document_number" label="Número de documento"/>
-                    </span>
+                <strong>{{ company.name || company.commercial_name || "Empresa" }}</strong>
+                <p v-if="company.document_number" class="fg-workspace__company-document">
+                    <span class="fg-workspace__company-document-type">{{ company.document_type || "Documento" }}</span>
+                    <span class="fg-workspace__company-document-number">{{ company.document_number }}</span>
                 </p>
-                <p v-if="company.tagline" class="fg-workspace__company-tagline">{{ company.tagline }}</p>
             </div>
         </div>
 
-        <dl class="fg-workspace__company-details">
-            <div
-                v-for="detail in details"
-                :key="detail.label"
-                :class="[
-                    'fg-workspace__company-detail',
-                    detail.full ? 'fg-workspace__company-detail--full' : 'fg-workspace__company-detail--compact',
-                    {'fg-workspace__company-detail--divider': detail.divider},
-                    detail.tone ? `fg-workspace__company-detail--${detail.tone}` : ''
-                ]">
-                <span class="fg-workspace__company-detail-icon" aria-hidden="true"><i :class="detail.icon"></i></span>
-                <div class="fg-workspace__company-detail-content">
-                    <dt class="colon-at-end">{{ detail.label }}</dt>
-                    <dd class="fg-workspace__company-value fg-copy-value" :class="{'is-empty': !cleanValue(detail.value)}">
-                        <span class="fg-workspace__company-text">{{ cleanValue(detail.value) || 'Sin información' }}</span>
-                        <CopyButton v-if="detail.copyable && cleanValue(detail.value)" :value="detail.value" :label="detail.label"/>
+        <details v-if="details.length || hasSupport" class="fg-workspace__company-disclosure">
+            <summary>
+                <span>{{ disclosureLabel }}</span>
+                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+            </summary>
+            <dl v-if="details.length" class="fg-workspace__company-details">
+                <div
+                    v-for="detail in details"
+                    :key="detail.label"
+                    :class="['fg-workspace__company-detail', detail.full ? 'fg-workspace__company-detail--full' : 'fg-workspace__company-detail--compact']">
+                    <dt class="colon-at-end">
+                        <span class="fg-workspace__company-detail-icon" aria-hidden="true"><i :class="detail.icon"></i></span>
+                        {{ detail.label }}
+                    </dt>
+                    <dd class="fg-workspace__company-value">
+                        <span class="fg-workspace__company-text">{{ detail.value }}</span>
                     </dd>
                 </div>
-            </div>
-        </dl>
+            </dl>
+            <section v-if="hasSupport" class="fg-workspace__support" aria-labelledby="workspace-support-title">
+                <h3 id="workspace-support-title">Ayuda de Blapos</h3>
+                <div class="fg-workspace__support-links">
+                    <a v-if="support.email" class="fg-link" :href="`mailto:${support.email}`">
+                        <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+                        <span>Escríbenos</span>
+                    </a>
+                    <a v-if="support.phone_href" class="fg-link" :href="`tel:${support.phone_href}`">
+                        <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                        <span>Llámanos</span>
+                    </a>
+                </div>
+            </section>
+        </details>
     </section>
 </template>
 
 <script>
-import CopyButton from "@System/Components/CopyButton.vue";
-
 export default {
     name: "CompanyCard",
-    components: {CopyButton},
     props: {
         company: {type: Object, required: true},
-        headingId: {type: String, default: "workspace-company-title"}
+        support: {type: Object, default: () => ({})}
     },
     computed: {
+        hasSupport() {
+            return Boolean(this.support.email || this.support.phone_href);
+        },
+        disclosureLabel() {
+            if(!this.hasSupport) return "Ver datos de la empresa";
+
+            return this.details.length ? "Datos y contacto" : "Contacto";
+        },
         details() {
             const company = this.company;
+            const commercialName = company.commercial_name === company.name ? "" : company.commercial_name;
+
             return [
-                {label: "Nombre comercial", value: company.commercial_name, icon: "fa-solid fa-building", full: true},
+                {label: "Nombre comercial", value: commercialName, icon: "fa-solid fa-building", full: true},
                 {label: "Dirección", value: company.address, icon: "fa-solid fa-location-dot", full: true},
-                {label: "Correo electrónico", value: company.email, icon: "fa-regular fa-envelope", copyable: true, full: true, divider: true},
-                {label: "Teléfono", value: company.telephone, icon: "fa-solid fa-phone", tone: "phone"},
-                {label: "WhatsApp", value: company.socials?.whatsapp, icon: "fa-brands fa-whatsapp", tone: "whatsapp"},
-                {label: "Facebook", value: company.socials?.facebook, icon: "fa-brands fa-facebook-f", tone: "facebook"},
-                {label: "Instagram", value: company.socials?.instagram, icon: "fa-brands fa-instagram", tone: "instagram"}
-            ];
-        }
-    },
-    methods: {
-        cleanValue(value) {
-            return String(value ?? "").trim();
+                {label: "Correo electrónico", value: company.email, icon: "fa-regular fa-envelope", full: true},
+                {label: "Teléfono", value: company.telephone, icon: "fa-solid fa-phone"},
+                {label: "WhatsApp", value: company.socials?.whatsapp, icon: "fa-brands fa-whatsapp"},
+                {label: "Facebook", value: company.socials?.facebook, icon: "fa-brands fa-facebook-f"},
+                {label: "Instagram", value: company.socials?.instagram, icon: "fa-brands fa-instagram"}
+            ].filter(detail => String(detail.value ?? "").trim());
         }
     }
 };

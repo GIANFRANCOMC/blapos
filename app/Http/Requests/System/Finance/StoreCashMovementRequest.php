@@ -18,7 +18,7 @@ final class StoreCashMovementRequest extends CompanyFormRequest {
             "payment_method_id" => ["nullable", "integer"],
             "movement_type" => ["required", "in:income,expense,adjustment"],
             "amount" => ["required", "numeric", "gt:0", "max:{$maxValue}", $decimalRule],
-            "reference" => ["nullable", "string", "max:120"],
+            "reference" => ["nullable", "string", "max:100"],
             "note" => ["nullable", "string", "max:300"],
         ];
 

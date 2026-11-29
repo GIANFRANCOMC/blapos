@@ -9,23 +9,27 @@ use App\Models\System\Finance\{CashMovement, CashRegister, CashSession, CashSess
 use App\Models\System\Organizations\{Branch};
 use App\Models\System\Warehouses\{WarehouseItem};
 use App\Services\System\Base\{CompanyReferenceDataService};
+use App\Services\System\Organizations\Companies\{CompanySettingService};
 use App\Services\System\Sales\{SaleConfigService};
 use App\Services\System\Warehouses\Inventory\{InventoryMovementService};
 use Carbon\{Carbon};
 use Illuminate\Contracts\Pagination\{LengthAwarePaginator};
 use Illuminate\Database\Eloquent\{Builder};
 use Illuminate\Support\Facades\{DB};
+use Illuminate\Validation\{ValidationException};
 use RuntimeException;
 
 final class CashRegisterService {
 
     public function listRegisters(?int $userId = null) {
 
-        $query = CashRegister::query()->with([
-            "branch",
-            "openSession" => fn($sessions) => $this->withMovementTotal($sessions->getQuery()),
-            "openSession.paymentSummary.paymentMethod",
-        ]);
+        $query = CashRegister::query()
+            ->select(["id", "branch_id", "code", "name", "is_main", "status"])
+            ->with([
+                "branch:id,name",
+                "openSession" => fn($sessions) => $this->withMovementTotal($sessions->getQuery()
+                    ->select(["id", "cash_register_id", "branch_id", "opened_at", "opened_by", "expected_amount", "status"])),
+            ]);
 
         $cashRegisterIds = $userId !== null
             ? CompanyReferenceDataService::forUser($userId)->allowedCashRegisterIds()
@@ -93,16 +97,31 @@ final class CashRegisterService {
     public function listSessions(array $filters, int $perPage, ?int $userId = null): LengthAwarePaginator {
 
         return $this->sessionsQuery($filters, $userId)
-            ->latest("opened_at")
-            ->paginate($perPage)
+            ->latest("opened_at")->orderByDesc("id")
+            ->paginate(max(1, min(100, $perPage)))
             ->through($this->projectExpectedAmount(...));
 
     }
 
     public function listMovements(array $filters, int $perPage, ?int $userId = null): LengthAwarePaginator {
 
+        return $this->movementsQuery($filters, $userId)->paginate(max(1, min(100, $perPage)))
+            ->through(function(CashMovement $movement) {
+
+                $movement->user?->setAppends([]);
+                $movement->branch?->setAppends([]);
+
+                return $movement;
+
+            });
+
+    }
+
+    private function movementsQuery(array $filters, ?int $userId = null): Builder {
+
         $query = CashMovement::query()
-            ->with(["branch", "cashSession.register", "paymentMethod", "user"])
+            ->select(["id", "branch_id", "cash_session_id", "payment_method_id", "user_id", "movement_type", "reference", "note", "occurred_at", "amount"])
+            ->with(["branch:id,name", "cashSession:id,cash_register_id", "cashSession.register:id,name", "paymentMethod:id,name", "user" => fn($query) => $query->select(["id", "name"])->setEagerLoads([])])
             ->when($filters["branch_id"] ?? null, fn($query, $branchId) => $query->where("branch_id", $branchId))
             ->when($filters["cash_session_id"] ?? null, fn($query, $sessionId) => $query->where("cash_session_id", $sessionId))
             ->when($filters["payment_method_id"] ?? null, fn($query, $paymentMethodId) => $query->where("payment_method_id", $paymentMethodId))
@@ -133,7 +152,7 @@ final class CashRegisterService {
             ->when($filters["date_from"] ?? null, fn($query, $date) => $query->where("occurred_at", ">=", Utilities::startOfDay($date)))
             ->when($filters["date_to"] ?? null, fn($query, $date) => $query->where("occurred_at", "<=", Utilities::endOfDay($date)))
             ->where("status", "active")
-            ->latest("occurred_at");
+            ->latest("occurred_at")->orderByDesc("id");
 
         $cashRegisterIds = $this->allowedCashRegisterIds($userId);
 
@@ -143,83 +162,121 @@ final class CashRegisterService {
 
         }
 
-        return $query->paginate($perPage);
+        return $query;
 
     }
 
     public function summary(array $filters, ?int $userId = null): array {
 
-        $sessions = $this->sessionsQuery($filters, $userId)->get()->map($this->projectExpectedAmount(...));
-        $sessionIds = $sessions->pluck("id")->all();
+        // Keep the selection in SQL: no materialized history or unbounded ID lists.
+        $sessionIds = $this->sessionsQuery($filters, $userId, false)->select("cash_sessions.id");
+        $sessions = $this->sessionsQuery($filters, $userId, false);
+        $movementTotals = DB::table("cash_movements")
+            ->select("cash_session_id")->selectRaw("SUM(amount) as amount")
+            ->where("status", "active")
+            ->whereIn("cash_session_id", clone $sessionIds)
+            ->groupBy("cash_session_id");
+        $liveAmount = Numbers::sqlRound("COALESCE(movements.amount, 0)");
+        $totals = DB::query()->fromSub($sessions->toBase(), "sessions")
+            ->leftJoinSub($movementTotals, "movements", "movements.cash_session_id", "=", "sessions.id")
+            ->selectRaw("COUNT(*) as session_count, SUM(sessions.opening_amount) as opening,
+                SUM(CASE WHEN sessions.status = 'open' THEN {$liveAmount} ELSE sessions.expected_amount END) as expected,
+                SUM(CASE WHEN sessions.status = 'closed' THEN sessions.counted_amount ELSE 0 END) as counted,
+                SUM(CASE WHEN sessions.status = 'closed' THEN sessions.difference_amount ELSE 0 END) as difference")
+            ->first();
 
-        if(empty($sessionIds)) {
+        $paymentsQuery = CashMovement::query()
+            ->select("payment_method_id")->selectRaw("SUM(amount) as amount")
+            ->with("paymentMethod:id,name")
+            ->whereIn("cash_session_id", clone $sessionIds)
+            ->where("status", "active")
+            ->when($filters["payment_method_id"] ?? null, fn($query, $methodId) => $query->where("payment_method_id", $methodId));
+        $payments = (clone $paymentsQuery)->groupBy("payment_method_id")->get()
+            ->map(fn($row) => [
+                "payment_method_id" => $row->payment_method_id,
+                "payment_method" => $row->paymentMethod,
+                "amount" => Numbers::storage($row->getRawOriginal("amount")),
+            ])->values();
 
-            return [
-                "sessions" => [],
-                "payments" => [],
-                "totals" => $this->emptyTotals(),
+        $amounts = [
+            "opening" => Numbers::storage($totals->opening ?? 0),
+            "expected" => Numbers::storage($totals->expected ?? 0),
+            "counted" => Numbers::storage($totals->counted ?? 0),
+            "difference" => Numbers::storage($totals->difference ?? 0),
+        ];
+
+        if($methodId = $filters["payment_method_id"] ?? null) {
+
+            $closedIds = (clone $sessionIds)->where("cash_sessions.status", "closed");
+            $counted = CashSessionPayment::query()->whereIn("cash_session_id", clone $closedIds)
+                ->where("payment_method_id", $methodId)->sum("counted_amount");
+            $closedExpected = CashMovement::query()->whereIn("cash_session_id", $closedIds)
+                ->where("status", "active")->where("payment_method_id", $methodId)->sum("amount");
+            $amounts = [
+                "opening" => Numbers::storage(0),
+                "expected" => Numbers::storage((clone $paymentsQuery)->sum("amount")),
+                "counted" => Numbers::storage($counted),
+                "difference" => Numbers::subtractText($counted, $closedExpected),
             ];
 
         }
 
+        return ["session_count" => (int) $totals->session_count, "payments" => $payments, "totals" => $amounts];
+
+    }
+
+    public function prepareClose(int $userId, int $sessionId): array {
+
+        $session = CashSession::query()->with("register:id,is_main")
+            ->where("status", "open")->findOrFail($sessionId);
+        $this->assertRegisterAccess($userId, (int) $session->cash_register_id);
+
         $payments = CashMovement::query()
-            ->select([
-                "payment_method_id",
-                DB::raw("SUM(amount) as amount"),
-            ])
-            ->with("paymentMethod")
-            ->whereIn("cash_session_id", $sessionIds)
-            ->where("status", "active")
-            ->when($filters["payment_method_id"] ?? null, fn($query, $paymentMethodId) => $query->where("payment_method_id", $paymentMethodId))
-            ->groupBy("payment_method_id")
-            ->get()
-            ->map(function($row) {
+            ->select("payment_method_id")->selectRaw("SUM(amount) as amount")
+            ->with("paymentMethod:id,name")->where("cash_session_id", $sessionId)
+            ->where("status", "active")->groupBy("payment_method_id")->get();
+        $inventory = collect();
 
-                return [
-                    "payment_method_id" => $row->payment_method_id,
-                    "payment_method" => $row->paymentMethod,
-                    "amount" => Numbers::storage($row->getRawOriginal("amount")),
-                ];
+        if($session->register?->is_main) {
 
-            })
-            ->values();
+            $inventory = DB::table("warehouse_items as stock")
+                ->join("warehouses as warehouse", "warehouse.id", "=", "stock.warehouse_id")
+                ->join("items as item", "item.id", "=", "stock.item_id")
+                ->leftJoin("brands as brand", "brand.id", "=", "item.brand_id")
+                ->where("warehouse.branch_id", $session->branch_id)
+                ->where("warehouse.status", "active")->where("stock.status", "active")
+                ->where("item.status", "active")->where("item.type", "product")
+                ->orderBy("stock.warehouse_id")->orderBy("stock.item_id")
+                ->limit(501)->get([
+                    "stock.warehouse_id", "stock.item_id", "stock.quantity as system_quantity",
+                    "warehouse.name as warehouse_name", "item.name as item_name",
+                    "item.internal_code as item_internal_code", "brand.name as brand_name",
+                ])->map(function($row) {
 
-        $paymentMethodId = $filters["payment_method_id"] ?? null;
-        $expected = $paymentMethodId
-            ? Numbers::storage(CashMovement::query()
-                ->whereIn("cash_session_id", $sessionIds)
-                ->where("payment_method_id", $paymentMethodId)
-                ->where("status", "active")
-                ->sum("amount"))
-            : Numbers::sumText($sessions->pluck("expected_amount"));
+                    $row->system_quantity = Numbers::storage($row->system_quantity);
 
-        $closedSessions = $sessions->where("status", "closed");
-        $closedSessionIds = $closedSessions->pluck("id");
-        $counted = $paymentMethodId
-            ? Numbers::storage(CashSessionPayment::query()
-                ->whereIn("cash_session_id", $closedSessionIds)
-                ->where("payment_method_id", $paymentMethodId)
-                ->sum("counted_amount"))
-            : Numbers::sumText($closedSessions->pluck("counted_amount"));
-        $difference = $paymentMethodId
-            ? Numbers::subtractText($counted, CashMovement::query()
-                ->whereIn("cash_session_id", $closedSessionIds)
-                ->where("payment_method_id", $paymentMethodId)
-                ->where("status", "active")
-                ->sum("amount"))
-            : Numbers::sumText($closedSessions->pluck("difference_amount"));
+                    return $row;
+
+                });
+
+        }
+
+        if($inventory->count() > 500) {
+
+            throw ValidationException::withMessages([
+                "inventory_counts" => "Esta sucursal supera las 500 posiciones admitidas por el cierre actual. Se necesita el flujo de conteo por lotes para cerrar la caja principal.",
+            ]);
+
+        }
 
         return [
-            "sessions" => $sessions,
-            "payments" => $payments,
-            "totals" => [
-                "opening" => $paymentMethodId
-                    ? Numbers::storage(0)
-                    : Numbers::sumText($sessions->map(fn(CashSession $session) => $session->getRawOriginal("opening_amount"))),
-                "expected" => $expected,
-                "counted" => $counted,
-                "difference" => $difference,
-            ],
+            "expected_amount" => Numbers::sumText($payments->map(fn($payment) => $payment->getRawOriginal("amount"))),
+            "payments" => $payments->map(fn($payment) => [
+                "payment_method_id" => $payment->payment_method_id,
+                "label" => $payment->paymentMethod?->name ?? "Efectivo / fondo",
+                "expected_amount" => Numbers::storage($payment->getRawOriginal("amount")),
+            ]),
+            "inventory_counts" => $inventory,
         ];
 
     }
@@ -231,6 +288,7 @@ final class CashRegisterService {
             $register = CashRegister::query()
                 ->with("branch")
                 ->where("status", "active")
+                ->lockForUpdate()
                 ->findOrFail((int) $data["cash_register_id"]);
 
             $this->assertRegisterAccess($userId, (int) $register->id);
@@ -292,6 +350,7 @@ final class CashRegisterService {
             $session = CashSession::query()
                 ->with(["register", "branch"])
                 ->where("status", "open")
+                ->lockForUpdate()
                 ->findOrFail((int) $data["cash_session_id"]);
 
             $this->assertRegisterAccess($userId, (int) $session->cash_register_id);
@@ -408,6 +467,7 @@ final class CashRegisterService {
             $session = CashSession::query()
                 ->with("register")
                 ->where("status", "open")
+                ->lockForUpdate()
                 ->findOrFail((int) $data["cash_session_id"]);
 
             $this->assertRegisterAccess($userId, (int) $session->cash_register_id);
@@ -447,37 +507,29 @@ final class CashRegisterService {
 
     public function movementsForExport(array $filters, ?int $userId = null) {
 
-        $query = CashMovement::query()
-            ->with(["branch", "cashSession.register", "paymentMethod", "user"])
-            ->when($filters["branch_id"] ?? null, fn($query, $branchId) => $query->where("branch_id", $branchId))
-            ->when($filters["cash_register_id"] ?? null, function($query, $registerId) {
+        $query = $this->movementsQuery($filters, $userId);
+        $lastId = (clone $query)->reorder()->max("id");
+        $query->where("id", "<=", $lastId ?? 0);
+        $limit = max(100, (int) CompanySettingService::value("reports", "export_max_rows", 25000));
+        $candidateIds = (clone $query)->reorder()->select("id")->limit($limit + 1)->toBase();
 
-                $query->whereHas("cashSession", fn($sessionQuery) => $sessionQuery->where("cash_register_id", $registerId));
+        if(DB::query()->fromSub($candidateIds, "export_candidates")->count() > $limit) {
 
-            })
-            ->when($filters["payment_method_id"] ?? null, fn($query, $paymentMethodId) => $query->where("payment_method_id", $paymentMethodId))
-            ->when($filters["user_id"] ?? null, fn($query, $responsibleId) => $query->where("user_id", $responsibleId))
-            ->when($filters["date_from"] ?? null, fn($query, $date) => $query->where("occurred_at", ">=", Utilities::startOfDay($date)))
-            ->when($filters["date_to"] ?? null, fn($query, $date) => $query->where("occurred_at", "<=", Utilities::endOfDay($date)))
-            ->where("status", "active")
-            ->latest("occurred_at");
-
-        $cashRegisterIds = $this->allowedCashRegisterIds($userId);
-
-        if($cashRegisterIds !== null) {
-
-            $query->whereHas("cashSession", fn($sessionQuery) => $sessionQuery->whereIn("cash_register_id", $cashRegisterIds));
+            throw ValidationException::withMessages([
+                "filter" => "El reporte supera {$limit} movimientos. Reduce el rango de fechas o aplica más filtros.",
+            ]);
 
         }
 
-        return $query->get();
+        // Eager load the small relations per chunk; cursor() would cause N+1 queries.
+        return $query->lazy(500)->take($limit);
 
     }
 
-    private function sessionsQuery(array $filters, ?int $userId = null): Builder {
+    private function sessionsQuery(array $filters, ?int $userId = null, bool $withDetails = true): Builder {
 
         $query = CashSession::query()
-            ->with(["register", "branch", "openedBy", "closedBy", "paymentSummary.paymentMethod"])
+            ->select(["cash_sessions.id", "branch_id", "cash_register_id", "opened_by", "closed_by", "opened_at", "closed_at", "opening_amount", "expected_amount", "counted_amount", "difference_amount", "status"])
             ->when($filters["branch_id"] ?? null, fn($query, $branchId) => $query->where("branch_id", $branchId))
             ->when($filters["cash_register_id"] ?? null, fn($query, $registerId) => $query->where("cash_register_id", $registerId))
             ->when($filters["user_id"] ?? null, function($query, $responsibleId) {
@@ -532,7 +584,17 @@ final class CashRegisterService {
 
         }
 
-        return $this->withMovementTotal($query);
+        if(!$withDetails) {
+
+            return $query;
+
+        }
+
+        return $this->withMovementTotal($query)->with([
+            "register:id,name", "branch:id,name",
+            "openedBy" => fn($users) => $users->select(["id", "name"])->setEagerLoads([]),
+            "closedBy" => fn($users) => $users->select(["id", "name"])->setEagerLoads([]),
+        ]);
 
     }
 
@@ -557,7 +619,7 @@ final class CashRegisterService {
             "name" => $register->name,
             "is_main" => (bool) $register->is_main,
             "status" => $register->status,
-            "branch" => $register->branch,
+            "branch" => $register->branch?->setAppends([]),
             "open_session" => $openSession,
             "is_open" => $openSession !== null,
             "current_amount" => $openSession ? Numbers::round($openSession->expected_amount) : 0,
@@ -574,6 +636,16 @@ final class CashRegisterService {
     }
 
     private function projectExpectedAmount(CashSession $session): CashSession {
+
+        foreach(["branch", "openedBy", "closedBy"] as $relation) {
+
+            if($session->relationLoaded($relation)) {
+
+                $session->getRelation($relation)?->setAppends([]);
+
+            }
+
+        }
 
         if($session->status === "open") {
             $session->expected_amount = Numbers::storage($session->active_movement_total ?? 0);

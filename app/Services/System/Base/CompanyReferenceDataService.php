@@ -80,6 +80,21 @@ final class CompanyReferenceDataService {
 
     }
 
+    public function activeBranchOptions(): \Illuminate\Support\Collection {
+
+        return $this->branchQuery()->where("status", "active")
+            ->select(["id", "name"])->toBase()->get();
+
+    }
+
+    public function paymentMethodOptionsFor(string $scope): \Illuminate\Support\Collection {
+
+        return PaymentMethod::query()->whereIn("scope", [$scope, "both"])
+            ->where("status", "active")->orderByDesc("is_default")->orderBy("name")
+            ->select(["id", "name"])->toBase()->get();
+
+    }
+
     public function branchesWithSeries(): Collection {
 
         return $this->branchQuery()

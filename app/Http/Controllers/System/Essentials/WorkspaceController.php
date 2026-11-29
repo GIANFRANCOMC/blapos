@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\System\Essentials;
 
 use App\Http\Controllers\System\Base\{BaseController};
-use App\Services\System\Essentials\{UserNavigationService};
+use App\Services\System\Essentials\{UserNavigationService, WorkspaceOverviewService};
 use App\Services\System\Organizations\Companies\{CompanyCardDataService, CompanySectionService};
 use App\Services\System\Tenancy\{PlatformSupportService};
 use Illuminate\Contracts\View\{View};
@@ -16,7 +16,8 @@ final class WorkspaceController extends BaseController {
 
     public function __construct(
         private readonly UserNavigationService $navigationService,
-        private readonly CompanyCardDataService $companyCardDataService
+        private readonly CompanyCardDataService $companyCardDataService,
+        private readonly WorkspaceOverviewService $overviewService
     ) {
 
     }
@@ -31,6 +32,7 @@ final class WorkspaceController extends BaseController {
 
         $user = $this->getAuthUser();
         $workspace = $this->navigationService->getWorkspace($user);
+        $overview = $this->overviewService->forUser($user);
         $firstName = Str::before(trim($user->name), " ");
         $supportContact = app(PlatformSupportService::class)->contact();
         $breadcrumbSection = CompanySectionService::getSections($user->role?->id)
@@ -46,6 +48,8 @@ final class WorkspaceController extends BaseController {
             ],
             "company" => $this->companyCardDataService->current(),
             "support" => $supportContact,
+            "pending" => $overview["pending"],
+            "resources" => $overview["resources"],
         ]);
 
     }

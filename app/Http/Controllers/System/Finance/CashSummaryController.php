@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\System\Finance;
 
 use App\Http\Controllers\System\Base\{BaseController};
+use App\Http\Requests\System\Finance\{CashFilterRequest};
 use App\Services\System\Finance\{CashRegisterService};
 use Illuminate\Contracts\View\{View};
-use Illuminate\Http\{JsonResponse, Request};
+use Illuminate\Http\{JsonResponse};
 
 final class CashSummaryController extends BaseController {
 
@@ -21,12 +22,12 @@ final class CashSummaryController extends BaseController {
 
     }
 
-    public function data(Request $request): JsonResponse {
+    public function data(CashFilterRequest $request): JsonResponse {
 
         return response()->json([
             "bool" => true,
             "data" => $this->service->summary(
-                $this->cashFilters($request),
+                $request->filters(),
                 $this->getUserId()
             ),
         ]);
@@ -39,10 +40,5 @@ final class CashSummaryController extends BaseController {
 
     }
 
-    private function cashFilters(Request $request): array {
-
-        return array_filter($request->input("filter", []), fn($value) => $value !== null && $value !== "");
-
-    }
 
 }

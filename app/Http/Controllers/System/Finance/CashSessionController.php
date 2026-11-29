@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\System\Finance;
 
 use App\Http\Controllers\System\Base\{BaseController};
-use App\Http\Requests\System\Finance\{CloseCashSessionRequest, OpenCashSessionRequest};
+use App\Http\Requests\System\Finance\{CashFilterRequest, CloseCashSessionRequest, OpenCashSessionRequest};
 use App\Services\System\Finance\{CashRegisterService};
 use Illuminate\Contracts\View\{View};
-use Illuminate\Http\{JsonResponse, Request};
+use Illuminate\Http\{JsonResponse};
 use RuntimeException;
 
 final class CashSessionController extends BaseController {
@@ -23,16 +23,30 @@ final class CashSessionController extends BaseController {
 
     }
 
-    public function list(Request $request): JsonResponse {
+    public function list(CashFilterRequest $request): JsonResponse {
 
         return response()->json([
             "bool" => true,
             "data" => $this->service->listSessions(
-                $this->cashFilters($request),
+                $request->filters(),
                 $this->getPerPage($request),
                 $this->getUserId()
             ),
         ]);
+
+    }
+
+    public function preview(int $id): JsonResponse {
+
+        try {
+
+            return response()->json(["bool" => true, "data" => $this->service->prepareClose($this->getUserId(), $id)]);
+
+        }catch(RuntimeException $exception) {
+
+            return response()->json(["bool" => false, "msg" => $exception->getMessage()], 422);
+
+        }
 
     }
 
@@ -75,12 +89,6 @@ final class CashSessionController extends BaseController {
     protected function getTranslationNamespace(): string {
 
         return "System.Finance.cash_sessions";
-
-    }
-
-    private function cashFilters(Request $request): array {
-
-        return array_filter($request->input("filter", []), fn($value) => $value !== null && $value !== "");
 
     }
 

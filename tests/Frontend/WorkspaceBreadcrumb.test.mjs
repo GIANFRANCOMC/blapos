@@ -7,7 +7,7 @@ test("el inicio presenta su encabezado como página raíz", () => {
     const view = readFileSync(new URL("../../resources/views/System/general/Essentials/workspace/main.blade.php", import.meta.url), "utf8");
     const controller = readFileSync(new URL("../../app/Http/Controllers/System/Essentials/WorkspaceController.php", import.meta.url), "utf8");
 
-    assert.match(workspace, /<main class="fg-workspace" aria-label="Inicio">[\s\S]*?<header class="fg-workspace__welcome">\s*<h1>[\s\S]*?<div class="fg-workspace__layout">/);
+    assert.match(workspace, /<main class="fg-workspace" aria-label="Inicio">[\s\S]*?<header class="fg-workspace__welcome">[\s\S]*?<h1>[\s\S]*?class="fg-workspace__layout">/);
     assert.doesNotMatch(workspace, /<Breadcrumb\b|fg-workspace__breadcrumb/);
     assert.match(view, /<div id="app" data-endpoint="\{\{ route\('home\.data'\) \}\}"><\/div>[\s\S]*?Pages\/Essentials\/workspace\/main\.js/);
     assert.doesNotMatch(view, /br-workspace__layout/);

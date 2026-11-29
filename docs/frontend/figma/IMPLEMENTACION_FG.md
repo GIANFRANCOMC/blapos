@@ -17,6 +17,29 @@ La revisión de identidad visual comprobó en navegador los respaldos originales
 
 La revisión del encuadre y el pie comprobó la portada de escritorio a 2560 × 920, 1280 × 800 y 1366 × 450 px. En la vista más estrecha se llegó a Ayuda con Tab y desplazamiento vertical. Se verificó la elección del tamaño de Turnstile. Queda pendiente una revisión visual con el desafío desplegado en la demo.
 
+La portada definitiva del repositorio también está aplicada en los tres estados de escritorio de Figma. Se comprobó el isotipo completo en la demo a 1600 × 780 y 2560 × 920 px y en el diseño panorámico. A 390 × 844 px se verificó la composición de una columna con el formulario y el pie de ayuda, con la portada oculta. [Login panorámico](https://www.figma.com/design/kbo6DMIJ5l2dz9eL1YEr46/Login?node-id=2009-107) · [Login móvil](https://www.figma.com/design/kbo6DMIJ5l2dz9eL1YEr46/Login?node-id=2-420).
+
+## Inicio de System
+
+Inicio se diseñó primero en Figma. Conserva la barra y el riel de Componentes. La bienvenida compacta conserva el degradado azul de Blapos, el saludo y el acceso al buscador global. Las tarjetas frecuentes muestran su icono, nombre y una descripción breve. Favoritos ocupa una franja que se adapta cuando los enlaces necesitan más espacio. En móvil, los accesos pasan a una columna y mantienen toda la tarjeta como área pulsable.
+
+La ficha «Tu empresa» reúne la identificación y un desplegable para los datos de empresa y la ayuda disponible. El RUC y los datos de empresa se muestran como texto. El skeleton conserva la distribución compacta y anuncia «Cargando Inicio». Si la consulta falla, se muestra el error y la opción de reintentar. El módulo reutiliza la respuesta de `/home/data` y los permisos y preferencias del navbar.
+
+- [Escritorio](https://www.figma.com/design/ELAhZWYweVgpjlYk9pA6dl/Inicio?node-id=9-215) · [Móvil](https://www.figma.com/design/ELAhZWYweVgpjlYk9pA6dl/Inicio?node-id=9-270) · [Carga](https://www.figma.com/design/ELAhZWYweVgpjlYk9pA6dl/Inicio?node-id=9-308) · [Favoritos vacíos](https://www.figma.com/design/ELAhZWYweVgpjlYk9pA6dl/Inicio?node-id=11-412) · [Datos y contacto abiertos](https://www.figma.com/design/ELAhZWYweVgpjlYk9pA6dl/Inicio?node-id=15-409)
+- En navegador local, con datos ficticios, se verificó la versión compacta a 1440, 390 y 320 px. La bienvenida mide 96 px en escritorio y 108 px en móvil con el saludo de prueba. Las tarjetas pasan de 58 a 56 px y crecen si un nombre largo lo requiere. Se comprobó el acceso al buscador con teclado, la ficha abierta sin controles de copia, el caso sin soporte y el ajuste de tres favoritos con nombres largos. Las acciones de la franja y de contacto midieron 52 px de alto en las pruebas móviles. La revisión visual con una sesión real de la demo quedó pendiente porque la cuenta documentada no permitió iniciar sesión.
+- La compilación de Vite y las 304 pruebas del frontend pasaron. Las 14 pruebas de `UserWorkspaceTest.php` validaron el destino autenticado, los accesos por rol y los datos del tenant en `blapos_testing`.
+
+
+### Pendientes y recursos de trabajo
+
+Pendientes ocupa una sola superficie justo debajo de la bienvenida. Cada fila comunica el estado verificado y enlaza al módulo que permite consultar el trabajo. «Sin confirmar» distingue una consulta fallida de un pendiente al día. «Actualizar» vuelve a consultar el bloque sin desplazar los accesos, los favoritos ni la ficha de empresa.
+
+Recursos de trabajo muestra una vista breve de las sucursales, almacenes y cajas que la cuenta puede consultar. En móvil aparecen primero Pendientes y los accesos. Los recursos y la empresa siguen en la misma columna. Los bloques que no aplican al perfil se omiten.
+
+[Escritorio](https://www.figma.com/design/ELAhZWYweVgpjlYk9pA6dl/Inicio?node-id=9-215) · [Móvil](https://www.figma.com/design/ELAhZWYweVgpjlYk9pA6dl/Inicio?node-id=9-270) · [Carga](https://www.figma.com/design/ELAhZWYweVgpjlYk9pA6dl/Inicio?node-id=9-308) · [Estado sin confirmar](https://www.figma.com/design/ELAhZWYweVgpjlYk9pA6dl/Inicio?node-id=18-626)
+
+La vista local con datos ficticios se comprobó a 1440, 390 y 320 px. Se probó una actualización exitosa, un fallo que conserva la consulta previa, una fuente sin confirmar y un perfil sin bloques aplicables. A 320 px los enlaces de acción midieron al menos 44 px y no hubo desbordamiento horizontal. Pasaron las 304 pruebas de frontend, la compilación de Vite y las 20 pruebas de Laravel de Inicio y Entregas en `blapos_testing`. La prueba de alcance incluye ventas y compras fuera de la sucursal o almacén permitido, cuenta cancelada, permiso ausente y módulo deshabilitado.
+
 ## Integración de los diseños por mundo · 25 de noviembre de 2026
 
 El alcance incluye los 52 destinos habilitados de System y el acceso del tenant. El mapa de Figma reúne un archivo por submódulo en el mundo correspondiente. Login cuenta con un estado móvil de contraseña enfocada que reutiliza la variante `Foco` del campo de Componentes. [Mapa de Blapos en Figma](https://www.figma.com/design/uAC4aZ5e5a8M9YKLt8mg4U?node-id=4-83) · [Login móvil con foco](https://www.figma.com/design/kbo6DMIJ5l2dz9eL1YEr46/Login?node-id=2006-82).

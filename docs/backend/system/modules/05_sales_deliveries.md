@@ -24,7 +24,7 @@ Permite dar seguimiento a ventas cuya entrega física queda pendiente. La venta 
 ## Seguridad y alcance
 
 - Las consultas se ejecutan sobre la conexión tenant activa.
-- La lista y el registro respetan los almacenes permitidos para el colaborador autenticado.
+- La lista, el registro y el estado que consulta Inicio respetan la sucursal de la venta y los almacenes permitidos para el colaborador. Si su alcance de sucursales o almacenes está vacío, la lista de pendientes queda vacía.
 - La entrega solo acepta almacenes activos de la empresa.
 
 ## UI/UX

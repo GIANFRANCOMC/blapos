@@ -73,7 +73,7 @@
                         <i class="fa-regular fa-star" aria-hidden="true"></i>Aún no tienes favoritos.
                     </p>
                     @slot("footer")
-                        <a href="{{ route('favorites.index') }}" class="dropdown-item fg-menu__item fg-topbar__panel-action">
+                        <a href="{{ route('favorites.index') }}" class="dropdown-item fg-menu__item fg-topbar__panel-action" data-fg-favorites-settings>
                             <i class="fa-solid fa-gear" aria-hidden="true"></i>Configurar favoritos
                         </a>
                     @endslot

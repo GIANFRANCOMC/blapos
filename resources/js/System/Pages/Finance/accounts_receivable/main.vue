@@ -264,7 +264,7 @@ export default {
             summary: {accounts: 0, overdue_accounts: 0, amounts: []},
             selectedAccount: null,
             detailModalId: Utils.uuid(),
-            filters: {search: "", status: "", date_from: "", date_to: ""},
+            filters: {search: "", status: new URLSearchParams(window.location.search).get("status") === "overdue" ? "overdue" : "", date_from: "", date_to: ""},
             appliedFilters: null,
             failedList: null,
             detailError: false,

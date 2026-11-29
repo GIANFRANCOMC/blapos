@@ -6,11 +6,12 @@ namespace App\Http\Controllers\System\Finance;
 
 use App\Helpers\System\{Numbers};
 use App\Http\Controllers\System\Base\{BaseController};
-use App\Http\Requests\System\Finance\{StoreCashMovementRequest};
+use App\Http\Requests\System\Finance\{CashFilterRequest, StoreCashMovementRequest};
 use App\Services\System\Finance\{CashRegisterService};
 use Illuminate\Contracts\View\{View};
-use Illuminate\Http\{JsonResponse, Request, Response};
+use Illuminate\Http\{JsonResponse};
 use RuntimeException;
+use Symfony\Component\HttpFoundation\{StreamedResponse};
 
 final class CashMovementController extends BaseController {
 
@@ -24,12 +25,12 @@ final class CashMovementController extends BaseController {
 
     }
 
-    public function list(Request $request): JsonResponse {
+    public function list(CashFilterRequest $request): JsonResponse {
 
         return response()->json([
             "bool" => true,
             "data" => $this->service->listMovements(
-                $this->cashFilters($request),
+                $request->filters(),
                 $this->getPerPage($request),
                 $this->getUserId()
             ),
@@ -60,50 +61,38 @@ final class CashMovementController extends BaseController {
 
     }
 
-    public function export(Request $request): Response {
+    public function export(CashFilterRequest $request): StreamedResponse {
 
         $rows = $this->service->movementsForExport(
-            $this->cashFilters($request),
+            $request->filters(),
             $this->getUserId()
         );
 
-        $handle = fopen("php://temp", "r+");
+        return response()->streamDownload(function() use ($rows) {
 
-        fputcsv($handle, [
-            "Fecha",
-            "Caja",
-            "Sucursal",
-            "Tipo",
-            "Método de pago",
-            "Referencia",
-            "Responsable",
-            "Importe",
-        ], ";");
+            $handle = fopen("php://output", "w");
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ["Fecha", "Caja", "Sucursal", "Tipo", "Método de pago", "Referencia", "Responsable", "Importe"], ";");
 
-        foreach($rows as $row) {
+            foreach($rows as $row) {
 
-            fputcsv($handle, [
-                $row->occurred_at,
-                $row->cashSession?->register?->name,
-                $row->branch?->name,
-                $row->movement_type,
-                $row->paymentMethod?->name ?? "Efectivo / caja",
-                $row->reference,
-                $row->user?->name,
-                Numbers::formatDecimal($row->amount, thousandsSeparator: ""),
-            ], ";");
+                $text = fn($value) => preg_match("/^[=+@\\t\\r-]/u", (string) $value) ? "'".$value : $value;
+                fputcsv($handle, [
+                    $row->occurred_at,
+                    $text($row->cashSession?->register?->name),
+                    $text($row->branch?->name),
+                    $row->movement_type,
+                    $text($row->paymentMethod?->name ?? "Efectivo / caja"),
+                    $text($row->reference),
+                    $text($row->user?->name),
+                    Numbers::formatDecimal($row->amount, thousandsSeparator: ""),
+                ], ";");
 
-        }
+            }
 
-        rewind($handle);
+            fclose($handle);
 
-        $csv = stream_get_contents($handle);
-        fclose($handle);
-
-        return response("\xEF\xBB\xBF".$csv, 200, [
-            "Content-Type" => "text/csv; charset=UTF-8",
-            "Content-Disposition" => "attachment; filename=blapos-caja-movimientos-".now()->format("Ymd-His").".csv",
-        ]);
+        }, "blapos-caja-movimientos-".now()->format("Ymd-His").".csv", ["Content-Type" => "text/csv; charset=UTF-8"]);
 
     }
 
@@ -113,10 +102,5 @@ final class CashMovementController extends BaseController {
 
     }
 
-    private function cashFilters(Request $request): array {
-
-        return array_filter($request->input("filter", []), fn($value) => $value !== null && $value !== "");
-
-    }
 
 }
