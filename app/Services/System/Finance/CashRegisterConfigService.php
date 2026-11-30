@@ -24,19 +24,6 @@ final class CashRegisterConfigService extends BaseConfigService {
         return self::data([
             "branches" => $references->activeBranchOptions(),
             "paymentMethods" => $references->paymentMethodOptionsFor("sale"),
-            "statuses" => [
-                ["id" => "open", "label" => "Abierta"],
-                ["id" => "closed", "label" => "Cerrada"],
-                ["id" => "canceled", "label" => "Anulada"],
-            ],
-            "movementTypes" => [
-                ["id" => "opening", "label" => "Apertura"],
-                ["id" => "sale", "label" => "Venta"],
-                ["id" => "income", "label" => "Ingreso"],
-                ["id" => "expense", "label" => "Salida"],
-                ["id" => "adjustment", "label" => "Ajuste"],
-                ["id" => "closing", "label" => "Cierre"],
-            ],
         ]);
 
     }

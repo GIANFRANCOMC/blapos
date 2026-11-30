@@ -16,7 +16,7 @@ use App\Services\System\Customers\Customers\{CustomerConfigService};
 use App\Services\System\Customers\Tracking\{TrackingAttendanceConfigService, TrackingCustomerConfigService, TrackingSubscriptionConfigService};
 use App\Services\System\Devices\BiometricDevices\{BiometricDeviceConfigService};
 use App\Services\System\Essentials\{DashboardConfigService, ReportConfigService};
-use App\Services\System\Finance\{CashRegisterConfigService};
+use App\Services\System\Finance\{CashMovementConfigService, CashRegisterConfigService, CashSessionConfigService, CashSummaryConfigService, MiscExpenseConfigService};
 use App\Services\System\Operations\{ServiceOperationConfigService};
 use App\Services\System\Organizations\BookComplaints\{BookComplaintConfigService};
 use App\Services\System\Organizations\Branches\{BranchConfigService};
@@ -45,6 +45,8 @@ final class InitParamsCacheInvalidationService {
 
     public const CUSTOMERS = "customers";
 
+    public const CASH_REGISTERS = "cash_registers";
+
     public const COMPANY_SETTINGS = "company_settings";
 
     public const CURRENCIES = "currencies";
@@ -71,12 +73,21 @@ final class InitParamsCacheInvalidationService {
      * @var array<string, array<class-string>>
      */
     private const DEPENDENCIES = [
+        self::CASH_REGISTERS => [
+            MiscExpenseConfigService::class,
+            CashRegisterConfigService::class,
+            CashSessionConfigService::class,
+            CashMovementConfigService::class,
+            CashSummaryConfigService::class,
+            SaleConfigService::class,
+        ],
         self::BRANDS => [
             BrandConfigService::class,
             ProductConfigService::class,
             ServiceOperationConfigService::class,
         ],
         self::CATEGORIES => [
+            MiscExpenseConfigService::class,
             CategoryConfigService::class,
             ProductConfigService::class,
             ServiceConfigService::class,
@@ -102,6 +113,7 @@ final class InitParamsCacheInvalidationService {
             ServiceOperationConfigService::class,
         ],
         self::BRANCHES => [
+            MiscExpenseConfigService::class,
             BranchConfigService::class,
             UserConfigService::class,
             CashRegisterConfigService::class,
@@ -121,12 +133,14 @@ final class InitParamsCacheInvalidationService {
             AssetManagementConfigService::class,
         ],
         self::USERS => [
+            MiscExpenseConfigService::class,
             UserConfigService::class,
             AssetManagementConfigService::class,
             ServiceOperationConfigService::class,
             UserAttendanceConfigService::class,
         ],
         self::ROLES => [
+            MiscExpenseConfigService::class,
             RoleConfigService::class,
             UserConfigService::class,
         ],
@@ -147,6 +161,7 @@ final class InitParamsCacheInvalidationService {
             SaleConfigService::class,
         ],
         self::CURRENCIES => [
+            MiscExpenseConfigService::class,
             CompanyConfigService::class,
             ProductConfigService::class,
             RecipeConfigService::class,
@@ -160,11 +175,16 @@ final class InitParamsCacheInvalidationService {
             PurchaseConfigService::class,
         ],
         self::PAYMENT_METHODS => [
+            MiscExpenseConfigService::class,
             CashRegisterConfigService::class,
+            CashSessionConfigService::class,
+            CashMovementConfigService::class,
+            CashSummaryConfigService::class,
             SaleConfigService::class,
             PurchaseConfigService::class,
         ],
         self::COMPANY_SETTINGS => [
+            MiscExpenseConfigService::class,
             AssetConfigService::class,
             AssetManagementConfigService::class,
             BiometricDeviceConfigService::class,
@@ -172,6 +192,9 @@ final class InitParamsCacheInvalidationService {
             BranchConfigService::class,
             BrandConfigService::class,
             CashRegisterConfigService::class,
+            CashSessionConfigService::class,
+            CashMovementConfigService::class,
+            CashSummaryConfigService::class,
             CategoryConfigService::class,
             CompanyConfigService::class,
             CustomerConfigService::class,

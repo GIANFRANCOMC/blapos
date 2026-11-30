@@ -117,6 +117,30 @@ Compras replica el patrón de cabecera, detalle, recepción y obligación financ
 
 El alcance se establece por sucursal y caja. Los gastos conservan responsable, método, sesión y trazabilidad.
 
+Los índices de Caja cubren fecha/ID de sesiones y movimientos, caja/sucursal y estado, saldo por sesión/método y origen de movimientos. Gastos dispone de índices por fecha/ID, estado y sucursal. Se crean directamente desde las migraciones base al instalar la base tenant vacía. [Evidencia histórica](../../system/benchmarks/2026_11_30_cash_queries.md).
+
+### Derivadas de búsqueda de cash_movements
+
+La migración base de empresas incorpora cinco columnas `GENERATED ALWAYS AS (...) VIRTUAL`; referencia y nota originales conservan contenido y `utf8mb4_unicode_ci`.
+
+| Columna | Definición y uso |
+| --- | --- |
+| `search_note_prefix` | `VARCHAR(512)`, `utf8mb4_unicode_ci`; `LEFT(note,512)`. Es el texto completo cuando la nota tiene como máximo 512 caracteres. |
+| `search_note_is_long` | `TINYINT`; 1 si `CHAR_LENGTH(note)>512`, 0 en otro caso, incluido NULL. Las notas largas se buscan en el original completo. |
+| `search_text_is_ascii` | `TINYINT`; 1 si referencia y nota completas tienen igual longitud en bytes y caracteres, con NULL neutral. |
+| `search_reference_ascii` | `VARCHAR(100)`, `ascii_bin`; minúsculas de referencia sólo cuando ambos textos son ASCII; NULL en otro caso. |
+| `search_note_ascii` | `VARCHAR(512)`, `ascii_bin`; minúsculas de `LEFT(note,512)` sólo cuando ambos textos son ASCII; NULL en otro caso. |
+
+Los tres índices adicionales de cobertura son `cash_movements_text_page_idx`, `cash_movements_ascii_page_idx` y `cash_movements_user_text_page_idx`. Todas sus columnas son DESC; sus listas exactas están exclusivamente en `2024_02_11_223124_create_init_companies_table.php`. Los dos primeros empiezan por estado, indicador ASCII y nota larga; el tercero por responsable y estado. Se mantienen las claves foráneas y los 14 índices generales anteriores. El coste de escritura de estos índices descendentes debe medirse: InnoDB no aplica change buffering sobre ellos.
+
+MySQL mantiene las derivadas en INSERT y UPDATE individuales o masivos, sin observers; no se guarda una copia del nombre de caja/persona en el movimiento. Ningún campo `search_*` se expone en el DTO. El uso de ASCII se limita a patrones imprimibles sin backslash, datos completos ASCII y nota corta; las demás rutas preservan LIKE. La selección utiliza top-K por fuente/padre LATERAL, con alcance y filtros previos al límite, y deduplicación global antes de cargar relaciones. La caja sólo usa la existencia de una sesión propia en el tenant como preguard necesario, sin unir movimientos ni resolver su cursor en ese paso. Las cuatro particiones LATERAL y la consulta final deciden elegibilidad con todos los filtros/alcances/frontera; el CSV fija el máximo ID coincidente antes de sus guards acotados y bloques.
+
+Una CTE materializada por consulta conserva el top K directo deduplicado. Si `ROW_NUMBER()` encuentra su fila K, los catálogos añaden un umbral inclusivo de fecha/ID igual o mejor en el sentido consultado; si hay menos de K, no se podan los catálogos. El máximo del CSV compara sólo ID. No hay tabla persistente de coincidencias ni cambio en el cursor o los permisos.
+
+La primera migración de una base vacía crea estas cinco columnas y tres índices automáticamente. El proyecto reiniciable no mantiene instaladores adicionales, comprobaciones de existencia, caché de esquema ni variantes de búsqueda para esquemas anteriores. `CashMovementSearch` usa los tres nombres fijos de la migración; el entorno debe soportar MySQL con LATERAL. [Contrato actual](../../system/modules/25_cash_registers.md#búsqueda-textual-exacta-de-movimientos) · [Medición histórica](../../system/benchmarks/2026_11_30_cash_text_search.md).
+
+La comprobación final usó dos millones de movimientos de un dataset de seis millones: oráculo completo de 20 conjuntos de coincidencias con conteo/suma/SHA-256 y páginas de servicio muestreadas en 80 escenarios y 420 muestras, con 516 llamadas verificadas. No representa un recorrido completo por API ni valida concurrencia o cualquier distribución. Se conservaron los datos de tenants existentes y se eliminó la base desechable. [Evidencia JSON](../../system/benchmarks/2026_11_30_cash_text_search.json).
+
 ## Clientes, membresías y fidelización
 
 - `customers`;

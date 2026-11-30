@@ -59,7 +59,7 @@ final class CashRegisterController extends BaseController {
             return response()->json([
                 "bool" => true,
                 "msg" => "Caja registrada correctamente.",
-                "data" => $register,
+                "data" => $register->only(["id", "status"]),
             ]);
 
         }catch(\Throwable $exception) {

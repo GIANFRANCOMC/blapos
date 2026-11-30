@@ -435,22 +435,30 @@ const ENTITY_SPECIAL_ROUTES = {
 
 export function generateRoutes({entity, requestRoute}) {
 
+    const resourcePaths = {
+        cash_registers: "cashRegisters",
+        "cash-sessions": "cashRegisters/sessions",
+        "cash-movements": "cashRegisters/movements",
+        "cash-summary": "cashRegisters/summary",
+        misc_expenses: "cashRegisters/miscExpenses"
+    };
+    const resourcePath = resourcePaths[entity] || entity;
     const baseRoutes = {
-        consult: `${requestRoute}/${entity}`,
-        list: `${requestRoute}/${entity}/list`,
-        export: `${requestRoute}/${entity}/export`,
-        get: `${requestRoute}/${entity}/get`,
-        create: `${requestRoute}/${entity}/create`,
-        store: `${requestRoute}/${entity}`,
-        update: `${requestRoute}/${entity}`,
-        initParams: `${requestRoute}/${entity}/initParams`
+        consult: `${requestRoute}/${resourcePath}`,
+        list: `${requestRoute}/${resourcePath}/list`,
+        export: `${requestRoute}/${resourcePath}/export`,
+        get: `${requestRoute}/${resourcePath}/get`,
+        create: `${requestRoute}/${resourcePath}/create`,
+        store: `${requestRoute}/${resourcePath}`,
+        update: `${requestRoute}/${resourcePath}`,
+        initParams: `${requestRoute}/${resourcePath}/initParams`
     };
 
     // Agregar rutas especiales si existen
     const specialRoutes = ENTITY_SPECIAL_ROUTES[entity];
     if (specialRoutes) {
         Object.keys(specialRoutes).forEach(key => {
-            baseRoutes[key] = `${requestRoute}/${entity}/${specialRoutes[key]}`;
+            baseRoutes[key] = `${requestRoute}/${resourcePath}/${specialRoutes[key]}`;
         });
     }
 

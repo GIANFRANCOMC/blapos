@@ -11,7 +11,7 @@ final class CashFilterRequest extends CompanyFormRequest {
 
     public function rules(): array {
 
-        return [
+        $rules = [
             "filter" => ["nullable", "array"],
             "filter.search" => ["nullable", "string", "max:120"],
             "filter.branch_id" => ["nullable", "integer", "min:1"],
@@ -27,6 +27,15 @@ final class CashFilterRequest extends CompanyFormRequest {
             "page" => ["nullable", "integer", "min:1"],
         ];
 
+        if(in_array($this->route()?->getName(), ["cash_sessions.list", "cash_movements.list"], true)) {
+
+            $rules["page"] = ["prohibited"];
+            $rules["cursor"] = ["nullable", "string", "max:4096"];
+
+        }
+
+        return $rules;
+
     }
 
     public function filters(): array {
@@ -41,6 +50,7 @@ final class CashFilterRequest extends CompanyFormRequest {
             "filter.date_to.after_or_equal" => "La fecha hasta debe ser igual o posterior a la fecha desde.",
             "filter.date_from.date_format" => "Ingresa una fecha desde válida.",
             "filter.date_to.date_format" => "Ingresa una fecha hasta válida.",
+            "page.prohibited" => "Este listado usa navegación anterior y siguiente. Vuelve al inicio para continuar.",
         ]);
 
     }

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\System\Finance;
 use App\Helpers\System\{Numbers};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Finance\{CashFilterRequest, StoreCashMovementRequest};
-use App\Services\System\Finance\{CashRegisterService};
+use App\Services\System\Finance\{CashMovementConfigService, CashMovementService, CashRegisterOptionsService};
 use Illuminate\Contracts\View\{View};
 use Illuminate\Http\{JsonResponse};
 use RuntimeException;
@@ -15,13 +15,24 @@ use Symfony\Component\HttpFoundation\{StreamedResponse};
 
 final class CashMovementController extends BaseController {
 
-    public function __construct(private readonly CashRegisterService $service) {
+    public function __construct(private readonly CashMovementService $service) {
 
     }
 
     public function index(): View {
 
         return view("System/general/Finance/cash_movements/main");
+
+    }
+
+    public function initParams(): JsonResponse {
+
+        $params = clone CashMovementConfigService::getInitParams("main", $this->getUserId());
+        $params->config = clone $params->config;
+        // Open-session state is fresh for every request, outside reference-data cache.
+        $params->config->registers = CashRegisterOptionsService::registers($this->getUserId(), true);
+
+        return response()->json($params);
 
     }
 
@@ -32,7 +43,8 @@ final class CashMovementController extends BaseController {
             "data" => $this->service->listMovements(
                 $request->filters(),
                 $this->getPerPage($request),
-                $this->getUserId()
+                $this->getUserId(),
+                $request->validated("cursor")
             ),
         ]);
 
@@ -50,7 +62,7 @@ final class CashMovementController extends BaseController {
             return response()->json([
                 "bool" => true,
                 "msg" => "Movimiento registrado correctamente.",
-                "data" => $movement,
+                "data" => $movement->only(["id", "cash_session_id"]),
             ]);
 
         }catch(RuntimeException $exception) {
@@ -101,6 +113,5 @@ final class CashMovementController extends BaseController {
         return "System.Finance.cash_movements";
 
     }
-
 
 }

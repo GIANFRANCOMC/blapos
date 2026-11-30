@@ -4,15 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\System\Finance;
 
-use App\Helpers\System\{Numbers, Utilities};
+use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
-use App\Models\System\Finance\{CashSession, MiscExpenseCategory};
-use App\Models\System\General\{Currency};
-use App\Services\System\Base\{CompanyReferenceDataService};
-use App\Services\System\Finance\{MiscExpenseService};
-use Illuminate\Http\{JsonResponse, Request};
-use Illuminate\Support\Facades\{Validator};
-use Illuminate\Validation\{Rule};
+use App\Http\Requests\System\Finance\{CancelMiscExpenseRequest, MiscExpenseFilterRequest, StoreMiscExpenseRequest};
+use App\Services\System\Finance\{MiscExpenseConfigService, MiscExpenseService};
+use Illuminate\Http\{JsonResponse};
 
 final class MiscExpenseController extends BaseController {
 
@@ -26,89 +22,29 @@ final class MiscExpenseController extends BaseController {
 
     public function initParams(): JsonResponse {
 
-        $references = CompanyReferenceDataService::forUser($this->getUserId());
-        $cashSessions = CashSession::query()
-            ->with("register:id,name")
-            ->where("status", "open");
-
-        $allowedCashRegisterIds = $references->allowedCashRegisterIds();
-
-        if($allowedCashRegisterIds !== null) {
-
-            $cashSessions->whereIn("cash_register_id", $allowedCashRegisterIds);
-
-        }
-
-        return response()->json([
-            "bool" => true,
-            "data" => [
-                "branches" => $references->activeBranches(),
-                "cashSessions" => $cashSessions
-                    ->orderByDesc("opened_at")
-                    ->get(),
-                "paymentMethods" => $references->paymentMethodsFor("purchase"),
-                "currencies" => Currency::query()
-                    ->where("status", "active")
-                    ->orderBy("code")
-                    ->get(),
-                "categories" => MiscExpenseCategory::query()
-                    ->where("status", "active")
-                    ->orderBy("name")
-                    ->get(),
-                "users" => $references->users(),
-            ],
-        ]);
+        return response()->json(["bool" => true, "data" => MiscExpenseConfigService::forUser($this->getUserId())]);
 
     }
 
-    public function list(Request $request) {
+    public function list(MiscExpenseFilterRequest $request) {
 
-        return MiscExpenseService::query(
-            [
-                "word" => $request->input("word"),
-                "status" => $request->input("status"),
-                "branch_id" => $request->input("branch_id"),
-            ],
-            $this->getUserId()
-        )->paginate($this->getPerPage($request, Utilities::$per_page_default));
+        return MiscExpenseService::paginate(
+            $request->validated(),
+            $this->getUserId(),
+            $this->getPerPage($request, Utilities::$per_page_default),
+            $request->validated("cursor")
+        );
 
     }
 
-    public function store(Request $request): JsonResponse {
-
-        $validator = Validator::make($request->all(), [
-            "branch_id" => ["nullable", "integer", Rule::exists("branches", "id")],
-            "cash_session_id" => ["nullable", "integer", Rule::exists("cash_sessions", "id")->where("status", "open")],
-            "payment_method_id" => ["nullable", "integer", Rule::exists("payment_methods", "id")],
-            "currency_id" => ["required", "integer", Rule::exists("currencies", "id")->where("status", "active")],
-            "misc_expense_category_id" => ["nullable", "integer", Rule::exists("misc_expense_categories", "id")->where("status", "active")],
-            "responsible_user_id" => ["nullable", "integer", Rule::exists("users", "id")->where("status", "active")],
-            "expense_date" => ["required", "date"],
-            "reference" => ["nullable", "string", "max:100"],
-            "concept" => ["required", "string", "max:255"],
-            "amount" => Numbers::numericRules(min: Numbers::decimalStep(), required: true),
-            "description" => ["nullable", "string", "max:2000"],
-            "observation" => ["nullable", "string", "max:2000"],
-        ], [
-            "required" => "Campo obligatorio.",
-            "numeric" => "Ingresa un número válido.",
-            "gt" => "Debe ser mayor que cero.",
-            "decimal" => Numbers::decimalError(),
-            "max" => "Supera la longitud permitida.",
-        ]);
-
-        if(Numbers::prepareValidator($validator)->fails()) {
-
-            return response()->json(["bool" => false, "errors" => $validator->errors()], 422);
-
-        }
+    public function store(StoreMiscExpenseRequest $request): JsonResponse {
 
         try {
 
             return response()->json([
                 "bool" => true,
                 "msg" => "Gasto registrado correctamente.",
-                "data" => MiscExpenseService::create($this->getUserId(), $validator->validated()),
+                "data" => MiscExpenseService::create($this->getUserId(), $request->validated())->only(["id", "status"]),
             ], 201);
 
         }catch(\Throwable $exception) {
@@ -119,14 +55,14 @@ final class MiscExpenseController extends BaseController {
 
     }
 
-    public function cancel(int $id): JsonResponse {
+    public function cancel(CancelMiscExpenseRequest $request, int $id): JsonResponse {
 
         try {
 
             return response()->json([
                 "bool" => true,
                 "msg" => "Gasto anulado correctamente.",
-                "data" => MiscExpenseService::cancel($id, $this->getUserId()),
+                "data" => MiscExpenseService::cancel($id, $this->getUserId())->only(["id", "status"]),
             ]);
 
         }catch(\Throwable $exception) {

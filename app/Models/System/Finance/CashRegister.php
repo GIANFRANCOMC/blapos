@@ -43,7 +43,7 @@ final class CashRegister extends Model {
 
         return $this->hasOne(CashSession::class, "cash_register_id", "id")
             ->where("status", "open")
-            ->latest("opened_at");
+            ->latest("opened_at")->orderByDesc("id");
 
     }
 

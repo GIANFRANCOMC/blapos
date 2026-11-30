@@ -6,20 +6,31 @@ namespace App\Http\Controllers\System\Finance;
 
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Finance\{CashFilterRequest, CloseCashSessionRequest, OpenCashSessionRequest};
-use App\Services\System\Finance\{CashRegisterService};
+use App\Services\System\Finance\{CashRegisterOptionsService, CashSessionConfigService, CashSessionService};
 use Illuminate\Contracts\View\{View};
 use Illuminate\Http\{JsonResponse};
 use RuntimeException;
 
 final class CashSessionController extends BaseController {
 
-    public function __construct(private readonly CashRegisterService $service) {
+    public function __construct(private readonly CashSessionService $service) {
 
     }
 
     public function index(): View {
 
         return view("System/general/Finance/cash_sessions/main");
+
+    }
+
+    public function initParams(): JsonResponse {
+
+        $params = clone CashSessionConfigService::getInitParams("main", $this->getUserId());
+        $params->config = clone $params->config;
+        // Open-session state is fresh for every request, outside reference-data cache.
+        $params->config->registers = CashRegisterOptionsService::registers($this->getUserId(), false);
+
+        return response()->json($params);
 
     }
 
@@ -30,7 +41,8 @@ final class CashSessionController extends BaseController {
             "data" => $this->service->listSessions(
                 $request->filters(),
                 $this->getPerPage($request),
-                $this->getUserId()
+                $this->getUserId(),
+                $request->validated("cursor")
             ),
         ]);
 
@@ -56,7 +68,7 @@ final class CashSessionController extends BaseController {
 
             $session = $this->service->openSession($this->getUserId(), $request->validated());
 
-            return response()->json(["bool" => true, "msg" => "Caja aperturada correctamente.", "data" => $session]);
+            return response()->json(["bool" => true, "msg" => "Caja aperturada correctamente.", "data" => $session->only(["id", "cash_register_id", "status"])]);
 
         }catch(\Throwable $exception) {
 
@@ -75,7 +87,7 @@ final class CashSessionController extends BaseController {
             return response()->json([
                 "bool" => true,
                 "msg" => "Caja cerrada correctamente. Revisa el arqueo para confirmar diferencias.",
-                "data" => $session,
+                "data" => $session->only(["id", "cash_register_id", "status"]),
             ]);
 
         }catch(RuntimeException $exception) {

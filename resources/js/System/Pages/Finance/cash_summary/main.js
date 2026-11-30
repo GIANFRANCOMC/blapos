@@ -1,3 +1,4 @@
-import {mountCashPage} from "../cash_registers/mount.js";
+import {createApp} from "vue";
+import App from "./main.vue";
 
-mountCashPage("summary");
+createApp(App).mount("#app");

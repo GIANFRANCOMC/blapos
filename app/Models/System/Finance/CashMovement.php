@@ -11,6 +11,8 @@ final class CashMovement extends Model {
 
     protected $table = "cash_movements";
 
+    protected $hidden = ["search_note_prefix", "search_note_is_long", "search_text_is_ascii", "search_reference_ascii", "search_note_ascii"];
+
     protected $fillable = [
         "branch_id",
         "cash_session_id",

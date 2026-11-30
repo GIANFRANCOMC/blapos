@@ -67,11 +67,15 @@ La demo de Chrome tenía una sesión activa. El control se interrumpió porque l
 
 | Diseño en Figma | Ruta | Vista raíz | Aspecto revisado |
 | --- | --- | --- | --- |
-| [Cajas](https://www.figma.com/design/MnBerCeOx38ZKrpF467Eo5?node-id=1-510) | `cash_registers.index` | [main.vue](../../../resources/js/System/Pages/Finance/cash_registers/main.vue) | Rama de cajas: alta, edición y asignación |
-| [Aperturas y cierres](https://www.figma.com/design/llsEKeV0GJtiRbskQ3I1ly?node-id=1-510) | `cash_sessions.index` | [main.vue](../../../resources/js/System/Pages/Finance/cash_registers/main.vue) | Rama de sesiones: apertura, arqueo y cierre |
-| [Movimientos](https://www.figma.com/design/kGssWObIM0Oob72skORiz5?node-id=1-493) | `cash_movements.index` | [main.vue](../../../resources/js/System/Pages/Finance/cash_registers/main.vue) | Rama de movimientos: filtros y estados |
-| [Resumen de caja](https://www.figma.com/design/qFKd2hh9ab4ysGKrziLh0y?node-id=1-493) | `cash_summary.index` | [main.vue](../../../resources/js/System/Pages/Finance/cash_registers/main.vue) | Rama de resumen: tarjetas, filtro y valores largos |
-| [Gastos varios](https://www.figma.com/design/tBEN6oWPlpVRuKHRe3RJI0?node-id=1-510) | `misc_expenses.index` | [main.vue](../../../resources/js/System/Pages/Finance/misc_expenses/main.vue) | Listar egresos, registro y confirmaciones |
+| [Cajas](https://www.figma.com/design/MnBerCeOx38ZKrpF467Eo5?node-id=6-411) | `cash_registers.index` | [main.vue](../../../resources/js/System/Pages/Finance/cash_registers/main.vue) | Cajas, estados y acciones de turno |
+| [Aperturas y cierres](https://www.figma.com/design/llsEKeV0GJtiRbskQ3I1ly?node-id=4-407) | `cash_sessions.index` | [main.vue](../../../resources/js/System/Pages/Finance/cash_sessions/main.vue) | Historial independiente de turnos y arqueos |
+| [Movimientos](https://www.figma.com/design/kGssWObIM0Oob72skORiz5?node-id=4-442) | `cash_movements.index` | [main.vue](../../../resources/js/System/Pages/Finance/cash_movements/main.vue) | Movimientos, filtros y registro independiente |
+| [Resumen de caja](https://www.figma.com/design/qFKd2hh9ab4ysGKrziLh0y?node-id=4-398) | `cash_summary.index` | [main.vue](../../../resources/js/System/Pages/Finance/cash_summary/main.vue) | Métricas y desglose independiente |
+| [Gastos varios](https://www.figma.com/design/tBEN6oWPlpVRuKHRe3RJI0?node-id=4-434) | `misc_expenses.index` | [main.vue](../../../resources/js/System/Pages/Finance/misc_expenses/main.vue) | Gastos, alcance y restricciones de turnos cerrados |
+
+Las cinco revisiones de Caja incluyen cabecera y pie externos a la tabla y acciones con icono y texto. La revisión móvil vigente conserva tablas con desplazamiento horizontal; reemplaza la composición anterior de tarjetas. [Composición aplicada y verificación](../modulos/caja/README.md).
+
+La revisión de cursor actualiza Aperturas y cierres, Movimientos y Gastos varios en escritorio y móvil: cantidad visible en la cabecera y pie con «Anterior / Siguiente», sin números de página ni total global. Mantiene las instancias, variables y estilos FG existentes. Los estados de carga, error, final y recuperación se implementan con el componente compartido `CursorPaginator`; la comprobación visual de la aplicación cubre 1440, 768 y 360 px, además de navegación por teclado con 50 filas.
 
 ### Inventario
 

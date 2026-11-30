@@ -20,9 +20,10 @@
 
 .fg-field-cell:not(:has(> *)) { display: none; }
 .fg-row-title { font-weight: var(--fg-label-weight); overflow-wrap: anywhere; }
-.fg-sales-table-scroll > .fg-table { min-width: 36rem; }
-.fg-sales-table-scroll > .fg-table:where(:has(thead th:nth-child(6))) { min-width: 49rem; }
-.fg-sales-table-scroll > .fg-table:where(:has(thead th:nth-child(8))) { min-width: 62rem; }
+/* The shared record layout must be able to reset desktop widths on mobile. */
+.fg-sales-table-scroll > :where(.fg-table) { min-width: 36rem; }
+.fg-sales-table-scroll > :where(.fg-table:has(thead th:nth-child(6))) { min-width: 49rem; }
+.fg-sales-table-scroll > :where(.fg-table:has(thead th:nth-child(8))) { min-width: 62rem; }
 .fg-sales-table-scroll .fg-table :is(th, td) { position: relative; overflow-wrap: anywhere; }
 .fg-sales-table-scroll .fg-table__state td { padding: 0; }
 .fg-money { display: inline-flex; align-items: baseline; gap: var(--fg-space-1); white-space: nowrap; }

@@ -1,0 +1,79 @@
+{
+    "recorded_at": "2026-11-30T18:05:37+00:00",
+    "entity": "movements",
+    "rows_per_table": 2000000,
+    "per_page": 25,
+    "filters": {
+        "search": "CURSOR-0000999970"
+    },
+    "observed_running_query_age_seconds": 123,
+    "observation": "SHOW FULL PROCESSLIST observed a real unbounded selective service SELECT still executing after 123 seconds. The interrupted measurement was canceled; this is a lower bound, not a completed request duration or p95.",
+    "completed_validation": false,
+    "outcome": "Stopped isolated measurement; no production query semantics changed.",
+    "sql": "select `id`, `branch_id`, `cash_session_id`, `payment_method_id`, `user_id`, `movement_type`, `reference`, `note`, `occurred_at`, `amount` from `cash_movements` where (`reference` like ? or `note` like ? or `cash_session_id` in (select `id` from `cash_sessions` where `cash_register_id` in (select `id` from `cash_registers` where (`name` like ? or `code` like ?))) or `user_id` in (select `id` from `users` where `name` like ?)) and `status` = 'active' order by `cash_movements`.`occurred_at` desc, `cash_movements`.`id` desc limit 26",
+    "bindings": [
+        "%CURSOR-0000999970%",
+        "%CURSOR-0000999970%",
+        "%CURSOR-0000999970%",
+        "%CURSOR-0000999970%",
+        "%CURSOR-0000999970%"
+    ],
+    "explain": [
+        {
+            "id": 1,
+            "select_type": "PRIMARY",
+            "table": "cash_movements",
+            "partitions": null,
+            "type": "range",
+            "possible_keys": "cash_movements_status_date_idx",
+            "key": "cash_movements_status_date_idx",
+            "key_len": "1",
+            "ref": null,
+            "rows": 841344,
+            "filtered": 100,
+            "Extra": "Using index condition; Using where; Backward index scan"
+        },
+        {
+            "id": 4,
+            "select_type": "SUBQUERY",
+            "table": "users",
+            "partitions": null,
+            "type": "ALL",
+            "possible_keys": "PRIMARY",
+            "key": null,
+            "key_len": null,
+            "ref": null,
+            "rows": 1,
+            "filtered": 100,
+            "Extra": "Using where"
+        },
+        {
+            "id": 2,
+            "select_type": "DEPENDENT SUBQUERY",
+            "table": "cash_sessions",
+            "partitions": null,
+            "type": "eq_ref",
+            "possible_keys": "PRIMARY,cash_sessions_register_date_idx,cash_sessions_register_open_idx",
+            "key": "PRIMARY",
+            "key_len": "8",
+            "ref": "func",
+            "rows": 1,
+            "filtered": 100,
+            "Extra": null
+        },
+        {
+            "id": 2,
+            "select_type": "DEPENDENT SUBQUERY",
+            "table": "cash_registers",
+            "partitions": null,
+            "type": "eq_ref",
+            "possible_keys": "PRIMARY",
+            "key": "PRIMARY",
+            "key_len": "8",
+            "ref": "blapos_testing_cash_cursor_20261130171831_c56d90c4.cash_sessions.cash_register_id",
+            "rows": 1,
+            "filtered": 20.985679626464844,
+            "Extra": "Using where"
+        }
+    ]
+}

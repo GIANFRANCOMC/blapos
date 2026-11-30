@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {parse} from "@vue/compiler-sfc";
+import {cursorRequest} from "../../resources/js/System/Helpers/CursorPagination.js";
+import {separatorNumber} from "../../resources/js/Shared/Numbers.js";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const source = read("resources/js/System/Components/Paginator.vue");
@@ -64,6 +66,61 @@ test("el paginador compartido muestra primera y última página y bloquea extrem
 
     assert.match(source, /<button[\s\S]*?:disabled="!navigable\(link\)"/);
     assert.doesNotMatch(source, /href="javascript:void\(0\);"/);
+
+    const filters = {filter: {search: "actual", cash_register_id: 7}, page: 99, cursor: "anterior"};
+    const request = cursorRequest("/cashRegisters/movements/list", {url: "https://otro.example/list?cursor=opaco%2Bfirmado%3D&per_page=25&page=999&filter[search]=viejo#tabla"}, filters);
+    assert.deepEqual(request, {route: "/cashRegisters/movements/list", data: {filter: filters.filter, cursor: "opaco+firmado=", per_page: 25}});
+    assert.deepEqual(cursorRequest("/list", null, filters), {route: "/list", data: {filter: filters.filter}});
+    assert.equal(filters.cursor, "anterior", "no modifica el estado de filtros del consumidor");
+
+    const cursorSource = read("resources/js/System/Components/CursorPaginator.vue");
+    const cursorDescriptor = parse(cursorSource).descriptor;
+    const cursorPaginator = new Function("FgButton", "separatorNumber", cursorDescriptor.script.content
+        .replace(/^import .*;\s*$/gm, "")
+        .replace("export default", "return"))({}, separatorNumber);
+    const navigations = [];
+    const cursorContext = {loading: false, failed: false, pagination: {prev_page_url: "/list?cursor=anterior"}, $emit: (event, url) => navigations.push({event, url})};
+    cursorPaginator.methods.navigate.call(cursorContext, null);
+    cursorContext.loading = true;
+    cursorPaginator.methods.navigate.call(cursorContext, "/list?cursor=siguiente");
+    cursorContext.loading = false;
+    cursorContext.failed = true;
+    cursorPaginator.methods.navigate.call(cursorContext, "/list?cursor=siguiente");
+    assert.deepEqual(navigations, []);
+    cursorContext.failed = false;
+    cursorPaginator.methods.navigate.call(cursorContext, "/list?cursor=siguiente");
+    assert.deepEqual(navigations, [{event: "navigate", url: "/list?cursor=siguiente"}]);
+    assert.equal(cursorContext.pendingFocus, "next");
+    cursorPaginator.methods.navigate.call(cursorContext, "/list?cursor=anterior");
+    assert.equal(cursorContext.pendingFocus, "previous");
+    cursorContext.loading = true;
+    cursorPaginator.methods.reset.call(cursorContext);
+    assert.equal(navigations.length, 2, "el reinicio espera a que termine la consulta");
+    cursorContext.loading = false;
+    cursorPaginator.methods.reset.call(cursorContext);
+    assert.deepEqual(navigations.at(-1), {event: "reset", url: undefined});
+
+    const focusCalls = [];
+    const focusTarget = {focus: options => focusCalls.push(options)};
+    const focusContext = {pendingFocus: "next", $nextTick: run => run(), $refs: {navigation: {
+        querySelector: selector => selector.includes('="next"') ? focusTarget : null
+    }}};
+    cursorPaginator.watch.loading.call(focusContext, true);
+    assert.equal(focusCalls.length, 0);
+    cursorPaginator.watch.loading.call(focusContext, false);
+    assert.deepEqual(focusCalls, [{preventScroll: true}]);
+    assert.equal(focusContext.pendingFocus, null);
+    focusContext.pendingFocus = "next";
+    focusContext.$refs.navigation.querySelector = selector => selector === "button:not(:disabled)" ? focusTarget : null;
+    cursorPaginator.watch.loading.call(focusContext, false);
+    assert.equal(focusCalls.length, 2, "al llegar al extremo mantiene el foco en una acción disponible");
+    focusContext.pendingFocus = "reset";
+    focusContext.$refs = {};
+    assert.doesNotThrow(() => cursorPaginator.watch.loading.call(focusContext, false));
+    assert.equal(cursorPaginator.computed.showReset.call({hasCursor: true, failed: false, visibleCount: 0}), true);
+    assert.equal(cursorPaginator.computed.showReset.call({hasCursor: true, failed: true, visibleCount: 0}), true);
+    assert.equal(cursorPaginator.computed.showReset.call({hasCursor: true, failed: false, visibleCount: 5}), false);
+    assert.doesNotMatch(cursorSource, /Primera|Última|\.total|last_page|current_page/);
 });
 
 test("el paginador es compacto sin alterar globalmente los botones deshabilitados", () => {

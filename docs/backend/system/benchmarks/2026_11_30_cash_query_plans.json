@@ -1,0 +1,352 @@
+{
+    "database": "blapos_testing",
+    "server": "8.0.30",
+    "rows_per_temporary_table": 100000,
+    "before": {
+        "sessions_history": {
+            "key": null,
+            "type": "ALL",
+            "estimated_rows": 108302,
+            "extra": "Using where; Using filesort",
+            "median_ms": 93.194,
+            "returned": 25
+        },
+        "sessions_register": {
+            "key": "legacy_register",
+            "type": "ref",
+            "estimated_rows": 400,
+            "extra": "Using where; Using filesort",
+            "median_ms": 3.626,
+            "returned": 25
+        },
+        "sessions_open": {
+            "key": "legacy_register",
+            "type": "ref",
+            "estimated_rows": 400,
+            "extra": "Using where; Using filesort",
+            "median_ms": 3.371,
+            "returned": 1
+        },
+        "sessions_branch": {
+            "key": "legacy_branch",
+            "type": "ref",
+            "estimated_rows": 4000,
+            "extra": "Using where; Using filesort",
+            "median_ms": 36.178,
+            "returned": 25
+        },
+        "sessions_status": {
+            "key": null,
+            "type": "ALL",
+            "estimated_rows": 108302,
+            "extra": "Using where; Using filesort",
+            "median_ms": 86.672,
+            "returned": 25
+        },
+        "movements_history": {
+            "key": null,
+            "type": "ALL",
+            "estimated_rows": 104649,
+            "extra": "Using where; Using filesort",
+            "median_ms": 130.492,
+            "returned": 25
+        },
+        "movements_branch": {
+            "key": "legacy_branch",
+            "type": "ref",
+            "estimated_rows": 4000,
+            "extra": "Using where; Using filesort",
+            "median_ms": 37.092,
+            "returned": 25
+        },
+        "movements_session": {
+            "key": "legacy_session",
+            "type": "ref",
+            "estimated_rows": 100,
+            "extra": "Using where; Using filesort",
+            "median_ms": 1.387,
+            "returned": 10
+        },
+        "movements_balance": {
+            "key": "legacy_session",
+            "type": "range",
+            "estimated_rows": 300,
+            "extra": "Using index condition; Using where; Using temporary",
+            "median_ms": 2.027,
+            "returned": 3
+        },
+        "movements_origin": {
+            "key": null,
+            "type": "ALL",
+            "estimated_rows": 104649,
+            "extra": "Using where",
+            "median_ms": 96.766,
+            "returned": 1
+        },
+        "expenses_history": {
+            "key": null,
+            "type": "ALL",
+            "estimated_rows": 96792,
+            "extra": "Using where; Using filesort",
+            "median_ms": 92.209,
+            "returned": 25
+        },
+        "expenses_branch": {
+            "key": "legacy_branch",
+            "type": "ref",
+            "estimated_rows": 4000,
+            "extra": "Using where; Using filesort",
+            "median_ms": 30.792,
+            "returned": 25
+        },
+        "expenses_status": {
+            "key": null,
+            "type": "ALL",
+            "estimated_rows": 96792,
+            "extra": "Using where; Using filesort",
+            "median_ms": 135.166,
+            "returned": 25
+        },
+        "expenses_status_canceled": {
+            "key": null,
+            "type": "ALL",
+            "estimated_rows": 96792,
+            "extra": "Using where; Using filesort",
+            "median_ms": 96.081,
+            "returned": 25
+        },
+        "expenses_branch_status": {
+            "key": "legacy_branch",
+            "type": "ref",
+            "estimated_rows": 4000,
+            "extra": "Using where; Using filesort",
+            "median_ms": 16.588,
+            "returned": 25
+        }
+    },
+    "after": {
+        "sessions_history": {
+            "key": "cash_sessions_date_idx",
+            "type": "range",
+            "estimated_rows": 19700,
+            "extra": "Using where; Backward index scan; Using index",
+            "median_ms": 0.789,
+            "returned": 25
+        },
+        "sessions_register": {
+            "key": "cash_sessions_register_date_idx",
+            "type": "range",
+            "estimated_rows": 41,
+            "extra": "Using where; Backward index scan; Using index",
+            "median_ms": 0.813,
+            "returned": 25
+        },
+        "sessions_open": {
+            "key": "cash_sessions_register_open_idx",
+            "type": "ref",
+            "estimated_rows": 50,
+            "extra": "Backward index scan; Using index",
+            "median_ms": 0.726,
+            "returned": 1
+        },
+        "sessions_branch": {
+            "key": "cash_sessions_branch_date_idx",
+            "type": "range",
+            "estimated_rows": 411,
+            "extra": "Using where; Backward index scan; Using index",
+            "median_ms": 0.694,
+            "returned": 25
+        },
+        "sessions_status": {
+            "key": "cash_sessions_status_date_idx",
+            "type": "range",
+            "estimated_rows": 50,
+            "extra": "Using where; Backward index scan; Using index",
+            "median_ms": 0.637,
+            "returned": 25
+        },
+        "movements_history": {
+            "key": "cash_movements_status_date_idx",
+            "type": "range",
+            "estimated_rows": 17780,
+            "extra": "Using where; Backward index scan; Using index",
+            "median_ms": 0.691,
+            "returned": 25
+        },
+        "movements_branch": {
+            "key": "cash_movements_branch_date_idx",
+            "type": "range",
+            "estimated_rows": 411,
+            "extra": "Using where; Backward index scan; Using index",
+            "median_ms": 0.847,
+            "returned": 25
+        },
+        "movements_session": {
+            "key": "cash_movements_session_date_idx",
+            "type": "range",
+            "estimated_rows": 10,
+            "extra": "Using where; Backward index scan; Using index",
+            "median_ms": 0.94,
+            "returned": 10
+        },
+        "movements_balance": {
+            "key": "cash_movements_session_balance_idx",
+            "type": "range",
+            "estimated_rows": 300,
+            "extra": "Using where; Using index",
+            "median_ms": 1.159,
+            "returned": 3
+        },
+        "movements_origin": {
+            "key": "cash_movements_origin_idx",
+            "type": "ref",
+            "estimated_rows": 1,
+            "extra": "Using index",
+            "median_ms": 0.462,
+            "returned": 1
+        },
+        "expenses_history": {
+            "key": "misc_expenses_date_idx",
+            "type": "range",
+            "estimated_rows": 16196,
+            "extra": "Using where; Backward index scan; Using index",
+            "median_ms": 0.621,
+            "returned": 25
+        },
+        "expenses_branch": {
+            "key": "misc_expenses_branch_date_idx",
+            "type": "range",
+            "estimated_rows": 329,
+            "extra": "Using where; Backward index scan; Using index",
+            "median_ms": 0.686,
+            "returned": 25
+        },
+        "expenses_status": {
+            "key": "misc_expenses_date_idx",
+            "type": "range",
+            "estimated_rows": 16196,
+            "extra": "Using where; Backward index scan; Using index",
+            "median_ms": 0.67,
+            "returned": 25
+        },
+        "expenses_status_canceled": {
+            "key": "misc_expenses_status_date_idx",
+            "type": "range",
+            "estimated_rows": 822,
+            "extra": "Using where; Backward index scan; Using index",
+            "median_ms": 0.875,
+            "returned": 25
+        },
+        "expenses_branch_status": {
+            "key": "misc_expenses_branch_status_date_idx",
+            "type": "range",
+            "estimated_rows": 329,
+            "extra": "Using where; Backward index scan; Using index",
+            "median_ms": 0.734,
+            "returned": 25
+        }
+    },
+    "queries": {
+        "sessions_history": "SELECT id,opened_at FROM cash_scale_sessions WHERE opened_at >= '2026-03-01' AND opened_at < '2026-04-01' ORDER BY opened_at DESC,id DESC LIMIT 25",
+        "sessions_register": "SELECT id,opened_at FROM cash_scale_sessions WHERE cash_register_id=7 AND opened_at >= '2026-03-01' AND opened_at < '2026-04-01' ORDER BY opened_at DESC,id DESC LIMIT 25",
+        "sessions_open": "SELECT id FROM cash_scale_sessions WHERE cash_register_id=2 AND status='open' ORDER BY opened_at DESC,id DESC LIMIT 1",
+        "sessions_branch": "SELECT id,opened_at FROM cash_scale_sessions WHERE branch_id=7 AND opened_at >= '2026-03-01' AND opened_at < '2026-04-01' ORDER BY opened_at DESC,id DESC LIMIT 25",
+        "sessions_status": "SELECT id,opened_at FROM cash_scale_sessions WHERE status='open' AND opened_at >= '2026-01-01' ORDER BY opened_at DESC,id DESC LIMIT 25",
+        "movements_history": "SELECT id,occurred_at FROM cash_scale_movements WHERE status='active' AND occurred_at >= '2026-03-01' AND occurred_at < '2026-04-01' ORDER BY occurred_at DESC,id DESC LIMIT 25",
+        "movements_branch": "SELECT id,occurred_at FROM cash_scale_movements WHERE branch_id=7 AND status='active' AND occurred_at >= '2026-03-01' AND occurred_at < '2026-04-01' ORDER BY occurred_at DESC,id DESC LIMIT 25",
+        "movements_session": "SELECT id,occurred_at FROM cash_scale_movements WHERE cash_session_id=7 AND status='active' AND occurred_at >= '2026-03-01' AND occurred_at < '2026-04-01' ORDER BY occurred_at DESC,id DESC LIMIT 25",
+        "movements_balance": "SELECT cash_session_id,payment_method_id,SUM(amount) FROM cash_scale_movements WHERE cash_session_id IN (7,8,9) AND status='active' GROUP BY cash_session_id,payment_method_id",
+        "movements_origin": "SELECT id FROM cash_scale_movements WHERE origin_type='misc_expense' AND origin_id=98765",
+        "expenses_history": "SELECT id,expense_date FROM cash_scale_expenses WHERE expense_date >= '2026-03-01' AND expense_date < '2026-04-01' ORDER BY expense_date DESC,id DESC LIMIT 25",
+        "expenses_branch": "SELECT id,expense_date FROM cash_scale_expenses WHERE branch_id=7 AND expense_date >= '2026-03-01' AND expense_date < '2026-04-01' ORDER BY expense_date DESC,id DESC LIMIT 25",
+        "expenses_status": "SELECT id,expense_date FROM cash_scale_expenses WHERE status='active' AND expense_date >= '2026-03-01' AND expense_date < '2026-04-01' ORDER BY expense_date DESC,id DESC LIMIT 25",
+        "expenses_status_canceled": "SELECT id,expense_date FROM cash_scale_expenses WHERE status='canceled' AND expense_date >= '2026-03-01' AND expense_date < '2026-04-01' ORDER BY expense_date DESC,id DESC LIMIT 25",
+        "expenses_branch_status": "SELECT id,expense_date FROM cash_scale_expenses WHERE branch_id=7 AND status='active' AND expense_date >= '2026-03-01' AND expense_date < '2026-04-01' ORDER BY expense_date DESC,id DESC LIMIT 25"
+    },
+    "indexes": {
+        "cash_scale_sessions": {
+            "cash_sessions_date_idx": [
+                "opened_at",
+                "id"
+            ],
+            "cash_sessions_register_date_idx": [
+                "cash_register_id",
+                "opened_at",
+                "id"
+            ],
+            "cash_sessions_register_open_idx": [
+                "cash_register_id",
+                "status",
+                "opened_at",
+                "id"
+            ],
+            "cash_sessions_branch_date_idx": [
+                "branch_id",
+                "opened_at",
+                "id"
+            ],
+            "cash_sessions_status_date_idx": [
+                "status",
+                "opened_at",
+                "id"
+            ]
+        },
+        "cash_scale_movements": {
+            "cash_movements_status_date_idx": [
+                "status",
+                "occurred_at",
+                "id"
+            ],
+            "cash_movements_branch_date_idx": [
+                "branch_id",
+                "status",
+                "occurred_at",
+                "id"
+            ],
+            "cash_movements_session_date_idx": [
+                "cash_session_id",
+                "status",
+                "occurred_at",
+                "id"
+            ],
+            "cash_movements_session_balance_idx": [
+                "cash_session_id",
+                "status",
+                "payment_method_id",
+                "amount"
+            ],
+            "cash_movements_origin_idx": [
+                "origin_type",
+                "origin_id"
+            ]
+        },
+        "cash_scale_expenses": {
+            "misc_expenses_date_idx": [
+                "expense_date",
+                "id",
+                "status"
+            ],
+            "misc_expenses_branch_date_idx": [
+                "branch_id",
+                "expense_date",
+                "id"
+            ],
+            "misc_expenses_status_date_idx": [
+                "status",
+                "expense_date",
+                "id"
+            ],
+            "misc_expenses_branch_status_date_idx": [
+                "branch_id",
+                "status",
+                "expense_date",
+                "id"
+            ]
+        }
+    },
+    "method": {
+        "tables": "Connection-local TEMPORARY InnoDB tables; no tenant application rows changed",
+        "samples": "Median of three local executions per query, before\/after; not a production latency SLA",
+        "limits": "Synthetic distributions and narrow projections; estimated_rows is EXPLAIN cardinality, not a measured row count. Runtime timings can vary with concurrent local work."
+    }
+}

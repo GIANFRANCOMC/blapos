@@ -47,7 +47,7 @@ test("los buscadores propios reutilizan SearchInput y el panel central conserva 
     for(const path of [
         "resources/js/System/Pages/Finance/accounts_payable/main.vue",
         "resources/js/System/Pages/Finance/accounts_receivable/main.vue",
-        "resources/js/System/Pages/Finance/cash_registers/CashFilters.vue",
+        "resources/js/System/Pages/Finance/cash_shared/CashFilters.vue",
         "resources/js/System/Pages/Finance/misc_expenses/main.vue",
         "resources/js/System/Pages/General/master_data/main.vue",
         "resources/js/System/Pages/Organizations/roles/main.vue",

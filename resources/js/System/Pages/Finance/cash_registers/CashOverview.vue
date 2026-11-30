@@ -7,7 +7,9 @@
         </article>
         <article class="fg-cash-overview__item">
             <span class="fg-field__label">Listas para abrir</span>
-            <strong>{{ registers.filter(register => !register.is_open && register.status === 'active').length }}</strong>
+            <strong>
+                {{ registers.filter(register => !register.is_open && register.status === 'active').length }}
+            </strong>
             <span>Activas y sin turno abierto</span>
         </article>
         <article class="fg-cash-overview__item">

@@ -392,7 +392,16 @@ final class CompanyDecimalPrecisionTest extends TestCase {
         $registerData = $service->listRegisters($userId)->firstWhere("id", $register->id);
         $this->assertSame(150.25, $registerData["current_amount"]);
         $this->assertSame("150.25", $registerData["open_session"]->expected_amount);
-        $this->assertSame("150.25", $service->listSessions($filters, 10, $userId)->items()[0]->expected_amount);
+        $sessions = $service->listSessions($filters, 10, $userId);
+        $this->assertSame("150.25", $sessions->items()[0]->expected_amount);
+        $sessionPage = $sessions->toArray();
+        $this->assertSame("cursor", $sessionPage["pagination_type"]);
+        $this->assertSame(1, $sessionPage["count"]);
+        $this->assertSame("150.25", $sessionPage["data"][0]["expected_amount"]);
+        $this->assertNull($sessionPage["next_cursor"]);
+        $this->assertNull($sessionPage["prev_cursor"]);
+        $this->assertArrayNotHasKey("total", $sessionPage);
+        $this->assertArrayNotHasKey("current_page", $sessionPage);
         $this->assertSame("150.25", $service->summary($filters, $userId)["totals"]["expected"]);
         $this->assertSame("0.00", $service->summary($filters, $userId)["totals"]["difference"]);
         $this->assertEquals(100, $session->fresh()->expected_amount);

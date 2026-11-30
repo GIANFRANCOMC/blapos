@@ -1,0 +1,49 @@
+{
+    "recorded_at": "2026-11-30T17:54:39+00:00",
+    "scope": "Partial real-service benchmark before scalar scope optimization; 2M rows per table; same benchmark register filter and midpoint boundary. Sequential local measurements, not a production SLA.",
+    "entity": "movements",
+    "filters": {
+        "cash_register_id": 2
+    },
+    "per_page": 25,
+    "boundary_id": 1000000,
+    "sample_count": 5,
+    "p95_ms": 17912.583,
+    "sql": "select `id`, `branch_id`, `cash_session_id`, `payment_method_id`, `user_id`, `movement_type`, `reference`, `note`, `occurred_at`, `amount` from `cash_movements` where exists (select * from `cash_sessions` where `cash_movements`.`cash_session_id` = `cash_sessions`.`id` and `cash_register_id` = ?) and `status` = 'active' and (`cash_movements`.`occurred_at` < ? or (`cash_movements`.`occurred_at` = ? and `cash_movements`.`id` < ?)) order by `cash_movements`.`occurred_at` desc, `cash_movements`.`id` desc limit 26",
+    "bindings": [
+        2,
+        "2020-02-04 17:19:00",
+        "2020-02-04 17:19:00",
+        1000000
+    ],
+    "explain": [
+        {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "cash_sessions",
+            "partitions": null,
+            "type": "ref",
+            "possible_keys": "PRIMARY,cash_sessions_register_date_idx,cash_sessions_register_open_idx",
+            "key": "cash_sessions_register_open_idx",
+            "key_len": "8",
+            "ref": "const",
+            "rows": 211340,
+            "filtered": 100,
+            "Extra": "Using index; Using temporary; Using filesort"
+        },
+        {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "cash_movements",
+            "partitions": null,
+            "type": "ref",
+            "possible_keys": "PRIMARY,cash_movements_status_date_idx,cash_movements_session_date_idx,cash_movements_session_balance_idx",
+            "key": "cash_movements_session_date_idx",
+            "key_len": "10",
+            "ref": "blapos_testing_cash_cursor_20261130171831_c56d90c4.cash_sessions.id,const",
+            "rows": 1,
+            "filtered": 35.5521125793457,
+            "Extra": "Using index condition"
+        }
+    ]
+}

@@ -1,0 +1,17 @@
+{
+    "measured_at": "2026-11-30T19:11:28+00:00",
+    "database_version": "8.0.30",
+    "collation": "utf8mb4_unicode_ci",
+    "candidate_collation": "ascii_bin",
+    "matrix": {
+        "pairs": 16384,
+        "differing_pairs": "756",
+        "eligible_pairs": "12032",
+        "eligible_differences": "0"
+    },
+    "eligible_differences": [],
+    "interleaved_controls_checked": 128,
+    "interleaved_differences": [],
+    "matrix_sql": "WITH RECURSIVE n AS (SELECT 0 AS c UNION ALL SELECT c+1 FROM n WHERE c<127) SELECT COUNT(*) AS pairs,SUM(original_result<>binary_result) AS differing_pairs,SUM(CASE WHEN pattern_code BETWEEN 32 AND 126 AND pattern_code<>92 THEN 1 ELSE 0 END) AS eligible_pairs,SUM(CASE WHEN pattern_code BETWEEN 32 AND 126 AND pattern_code<>92 THEN original_result<>binary_result ELSE 0 END) AS eligible_differences FROM (SELECT a.c AS data_code,b.c AS pattern_code,(CHAR(a.c USING utf8mb4) COLLATE utf8mb4_unicode_ci LIKE CONCAT('%',CHAR(b.c USING utf8mb4),'%') COLLATE utf8mb4_unicode_ci) AS original_result,(LOWER(CHAR(a.c USING ascii)) COLLATE ascii_bin LIKE CONCAT(_ascii'%',LOWER(CHAR(b.c USING ascii)),_ascii'%') COLLATE ascii_bin) AS binary_result FROM n a CROSS JOIN n b) comparisons",
+    "interleaved_sql": "WITH RECURSIVE n AS (SELECT 0 AS c UNION ALL SELECT c+1 FROM n WHERE c<127) SELECT c AS control_code,(CONCAT('A',CHAR(c USING utf8mb4),'B') COLLATE utf8mb4_unicode_ci LIKE _utf8mb4'%ab%' COLLATE utf8mb4_unicode_ci) AS original_result,(LOWER(CONCAT(_ascii'A',CHAR(c USING ascii),_ascii'B')) COLLATE ascii_bin LIKE _ascii'%ab%' COLLATE ascii_bin) AS binary_result FROM n HAVING original_result<>binary_result"
+}

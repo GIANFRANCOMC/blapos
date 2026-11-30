@@ -6,20 +6,42 @@ namespace App\Services\System\Finance;
 
 use App\Helpers\System\{Numbers};
 use App\Models\System\Finance\{CashMovement, CashSession, MiscExpense};
-use App\Services\System\Organizations\{AccessScopeService};
+use App\Services\System\Base\{CompanyReferenceDataService};
 use DomainException;
 use Illuminate\Database\Eloquent\{Builder};
 use Illuminate\Support\Facades\{DB};
 
 final class MiscExpenseService {
 
+    public static function paginate(array $filters, int $userId, int $perPage, ?string $cursor = null): CashCursorPaginator {
+
+        return CashCursorPagination::paginate(self::query($filters, $userId), "miscExpenses", $filters, $perPage, $userId, $cursor)
+            ->through(function(MiscExpense $expense) {
+
+                foreach(["branch", "currency", "responsibleUser"] as $relation) {
+
+                    $expense->getRelation($relation)?->setAppends([]);
+
+                }
+
+                return $expense;
+
+            });
+
+    }
+
     public static function query(array $filters = [], ?int $userId = null): Builder {
 
         $query = MiscExpense::query()
+            ->select([
+                "id", "branch_id", "cash_session_id", "currency_id",
+                "misc_expense_category_id", "responsible_user_id", "expense_date", "reference",
+                "concept", "amount", "status",
+            ])
             ->with([
                 "branch:id,name",
                 "cashSession:id,cash_register_id,status",
-                "paymentMethod:id,name",
+                "cashSession.register:id,name",
                 "currency:id,code,sign",
                 "category:id,name",
                 "responsibleUser:id,name",
@@ -27,13 +49,26 @@ final class MiscExpenseService {
 
         if($userId !== null) {
 
-            $branchIds = \App\Services\System\Base\CompanyReferenceDataService::forUser($userId)->allowedBranchIds();
+            $references = CompanyReferenceDataService::forUser($userId);
+            $branchIds = $references->allowedBranchIds();
+            $cashRegisterIds = $references->allowedCashRegisterIds();
 
             if($branchIds !== null) {
 
                 $query->where(function($query) use ($branchIds) {
 
                     $query->whereNull("branch_id")->orWhereIn("branch_id", $branchIds);
+
+                });
+
+            }
+
+            if($cashRegisterIds !== null) {
+
+                $query->where(function($query) use ($cashRegisterIds) {
+
+                    $query->whereNull("cash_session_id")
+                        ->orWhereHas("cashSession", fn($sessions) => $sessions->whereIn("cash_register_id", $cashRegisterIds));
 
                 });
 
@@ -68,7 +103,10 @@ final class MiscExpenseService {
 
         }
 
-        return $query->orderByDesc("expense_date")->orderByDesc("id");
+        return $query
+            ->when($filters["date_from"] ?? null, fn($query, $date) => $query->where("expense_date", ">=", $date))
+            ->when($filters["date_to"] ?? null, fn($query, $date) => $query->where("expense_date", "<=", $date))
+            ->orderByDesc("expense_date")->orderByDesc("id");
 
     }
 
@@ -78,11 +116,7 @@ final class MiscExpenseService {
 
             $branchId = isset($data["branch_id"]) ? (int) $data["branch_id"] : null;
 
-            if($branchId && !AccessScopeService::canAccess(auth()->user(), AccessScopeService::BRANCH, $branchId)) {
-
-                throw new DomainException("No tienes acceso a la sucursal seleccionada.");
-
-            }
+            self::assertBranchAccess($userId, $branchId);
 
             $cashSessionId = isset($data["cash_session_id"]) ? (int) $data["cash_session_id"] : null;
 
@@ -92,7 +126,16 @@ final class MiscExpenseService {
 
                 $cashSession = CashSession::query()
                     ->where("status", "open")
+                    ->lockForUpdate()
                     ->findOrFail($cashSessionId);
+                CashRegisterAccess::assertAccess($userId, (int) $cashSession->cash_register_id);
+                self::assertBranchAccess($userId, (int) $cashSession->branch_id);
+
+                if($branchId !== null && $branchId !== (int) $cashSession->branch_id) {
+
+                    throw new DomainException("La caja seleccionada pertenece a otra sucursal. Selecciona una caja de esta sucursal.");
+
+                }
 
             }
 
@@ -133,7 +176,7 @@ final class MiscExpenseService {
                     "origin_type" => "misc_expense",
                     "origin_id" => $expense->id,
                     "amount" => $amount * -1,
-                    "reference" => $expense->concept,
+                    "reference" => mb_substr($expense->concept, 0, 100),
                     "note" => $expense->observation,
                     "occurred_at" => now(),
                     "status" => "active",
@@ -142,7 +185,7 @@ final class MiscExpenseService {
 
             }
 
-            return $expense->load(["branch", "paymentMethod", "currency", "category", "responsibleUser"]);
+            return $expense;
 
         });
 
@@ -163,6 +206,21 @@ final class MiscExpenseService {
 
             }
 
+            self::assertBranchAccess($userId, $expense->branch_id === null ? null : (int) $expense->branch_id);
+
+            if($expense->cash_session_id !== null) {
+
+                $session = CashSession::query()->lockForUpdate()->findOrFail($expense->cash_session_id);
+                CashRegisterAccess::assertAccess($userId, (int) $session->cash_register_id);
+
+                if($session->status !== "open") {
+
+                    throw new DomainException("No puedes anular un gasto de un turno cerrado. El arqueo de ese turno ya fue confirmado.");
+
+                }
+
+            }
+
             $expense->update([
                 "status" => "canceled",
                 "canceled_at" => now(),
@@ -180,9 +238,21 @@ final class MiscExpenseService {
                     "updated_by" => $userId,
                 ]);
 
-            return $expense->refresh();
+            return $expense;
 
         });
+
+    }
+
+    private static function assertBranchAccess(int $userId, ?int $branchId): void {
+
+        $allowedIds = CompanyReferenceDataService::forUser($userId)->allowedBranchIds();
+
+        if($branchId !== null && $allowedIds !== null && !in_array($branchId, $allowedIds, true)) {
+
+            throw new DomainException("No tienes acceso a la sucursal seleccionada.");
+
+        }
 
     }
 

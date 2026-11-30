@@ -26,6 +26,47 @@ test("el scroll horizontal de las tablas se mantiene local incluso con el menú 
     for(const file of ["Shared/inline-actions.css", "System/fg/modules/operational-layouts.css"]) {
         assert.doesNotMatch(read(`resources/css/${file}`), /\.table-responsive:has\([^{}]*\.show[^{}]*\)\s*\{[^}]*overflow: visible;/);
     }
+
+    const cashStyles = read("resources/css/System/fg/modules/cash.css");
+    const responsiveTable = read("resources/js/Shared/ResponsiveTable.vue");
+    assert.match(responsiveTable, /:tabindex="canScroll \? 0 : undefined"/);
+    assert.match(responsiveTable, /:role="canScroll \? 'region' : undefined"/);
+    assert.match(cashStyles, /\.fg-cash-table\s*\{[^}]*table-layout: auto;[^}]*min-inline-size: [1-9][\d.]*rem;/);
+    assert.match(cashStyles, /\.fg-cash-table__actions\s*\{[^}]*inline-size: 1%;[^}]*white-space: nowrap;/);
+    assert.match(cashStyles, /\.fg-cash-table__actions \.fg-button\s*\{[^}]*flex: 0 0 auto;[^}]*inline-size: max-content;[^}]*max-inline-size: none;[^}]*white-space: nowrap;/);
+
+    const cashPages = ["cash_registers/main.vue", "cash_sessions/main.vue", "cash_movements/main.vue", "cash_summary/main.vue", "misc_expenses/main.vue", "cash_shared/CashPageSkeleton.vue"];
+    for(const page of cashPages) {
+        const file = `resources/js/System/Pages/Finance/${page}`;
+        const {descriptor} = parse(read(file));
+        assert.doesNotMatch(descriptor.template.content, /\bfg-record-table(?:\s|"|__)/, `${file}: no debe activar tarjetas móviles`);
+        let tables = 0;
+        const nodes = [];
+        function walkCash(node, parents = []) {
+            nodes.push(node);
+            if(node.tag === "table") {
+                tables++;
+                assert.ok(parents.some(parent => parent.tag === "ResponsiveTable"), `${file}: falta contenedor de scroll accesible`);
+                assert.ok(node.props.some(prop => prop.name === "class" && /\bfg-cash-table\b/.test(prop.value?.content)), `${file}: falta variante tabular de Caja`);
+                assert.ok(node.children.some(child => child.tag === "thead"), `${file}: falta cabecera de columnas`);
+            }
+            for(const child of node.children || []) walkCash(child, node.type === 1 ? [...parents, node] : parents);
+        }
+        walkCash(parseTemplate(descriptor.template.content));
+        assert.ok(tables > 0, `${file}: falta tabla`);
+        if(["cash_registers/main.vue", "misc_expenses/main.vue"].includes(page)) {
+            const actionCells = nodes.filter(node => node.tag === "td" && node.props.some(prop => prop.name === "class" && /\bfg-cash-table__actions\b/.test(prop.value?.content)));
+            assert.ok(actionCells.length, `${file}: falta celda de acciones con ancho intrínseco`);
+            assert.ok(nodes.some(node => node.tag === "th" && node.props.some(prop => prop.name === "class" && /\bfg-cash-table__actions\b/.test(prop.value?.content))), `${file}: la cabecera debe compartir el ancho de acciones`);
+            const descendants = node => [node, ...(node.children || []).flatMap(descendants)];
+            const rowButtons = actionCells.flatMap(descendants).filter(node => node.tag === "FgButton");
+            assert.ok(rowButtons.length, `${file}: faltan acciones de fila`);
+            for(const button of rowButtons) {
+                assert.ok(button.props.some(prop => prop.name === "icon" && prop.value?.content), `${file}: acción sin icono`);
+                assert.ok(descendants(button).some(node => (node.type === 2 && node.content.trim()) || node.type === 5), `${file}: acción sin texto visible`);
+            }
+        }
+    }
 });
 
 test("el tooltip Acciones se oculta cuando se abre el menú de la fila", () => {
@@ -107,6 +148,39 @@ test("el pie se oculta al cargar y muestra el total al terminar, incluso con cer
     }
     const countWhileLoading = await renderToString(Vue.createSSRApp(ListResultCount, {pagination: {total: 75}, loading: true}));
     assert.doesNotMatch(countWhileLoading, /Mostrando|75/);
+
+    const FgButton = {
+        props: ["disabled", "tone"],
+        setup(props, {attrs, slots}) {
+            return () => Vue.h("button", {...attrs, disabled: props.disabled}, slots.default?.());
+        }
+    };
+    const CursorPaginator = component("resources/js/System/Components/CursorPaginator.vue", {FgButton, separatorNumber});
+    for(const state of [
+        {data: [{id: 1}, {id: 2}], next: "/next", prev: null, hasCursor: false},
+        {data: [{id: 3}], next: null, prev: "/prev", hasCursor: true},
+        {data: [], next: null, prev: null, hasCursor: true},
+        {data: [], next: "/next", prev: "/prev", hasCursor: true, failed: true},
+        {data: [{id: 1}], next: "/next", prev: null, hasCursor: true, loading: true}
+    ]) {
+        const html = await renderToString(Vue.createSSRApp(CursorPaginator, {
+            pagination: {data: state.data, next_page_url: state.next, prev_page_url: state.prev, total: 999},
+            hasCursor: state.hasCursor, failed: state.failed, loading: state.loading
+        }));
+        if(state.loading) {
+            assert.doesNotMatch(html, /fg-pagination|Mostrando|<button/);
+            continue;
+        }
+        assert.doesNotMatch(html, /999|Primera|Última|aria-current="page"/);
+        assert.equal(/Volver al inicio/.test(html), state.hasCursor && (Boolean(state.failed) || state.data.length === 0));
+        const previous = html.match(/<button\b([^>]*)>\s*Anterior\s*<\/button>/)?.[1];
+        const next = html.match(/<button\b([^>]*)>\s*Siguiente\s*<\/button>/)?.[1];
+        assert.ok(previous !== undefined && next !== undefined, "ofrece navegación anterior y siguiente");
+        assert.equal(/disabled/.test(previous), Boolean(state.failed || !state.prev));
+        assert.equal(/disabled/.test(next), Boolean(state.failed || !state.next));
+        if(state.failed) assert.match(html, /No se pudo consultar esta página/);
+        else assert.match(html, new RegExp(`Mostrando ${state.data.length} registros? en esta página`));
+    }
 });
 
 test("todos los listados paginados comparten el pie, total y estado de carga sin ocultarlo al quedar vacíos", () => {
@@ -121,14 +195,21 @@ test("todos los listados paginados comparten el pie, total y estado de carga sin
         const {descriptor} = parse(read(file));
         if(!descriptor.template) continue;
         function walk(node, parents = []) {
-            if(node.tag === "Paginator") {
+            if(["Paginator", "CursorPaginator"].includes(node.tag)) {
                 usages++;
                 for(const name of ["pagination", "loading"]) {
                     assert.ok(node.props.some(p => p.name === "bind" && p.arg?.content === name), `${file}: falta ${name}`);
                 }
                 for(const parent of [...parents, node]) {
                     assert.ok(!parent.props?.some(p => ["if", "else-if"].includes(p.name) && /\.total\s*>|\.data\??\.length/.test(p.exp?.content)), `${file}: pie oculto sin resultados`);
-                    assert.ok(!parent.props?.some(p => p.name === "class" && /table-responsive|\bmt-[1-5]\b|d-none/.test(p.value?.content)), `${file}: pie dentro de scroll o espaciado adicional`);
+                    assert.ok(!parent.props?.some(p => p.name === "class" && /table-responsive|fg-record-list__surface|\bmt-[1-5]\b|d-none/.test(p.value?.content)), `${file}: pie dentro de superficie de tabla, scroll o espaciado adicional`);
+                }
+            }
+            const isListHeading = node.props?.some(p => p.name === "class" && /\bfg-list-heading\b/.test(p.value?.content));
+            const isFooterSlot = node.tag === "slot" && node.props?.some(p => p.name === "name" && p.value?.content === "footer");
+            if(isListHeading || isFooterSlot) {
+                for(const parent of parents) {
+                    assert.ok(!parent.props?.some(p => p.name === "class" && /fg-record-list__surface|table-responsive|fg-table-scroll/.test(p.value?.content)), `${file}: cabecera o pie dentro de la superficie o scroll de tabla`);
                 }
             }
             for(const child of node.children || []) walk(child, node.type === 1 ? [...parents, node] : parents);

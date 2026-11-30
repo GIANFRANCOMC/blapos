@@ -54,6 +54,10 @@ return new class extends Migration {
             $table->foreign("currency_id")->references("id")->on("currencies")->restrictOnDelete();
             $table->foreign("misc_expense_category_id")->references("id")->on("misc_expense_categories")->nullOnDelete();
             $table->foreign("responsible_user_id")->references("id")->on("users")->nullOnDelete();
+            $table->index(["expense_date", "id", "status"], "misc_expenses_date_idx");
+            $table->index(["branch_id", "expense_date", "id"], "misc_expenses_branch_date_idx");
+            $table->index(["status", "expense_date", "id"], "misc_expenses_status_date_idx");
+            $table->index(["branch_id", "status", "expense_date", "id"], "misc_expenses_branch_status_date_idx");
 
         });
 

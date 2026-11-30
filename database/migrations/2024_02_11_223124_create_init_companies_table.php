@@ -520,6 +520,11 @@ return new class extends Migration {
             $table->foreign("cash_register_id")->references("id")->on("cash_registers")->onDelete("cascade");
             $table->foreign("opened_by")->references("id")->on("users")->onDelete("cascade");
             $table->foreign("closed_by")->references("id")->on("users")->nullOnDelete();
+            $table->index(["opened_at", "id"], "cash_sessions_date_idx");
+            $table->index(["cash_register_id", "opened_at", "id"], "cash_sessions_register_date_idx");
+            $table->index(["cash_register_id", "status", "opened_at", "id"], "cash_sessions_register_open_idx");
+            $table->index(["branch_id", "opened_at", "id"], "cash_sessions_branch_date_idx");
+            $table->index(["status", "opened_at", "id"], "cash_sessions_status_date_idx");
 
         });
 
@@ -556,8 +561,13 @@ return new class extends Migration {
             $table->string("origin_type", 60)->nullable();
             $table->unsignedBigInteger("origin_id")->nullable();
             $table->decimal("amount", 15, 3)->default(0);
-            $table->string("reference", 100)->nullable();
-            $table->text("note")->nullable();
+            $table->string("reference", 100)->charset("utf8mb4")->collation("utf8mb4_unicode_ci")->nullable();
+            $table->text("note")->charset("utf8mb4")->collation("utf8mb4_unicode_ci")->nullable();
+            $table->string("search_note_prefix", 512)->charset("utf8mb4")->collation("utf8mb4_unicode_ci")->nullable()->virtualAs("LEFT(`note`, 512)");
+            $table->boolean("search_note_is_long")->virtualAs("CASE WHEN CHAR_LENGTH(`note`) > 512 THEN 1 ELSE 0 END");
+            $table->boolean("search_text_is_ascii")->virtualAs("CASE WHEN (`reference` IS NULL OR LENGTH(`reference`) = CHAR_LENGTH(`reference`)) AND (`note` IS NULL OR LENGTH(`note`) = CHAR_LENGTH(`note`)) THEN 1 ELSE 0 END");
+            $table->string("search_reference_ascii", 100)->charset("ascii")->collation("ascii_bin")->nullable()->virtualAs("CASE WHEN `search_text_is_ascii` = 1 THEN LOWER(`reference`) ELSE NULL END");
+            $table->string("search_note_ascii", 512)->charset("ascii")->collation("ascii_bin")->nullable()->virtualAs("CASE WHEN `search_text_is_ascii` = 1 THEN LOWER(LEFT(`note`, 512)) ELSE NULL END");
             $table->timestamp("occurred_at")->useCurrent();
             $table->enum("status", ["active", "canceled", "inactive"])->default("active");
 
@@ -570,6 +580,16 @@ return new class extends Migration {
             $table->foreign("cash_session_id")->references("id")->on("cash_sessions")->nullOnDelete();
             $table->foreign("payment_method_id")->references("id")->on("payment_methods")->nullOnDelete();
             $table->foreign("user_id")->references("id")->on("users")->onDelete("cascade");
+            $table->index(["status", "occurred_at", "id"], "cash_movements_status_date_idx");
+            $table->index(["branch_id", "status", "occurred_at", "id"], "cash_movements_branch_date_idx");
+            $table->index(["cash_session_id", "status", "occurred_at", "id"], "cash_movements_session_date_idx");
+            $table->index(["cash_session_id", "status", "payment_method_id", "amount"], "cash_movements_session_balance_idx");
+            $table->index(["origin_type", "origin_id"], "cash_movements_origin_idx");
+            // Forward index traversal follows the normal newest-first history.
+            $table->rawIndex("status DESC, search_text_is_ascii DESC, search_note_is_long DESC, occurred_at DESC, id DESC, branch_id DESC, cash_session_id DESC, payment_method_id DESC, user_id DESC, movement_type DESC, reference DESC, search_note_prefix DESC", "cash_movements_text_page_idx");
+
+            $table->rawIndex("status DESC, search_text_is_ascii DESC, search_note_is_long DESC, occurred_at DESC, id DESC, branch_id DESC, cash_session_id DESC, payment_method_id DESC, user_id DESC, movement_type DESC, search_reference_ascii DESC, search_note_ascii DESC", "cash_movements_ascii_page_idx");
+            $table->rawIndex("user_id DESC, status DESC, occurred_at DESC, id DESC, branch_id DESC, cash_session_id DESC, payment_method_id DESC, movement_type DESC", "cash_movements_user_text_page_idx");
 
         });
 
@@ -665,6 +685,7 @@ return new class extends Migration {
         });
 
         Schema::create("inventory_transfer_operations", function(Blueprint $table) {
+
             $table->id();
             $table->foreignId("inventory_transfer_id")->constrained()->restrictOnDelete();
             $table->enum("kind", ["receipt", "return", "loss"]);
@@ -675,9 +696,11 @@ return new class extends Migration {
             $table->string("reason", 255)->nullable();
             $table->timestamp("occurred_at");
             $table->unique(["inventory_transfer_id", "request_key"], "transfer_operations_request_uq");
+
         });
 
         Schema::create("inventory_transfer_operation_items", function(Blueprint $table) {
+
             $table->id();
             $table->foreignId("inventory_transfer_operation_id");
             $table->foreignId("inventory_transfer_item_id");
@@ -687,9 +710,11 @@ return new class extends Migration {
             $table->decimal("quantity", 15, 3);
             $table->decimal("value", 15, 3);
             $table->unique(["inventory_transfer_operation_id", "inventory_transfer_item_id"], "transfer_operation_items_line_uq");
+
         });
 
         Schema::create("inventory_transfer_status_events", function(Blueprint $table) {
+
             $table->id();
             $table->foreignId("inventory_transfer_id")->constrained()->restrictOnDelete();
             $table->foreignId("operation_id")->nullable()->unique()->constrained("inventory_transfer_operations")->restrictOnDelete();
@@ -699,6 +724,7 @@ return new class extends Migration {
             $table->string("user_name", 255);
             $table->timestamp("occurred_at");
             $table->index(["inventory_transfer_id", "id"], "transfer_status_events_order_idx");
+
         });
 
         Schema::create("inventory_stock_alerts", function(Blueprint $table) {

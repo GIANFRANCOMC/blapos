@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {parse} from "@babel/parser";
 import {emptyPagination, currentQueryRoute} from "../../resources/js/System/Helpers/ListState.js";
+import {emptyCursorPagination, cursorRequest} from "../../resources/js/System/Helpers/CursorPagination.js";
 
 const root = "resources/js/System/Pages/";
 const read = file => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
@@ -37,11 +38,11 @@ const lists = [
     ["Catalogs/recipes/main.vue", "listRecipes", "records", "loading"],
     ["Devices/biometric_devices/main.vue", "listEvents", "eventsModal.records", "eventsModal.loading"],
     ...["accounts_payable", "accounts_receivable"].map(path => [`Finance/${path}/main.vue`, "loadAccounts", "accounts", "loading.list"]),
-    ["Finance/cash_registers/main.vue", "getSessions", "sessions", "loading.sessions"],
-    ["Finance/cash_registers/main.vue", "getMovements", "movements", "loading.movements"],
+    ["Finance/cash_sessions/main.vue", "getSessions", "sessions", "loading.sessions", "cursor"],
+    ["Finance/cash_movements/main.vue", "getMovements", "movements", "loading.movements", "cursor"],
     ["Finance/cash_registers/main.vue", "getRegisters", "registers", "loading.registers", "array"],
-    ["Finance/cash_registers/main.vue", "getSummary", "summary.payments", "loading.summary", "array"],
-    ["Finance/misc_expenses/main.vue", "loadExpenses", "expenses", "loading"],
+    ["Finance/cash_summary/main.vue", "getSummary", "summary.payments", "loading.summary", "array"],
+    ["Finance/misc_expenses/main.vue", "loadExpenses", "expenses", "loading", "cursor"],
     ["Operations/service_operations/main.vue", "getSessions", "sessions", "loading"],
     ["Operations/service_operations/main.vue", "getBoard", "stations", "loading", "array"],
     ["Operations/service_operations/main.vue", "getStations", "stations", "loading", "array"],
@@ -94,6 +95,15 @@ test("el estado vacío no comparte filas ni enlaces entre tablas", () => {
     first.data.push({id: 1});
     first.links.push({url: "?page=2"});
     assert.deepEqual(second, {data: [], total: 0, links: [], current_page: 1, last_page: 1, from: null, to: null});
+    const firstCursor = emptyCursorPagination();
+    const secondCursor = emptyCursorPagination();
+    firstCursor.data.push({id: 1});
+    firstCursor.next_page_url = "/list?cursor=next";
+    assert.deepEqual(secondCursor.data, []);
+    assert.equal(secondCursor.next_page_url, null);
+    for(const numberedField of ["total", "current_page", "last_page", "from", "to"]) {
+        assert.equal(numberedField in secondCursor, false, "el cursor no inventa un total ni una posición numerada");
+    }
 });
 
 test("los filtros actuales sustituyen los incluidos en un enlace anterior, incluso al vaciarlos", () => {
@@ -114,10 +124,10 @@ for(const [path, name, recordsPath, loadingPath, argType] of lists) {
             get: ({route}) => { calls++; assert.equal(typeof route, "string", "la ruta debe ser texto, incluso al paginar"); return request.promise; }
         };
         const run = method(root + path, name, {
-            Requests, Utils: {cloneJson: structuredClone}, Alerts: {tooltips: noop, loading: noop, close: noop, swals: noop, generateAlert: noop},
+            Requests, emptyCursorPagination, cursorRequest, Utils: {cloneJson: structuredClone}, Alerts: {tooltips: noop, loading: noop, close: noop, swals: noop, generateAlert: noop},
             MODULE: {config: {perPage: 10}}, CONFIG: {routes: {list: "/list"}}, STOCK_PAGE_SIZE: 10, window: {location: {origin: "https://example.test"}}
         });
-        for(const [index, url] of [null, "/list?page=2"].entries()) {
+        for(const [index, url] of [null, argType === "cursor" ? "/list?cursor=next&per_page=15" : "/list?page=2"].entries()) {
             const context = contextFor(loadingPath);
             const previous = {data: [{id: 1}], total: 25, links: [{url: "?page=2"}]};
             setAt(context, recordsPath, previous);
@@ -130,19 +140,83 @@ for(const [path, name, recordsPath, loadingPath, argType] of lists) {
             const cleared = valueAt(context, recordsPath);
             assert.notEqual(cleared, previous);
             assert.deepEqual(argType === "array" ? cleared : cleared.data, []);
-            if(argType !== "array") {
+            if(argType === "cursor") {
+                assert.equal(cleared.next_page_url, null);
+                assert.equal(cleared.prev_page_url, null);
+                assert.equal("total" in cleared, false);
+            }else if(argType !== "array") {
                 assert.equal(cleared.total, 0);
                 assert.deepEqual(cleared.links, []);
             }
             assert.equal(context.filters.word, "producto", "conserva los filtros");
+            if(argType === "cursor") {
+                const prefix = name === "getSessions" ? "sessions" : name === "getMovements" ? "movements" : "expenses";
+                assert.equal(context[`${prefix}RequestLink`], url, "el reintento conserva la página solicitada");
+                assert.equal(context[`${prefix}Cursor`], index ? "next" : null);
+            }
             if(index) request.reject(new Error("fallo de red"));
             else request.resolve({bool: false, data: {msg: "fallo de búsqueda"}});
             const error = await outcome;
             if(error) assert.equal(error.message, "fallo de red");
             const result = valueAt(context, recordsPath);
             assert.deepEqual(argType === "array" ? result : result.data, []);
-            if(argType !== "array") assert.equal(result.total, 0);
+            if(argType === "cursor") assert.equal("total" in result, false);
+            else if(argType !== "array") assert.equal(result.total, 0);
             assert.equal(valueAt(context, loadingPath), false);
+        }
+        if(path === "Finance/misc_expenses/main.vue") {
+            const context = contextFor(loadingPath);
+            request = deferred();
+            const pending = run.call(context);
+            const page = {...emptyCursorPagination(), data: [{id: 42}], count: 1};
+            request.resolve({bool: true, data: page});
+            await pending;
+            assert.equal(context.listError, false, "Gastos acepta la página cursor HTTP sin envoltura bool/data");
+            assert.deepEqual(context.expenses.data, [{id: 42}]);
+        }
+        if(/^Finance\/(cash_registers|cash_sessions|cash_movements|cash_summary|misc_expenses)\//.test(path)) {
+            const context = contextFor(loadingPath);
+            const lifecycleSource = path === "Finance/misc_expenses/main.vue" ? root + path : root + "Finance/cash_shared/CashPageMixin.js";
+            const dispose = method(lifecycleSource, "beforeUnmount", {
+                clearModalFocusReturn: noop,
+                document: {getElementById: () => null}
+            });
+            request = deferred();
+            const pending = run.call(context);
+            dispose.call(context);
+            const page = argType === "cursor" ? {...emptyCursorPagination(), data: [{id: 42}], count: 1} : {...emptyPagination(), data: [{id: 42}], total: 1};
+            const payload = name === "getRegisters" ? [{id: 42}]
+                : name === "getSummary" ? {session_count: 1, payments: [{payment_method_id: 42}], totals: {}}
+                : page;
+            request.resolve({bool: true, data: name === "loadExpenses" ? page : {bool: true, data: payload}});
+            await pending;
+            const result = valueAt(context, recordsPath);
+            assert.deepEqual(argType === "array" ? result : result.data, [], "descarta la respuesta al abandonar la página");
+        }
+        if(argType === "cursor" && name !== "loadExpenses") {
+            const context = contextFor(loadingPath);
+            const first = deferred();
+            const second = deferred();
+            request = first;
+            const firstPending = run.call(context, "/list?cursor=first&per_page=15");
+            request = second;
+            const secondPending = run.call(context, "/list?cursor=second&per_page=15");
+            second.resolve({bool: true, data: {bool: true, data: {...emptyCursorPagination(), data: [{id: 42}], count: 1}}});
+            await secondPending;
+            first.resolve({bool: true, data: {bool: true, data: {...emptyCursorPagination(), data: [{id: 99}], count: 1}}});
+            await firstPending;
+            assert.deepEqual(valueAt(context, recordsPath).data, [{id: 42}], "una navegación anterior no reemplaza la respuesta más reciente");
+        }
+        if(name === "getMovements" && path === "Finance/cash_movements/main.vue") {
+            const filters = {filter: {search: "referencia", cash_register_id: 7}};
+            let exported;
+            const download = method(root + path, "downloadMovements", {
+                Requests: {download: async options => { exported = options; return {bool: true}; }},
+                Alerts: {swals: noop, toastrs: noop}
+            });
+            await download.call({movementConfig: {routes: {export: "/export"}}, baseFilters: () => filters, movementsCursor: "cursor-de-la-pagina"});
+            assert.deepEqual(exported.data, filters, "la exportación conserva los filtros sin limitarse al cursor visible");
+            assert.equal("cursor" in exported.data, false);
         }
     });
 }
