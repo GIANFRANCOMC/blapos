@@ -1,0 +1,18 @@
+{
+    "recorded_at": "2026-11-30T22:31:43+00:00",
+    "plan_sha256": "02829396cf6c08be70051ff71e193122ba45b0e2968efe3060f219d526a08e1b",
+    "tables": {
+        "cash_sessions": {
+            "seconds": 149.92,
+            "rows": 2000000,
+            "foreign_key_checks": 1,
+            "unique_checks": 1
+        },
+        "misc_expenses": {
+            "seconds": 174.29,
+            "rows": 2000000,
+            "foreign_key_checks": 1,
+            "unique_checks": 1
+        }
+    }
+}

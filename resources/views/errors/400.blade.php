@@ -1,5 +1,6 @@
 @include("errors.page", [
     "code" => 400,
-    "heading" => "Solicitud no válida",
-    "description" => "No pudimos procesar esta solicitud. Revisa los datos e inténtalo de nuevo.",
+    "illustrationCode" => 400,
+    "heading" => "No pudimos leer esta solicitud",
+    "description" => "La información recibida está incompleta o no tiene el formato esperado.",
 ])

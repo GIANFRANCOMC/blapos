@@ -20,6 +20,31 @@ final class CashCursorScaleMeasurement {
         "miscExpenses" => ["table" => "misc_expenses", "date" => "expense_date", "path" => "/cashRegisters/miscExpenses/list"],
     ];
 
+    private const SOURCES = [
+        "app/Services/System/Finance/CashSessionService.php",
+        "app/Services/System/Finance/CashMovementService.php",
+        "app/Services/System/Finance/MiscExpenseService.php",
+        "app/Services/System/Finance/CashMovementSearch.php",
+        "app/Services/System/Finance/CashCursorPagination.php",
+        "app/Services/System/Finance/CashCursorPaginator.php",
+        "app/Services/System/Finance/CashSessionProjection.php",
+        "app/Services/System/Finance/CashRegisterAccess.php",
+        "app/Services/System/Base/CompanyReferenceDataService.php",
+        "app/Services/System/Organizations/AccessScopeService.php",
+        "app/Models/System/Finance/CashSession.php",
+        "app/Models/System/Finance/CashSessionPayment.php",
+        "app/Models/System/Finance/CashMovement.php",
+        "app/Models/System/Finance/MiscExpense.php",
+        "app/Models/System/Finance/CashRegister.php",
+        "app/Models/System/Finance/PaymentMethod.php",
+        "app/Models/System/Finance/MiscExpenseCategory.php",
+        "app/Models/System/Organizations/User.php",
+        "app/Models/System/Organizations/Branch.php",
+        "app/Models/System/General/Currency.php",
+        "database/migrations/2024_02_11_223124_create_init_companies_table.php",
+        "database/migrations/2026_07_14_000001_create_expenses_industries_and_quotations_tables.php",
+    ];
+
     private array $manifest;
 
     private int $actorId;
@@ -57,10 +82,12 @@ final class CashCursorScaleMeasurement {
     private function measure(): array {
 
         $started = microtime(true);
+        $sources = $this->sourceHashes();
         $environment = $this->environment();
         $report = [
             "measured_at" => gmdate(DATE_ATOM), "php_version" => PHP_VERSION,
             "database_version" => $environment["database_version"], "environment" => $environment,
+            "product_sources_sha256" => $sources,
             "workload" => ["rows_per_table" => $this->rows, "row_counts" => $this->manifest["row_counts"] ?? [], "actor_id" => $this->actorId],
             "methodology" => [
                 "execution" => "Sequential calls to actual scoped list services, including Eloquent relations, projection, signed links and complete JSON serialization; no HTTP, browser, network or concurrent-load measurement.",
@@ -71,13 +98,14 @@ final class CashCursorScaleMeasurement {
                 "memory" => "retained_memory_delta_bytes is memory_get_usage(false) after materializing the page/body/log minus before; process_peak_bytes is cumulative process peak because PHP 8.1 cannot reset it per request.",
                 "oracle" => "Independent parameterized SQL for filter predicates and date/ID boundaries. Outside request timing, oracle-only FORCE INDEX selects a migration-defined access path because its ID-only projection can otherwise get a different plan from the full production DTO query. No production index hint or service query builder is reused to derive expected IDs.",
                 "coverage" => "API date/ID cursor pages are sampled. A separate raw SQL primary-key-descending sweep visits every seeded row and verifies contiguous IDs, nonincreasing seeded dates, count, sum and SHA-256. This does not claim a complete API or date/ID-index walk.",
-                "text_search" => "Unbounded text scenarios use common terms; selective terms are sampled with a date filter. Rare contains searches across the complete history did not finish separate diagnostics and are not completed samples or validated percentiles in this report.",
+                "text_search" => "Unbounded text scenarios use common terms; selective terms are sampled with a date filter. Rare unbounded contains searches are not sampled in this workload; see the separate textSearch run for its completed samples and percentiles.",
                 "indexes" => "Migrations define the schema. SHOW INDEX records actual indexes and cardinality as evidence; this measurement does not inspect compatibility, reconcile coverage or apply DDL.",
+                "source_integrity" => "SHA-256 fingerprints are captured before and after measurement, including list services, search, cursor DTO, projection, related models, access logic and both schema migrations. A changed fingerprint rejects the run; hashes are independently revalidatable from the listed repository paths.",
             ],
             "coverage_limits" => [
                 "rare_unbounded_text_search" => [
-                    "status" => "not_completed", "completed_samples" => 0, "p50_ms" => null, "p95_ms" => null,
-                    "detail" => "Separate rare-term full-history diagnostics were canceled. This report validates common unbounded terms and selective date-bounded terms; it does not validate rare full-history search latency.",
+                    "status" => "not_sampled_in_this_workload", "completed_samples" => 0, "p50_ms" => null, "p95_ms" => null,
+                    "detail" => "This cursor workload samples common unbounded terms and selective date-bounded terms. See the separate textSearch run for rare unbounded contains searches.",
                 ],
             ],
             "scenarios" => [],
@@ -122,6 +150,9 @@ final class CashCursorScaleMeasurement {
         $report["verified_api_requests"] = $this->checkedRequests;
         $report["verified_api_row_occurrences"] = $this->checkedIds;
         $report["list_invariants"] = ["count_queries" => 0, "offset_queries" => 0, "maximum_per_page" => 100, "all_sampled_ids_match_independent_oracle" => true];
+        $report["product_sources_sha256_after"] = $this->sourceHashes();
+        $report["product_sources_unchanged"] = $sources === $report["product_sources_sha256_after"];
+        self::check($report["product_sources_unchanged"], "Product sources changed during the cursor workload; results cannot be attributed to one source version.");
         $report["elapsed_seconds"] = round(microtime(true) - $started, 3);
         $report["process_peak_bytes"] = memory_get_peak_usage(false);
 
@@ -757,6 +788,22 @@ final class CashCursorScaleMeasurement {
     private function ids(array $payload): array {
 
         return array_map(static fn($row) => (string) $row["id"], $payload["data"]);
+
+    }
+
+    private function sourceHashes(): array {
+
+        $hashes = [];
+
+        foreach(self::SOURCES as $path) {
+
+            $hash = hash_file("sha256", base_path($path));
+            self::check(is_string($hash), "Could not fingerprint benchmark source: ".$path);
+            $hashes[$path] = $hash;
+
+        }
+
+        return $hashes;
 
     }
 

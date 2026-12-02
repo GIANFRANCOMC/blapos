@@ -13,7 +13,7 @@ test("Mi cuenta monta Vue y mantiene el Blade sin presentación", () => {
     assert.match(view, /@vite\("resources\/js\/System\/Pages\/Essentials\/account\/main\.js"\)/);
     assert.doesNotMatch(view, /br-account-page|Mi cuenta|Guardar cambios/);
     assert.match(entry, /import App from "\.\/main\.vue"/);
-    assert.match(entry, /Components\/Breadcrumb\.vue/);
+    assert.doesNotMatch(entry, /Components\/Breadcrumb\.vue/);
     assert.match(entry, /Components\/InputText\.vue/);
     assert.match(entry, /css\/System\/Pages\/Essentials\/account\/main\.css/);
     assert.match(vite, /Pages\/Essentials\/account\/main\.js/);
@@ -28,8 +28,8 @@ test("Mi cuenta usa datos del servidor y controles compartidos", () => {
     const userCard = readFileSync(new URL("../../resources/js/System/Pages/Essentials/account/AccountUserCard.vue", import.meta.url), "utf8");
     const companyCard = readFileSync(new URL("../../resources/js/System/Pages/Essentials/account/AccountCompanyCard.vue", import.meta.url), "utf8");
 
-    assert.match(page, /<Breadcrumb :list=/);
-    assert.match(styles, /\.fg-account-page__breadcrumb\s*\{[^}]*justify-content: flex-end;/);
+    assert.doesNotMatch(page, /<Breadcrumb\b|fg-account-page__breadcrumb/);
+    assert.doesNotMatch(styles, /\.fg-account-page__breadcrumb\b/);
     assert.match(page, /<h1 id="account-title" class="fg-title">Mi cuenta<\/h1>/);
     assert.match(page, /Actualiza tus datos de contacto y consulta tu perfil de acceso\./);
     assert.doesNotMatch(page, /Administración · Ajustes/);

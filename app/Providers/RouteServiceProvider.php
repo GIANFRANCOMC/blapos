@@ -46,6 +46,10 @@ class RouteServiceProvider extends ServiceProvider {
             ->by("platform-write:".((int) $request->session()->get("platform_user_id", 0)).":".$request->ip())
         );
 
+        RateLimiter::for("platform-export-advance", fn(Request $request) => Limit::perMinute(90)
+            ->by("platform-export-advance:".((int) $request->session()->get("platform_user_id", 0)))
+        );
+
         RateLimiter::for("guest-complaints", function(Request $request) {
 
             $company = $request->route("company_slug", "unknown");

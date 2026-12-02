@@ -47,7 +47,7 @@ Elevación Panel: 0/8/24, marino con opacidad 14 %. Menú: 0/6/16, marino 12 %. 
 6. Tabla, carga, vacío o error.
 7. Cantidad de resultados y paginación.
 
-No agregar breadcrumb por ahora. Los submódulos usan solo texto, sin logo ni iconos repetidos. El título del mundo tiene jerarquía propia y los grupos mantienen el mismo eje de sus enlaces.
+No agregar breadcrumb en ningún apartado de System, Guest o Platform. Los submódulos usan solo texto, sin logo ni iconos repetidos. El título del mundo tiene jerarquía propia y los grupos mantienen el mismo eje de sus enlaces. El título de la pantalla aporta el contexto dentro del contenido.
 
 En tablas: centro vertical en cabeceras; mismas anchuras e insets que las filas. Texto a la izquierda, importes a la derecha y estados/acciones centrados. Badge de ancho natural dentro de una celda que conserva su ancho.
 

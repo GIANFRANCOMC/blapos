@@ -1,5 +1,6 @@
 @include("errors.page", [
     "code" => 422,
-    "heading" => "Revisa la información",
-    "description" => "No pudimos procesar los datos enviados. Revísalos y vuelve a intentarlo.",
+    "illustrationCode" => 422,
+    "heading" => "Hay información por revisar",
+    "description" => "Algunos datos no cumplen lo necesario para completar la solicitud.",
 ])

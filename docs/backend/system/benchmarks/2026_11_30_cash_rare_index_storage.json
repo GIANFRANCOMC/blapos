@@ -1,0 +1,202 @@
+{
+    "recorded_at": "2026-11-30T22:37:45+00:00",
+    "database": "blapos_testing_cash_cursor_20261130215118_170d9808",
+    "page_size": 16384,
+    "tables": [
+        {
+            "TABLE_NAME": "cash_movements",
+            "estimated_rows": 1928850,
+            "DATA_LENGTH": 349110272,
+            "INDEX_LENGTH": 960954368
+        },
+        {
+            "TABLE_NAME": "cash_sessions",
+            "estimated_rows": 1934234,
+            "DATA_LENGTH": 289243136,
+            "INDEX_LENGTH": 341082112
+        },
+        {
+            "TABLE_NAME": "misc_expenses",
+            "estimated_rows": 1924934,
+            "DATA_LENGTH": 427819008,
+            "INDEX_LENGTH": 408387584
+        }
+    ],
+    "indexes": [
+        {
+            "table_name": "cash_movements",
+            "index_name": "PRIMARY",
+            "pages": 21308
+        },
+        {
+            "table_name": "cash_movements",
+            "index_name": "cash_movements_ascii_page_idx",
+            "pages": 13696
+        },
+        {
+            "table_name": "cash_movements",
+            "index_name": "cash_movements_branch_date_idx",
+            "pages": 3497
+        },
+        {
+            "table_name": "cash_movements",
+            "index_name": "cash_movements_origin_idx",
+            "pages": 4911
+        },
+        {
+            "table_name": "cash_movements",
+            "index_name": "cash_movements_payment_method_id_foreign",
+            "pages": 2919
+        },
+        {
+            "table_name": "cash_movements",
+            "index_name": "cash_movements_session_balance_idx",
+            "pages": 4911
+        },
+        {
+            "table_name": "cash_movements",
+            "index_name": "cash_movements_session_date_idx",
+            "pages": 3433
+        },
+        {
+            "table_name": "cash_movements",
+            "index_name": "cash_movements_status_date_idx",
+            "pages": 2342
+        },
+        {
+            "table_name": "cash_movements",
+            "index_name": "cash_movements_text_page_idx",
+            "pages": 13696
+        },
+        {
+            "table_name": "cash_movements",
+            "index_name": "cash_movements_user_id_foreign",
+            "pages": 2662
+        },
+        {
+            "table_name": "cash_movements",
+            "index_name": "cash_movements_user_text_page_idx",
+            "pages": 6585
+        },
+        {
+            "table_name": "cash_sessions",
+            "index_name": "PRIMARY",
+            "pages": 17719
+        },
+        {
+            "table_name": "cash_sessions",
+            "index_name": "cash_sessions_ascii_page_idx",
+            "pages": 11263
+        },
+        {
+            "table_name": "cash_sessions",
+            "index_name": "cash_sessions_branch_date_idx",
+            "pages": 3240
+        },
+        {
+            "table_name": "cash_sessions",
+            "index_name": "cash_sessions_closed_by_foreign",
+            "pages": 2791
+        },
+        {
+            "table_name": "cash_sessions",
+            "index_name": "cash_sessions_closed_text_page_idx",
+            "pages": 7287
+        },
+        {
+            "table_name": "cash_sessions",
+            "index_name": "cash_sessions_date_idx",
+            "pages": 2213
+        },
+        {
+            "table_name": "cash_sessions",
+            "index_name": "cash_sessions_opened_by_foreign",
+            "pages": 2662
+        },
+        {
+            "table_name": "cash_sessions",
+            "index_name": "cash_sessions_opened_text_page_idx",
+            "pages": 7287
+        },
+        {
+            "table_name": "cash_sessions",
+            "index_name": "cash_sessions_register_date_idx",
+            "pages": 3689
+        },
+        {
+            "table_name": "cash_sessions",
+            "index_name": "cash_sessions_register_open_idx",
+            "pages": 3817
+        },
+        {
+            "table_name": "cash_sessions",
+            "index_name": "cash_sessions_status_date_idx",
+            "pages": 2470
+        },
+        {
+            "table_name": "cash_sessions",
+            "index_name": "cash_sessions_text_page_idx",
+            "pages": 11263
+        },
+        {
+            "table_name": "misc_expenses",
+            "index_name": "PRIMARY",
+            "pages": 26176
+        },
+        {
+            "table_name": "misc_expenses",
+            "index_name": "misc_expenses_ascii_page_idx",
+            "pages": 19456
+        },
+        {
+            "table_name": "misc_expenses",
+            "index_name": "misc_expenses_branch_date_idx",
+            "pages": 3240
+        },
+        {
+            "table_name": "misc_expenses",
+            "index_name": "misc_expenses_branch_status_date_idx",
+            "pages": 3305
+        },
+        {
+            "table_name": "misc_expenses",
+            "index_name": "misc_expenses_cash_session_id_foreign",
+            "pages": 2791
+        },
+        {
+            "table_name": "misc_expenses",
+            "index_name": "misc_expenses_currency_id_foreign",
+            "pages": 2662
+        },
+        {
+            "table_name": "misc_expenses",
+            "index_name": "misc_expenses_date_idx",
+            "pages": 2213
+        },
+        {
+            "table_name": "misc_expenses",
+            "index_name": "misc_expenses_misc_expense_category_id_foreign",
+            "pages": 2791
+        },
+        {
+            "table_name": "misc_expenses",
+            "index_name": "misc_expenses_payment_method_id_foreign",
+            "pages": 2919
+        },
+        {
+            "table_name": "misc_expenses",
+            "index_name": "misc_expenses_responsible_user_id_foreign",
+            "pages": 2791
+        },
+        {
+            "table_name": "misc_expenses",
+            "index_name": "misc_expenses_status_date_idx",
+            "pages": 2277
+        },
+        {
+            "table_name": "misc_expenses",
+            "index_name": "misc_expenses_text_page_idx",
+            "pages": 19456
+        }
+    ]
+}

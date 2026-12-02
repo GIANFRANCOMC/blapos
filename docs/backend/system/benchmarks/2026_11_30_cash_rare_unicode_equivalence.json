@@ -1,0 +1,70 @@
+{
+    "recorded_at": "2026-11-30T22:08:36+00:00",
+    "database": "blapos_testing",
+    "helper_source_sha256": "f448075e74259231bf6a980424d1721b9794285867eca91b453dce4ec2d4e9d8",
+    "proof_source_sha256": "622c99d4a5e8a3a294dbb408a5c7af2c83dd010fa5b92c14a9ccdce6aa495899",
+    "mysql_version": "8.0.30",
+    "result": "PASS",
+    "checks": 127098,
+    "literal_matrix": {
+        "valid_bmp_scalars": 63488,
+        "ascii_values": 128,
+        "literal_comparisons": 8126464,
+        "unicode_with_ascii_equivalent": 1536,
+        "exact_map_entries": 1084,
+        "unsafe_entries": 452,
+        "map_differences": 0,
+        "supplementary_spot_comparisons": 896,
+        "supplementary_coverage": "Seven scalar spot checks supplement the pinned MySQL UCA400 source proof: maxchar FFFF, null weight outside it, then literal codepoint inequality against ASCII. This is not an exhaustive SQL scan of supplementary scalars."
+    },
+    "context_matrix": {
+        "bmp_contexts": 63488,
+        "pattern_count": 66761,
+        "sample_count": 278,
+        "pattern_modes": {
+            "exact": 4438,
+            "impossible": 61830,
+            "original": 493
+        },
+        "contextual_comparisons": 18422504,
+        "differences": 0,
+        "long_note_bytes": 60038,
+        "long_note_comparisons": 14,
+        "invalid_utf8_original": true,
+        "classification": {
+            "café": "%cafe%",
+            "CAFÉ": "%cafe%",
+            "José": "%jose%",
+            "NIÑO": "%nino%",
+            "Straße": false,
+            "ß": false,
+            "Æ": false,
+            "ﬁ": false,
+            "Kelvin": "%kelvin%",
+            "İstanbul": "%istanbul%",
+            "café": null,
+            "́": null,
+            "漢": false,
+            "😀": false,
+            "１００％": null,
+            "＿": null,
+            "＼": null,
+            "abc\\": null,
+            "A\u0000B": null,
+            "": "%%",
+            "0": "%0%"
+        },
+        "coverage": "All valid BMP scalars appear in A<scalar>B contexts, plus wildcard contexts for all exact-map entries and selected words. Optimized and impossible patterns are compared with the original LIKE against ASCII\/NULL samples. Original-path cases are not claimed as optimized comparisons."
+    },
+    "map_sha256": "97ec42a941ba78bd9676316d1b1f941eb9ed5b8024f0338fd8a17f0d567b8b40",
+    "elapsed_seconds": 18.475,
+    "sources": {
+        "UCA400 maxchar FFFF": "https:\/\/github.com\/mysql\/mysql-server\/blob\/mysql-8.0.30\/strings\/ctype-uca.cc#L59-L84",
+        "Weight lookup outside maxchar": "https:\/\/github.com\/mysql\/mysql-server\/blob\/mysql-8.0.30\/strings\/ctype-uca.cc#L1735-L1741",
+        "Per-codepoint LIKE comparison and wildcard consumption": "https:\/\/github.com\/mysql\/mysql-server\/blob\/mysql-8.0.30\/strings\/ctype-uca.cc#L2016-L2189",
+        "Official LIKE per-character contract": "https:\/\/dev.mysql.com\/doc\/refman\/8.0\/en\/string-comparison-functions.html"
+    },
+    "methodology": "Independent SQL derives an oracle for the committed static dictionaries and original LIKE results. It never writes a product map, creates a permanent table or touches operational rows. This semantic proof is not a service\/API latency or concurrency benchmark.",
+    "temporary_tables_dropped": true,
+    "rolled_back": true
+}

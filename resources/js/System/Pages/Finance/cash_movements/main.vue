@@ -24,6 +24,7 @@
         <div v-else class="fg-page-content fg-cash-page">
             <FgEmptyState
                 v-if="loadErrors.init"
+                state="error"
                 title="No se pudo preparar Movimientos"
                 :description="queryError || 'Revisa tu conexión y vuelve a intentar.'">
                 <FgButton tone="secondary" @click="retryInitialLoad">Volver a intentar</FgButton>

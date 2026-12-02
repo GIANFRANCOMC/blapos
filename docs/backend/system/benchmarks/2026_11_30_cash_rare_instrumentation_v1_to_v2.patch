@@ -1,0 +1,114 @@
+diff --git a/scripts/benchmarks/cash-rare-measure.php b/scripts/benchmarks/cash-rare-measure.php
+index 6b347db..38de172 100644
+--- a/scripts/benchmarks/cash-rare-measure.php
++++ b/scripts/benchmarks/cash-rare-measure.php
+@@ -15,6 +15,7 @@ final class CashRareScaleMeasurement {
+     private const ORACLE = "cash_rare_benchmark_oracle";
+     private const HITS = "cash_rare_benchmark_hits";
+     private const MARKER = "RARE-BENCH-98317";
++    private const SNAPSHOT_BASELINE_V1 = "a52ef341269c8807c2d79049f7c9f14698eaa6013518be0a6b8bb50fe020d932";
+     private const ENTITIES = [
+         "sessions" => ["table" => "cash_sessions", "date" => "opened_at", "path" => "/cashRegisters/sessions/list", "word" => "search"],
+         "movements" => ["table" => "cash_movements", "date" => "occurred_at", "path" => "/cashRegisters/movements/list", "word" => "search"],
+@@ -30,6 +31,7 @@ final class CashRareScaleMeasurement {
+     private array $baseline = [];
+     private array $profiles = [];
+     private array $baselineSources = [];
++    private bool $snapshotInstrumentationAcknowledged = false;
+ 
+     public static function run(array $manifest): array {
+ 
+@@ -43,6 +45,7 @@ final class CashRareScaleMeasurement {
+         $this->rows = (int) ($manifest["rows_per_table"] ?? 0);
+         $this->phase = (string) ($manifest["rare_search_phase"] ?? "baseline");
+         $this->timeout = (int) ($manifest["rare_search_query_timeout_ms"] ?? 30000);
++        $this->snapshotInstrumentationAcknowledged = ($manifest["rare_search_acknowledge_snapshot_instrumentation"] ?? false) === true;
+         $database = (string) ($manifest["database"] ?? "");
+         $connection = DB::connection();
+         self::check(PHP_INT_SIZE === 8 && app()->environment("testing"), "Rare-search measurement requires 64-bit testing PHP.");
+@@ -66,7 +69,10 @@ final class CashRareScaleMeasurement {
+             self::check(($this->baseline["measurement"] ?? null) === "rareSearch" && ($this->baseline["phase"] ?? null) === "baseline", "Not a rare-search baseline report.");
+             self::check(($this->baseline["workload"]["database"] ?? null) === $database && ($this->baseline["workload"]["rows_per_table"] ?? null) === $this->rows && ($this->baseline["workload"]["actor_id"] ?? null) === $this->actorId, "The baseline belongs to a different fixture or actor.");
+             self::check(($this->baseline["query_timeout_ms"] ?? null) === $this->timeout, "Both phases must use the same per-query deadline.");
+-            self::check(($this->baseline["helper_sha256"] ?? null) === hash_file("sha256", __FILE__), "Measurement methodology changed after the baseline.");
++            $baselineHelper = $this->baseline["helper_sha256"] ?? null;
++            $sameHelper = $baselineHelper === hash_file("sha256", __FILE__);
++            $declaredSnapshotUpgrade = $baselineHelper === self::SNAPSHOT_BASELINE_V1 && $this->snapshotInstrumentationAcknowledged;
++            self::check($sameHelper || $declaredSnapshotUpgrade, "Changed instrumentation requires explicit rare_search_acknowledge_snapshot_instrumentation=true and the known V1 baseline hash.");
+ 
+         }
+ 
+@@ -86,6 +92,14 @@ final class CashRareScaleMeasurement {
+             "php_version" => PHP_VERSION, "database_version" => DB::selectOne("SELECT VERSION() AS version")->version,
+             "innodb_buffer_pool_bytes" => (int) DB::selectOne("SELECT @@innodb_buffer_pool_size AS bytes")->bytes,
+             "query_timeout_ms" => $this->timeout, "helper_sha256" => hash_file("sha256", __FILE__),
++            "helper_instrumentation_version" => "snapshot_control_v2",
++            "baseline_helper_sha256" => $this->phase === "candidate" ? $this->baseline["helper_sha256"] : null,
++            "snapshot_instrumentation" => [
++                "acknowledged" => $this->snapshotInstrumentationAcknowledged,
++                "change" => "V2 explicitly accepts at most one exact SET TRANSACTION ISOLATION LEVEL REPEATABLE READ per sessions request, without bindings. It is logged separately and remains in the existing request clock, SQL time, byte estimate and total query count. Entity SELECTs are captured as an ordered pipeline; the first bounded SELECT is not assumed to be the entire page query.",
++                "pdo_transaction_boundary" => "PDO BEGIN/COMMIT do not appear in Laravel's query log, but remain inside the complete service hrtime interval. query_count counts logged statements, including the explicit SET; it is not a complete count of database protocol messages or round trips.",
++                "unchanged" => "Original fixture/oracles, scenarios, sample counts, cursor and DTO comparisons, timeout policy, hrtime boundaries and JSON envelopes are unchanged. This is a declared instrumentation revision, not an identical helper hash across phases.",
++            ],
+             "product_sources_sha256" => $sources, "baseline_original_sources_sha256" => $this->phase === "baseline" ? $this->baselineSources : $this->baseline["baseline_original_sources_sha256"],
+             "workload" => ["database" => $this->manifest["database"], "rows_per_table" => $this->rows, "row_counts" => $this->manifest["row_counts"] ?? [], "actor_id" => $this->actorId],
+             "fixtures" => $fixtures,
+@@ -155,7 +169,10 @@ final class CashRareScaleMeasurement {
+             $report["sampled_requests"] = array_sum(array_column($report["scenarios"], "sample_count"));
+             $report["verified_requests"] = $this->verifiedRequests;
+             $report["verified_row_occurrences"] = $this->verifiedRows;
+-            $report["list_invariants"] = ["count_queries" => 0, "offset_queries" => 0, "write_queries" => 0, "maximum_per_page" => 100, "all_completed_sample_ids_match_original_oracle" => true];
++            $report["list_invariants"] = ["count_queries" => 0, "offset_queries" => 0, "dml_queries" => 0, "ddl_queries" => 0, "maximum_per_page" => 100, "all_completed_sample_ids_match_original_oracle" => true,
++                "transaction_controls_reported_separately" => true, "maximum_transaction_controls_per_sessions_request" => 1,
++                "transaction_controls_for_other_entities" => 0,
++            ];
+             $report["product_sources_sha256_after"] = $this->sourceHashes();
+             $report["product_sources_unchanged"] = $sources === $report["product_sources_sha256_after"];
+             self::check($report["product_sources_unchanged"], "Product sources changed inside one measurement phase.");
+@@ -570,6 +587,9 @@ final class CashRareScaleMeasurement {
+         if($first !== null) {
+ 
+             $record["primary_query"] = $first["primary"];
++            $record["primary_query_role"] = $first["transaction_controls"] ? "First bounded SELECT; see query_pipeline for the complete entity SELECT sequence." : "First bounded entity SELECT.";
++            $record["transaction_control_queries"] = $first["transaction_controls"];
++            $record["query_pipeline"] = $first["query_pipeline"];
+ 
+             if($depth === "first" && $perPage === 25) $record["primary_query"]["explain"] = array_map(static fn($row) => (array) $row, DB::select("EXPLAIN ".$first["primary"]["sql"], $first["primary"]["bindings"]));
+ 
+@@ -640,10 +660,26 @@ final class CashRareScaleMeasurement {
+         }
+         $primary = null;
+         $sqlBytes = 0;
++        $transactionControls = [];
++        $queryPipeline = [];
+ 
+         foreach($queries as $query) {
+ 
+-            self::check((bool) preg_match("/^\s*select\b/i", $query["query"]), "A measured list issued a non-SELECT statement.");
++            $isSnapshotControl = $query["query"] === "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ" && $query["bindings"] === [];
++
++            if($isSnapshotControl) {
++
++                self::check($entity === "sessions" && $this->snapshotInstrumentationAcknowledged, "Snapshot transaction control requires the sessions entity and explicit instrumentation acknowledgement.");
++                $transactionControls[] = ["sql" => $query["query"], "bindings" => $query["bindings"], "sql_time_ms" => $query["time"]];
++                self::check(count($transactionControls) <= 1, "More than one snapshot transaction control was issued by a sessions request.");
++
++            }else {
++
++                self::check((bool) preg_match("/^\s*select\b/i", $query["query"]), "A measured list issued a statement outside SELECT or the exact declared sessions transaction control.");
++
++                if(preg_match("/\bfrom\s+`?".$definition["table"]."`?\b/i", $query["query"])) $queryPipeline[] = ["sql" => $query["query"], "bindings" => $query["bindings"]];
++
++            }
+             self::check(!preg_match("/\bcount\s*\(|\boffset\b/i", $query["query"]), "COUNT/OFFSET found in a measured list.");
+             $sqlBytes += strlen($query["query"]) + strlen(json_encode($query["bindings"], JSON_THROW_ON_ERROR));
+ 
+@@ -659,7 +695,7 @@ final class CashRareScaleMeasurement {
+ 
+         }
+ 
+-        return ["payload" => $payload, "bounds" => $bounds, "primary" => $primary, "metrics" => ["elapsed_ms" => round($elapsed, 3), "query_count" => count($queries), "sql_time_ms" => round(array_sum(array_column($queries, "time")), 3), "response_bytes" => strlen($body), "query_text_and_binding_bytes" => $sqlBytes, "retained_memory_delta_bytes" => $retained, "process_peak_bytes" => memory_get_peak_usage(false)]];
++        return ["payload" => $payload, "bounds" => $bounds, "primary" => $primary, "transaction_controls" => $transactionControls, "query_pipeline" => $queryPipeline, "metrics" => ["elapsed_ms" => round($elapsed, 3), "query_count" => count($queries), "select_query_count" => count($queries) - count($transactionControls), "transaction_control_query_count" => count($transactionControls), "sql_time_ms" => round(array_sum(array_column($queries, "time")), 3), "response_bytes" => strlen($body), "query_text_and_binding_bytes" => $sqlBytes, "retained_memory_delta_bytes" => $retained, "process_peak_bytes" => memory_get_peak_usage(false)]];
+ 
+     }
+ 

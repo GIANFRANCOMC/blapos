@@ -1,0 +1,110 @@
+{
+  "recorded_at_utc": "2026-11-30T22:43:17.0224167Z",
+  "configuration": "phpunit.xml",
+  "database": "blapos_testing",
+  "database_forced_by_configuration": true,
+  "php_version": "8.1.10",
+  "phpunit_version": "10.5.5",
+  "execution": "Sequential Unit, directed feature runs, complete suite. Counts overlap because the complete suite repeats Unit and directed coverage.",
+  "unit": {
+    "label": "Unit complete",
+    "exit_code": 0,
+    "counts": {
+      "tests": 91,
+      "assertions": 168556,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": 20.703477
+    },
+    "issues": [],
+    "log": "storage/app/cash-rare-unit-tests.log",
+    "junit": "storage/app/cash-rare-unit-junit.xml"
+  },
+  "directed_features": {
+    "exit_code": 0,
+    "counts": {
+      "tests": 7,
+      "assertions": 59,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "runs": [
+      {
+        "label": "Cash pages and expense initialization",
+        "exit_code": 0,
+        "counts": {
+          "tests": 2,
+          "assertions": 35,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "junit_seconds": 32.495041
+        },
+        "issues": [],
+        "log": "storage/app/cash-rare-features-tests.log",
+        "junit": "storage/app/cash-rare-feature-navigation-junit.xml"
+      },
+      {
+        "label": "Tenant company database boundary",
+        "exit_code": 0,
+        "counts": {
+          "tests": 4,
+          "assertions": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "junit_seconds": 40.738701
+        },
+        "issues": [],
+        "log": "storage/app/cash-rare-features-tests.log",
+        "junit": "storage/app/cash-rare-feature-tenant-junit.xml"
+      },
+      {
+        "label": "BranchContext",
+        "exit_code": 0,
+        "counts": {
+          "tests": 1,
+          "assertions": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "junit_seconds": 35.379774
+        },
+        "issues": [],
+        "log": "storage/app/cash-rare-features-tests.log",
+        "junit": "storage/app/cash-rare-feature-branch-junit.xml"
+      }
+    ]
+  },
+  "general": {
+    "label": "Complete configured suite",
+    "exit_code": 1,
+    "counts": {
+      "tests": 267,
+      "assertions": 170562,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": 331.822867
+    },
+    "issues": [
+      {
+        "class": "Tests\\Feature\\DemoPeopleSeederTest",
+        "test": "test_demo_people_are_unique_inactive_where_appropriate_and_idempotent",
+        "kind": "failure",
+        "type": "PHPUnit\\Framework\\ExpectationFailedException",
+        "message": "Tests\\Feature\\DemoPeopleSeederTest::test_demo_people_are_unique_inactive_where_appropriate_and_idempotent\r\nFailed asserting that two arrays are identical.\n--- Expected\n+++ Actual\n@@ @@\n-Array &0 []\n+Array &0 [\n+    0 => 'workspace.index',\n+]\n\r\nC:\\laragon\\www\\blapos\\tests\\Feature\\DemoPeopleSeederTest.php:32\nC:\\laragon\\www\\blapos\\vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\Testing\\TestCase.php:176",
+        "known_workspace_index": true
+      }
+    ],
+    "log": "storage/app/cash-rare-general-tests.log",
+    "junit": "storage/app/cash-rare-general-junit.xml"
+  },
+  "known_preexisting_workspace_failure_persists": true,
+  "unexpected_general_issues": 0,
+  "result": "FAIL_KNOWN_PREEXISTING",
+  "product_files_modified": false,
+  "testing_released": true
+}

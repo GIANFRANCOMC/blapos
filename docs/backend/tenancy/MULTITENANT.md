@@ -29,12 +29,15 @@ La conexión `landlord` contiene únicamente el registro central:
 - `tenant_audit_logs`: altas, cambios de estado, verificaciones, rechazos de host y resultados operativos.
 - `platform_users`: administradores exclusivos del panel `app`; no reutiliza usuarios tenant.
 - `tenant_announcements`: avisos programables y activables por cliente.
+- `http_exceptions`: incidentes técnicos de Platform y peticiones anteriores a resolver un tenant; sólo UUID y metadatos acotados.
 
 Landlord no almacena host, usuario ni contraseña de MySQL. Las credenciales pertenecen al entorno seguro del servidor y nunca deben aparecer en Git, tablas, logs o respuestas HTTP.
 
 ### Tenant
 
 La conexión `tenant` reutiliza host, puerto y credenciales del entorno y cambia únicamente el nombre de base. `TenantConnectionManager` valida el formato del nombre y exige `TENANT_DB_PREFIX` cuando `TENANT_ENFORCE_DB_PREFIX=true`.
+
+Cada base tenant también conserva sus propios incidentes en `http_exceptions`. El destino se fija por petición antes de conectar; una caída de esa BD mantiene los eventos en el diario privado hasta poder entregarlos, sin usar otra base como sustituto. El drenador consulta el registro confiable por UUID y usa una conexión independiente de las transacciones de negocio. Consulta [errores y disponibilidad](../seguridad/ERROR_REFERENCES.md).
 
 ## Resolución HTTP
 

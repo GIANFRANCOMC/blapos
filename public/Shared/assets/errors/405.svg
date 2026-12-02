@@ -1,0 +1,30 @@
+<svg width="500" height="360" viewBox="0 0 500 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M74 99C71.3333 91 74.6666 85.6667 84 83L349 60C357 59.3333 362 63.3333 364 72L389 229C390.333 237.667 386.667 242.667 378 244L105 265C97 265.667 92.3333 261.667 91 253L74 99Z" fill="#EAF6FD"/>
+<path d="M104 69L351 81L374 105L367 239C366.333 245 362.667 247.667 356 247L98.0001 235C91.3334 234.333 88.3334 230.667 89.0001 224L96.0001 77C96.0001 71.6667 98.6668 69 104 69Z" fill="white" stroke-width="1.2" stroke-linejoin="round" stroke="#B7DEF7"/>
+<path d="M351 81L350 104L374 105L351 81Z" fill="#EAF6FD" stroke-width="1.2" stroke-linejoin="round" stroke="#B7DEF7"/>
+<path d="M69 196C31 156 62 106 118 76C184 40 283 39 355 61" stroke-linecap="round" stroke="#176FAE"/>
+<path d="M389 121C441 158 441 202 410 226" stroke-linecap="round" stroke="#176FAE"/>
+<path d="M61 237C85 261 113 273 146 278" stroke-linecap="round" stroke="#B7DEF7"/>
+<path d="M69 199.5C70.933 199.5 72.5 197.933 72.5 196C72.5 194.067 70.933 192.5 69 192.5C67.067 192.5 65.5 194.067 65.5 196C65.5 197.933 67.067 199.5 69 199.5Z" fill="white" stroke-width="1.3" stroke="#176FAE"/>
+<path d="M355 64C356.657 64 358 62.6569 358 61C358 59.3431 356.657 58 355 58C353.343 58 352 59.3431 352 61C352 62.6569 353.343 64 355 64Z" fill="#B7DEF7"/>
+<path d="M126 103L100 167H153M143 104V210" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" stroke="#1A1A35"/>
+<path d="M126 103L100 167H153M143 104V210" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path d="M214 100C193 100 184 113 184 133V179C184 201 193 213 214 213C235 213 244 201 244 179V133C244 113 235 100 214 100Z" stroke-width="19" stroke-linecap="round" stroke="#1A1A35"/>
+<path d="M214 100C193 100 184 113 184 133V179C184 201 193 213 214 213C235 213 244 201 244 179V133C244 113 235 100 214 100Z" stroke-width="11" stroke-linecap="round" stroke="white"/>
+<path d="M333 103H283L280 150C291 145 301 145 309 147C328 150 337 162 337 179C337 199 325 213 306 213C294 213 284 209 278 203" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" stroke="#1A1A35"/>
+<path d="M333 103H283L280 150C291 145 301 145 309 147C328 150 337 162 337 179C337 199 325 213 306 213C294 213 284 209 278 203" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path d="M388 287V235C388 232.333 389.333 231 392 231H425C427.667 231 429 232.333 429 235V287H388Z" fill="#EAF6FD" stroke-width="1.5" stroke-linejoin="round" stroke="#176FAE"/>
+<path d="M396 287V239H421V287H396Z" fill="#1A1A35"/>
+<path d="M421 239L440 247V294L421 287V239Z" fill="#B7DEF7" stroke-width="1.5" stroke-linejoin="round" stroke="#176FAE"/>
+<path d="M433 267V273" stroke-width="2" stroke-linecap="round" stroke="#176FAE"/>
+<path d="M382 288H421" stroke-width="1.5" stroke-linecap="round" stroke="#176FAE"/>
+<path d="M190 309H217C231.667 309 243.333 303 252 291L268 268" stroke-width="12" stroke-linecap="round" stroke="#B7DEF7"/>
+<path d="M190 309H222C238 309 251.333 304.333 262 295L273 285C281 277.667 291.667 274 305 274H382" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" stroke="#176FAE"/>
+<path d="M378 261C377.333 260.333 377 261 377 263V285C377 287 377.667 287.667 379 287L395 275C396.333 274.333 396.333 273.667 395 273L378 261Z" fill="#176FAE"/>
+<path d="M190 313C192.209 313 194 311.209 194 309C194 306.791 192.209 305 190 305C187.791 305 186 306.791 186 309C186 311.209 187.791 313 190 313Z" fill="white" stroke-width="2" stroke="#176FAE"/>
+<path d="M257 259L280 275" stroke-width="4" stroke-linecap="round" stroke="#1A1A35"/>
+<path d="M278 256C279.657 256 281 254.657 281 253C281 251.343 279.657 250 278 250C276.343 250 275 251.343 275 253C275 254.657 276.343 256 278 256Z" fill="#CA7D00"/>
+<path d="M56 91H66M61 86V96M413 92H423M418 87V97M112 298H122M117 293V303" stroke-linecap="round" stroke="#176FAE"/>
+<path d="M328 316H348M354 316H360" stroke-width="1.2" stroke-linecap="round" stroke="#B7DEF7"/>
+<path d="M397 180C397 181.657 395.657 183 394 183C392.343 183 391 181.657 391 180C391 178.343 392.343 177 394 177C395.657 177 397 178.343 397 180Z" stroke="#176FAE"/>
+</svg>

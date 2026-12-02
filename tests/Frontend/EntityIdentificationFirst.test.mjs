@@ -21,7 +21,9 @@ for(const page of pages) {
 
         const path = `../../resources/js/System/Pages/${page}/main.vue`;
         const source = readFileSync(new URL(path, import.meta.url), "utf8");
-        const list = page === "Organizations/branches"
+        const list = page === "Customers/customers"
+            ? readFileSync(new URL("../../resources/js/System/Pages/Customers/customers/CustomerDirectoryTable.vue", import.meta.url), "utf8")
+            : page === "Organizations/branches"
             ? source.slice(source.indexOf('<section class="fg-entity-list fg-branches-list"'))
             : source;
 
@@ -38,6 +40,12 @@ for(const page of pages) {
         }
 
         assert.match(list, /<thead\b[^>]*>\s*<tr\b[^>]*>\s*<th\b[^>]*>Identificación<\/th>/);
+        if(page === "Customers/customers") {
+            assert.equal(parse(list, {filename: "CustomerDirectoryTable.vue"}).errors.length, 0);
+            assert.match(source, /<CustomerDirectoryTable :records="entityList\.records\.data \|\| \[\]"/);
+            assert.match(list, /<tr\b[^>]*v-for="record in records"[^>]*>\s*<td\b[^>]*class="fg-entity-table__identification-cell"[^>]*>/);
+            return;
+        }
         assert.match(list, /<tr\b[^>]*v-for="record in entityList\.records\.data"[^>]*>\s*<td\b[^>]*class="fg-entity-table__identification-cell"[^>]*>/);
 
     });

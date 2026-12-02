@@ -16,6 +16,7 @@
 - [Generalidades](../desarrollo/GENERALIDADES.md) para contratos que comparten frontend y backend, como precisión numérica.
 - [Instalación y operación](../despliegue/INSTALACION.md) para levantar el entorno, desplegar y operar tenants.
 - [Guía para solicitar cambios](REQUEST_GUIDE.md) para especificar alcance y verificaciones.
+- [Pendientes de rendimiento](PENDIENTES_RENDIMIENTO.md): benchmarking y afinamiento para una etapa posterior a la funcionalidad.
 
 ## Dónde documentar un cambio
 

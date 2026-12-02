@@ -1,0 +1,26 @@
+{
+  "recorded_at": "2026-11-30T23:50:42.9666341Z",
+  "pint_exit_code": 0,
+  "source_count": 18,
+  "files": [
+    "app/Models/System/Finance/CashSession.php",
+    "app/Models/System/Finance/MiscExpense.php",
+    "app/Services/System/Finance/CashLikePattern.php",
+    "app/Services/System/Finance/CashMovementSearch.php",
+    "app/Services/System/Finance/CashSessionSearch.php",
+    "app/Services/System/Finance/CashSessionService.php",
+    "app/Services/System/Finance/CashTextCandidates.php",
+    "app/Services/System/Finance/MiscExpenseSearch.php",
+    "app/Services/System/Finance/MiscExpenseService.php",
+    "database/migrations/2024_02_11_223124_create_init_companies_table.php",
+    "database/migrations/2026_07_14_000001_create_expenses_industries_and_quotations_tables.php",
+    "scripts/benchmarks/cash-cursor-measure.php",
+    "scripts/benchmarks/cash-cursor-scale.php",
+    "scripts/benchmarks/cash-like-pattern-equivalence.php",
+    "scripts/benchmarks/cash-movement-search-equivalence.php",
+    "scripts/benchmarks/cash-rare-measure.php",
+    "scripts/benchmarks/cash-scope-http-regression.php",
+    "scripts/benchmarks/cash-text-measure.php"
+  ],
+  "diff_check_exit_code": 0
+}

@@ -12,6 +12,8 @@ final class CashSession extends Model {
 
     protected $table = "cash_sessions";
 
+    protected $hidden = ["search_observation_prefix", "search_observation_is_long", "search_observation_is_ascii", "search_observation_ascii"];
+
     protected $fillable = [
         "branch_id",
         "cash_register_id",

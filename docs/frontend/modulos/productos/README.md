@@ -38,7 +38,7 @@ Se conservan filtros, contratos de datos, precisión, validaciones, permisos y m
 | División | Línea vertical explícita de 1 px entre riel y panel contextual. | La separación permanece al cambiar de mundo; no depende del hover. |
 | Submódulos | Panel claro de 215 px con el nombre del mundo y los grupos, únicamente texto. Sin marca, icono del mundo, iconos por opción ni viñetas. | Mantener el origen en CompanySectionService, el orden de Inventario y Catálogo comercial y las preferencias del usuario. |
 | Opciones | Texto centrado verticalmente en filas de 36 px, padding común de 12 px y opción activa con fondo azul suave. | No derivar rutas ni permisos a partir del texto o de los iconos de la maqueta. |
-| Breadcrumb | Se retira de esta propuesta. | El mundo y submódulo activos ya dan contexto; una eventual incorporación se revisará por separado. |
+| Breadcrumb | No se muestra en ningún apartado. | El mundo y submódulo activos y el título dan contexto; no reservar una fila en contenido o skeleton. |
 | Móvil | Menú en drawer, conservando mundo → grupo → submódulo. | Reutilizar el offcanvas existente, devolver foco al disparador y evitar scroll en el documento bajo el drawer. |
 
 Los recursos gráficos de navegación se concentran en el riel de mundos. El panel contextual reserva su jerarquía al nombre del mundo, grupos y opciones de texto. Las opciones y su orden siguen procediendo del catálogo de navegación. No migrar ni renombrar rutas para reproducir la maqueta.

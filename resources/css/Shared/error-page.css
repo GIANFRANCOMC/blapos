@@ -1,7 +1,11 @@
 @import "./tokens.css";
+@import "./typography.css";
+@import "./components.css";
+@import "./viewport.css";
 
 .fg-error-page {
-    min-height: 100vh;
+    min-block-size: 100vh;
+    min-block-size: 100svh;
     margin: 0;
     background: var(--fg-canvas);
     color: var(--fg-text);
@@ -10,115 +14,124 @@
 .fg-error-shell {
     display: flex;
     flex-direction: column;
-    width: min(100% - 2.5rem, 68rem);
-    min-height: 100vh;
+    justify-content: center;
+    inline-size: min(calc(100% - 4rem), 61.25rem);
+    min-block-size: 100vh;
+    min-block-size: 100svh;
     margin-inline: auto;
-    padding-block: clamp(1.25rem, 4vh, 2.5rem);
-}
-.fg-error-brand {
-    display: inline-flex;
-    align-items: center;
-    align-self: flex-start;
-    gap: 0.6rem;
-    color: var(--fg-heading);
-    font-size: var(--fg-body-size);
-    font-weight: var(--fg-title-weight);
-    letter-spacing: 0.025em;
-}
-.fg-error-brand img {
-    display: block;
-    width: 2.25rem;
-    height: 2.25rem;
-    object-fit: contain;
+    padding-block: var(--fg-space-7);
 }
 .fg-error-content {
-    width: min(100%, 34rem);
-    margin: auto;
-    padding-block: 3rem;
+    display: grid;
+    grid-template-columns: minmax(0, 27.5rem) minmax(0, 28.75rem);
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(2rem, 6vw, 5rem);
 }
+.fg-error-copy { min-inline-size: 0; }
 .fg-error-code {
     display: inline-block;
-    margin-bottom: 1rem;
+    margin-block-end: var(--fg-space-3);
     color: var(--fg-primary);
-    font-size: var(--fg-body-size);
+    font-size: var(--fg-help-size);
     font-weight: var(--fg-title-weight);
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
 }
 .fg-error-content h1 {
-    margin: 0;
     color: var(--fg-heading);
-    font-size: var(--fg-section-size);
+    font-size: var(--fg-error-title-size);
     font-weight: var(--fg-title-weight);
-    line-height: 1.18;
+    line-height: 1.12;
+    text-wrap: balance;
 }
 .fg-error-description {
-    max-width: 30rem;
-    margin: 0.9rem 0 0;
+    margin-block-start: var(--fg-space-4);
     color: var(--fg-muted);
-    font-size: var(--fg-body-size);
-    font-weight: var(--fg-regular-weight);
+    font-size: var(--fg-feedback-title-size);
     line-height: 1.6;
 }
 .fg-error-detail {
-    margin: 1.15rem 0 0;
-    padding: 0.7rem 0.85rem;
-    border-left: 2px solid var(--fg-primary-muted);
-    background: var(--fg-surface);
-    color: var(--fg-text);
-    font-size: var(--fg-body-size);
+    margin-block-start: var(--fg-space-3);
+    color: var(--fg-muted);
+    font-size: var(--fg-section-size);
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
-.fg-error-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 2.5rem;
-    margin-top: 1.8rem;
-    padding: 0.55rem 1.05rem;
+.fg-error-art {
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+}
+.fg-error-art img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    object-fit: contain;
+}
+.fg-error-art__fallback {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 500 / 360;
+    padding: var(--fg-space-6);
+    border: 1px solid var(--fg-border);
+    border-radius: var(--fg-panel-radius);
+    background: var(--fg-primary-soft);
+}
+.fg-error-art__fallback::after {
+    content: "";
+    position: absolute;
+    inset-block-end: var(--fg-space-6);
+    inline-size: calc(var(--fg-space-7) * 2);
+    block-size: var(--fg-space-1);
     border-radius: var(--fg-radius);
     background: var(--fg-primary);
-    color: var(--fg-surface);
-    font-size: var(--fg-body-size);
+}
+.fg-error-art__status {
+    color: var(--fg-heading);
+    font-size: var(--fg-error-fallback-code-size);
     font-weight: var(--fg-title-weight);
-    text-decoration: none;
-    transition: background-color 0.16s ease;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: -0.04em;
 }
-.fg-error-action:hover,
-.fg-error-action:focus-visible {
-    background: var(--fg-primary-hover);
-    color: var(--fg-surface);
-    text-decoration: none;
+.fg-error-reference {
+    margin-block-start: var(--fg-space-6);
+    color: var(--fg-muted);
+    font-size: var(--fg-help-size);
+    line-height: 1.65;
 }
-.fg-error-action:focus-visible {
+.fg-error-reference code {
+    padding: 0;
+    background: transparent;
+    color: var(--fg-orange-hover);
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: var(--fg-help-size);
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+.fg-error-reference code:focus-visible {
     outline: 2px solid var(--fg-primary);
     outline-offset: 3px;
+    border-radius: 2px;
 }
-.fg-error-support {
-    padding-top: 0.9rem;
-    border-top: 1px solid var(--fg-border);
-    color: var(--fg-muted);
-    font-size: var(--fg-body-size);
-    line-height: 1.6;
-}
-.fg-error-support .fg-support-contact__question {
-    color: var(--fg-heading);
-    font-weight: var(--fg-title-weight);
-}
-.fg-error-support .fg-link {
-    font-weight: var(--fg-title-weight);
-}
-@media (max-width: 575.98px) {
+@media (max-width: 767.98px) {
     .fg-error-shell {
-        width: min(100% - 2rem, 34rem);
+        inline-size: min(calc(100% - 2rem), 32rem);
+        padding-block: var(--fg-space-5);
     }
     .fg-error-content {
-        padding-block: 2.5rem;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: center;
+        gap: var(--fg-space-5);
     }
-}
-@media (prefers-reduced-motion: reduce) {
-    .fg-error-action {
-        transition: none;
-    }
+    .fg-error-art { grid-row: 1; }
+    .fg-error-art img { block-size: 200px; }
+    .fg-error-art__fallback { aspect-ratio: auto; block-size: 200px; }
+    .fg-error-content h1 { font-size: var(--fg-error-title-mobile-size); line-height: 1.15; }
+    .fg-error-code { margin-block-end: var(--fg-space-2); }
+    .fg-error-description { margin-block-start: var(--fg-space-3); font-size: var(--fg-section-size); }
+    .fg-error-reference { margin-block-start: var(--fg-space-4); }
 }

@@ -15,7 +15,16 @@ final class MiscExpenseService {
 
     public static function paginate(array $filters, int $userId, int $perPage, ?string $cursor = null): CashCursorPaginator {
 
-        return CashCursorPagination::paginate(self::query($filters, $userId), "miscExpenses", $filters, $perPage, $userId, $cursor)
+        $baseFilters = $filters;
+        unset($baseFilters["word"]);
+        $references = CompanyReferenceDataService::forUser($userId);
+        $query = self::filteredQuery($baseFilters, $references);
+        $word = trim((string) ($filters["word"] ?? ""));
+        $search = $word === "" ? null : new MiscExpenseSearch($word, ($filters["status"] ?? null) ?: null,
+            $references->allowedBranchIds() === [] || $references->allowedCashRegisterIds() === []);
+
+        return CashCursorPagination::paginate($query, "miscExpenses", $filters, $perPage, $userId, $cursor,
+            $search === null ? null : fn(Builder $bounded, string $direction, int $limit) => $search->page($bounded, $direction, $limit))
             ->through(function(MiscExpense $expense) {
 
                 foreach(["branch", "currency", "responsibleUser"] as $relation) {
@@ -32,6 +41,12 @@ final class MiscExpenseService {
 
     public static function query(array $filters = [], ?int $userId = null): Builder {
 
+        return self::filteredQuery($filters, $userId === null ? null : CompanyReferenceDataService::forUser($userId));
+
+    }
+
+    private static function filteredQuery(array $filters, ?CompanyReferenceDataService $references): Builder {
+
         $query = MiscExpense::query()
             ->select([
                 "id", "branch_id", "cash_session_id", "currency_id",
@@ -47,9 +62,8 @@ final class MiscExpenseService {
                 "responsibleUser:id,name",
             ]);
 
-        if($userId !== null) {
+        if($references !== null) {
 
-            $references = CompanyReferenceDataService::forUser($userId);
             $branchIds = $references->allowedBranchIds();
             $cashRegisterIds = $references->allowedCashRegisterIds();
 

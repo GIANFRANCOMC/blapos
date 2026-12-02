@@ -1,0 +1,10 @@
+{
+    "result": "PASS",
+    "checks": 610,
+    "service_page_requests": 427,
+    "page_queries": 3041,
+    "temporary_tables": [],
+    "core_ddl": false,
+    "fk_checks_disabled": false,
+    "rolled_back": true
+}

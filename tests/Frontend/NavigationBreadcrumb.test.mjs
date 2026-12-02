@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
+import {parse} from "@vue/compiler-sfc";
+import {compile, createSSRApp} from "vue";
+import {renderToString} from "vue/server-renderer";
 import {withNavigationGroup} from "../../resources/js/System/Components/breadcrumbItems.js";
 
 test("el breadcrumb agrega el subgrupo activo del mundo", () => {
@@ -75,10 +78,32 @@ test("el breadcrumb usa la navegación activa como fuente para todos los módulo
 
 });
 
-test("el breadcrumb deja espacio uniforme antes del contenido de los submódulos", () => {
+for(const area of ["System", "Guest"]) {
+    test(`${area} no renderiza breadcrumbs ni envoltorios aunque un entry heredado entregue contexto`, async () => {
+        const source = readFileSync(new URL(`../../resources/js/${area}/Components/Breadcrumb.vue`, import.meta.url), "utf8");
+        const {descriptor, errors} = parse(source);
+        assert.deepEqual(errors, []);
+        const component = new Function(descriptor.script.content.replace("export default", "return"))();
+        if(descriptor.template) component.render = compile(descriptor.template.content);
+        const html = await renderToString(createSSRApp(component, {
+            list: [{title: "Operaciones y clientes"}, {title: "Clientes", active: true}],
+            class: "legacy-breadcrumb",
+            "aria-label": "Ubicación actual"
+        }));
+        assert.equal(html.replace(/<!--[\s\S]*?-->/g, ""), "");
+        assert.doesNotMatch(html, /<nav|<ol|<div|<h[1-6]|breadcrumb|Ubicación actual/);
+    });
+}
+
+test("el contenido empieza en el encabezado sin reservar espacio para breadcrumbs", () => {
     const shared = readFileSync(new URL("../../resources/css/Shared/list-layouts.css", import.meta.url), "utf8");
     const account = readFileSync(new URL("../../resources/css/System/Pages/Essentials/account/main.css", import.meta.url), "utf8");
-
-    assert.match(shared, /\.fg-breadcrumb\s*\{[^}]*margin-bottom: 0\.9rem;/);
-    assert.match(account, /\.fg-account-page__breadcrumb\s*\{[^}]*margin: 0;/);
+    const accountPage = readFileSync(new URL("../../resources/js/System/Pages/Essentials/account/main.vue", import.meta.url), "utf8");
+    const homePage = readFileSync(new URL("../../resources/js/System/Pages/Essentials/home/main.vue", import.meta.url), "utf8");
+    assert.doesNotMatch(shared, /\.fg-breadcrumb(?:\b|__)/);
+    assert.doesNotMatch(account, /\.fg-account-page__breadcrumb\b/);
+    assert.doesNotMatch(accountPage, /<Breadcrumb\b|fg-account-page__breadcrumb/);
+    assert.doesNotMatch(homePage, /<Breadcrumb\b/);
+    assert.match(accountPage, /<header class="fg-page-header fg-account-page__hero"/);
+    assert.match(homePage, /<FgPageHeader title="Favoritos"/);
 });

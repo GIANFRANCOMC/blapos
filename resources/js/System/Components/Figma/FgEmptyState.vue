@@ -1,11 +1,19 @@
 <template>
     <div class="fg-empty" role="status">
-        <i class="fa-regular fa-folder-open fg-empty__icon" aria-hidden="true"></i>
-        <strong class="fg-section-title">{{ title }}</strong>
-        <p class="fg-help">{{ description }}</p>
+        <FgEmptyIllustration :state="state"/>
+        <div class="fg-empty__content">
+            <strong class="fg-section-title">{{ title }}</strong>
+            <p v-if="description" class="fg-help">{{ description }}</p>
+        </div>
         <slot/>
     </div>
 </template>
 <script setup>
-defineProps({title: {type: String, required: true}, description: String});
+import FgEmptyIllustration from "./FgEmptyIllustration.vue";
+
+defineProps({
+    title: {type: String, required: true},
+    description: String,
+    state: {type: String, default: "empty", validator: value => ["empty", "error"].includes(value)}
+});
 </script>

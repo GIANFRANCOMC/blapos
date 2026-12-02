@@ -18,6 +18,12 @@ final class CashTextScaleMeasurement {
     private const ORACLE = "cash_text_benchmark_oracle";
     private const HITS = "cash_text_benchmark_hits";
     private const PATH = "http://localhost/cashRegisters/movements/list";
+    private const SOURCES = [
+        "app/Services/System/Finance/CashMovementSearch.php",
+        "app/Services/System/Finance/CashMovementService.php",
+        "app/Services/System/Finance/CashCursorPagination.php",
+        "database/migrations/2024_02_11_223124_create_init_companies_table.php",
+    ];
 
     private int $actorId;
     private int $rows;
@@ -51,6 +57,7 @@ final class CashTextScaleMeasurement {
     private function measure(): array {
 
         $started = microtime(true);
+        $sources = $this->sourceHashes();
         $fixtures = $this->enrich();
         $oracleStarted = microtime(true);
 
@@ -58,15 +65,11 @@ final class CashTextScaleMeasurement {
 
             $this->createOracle();
             $oracleSeconds = microtime(true) - $oracleStarted;
-            $sources = ["app/Services/System/Finance/CashMovementSearch.php", "app/Services/System/Finance/CashMovementService.php", "app/Services/System/Finance/CashCursorPagination.php", "database/migrations/2024_02_11_223124_create_init_companies_table.php"];
             $report = [
                 "measured_at" => gmdate(DATE_ATOM), "measurement" => "textSearch", "php_version" => PHP_VERSION,
                 "database_version" => DB::selectOne("SELECT VERSION() AS version")->version,
                 "innodb_buffer_pool_bytes" => (int) DB::selectOne("SELECT @@innodb_buffer_pool_size AS bytes")->bytes,
-                "product_sources_sha256" => array_combine(
-                    $sources,
-                    array_map(static fn(string $path): string => hash_file("sha256", base_path($path)), $sources),
-                ),
+                "product_sources_sha256" => $sources,
                 "workload" => ["database" => $this->manifest["database"], "rows_per_table" => $this->rows, "row_counts" => $this->manifest["row_counts"] ?? [], "actor_id" => $this->actorId],
                 "search_index" => array_map(static fn($row) => (array) $row, DB::select("SHOW INDEX FROM cash_movements")),
                 "fixtures" => $fixtures, "oracle_build_seconds" => round($oracleSeconds, 3),
@@ -77,6 +80,7 @@ final class CashTextScaleMeasurement {
                     "depth" => "Deep uses the date/ID of the original movement at primary-key floor(rows/2), not OFFSET and not a claim about a filtered percentile. First and deep pages are sampled; available next/previous links are checked in both directions.",
                     "samples" => "Ten completed samples per baseline page and five per text/filter page, with one untimed warm-up per filter/page size. No timeout, cancellation or incomplete sample is converted into a percentile.",
                     "limits" => "Warm sequential local service timings, not HTTP/network/browser/concurrency or an SLA. SQL and binding bytes estimate text size, not wire traffic. PHP 8.1 peak memory is cumulative. The independent small semantic/HTTP regression is a separate workload.",
+                    "source_integrity" => "SHA-256 fingerprints of search, movement service, cursor pagination and schema migration are captured before and after the workload. A changed fingerprint rejects the run; hashes are independently revalidatable from the listed repository paths.",
                 ],
                 "cases" => [], "scenarios" => [],
             ];
@@ -129,6 +133,9 @@ final class CashTextScaleMeasurement {
             $report["verified_requests"] = $this->verifiedRequests;
             $report["verified_row_occurrences"] = $this->verifiedRows;
             $report["list_invariants"] = ["count_queries" => 0, "offset_queries" => 0, "write_queries" => 0, "maximum_queries_per_request" => 7, "maximum_per_page" => 100, "all_sampled_ids_match_independent_oracle" => true];
+            $report["product_sources_sha256_after"] = $this->sourceHashes();
+            $report["product_sources_unchanged"] = $sources === $report["product_sources_sha256_after"];
+            self::check($report["product_sources_unchanged"], "Product sources changed during the text-search workload; results cannot be attributed to one source version.");
             $report["elapsed_seconds"] = round(microtime(true) - $started, 3);
             $report["process_peak_bytes"] = memory_get_peak_usage(false);
 
@@ -618,6 +625,22 @@ final class CashTextScaleMeasurement {
     private function ids(array $payload): array {
 
         return array_map(static fn($row) => (string) $row["id"], $payload["data"]);
+
+    }
+
+    private function sourceHashes(): array {
+
+        $hashes = [];
+
+        foreach(self::SOURCES as $path) {
+
+            $hash = hash_file("sha256", base_path($path));
+            self::check(is_string($hash), "Could not fingerprint benchmark source: ".$path);
+            $hashes[$path] = $hash;
+
+        }
+
+        return $hashes;
 
     }
 

@@ -1,5 +1,6 @@
 @include("errors.page", [
     "code" => 429,
-    "heading" => "Demasiadas solicitudes",
-    "description" => "Espera un momento antes de volver a intentarlo.",
+    "illustrationCode" => 429,
+    "heading" => "Espera un momento",
+    "description" => "Recibimos varias solicitudes seguidas. Espera unos minutos antes de volver a consultar.",
 ])

@@ -1,5 +1,6 @@
 @include("errors.page", [
     "code" => 419,
-    "heading" => "La sesión expiró",
+    "illustrationCode" => 419,
+    "heading" => "Tu sesión terminó",
     "description" => "Por seguridad, vuelve a iniciar sesión antes de continuar.",
 ])

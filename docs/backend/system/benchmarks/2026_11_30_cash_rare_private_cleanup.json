@@ -1,0 +1,164 @@
+{
+  "recorded_at": "2026-11-30T23:49:12.3470416Z",
+  "removed_private_php_count": 31,
+  "remaining_task_php_count": 0,
+  "recursive_deletion_used": false,
+  "preserved": "JSON/log evidence, nonce ownership manifest and permanent benchmark scripts. Original baseline sources recoverable from Git provenance; V1 instrumentation recoverable from the published reverse patch.",
+  "files": [
+    {
+      "path": "cash-ascii-locate-diagnostic.php",
+      "sha256": "27aa3f08cee107a92a5ca330e7df883c1dae491f793e4174f07299677bb83ecb",
+      "bytes": 25336
+    },
+    {
+      "path": "cash-historical-unicode-replay.php",
+      "sha256": "b20b05c39d751dd40102e9681a89876655ff8f183f2dbe64d3ed78c9d8784b50",
+      "bytes": 26133
+    },
+    {
+      "path": "cash-rare-candidate-probe.php",
+      "sha256": "c0d960ce5ca9028436d267a9c2145b56fb55d01385858be9c4e8a8b9dcbf8327",
+      "bytes": 12341
+    },
+    {
+      "path": "cash-rare-confirm-session-baseline.php",
+      "sha256": "10774f744310f1acf46713cf87d11a13bfdc8db7a9e71f2d8e6dc86a61bff854",
+      "bytes": 11114
+    },
+    {
+      "path": "cash-rare-measure-v1-a52.php",
+      "sha256": "a52ef341269c8807c2d79049f7c9f14698eaa6013518be0a6b8bb50fe020d932",
+      "bytes": 49286
+    },
+    {
+      "path": "cash-rare-measure-v2-proposal.php",
+      "sha256": "b36e6138d67015e2ffd3c21d31d1801dc034911349ead7a186744115843e935e",
+      "bytes": 52682
+    },
+    {
+      "path": "cash-rare-schema-delta.php",
+      "sha256": "430675b149a6f4da44c3307a57e846bdf70aa6253ac77f35d01115da52c6e671",
+      "bytes": 7381
+    },
+    {
+      "path": "cash-rare-testing-schema.php",
+      "sha256": "acbffaecba41c78941569d5558996763a80c967297222a9fafdc5206a273b31c",
+      "bytes": 1292
+    },
+    {
+      "path": "cash-session-expense-smoke.php",
+      "sha256": "1d6e3901b605c519373229e3dca863e973389216b985935182dc5b8bb948b1f6",
+      "bytes": 12336
+    },
+    {
+      "path": "cash-session-snapshot-diagnostic.php",
+      "sha256": "c49de41daecb1636eee63beb6bec4cf5eea41278dc170b422735e876f3e75f49",
+      "bytes": 13938
+    },
+    {
+      "path": "cash-session-snapshot-provision.php",
+      "sha256": "911f7d84af0794597c60aaeed7e81f39c887b68239f4335d60a8336776e5696b",
+      "bytes": 1970
+    },
+    {
+      "path": "cash-session-snapshot-smoke.php",
+      "sha256": "2b9d87c5e1b3960a4f337fc83bfe34835fa2d9f2d479d0780d43fbd6f5133008",
+      "bytes": 18961
+    },
+    {
+      "path": "cash-session-threshold-diagnostic.php",
+      "sha256": "0d962607243f10d1d82e5eeda9bfbb70262e07150e5b6690c4565f9ecc10c3b0",
+      "bytes": 9179
+    },
+    {
+      "path": "cash-session-threshold-before.source.php",
+      "sha256": "4c1b1187c997d731462e21605c3b3296526c735ed03cecfa01be412493e682c6",
+      "bytes": 6194
+    },
+    {
+      "path": "cash-session-threshold-guarded.source.php",
+      "sha256": "ef5b28003c95d667a9fa9d16ec0c79ea31bc6091904a7090dde9d1fe1dfaab93",
+      "bytes": 6807
+    },
+    {
+      "path": "cash-session-threshold-limit1.source.php",
+      "sha256": "a70e52075e9cee639e57acc6f55647f36da0e5c1106993eea4c0079c27c3a90d",
+      "bytes": 6204
+    },
+    {
+      "path": "cash-session-threshold-register.source.php",
+      "sha256": "22e1f1fdb1b1c564d1f9be7dad8538f664f06bfe9a40bfbc1a7886a351ce240a",
+      "bytes": 6493
+    },
+    {
+      "path": "CashSessionSearch.snapshot-candidate.php",
+      "sha256": "3516f5da57cff8d6ea5ea05b5ae5064c2550115606005377a0731304e71d2ad2",
+      "bytes": 8620
+    },
+    {
+      "path": "CashSessionService.snapshot-candidate.php",
+      "sha256": "79934328dd0b9efe98ac8837df07110df5ed09af8fdbf6b01004d73a9a7132e8",
+      "bytes": 18609
+    },
+    {
+      "path": "cash-session-snapshot-loaded-CashSessionSearchSnapshotCandidate-26d2efeb44e6.php",
+      "sha256": "26d2efeb44e6d00201f897f7f8cde40a9493d8c8d9e7c27eaea926502cbbdeba",
+      "bytes": 8637
+    },
+    {
+      "path": "cash-session-snapshot-loaded-CashSessionServiceSnapshotCandidate-5c71f04936dc.php",
+      "sha256": "5c71f04936dc2822154683ff7e6f6641a350c65761368f6b0bf5b7cc7964667d",
+      "bytes": 18643
+    },
+    {
+      "path": "cash-rare-baseline/CashMovementSearch.baseline.php",
+      "sha256": "25819ea8fe505bbbb62f385d1c37eab13e53c87d465e68ca43b6ab3fd1c8606e",
+      "bytes": 12914
+    },
+    {
+      "path": "cash-rare-baseline/CashMovementSearch.source.php",
+      "sha256": "f12b1cf0529eb1ba8875fbe495d08214dd334585066746ce249ce23db3ce20f5",
+      "bytes": 12906
+    },
+    {
+      "path": "cash-rare-baseline/CashMovementService.baseline.php",
+      "sha256": "ae2bf199b3d211c641a44a693dbf042bcd2529577d03411fb1ae168ea12b7638",
+      "bytes": 8517
+    },
+    {
+      "path": "cash-rare-baseline/CashMovementService.source.php",
+      "sha256": "636fa0fb4d805ff22d928355fac96ce9ee466fb314e1178752fc79d2d7080225",
+      "bytes": 8493
+    },
+    {
+      "path": "cash-rare-baseline/CashSessionService.baseline.php",
+      "sha256": "a70b682c170137570a0f33305312a14a6c65a1f3c23dc0b692359b47eb467630",
+      "bytes": 17415
+    },
+    {
+      "path": "cash-rare-baseline/CashSessionService.source.php",
+      "sha256": "c6893b74cc339a74e34de3d8062efb4b80950ac956875ba1567a2ac392a52794",
+      "bytes": 17407
+    },
+    {
+      "path": "cash-rare-baseline/MiscExpenseService.baseline.php",
+      "sha256": "03f34106f422374c7807bc92b49a80d56c3e1ef1aa020aab16728292b4885381",
+      "bytes": 8514
+    },
+    {
+      "path": "cash-rare-baseline/MiscExpenseService.source.php",
+      "sha256": "957d7869a8e46d396afb7f688d7c53143c216ff8f81c0bf5fc0792e9b45a74b4",
+      "bytes": 8506
+    },
+    {
+      "path": "cash-rare-baseline/companies.migration.php",
+      "sha256": "aba7fd44adc961e6278576d9395848b33431e8b9aab0ffba5ce3451aac3bb996",
+      "bytes": 57843
+    },
+    {
+      "path": "cash-rare-baseline/expenses.migration.php",
+      "sha256": "6d7026d7e2283fe9db2d04d7081e76745492c35c2b937aec66281c08f578249e",
+      "bytes": 9022
+    }
+  ]
+}

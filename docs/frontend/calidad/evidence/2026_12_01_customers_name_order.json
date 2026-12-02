@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-01",
+  "scope": "Customers results heading and global name ordering, aligned with Products. No migrations, DDL or benchmarks.",
+  "ui": {
+    "title": "Clientes registrados",
+    "search_title": "Resultados de «término aplicado»",
+    "top_counter": false,
+    "sort_label": "Ordenado por",
+    "options": [
+      "Nombre A–Z",
+      "Nombre Z–A"
+    ],
+    "per_page": 10,
+    "footer_count_preserved": true
+  },
+  "contract": {
+    "sort_by": "name",
+    "sort_direction": [
+      "asc",
+      "desc"
+    ],
+    "default_direction": "asc",
+    "global_order": [
+      "name",
+      "id"
+    ],
+    "cursor_bound_to_direction": true,
+    "change_order_resets_cursor": true,
+    "applied_filters_preserved": true,
+    "pending_search_not_applied_on_sort": true,
+    "export_preserves_order": true
+  },
+  "validation": {
+    "php": {
+      "tests": 9,
+      "assertions": 177,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 52.099,
+      "log": "storage/app/customers-crud-qa/name-sort-backend.log",
+      "junit": "storage/app/customers-crud-qa/name-sort-backend.xml"
+    },
+    "frontend": {
+      "tests": 356,
+      "pass": 356,
+      "fail": 0,
+      "skipped": 0,
+      "duration_ms": 18657.5278,
+      "log": "storage/app/customers-order-qa/frontend.log"
+    },
+    "build": {
+      "success": true,
+      "seconds": 26.71,
+      "log": "storage/app/customers-order-qa/product-build.log"
+    },
+    "browser": {
+      "fixture": "Actual Vue/CSS, synthetic API; no Laravel kernel or customer writes.",
+      "widths": [
+        1280,
+        390,
+        320
+      ],
+      "top_count": 0,
+      "rows": 10,
+      "horizontal_page_overflow": false,
+      "sort_options_open_within_viewport": true,
+      "descending_first_row": "Cliente de prueba 21",
+      "applied_search_preserved_after_page_and_order_change": "Cliente",
+      "pending_search_not_applied": "Ana",
+      "cursor_reset_previous_disabled": true,
+      "initial_null_filters_regression_fixed": true,
+      "final_fresh_tab_console_errors_warnings": []
+    },
+    "general_php_suite_repeated": false,
+    "benchmarks_run": false
+  },
+  "figma": {
+    "file": "8mD18Oa7ob2Mp2oh9w5FqY",
+    "desktop": "7:284",
+    "mobile": "7:425",
+    "shared_products_sort_instance": true
+  },
+  "artifacts": [
+    "storage/app/customers-order-qa/directory-desktop.jpg",
+    "storage/app/customers-order-qa/directory-mobile.jpg"
+  ],
+  "documentation": [
+    "docs/frontend/modulos/clientes/README.md",
+    "docs/frontend/figma/CUSTOMERS.md",
+    "docs/frontend/patrones/CRUD_SIMPLE.md",
+    "docs/frontend/calidad/CUSTOMERS_SIMPLE_CRUD_REVIEW.md",
+    "docs/backend/system/modules/05_customers.md"
+  ]
+}

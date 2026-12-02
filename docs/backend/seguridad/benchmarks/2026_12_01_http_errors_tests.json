@@ -1,0 +1,75 @@
+{
+  "status": "passed",
+  "completed_at_utc": "2026-12-01T18:21:04.665369Z",
+  "php_version": "8.1.10",
+  "phpunit_version": "10.5.5",
+  "configuration": "phpunit.xml",
+  "default_database": "blapos_testing",
+  "driver": "mysql",
+  "exit_code": 0,
+  "tests": 353,
+  "assertions": 173750,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "console_runtime": "09:32.692",
+  "console_runtime_seconds": 572.692,
+  "junit_case_time_seconds": 571.081825,
+  "console_memory_mb": 180,
+  "suites": {
+    "Unit": {
+      "tests": 96,
+      "assertions": 168697,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time_seconds": 27.902033
+    },
+    "Feature": {
+      "tests": 257,
+      "assertions": 5053,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time_seconds": 543.179792
+    }
+  },
+  "source_fingerprint": {
+    "file_count_before": 844,
+    "file_count_after": 844,
+    "sha256_before": "0b977d6c58eb5a0f52fb04939403c808744f4e349206a835833eaf15734a21ee",
+    "sha256_after": "0b977d6c58eb5a0f52fb04939403c808744f4e349206a835833eaf15734a21ee",
+    "unchanged": true,
+    "scope": "PHP, Blade, CSV fixtures, phpunit.xml, composer.lock, pint.json; excludes generated bootstrap/cache",
+    "before": "storage/app/http-errors-general-source-before.json",
+    "after": "storage/app/http-errors-general-source-after.json"
+  },
+  "artifacts": {
+    "log": "storage/app/http-errors-general-final-tests.log",
+    "junit": "storage/app/http-errors-general-final-junit.xml",
+    "head_reproduction": "storage/app/http-errors-head-reproduction-tests.log",
+    "head_directed": "storage/app/http-errors-reference-directed-head-final-tests.log",
+    "utc_reproduction": "storage/app/http-errors-model-utc-reproduction.log",
+    "utc_directed": "storage/app/http-errors-model-utc-final-tests.log",
+    "interrupted_previous_run": "storage/app/http-errors-general-interrupted-utc-fix.json",
+    "scale": "storage/app/http-errors-persistence-1m-final.json"
+  },
+  "directed": {
+    "error_pages_and_references": {
+      "tests": 64,
+      "assertions": 1017,
+      "exit_code": 0
+    },
+    "utc_model": {
+      "tests": 5,
+      "assertions": 26,
+      "exit_code": 0
+    }
+  },
+  "notes": [
+    "The interrupted 189/348 progress run is historical evidence, not a passing full suite.",
+    "The model UTC accessor does not participate in the 13-source PDO/spool scale measurement; that benchmark remains valid.",
+    "The intentional spool capacity alarm emitted by a regression test is not a PHPUnit failure.",
+    "The complete suite includes Unit and Feature; no duplicate Unit suite was run."
+  ]
+}

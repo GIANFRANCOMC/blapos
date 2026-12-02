@@ -14,6 +14,10 @@
     --fg-list-loading-height: 200px;
     --fg-close-icon-size: 26px;
     --fg-title-size: 24px;
+    /* Standalone error-page hero. */
+    --fg-error-title-size: clamp(2rem, 3.2vw, 2.5rem);
+    --fg-error-title-mobile-size: 28px;
+    --fg-error-fallback-code-size: clamp(7rem, 18vw, 12rem);
     --fg-feedback-title-size: 16px;
     --fg-loading-title-size: 18px;
     --fg-layer-select: 1080;

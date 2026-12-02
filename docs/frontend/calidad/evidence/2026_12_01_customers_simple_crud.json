@@ -1,0 +1,166 @@
+{
+  "date": "2026-12-01",
+  "scope": "Customers simple CRUD correction. Breadcrumb removal is global; ten-row cursor and editor implementation apply to Customers. No production/demo data writes, schema changes or dedicated benchmarks.",
+  "php": {
+    "general": {
+      "tests": 431,
+      "assertions": 175820,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "wall_seconds": 457.614,
+      "log": "storage/app/customers-crud-qa/general.log",
+      "junit": "storage/app/customers-crud-qa/general.xml"
+    },
+    "unit_separate": {
+      "tests": 130,
+      "assertions": 169020,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "wall_seconds": 21.978
+    },
+    "directed": {
+      "tests": 11,
+      "assertions": 192,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "wall_seconds": 35.331
+    },
+    "note": "General suite includes Unit; counts must not be added.",
+    "database": "Isolated blapos_testing only."
+  },
+  "frontend": {
+    "tests": 355,
+    "passed": 355,
+    "failed": 0,
+    "skipped": 0,
+    "duration_ms": 15155.4842,
+    "log": "storage/app/customers-crud-qa/frontend.log"
+  },
+  "build": {
+    "production": {
+      "passed": true,
+      "seconds": 27.32,
+      "log": "storage/app/customers-crud-qa/product-build.log"
+    },
+    "private_fixture": {
+      "passed": true,
+      "seconds": 14.61
+    }
+  },
+  "browser": {
+    "fixture": "Actual Customers Vue/CSS with synthetic axios adapter, no Laravel kernel or customer writes. Temporary localhost server.",
+    "cursor": {
+      "records": 21,
+      "forward": [
+        10,
+        10,
+        1
+      ],
+      "previous_returns_exact_page": true,
+      "last_next_disabled": true
+    },
+    "editor_widths": [
+      1280,
+      768,
+      390,
+      320
+    ],
+    "editor": {
+      "tabs": [
+        "Cliente",
+        "Adicional"
+      ],
+      "desktop_width": 960,
+      "body_max_height": 456,
+      "sidebar_width": 172,
+      "tab_height": 44,
+      "horizontal_page_overflow": false,
+      "mobile_inner_scroll": true,
+      "footer_visible": true,
+      "edit_primary_and_optional_values_preserved": true,
+      "invalid_primary_activates_client_tab": true,
+      "invalid_fields_have_aria_describedby": true
+    },
+    "list_states": [
+      {
+        "scenario": "long",
+        "widths": [
+          320,
+          768,
+          1280
+        ],
+        "rows": 10,
+        "horizontal_page_overflow": false
+      },
+      {
+        "scenario": "empty",
+        "widths": [
+          390
+        ],
+        "rows": 0
+      },
+      {
+        "scenario": "error",
+        "widths": [
+          390
+        ],
+        "rows": 0
+      },
+      {
+        "scenario": "readonly",
+        "widths": [
+          390
+        ],
+        "rows": 10,
+        "add_visible": false,
+        "tools_visible": false
+      }
+    ],
+    "tools": [
+      "Importar clientes",
+      "Descargar Excel"
+    ],
+    "import_dialog_opened": true,
+    "profile_copy_buttons": 0,
+    "breadcrumb_elements": 0,
+    "final_console_warnings_errors": [],
+    "state_evidence": "storage/app/customers-crud-qa/browser-states.json"
+  },
+  "figma": {
+    "file": "8mD18Oa7ob2Mp2oh9w5FqY",
+    "directory": "7:284",
+    "create": "9:653",
+    "edit": "23:1115",
+    "additional": "23:1143",
+    "mobile_form": "24:1082",
+    "products_reference": {
+      "file": "TxqVm9uFF7V8yZe64Po6SQ",
+      "node": "12:770"
+    },
+    "editable_native_layers": true,
+    "library_published": false
+  },
+  "screenshots": [
+    "storage/app/customers-crud-qa/directory-desktop.jpg",
+    "storage/app/customers-crud-qa/directory-mobile.jpg",
+    "storage/app/customers-crud-qa/editor-create-desktop.jpg",
+    "storage/app/customers-crud-qa/editor-edit-desktop.jpg",
+    "storage/app/customers-crud-qa/editor-additional-desktop.jpg",
+    "storage/app/customers-crud-qa/editor-edit-mobile.jpg",
+    "storage/app/customers-crud-qa/editor-additional-mobile.jpg"
+  ],
+  "documentation": {
+    "pattern": "docs/frontend/patrones/CRUD_SIMPLE.md",
+    "review": "docs/frontend/calidad/CUSTOMERS_SIMPLE_CRUD_REVIEW.md",
+    "figma": "docs/frontend/figma/CUSTOMERS.md"
+  },
+  "limits": [
+    "No authenticated demo end-to-end session; browser work used the isolated fixture, and PHP tested server authorization/tenant context.",
+    "No manual screen-reader session.",
+    "Native card download was not repeated; card source was unchanged in this correction and earlier evidence is retained.",
+    "Millions-of-records benchmarking and export scaling remain pending."
+  ]
+}

@@ -132,16 +132,22 @@ final class CashMovementSearch {
 
         $sources = [];
 
-        $asciiPattern = $this->asciiPattern();
+        $asciiPattern = CashLikePattern::asciiContains($this->search);
 
         foreach([0, 1] as $ascii) {
+
+            if($ascii === 1 && $asciiPattern === false) {
+
+                continue;
+
+            }
 
             foreach([0, 1] as $long) {
 
                 $source = (clone $base)->where("cash_movements.search_text_is_ascii", $ascii)
                     ->where("cash_movements.search_note_is_long", $long);
 
-                $useAscii = $ascii === 1 && $long === 0 && $asciiPattern !== null;
+                $useAscii = $ascii === 1 && $long === 0 && is_string($asciiPattern);
 
                 if($useAscii) {
 
@@ -298,19 +304,6 @@ final class CashMovementSearch {
         }
 
         return $query->orderBy("search_id", $direction)->limit($limit);
-
-    }
-
-    private function asciiPattern(): ?string {
-
-        if(!preg_match("/^[\\x20-\\x7e]*$/D", $this->search) || str_contains($this->search, "\\")) {
-
-            return null;
-
-        }
-
-        // PHP 8.1 strtolower depends on locale; this mapping always folds only ASCII A-Z.
-        return "%".strtr($this->search, "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")."%";
 
     }
 

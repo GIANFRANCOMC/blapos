@@ -3,7 +3,6 @@
         <PageSkeleton v-if="initialLoading"/>
         <div v-else class="fg-page-content">
             <main :class="['fg-home', {'fg-home--compact': !showDescriptions}]">
-                <Breadcrumb :list="breadcrumbItems"/>
                 <FgPageHeader title="Favoritos" description="Elige qué accesos quieres tener a mano en la barra superior."/>
 
                 <header class="fg-home__header">

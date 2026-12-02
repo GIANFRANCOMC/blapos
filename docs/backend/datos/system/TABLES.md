@@ -44,8 +44,20 @@ La conexión `landlord` contiene únicamente administración central:
 | `tenant_domains` | Dominios y subdominios asociados al tenant. |
 | `tenant_audit_logs` | Bitácora de operaciones de plataforma. |
 | `tenant_announcements` | Avisos dirigidos a los usuarios de un tenant. |
+| `http_exceptions` | Errores técnicos de Platform y solicitudes anteriores a la resolución de tenant, sin datos del negocio. |
+| `http_error_exports` | Preparaciones CSV privadas de errores: propietario/sesión, origen, filtros, avance, lease, cuotas y vencimiento. Sólo landlord. |
 
 Landlord no guarda el ID local de `companies`. El tenant se identifica externamente por `public_id` y se conecta por `database_name` validado.
+
+## Incidentes HTTP
+
+Cada base tenant tiene su propia tabla `http_exceptions`, creada por `2026_12_01_000001_create_http_exceptions_table.php`. La migración del directorio `landlord` crea la tabla equivalente para errores centrales. No hay FK, `company_id` ni dependencia de usuarios o transacciones del negocio.
+
+La PK `id` es BIGINT creciente; `error_uuid` y `tenant_uuid` son BINARY(16), con el primero único. `occurred_at` guarda UTC con microsegundos; `status`, `method`, plantilla/nombre de ruta, clase de excepción y archivo/línea son metadatos acotados. Hay PK, UUID único, índice temporal `(occurred_at, id)` e índice `(status, occurred_at, id)` para la [consulta Platform por código y fecha](../../seguridad/PLATFORM_HTTP_ERRORS.md). No se guardan mensaje, traza, cuerpo, URL real, querystring, IP ni credenciales.
+
+La petición captura el evento en un diario privado; el scheduler inserta lotes con PDO independientes. La deduplicación usa el mismo UUID y la retención aplica siempre el predicado de fecha, incluso ante eventos antiguos entregados después de registros recientes. Los incidentes de un tenant no se redirigen a la base de otro tenant ni a la central cuando falla su BD. Consulta [el contrato de persistencia y disponibilidad](../../seguridad/ERROR_REFERENCES.md).
+
+La migración landlord `2026_12_01_000002_create_http_error_exports_table.php` crea los metadatos de [exportación CSV](../../seguridad/PLATFORM_HTTP_ERROR_EXPORTS.md), sin copiar los incidentes a otra tabla. Guarda el UUID de tarea, propietario/versión, origen público, filtros y huella, techo/tupla de avance, filas/bytes/reserva/límite, estado, lease, fallo seguro y fechas UTC. Los índices cubren propietario/estado, preparación pendiente y vencimiento. El contenido se escribe en un volumen privado acotado y vence junto a sus metadatos; no existe tabla de exportaciones por tenant.
 
 ## Empresa, configuración y navegación
 
@@ -133,13 +145,61 @@ La migración base de empresas incorpora cinco columnas `GENERATED ALWAYS AS (..
 
 Los tres índices adicionales de cobertura son `cash_movements_text_page_idx`, `cash_movements_ascii_page_idx` y `cash_movements_user_text_page_idx`. Todas sus columnas son DESC; sus listas exactas están exclusivamente en `2024_02_11_223124_create_init_companies_table.php`. Los dos primeros empiezan por estado, indicador ASCII y nota larga; el tercero por responsable y estado. Se mantienen las claves foráneas y los 14 índices generales anteriores. El coste de escritura de estos índices descendentes debe medirse: InnoDB no aplica change buffering sobre ellos.
 
-MySQL mantiene las derivadas en INSERT y UPDATE individuales o masivos, sin observers; no se guarda una copia del nombre de caja/persona en el movimiento. Ningún campo `search_*` se expone en el DTO. El uso de ASCII se limita a patrones imprimibles sin backslash, datos completos ASCII y nota corta; las demás rutas preservan LIKE. La selección utiliza top-K por fuente/padre LATERAL, con alcance y filtros previos al límite, y deduplicación global antes de cargar relaciones. La caja sólo usa la existencia de una sesión propia en el tenant como preguard necesario, sin unir movimientos ni resolver su cursor en ese paso. Las cuatro particiones LATERAL y la consulta final deciden elegibilidad con todos los filtros/alcances/frontera; el CSV fija el máximo ID coincidente antes de sus guards acotados y bloques.
+MySQL mantiene las derivadas en INSERT y UPDATE individuales o masivos, sin observers; no se guarda una copia del nombre de caja/persona en el movimiento. Ningún campo `search_*` se expone en el DTO. La proyección `ascii_bin` sólo se compara cuando los datos completos son ASCII y la nota es corta; `CashLikePattern` también admite equivalencias Unicode/ASCII exactas del patrón, descritas más abajo. La selección utiliza top-K por fuente/padre LATERAL, con alcance y filtros previos al límite, y deduplicación global antes de cargar relaciones. La caja sólo usa la existencia de una sesión propia en el tenant como preguard necesario, sin unir movimientos ni resolver su cursor en ese paso. Las cuatro particiones LATERAL y la consulta final deciden elegibilidad con todos los filtros/alcances/frontera; el CSV fija el máximo ID coincidente antes de sus guards acotados y bloques.
 
 Una CTE materializada por consulta conserva el top K directo deduplicado. Si `ROW_NUMBER()` encuentra su fila K, los catálogos añaden un umbral inclusivo de fecha/ID igual o mejor en el sentido consultado; si hay menos de K, no se podan los catálogos. El máximo del CSV compara sólo ID. No hay tabla persistente de coincidencias ni cambio en el cursor o los permisos.
 
 La primera migración de una base vacía crea estas cinco columnas y tres índices automáticamente. El proyecto reiniciable no mantiene instaladores adicionales, comprobaciones de existencia, caché de esquema ni variantes de búsqueda para esquemas anteriores. `CashMovementSearch` usa los tres nombres fijos de la migración; el entorno debe soportar MySQL con LATERAL. [Contrato actual](../../system/modules/25_cash_registers.md#búsqueda-textual-exacta-de-movimientos) · [Medición histórica](../../system/benchmarks/2026_11_30_cash_text_search.md).
 
-La comprobación final usó dos millones de movimientos de un dataset de seis millones: oráculo completo de 20 conjuntos de coincidencias con conteo/suma/SHA-256 y páginas de servicio muestreadas en 80 escenarios y 420 muestras, con 516 llamadas verificadas. No representa un recorrido completo por API ni valida concurrencia o cualquier distribución. Se conservaron los datos de tenants existentes y se eliminó la base desechable. [Evidencia JSON](../../system/benchmarks/2026_11_30_cash_text_search.json).
+La comprobación histórica anterior al helper Unicode compartido usó dos millones de movimientos de un dataset de seis millones: oráculo completo de 20 conjuntos de coincidencias con conteo/suma/SHA-256 y páginas de servicio muestreadas en 80 escenarios y 420 muestras, con 516 llamadas verificadas. No representa un recorrido completo por API ni valida concurrencia o cualquier distribución. Se conservaron los datos de tenants existentes y se eliminó aquella base desechable. [Evidencia JSON histórica](../../system/benchmarks/2026_11_30_cash_text_search.json).
+
+### Derivadas de búsqueda de cash_sessions
+
+`2024_02_11_223124_create_init_companies_table.php` define cuatro columnas VIRTUAL sobre `observation`, cuyo original conserva `utf8mb4_unicode_ci`:
+
+| Columna | Definición y uso |
+| --- | --- |
+| `search_observation_prefix` | `VARCHAR(512)`, `utf8mb4_unicode_ci`; `LEFT(observation,512)`. |
+| `search_observation_is_long` | 1 si el original supera 512 caracteres; NULL produce 0. |
+| `search_observation_is_ascii` | 1 si el original completo es ASCII, con NULL neutral. |
+| `search_observation_ascii` | `VARCHAR(512)`, `ascii_bin`; minúsculas del prefijo sólo si el original completo es ASCII; NULL en otro caso. |
+
+Sus cuatro índices adicionales tienen todas las columnas DESC: `cash_sessions_text_page_idx`, `cash_sessions_ascii_page_idx`, `cash_sessions_opened_text_page_idx` y `cash_sessions_closed_text_page_idx`. Los dos primeros comienzan por estado, indicadores y fecha/ID; los dos últimos por responsable de apertura/cierre, estado y fecha/ID. Se conservan las FK a usuarios y cajas, los índices generales y los nombres actuales mediante relaciones, sin denormalizarlos.
+
+La búsqueda por estado divide cada fuente antes de su límite; los catálogos utilizan LATERAL por FK. En el GET con búsqueda activa y sin transacción externa, `CashSessionService` abre una transacción con `REPEATABLE READ` explícito sólo para esa próxima transacción, sin cambiar el predeterminado de la conexión. Dos SELECT obtienen hasta K = `per_page + 1` (máximo 101) candidatos cada uno: catálogos y observación. PHP deduplica y ordena hasta 202 tuplas fecha/ID e hidrata hasta 101 sesiones; relaciones y totales de la página permanecen dentro de la misma foto. Si el catálogo no completa K, la observación no se poda; si completa K, su último candidato aporta un umbral inclusivo. No se materializan IDs históricos en PHP ni se usa COUNT/OFFSET.
+
+Con una transacción externa se mantiene la selección por una sola CTE y no se modifica el aislamiento ni la transacción del llamador. Esa sentencia resuelve candidatos y umbral juntos. Si el filtro exacto `cash_register_id` está aplicado se omiten los FORCE INDEX de todas las ramas, permitiendo el acceso selectivo por caja/fecha. Los textos largos siempre se comparan completos. `CashSession` oculta las cuatro auxiliares. [Regresión de la foto con lector/escritor](../../system/benchmarks/2026_11_30_cash_rare_session_snapshot_concurrency.json).
+
+### Derivadas de búsqueda de misc_expenses
+
+`2026_07_14_000001_create_expenses_industries_and_quotations_tables.php` fija `utf8mb4_unicode_ci` en referencia, concepto, descripción y observación y define ocho columnas VIRTUAL:
+
+| Columna | Definición y uso |
+| --- | --- |
+| `search_description_prefix` | `VARCHAR(128)`, `utf8mb4_unicode_ci`; `LEFT(description,128)`. |
+| `search_observation_prefix` | `VARCHAR(128)`, `utf8mb4_unicode_ci`; `LEFT(observation,128)`. |
+| `search_details_are_long` | 1 si descripción u observación supera 128 caracteres. |
+| `search_text_is_ascii` | 1 si los cuatro originales completos son ASCII; los campos opcionales NULL son neutrales. |
+| `search_reference_ascii` | `VARCHAR(100)`, `ascii_bin`; minúsculas de referencia cuando el indicador ASCII vale 1. |
+| `search_concept_ascii` | `VARCHAR(255)`, `ascii_bin`; minúsculas del concepto cuando el indicador ASCII vale 1. |
+| `search_description_ascii` | `VARCHAR(128)`, `ascii_bin`; minúsculas del prefijo de descripción cuando el indicador ASCII vale 1. |
+| `search_observation_ascii` | `VARCHAR(128)`, `ascii_bin`; minúsculas del prefijo de observación cuando el indicador ASCII vale 1. |
+
+Las cuatro proyecciones ASCII son NULL cuando el indicador vale 0: el CASE protege las conversiones al escribir Unicode. `misc_expenses_text_page_idx` y `misc_expenses_ascii_page_idx` son los dos índices adicionales DESC por estado, indicadores y fecha/ID, con las columnas de alcance y texto de la consulta. Los cuatro índices generales y las FK permanecen. Si cualquiera de los dos detalles es largo se buscan los cuatro campos originales completos, sin concatenarlos. `MiscExpense` oculta las ocho auxiliares; los alcances siguen permitiendo gastos globales sin sucursal/sesión conforme al contrato vigente.
+
+### Patrón LIKE exacto compartido
+
+Las tres tablas suman 17 virtuales y nueve índices específicos de búsqueda, además de los 14 índices generales. Las migraciones son su única definición; no hay instalador, caché de metadata, comprobación de existencia ni compatibilidad de esquema en el producto. MySQL actualiza las virtuales en escrituras individuales y masivas. Los índices DESC tienen coste de almacenamiento/escritura y no admiten change buffering de InnoDB.
+
+`CashLikePattern::asciiContains` está ligado a `utf8mb4_unicode_ci` (UCA 4.0); no se reutiliza para otras collations o datos sin el indicador ASCII. Su mapa estático contiene 1084 equivalencias literales Unicode hacia un único ASCII plegado y 452 casos inseguros. Un string devuelve el patrón ASCII completo; `false` acredita imposibilidad y excluye sólo texto de datos ASCII; `null` mantiene LIKE UCA original. Los campos Unicode y las fuentes de nombres conservan siempre su patrón y collation originales. `café` puede equivaler a `cafe` sobre ASCII; no se translitera `ß` a `ss` ni `Æ` a `ae`, ni se normalizan secuencias combinantes.
+
+Se conservan los comodines `%`/`_` originales. Backslash o controles ASCII y UTF-8 inválido usan el criterio UCA original. Las clases ambiguas y los caracteres Unicode equivalentes a operadores LIKE no se pliegan; fuera de una imposibilidad ASCII ya acreditada, requieren UCA. La comparación ASCII sólo se aplica a proyecciones que representan el texto completo; los detalles largos no se recortan. El [reproductor con oráculo MySQL independiente](../../../../scripts/benchmarks/cash-like-pattern-equivalence.php) comprueba el dominio BMP, contextos, NULL y notas de 60 KB; documenta aparte la justificación de suplementarios. Es evidencia semántica, no una garantía de latencia para contains sobre millones de filas.
+
+La [comparación final de búsquedas raras](../../system/benchmarks/2026_11_30_cash_rare_search_comparison.md) y el [raw candidato](../../system/benchmarks/2026_11_30_cash_rare_candidate.json) completaron 80 escenarios y 400 muestras sin interrupciones sobre seis millones de filas: 419 llamadas de servicio y 4270 ocurrencias de filas verificadas. Las tres huellas completas de entradas originales/collations y los veinte conjuntos completos de coincidencias fueron iguales al baseline; las fuentes permanecieron estables. Los oráculos comprobaron conjuntos completos y las páginas se muestrearon; no fue un recorrido completo por API. La base propia fue [eliminada con cero esquemas remanentes](../../system/benchmarks/2026_11_30_cash_rare_cleanup.json).
+
+En inicio/25, p95 de la consulta acentuada: Sesiones **14 413,912 → 3965,754 ms** y Gastos **15 001,976 → 6827,968 ms**. El [replay exacto de `CaféNeedle-6423`](../../system/benchmarks/2026_11_30_cash_rare_historical_unicode_replay.json), separado de esa matriz, obtuvo **5122,948 → 4003,671 ms** en cinco muestras por versión, con IDs/DTO completos iguales al oráculo y rollback exacto de las dos filas. Los **7429,238 ms históricos** son sólo referencia de otra ejecución, no el denominador del replay. Hubo también regresiones en otros casos; los percentiles de estos conjuntos pequeños y secuenciales no garantizan latencia para todo término, alcance o concurrencia ni constituyen un SLA.
+
+Las validaciones finales de producto quedaron separadas de esos relojes: [91 unitarias/168 559 aserciones](../../system/benchmarks/2026_11_30_cash_rare_final_unit.json) y [3586 comprobaciones/322 respuestas HTTP de permisos y alcances](../../system/benchmarks/2026_11_30_cash_rare_final_permissions.json). Se conservan los raw e históricos y el esquema único de las migraciones: 17 virtuales, nueve índices de búsqueda y 14 generales, sin comandos ni comprobaciones de existencia en el producto.
 
 ## Clientes, membresías y fidelización
 
@@ -150,6 +210,8 @@ La comprobación final usó dos millones de movimientos de un dataset de seis mi
 - `customer_point_balances`, `customer_point_movements`.
 
 Los documentos de cliente son únicos dentro del tenant según su tipo y número. Las membresías y asistencias se relacionan con cliente y sucursal.
+
+El directorio usa el índice `customers_name_id_idx (name,id)` para recorrido alfabético por cursor y conserva `customers_operation_search_index (status,name)` para el filtro de estado. La definición está en la migración normal de creación de `customers`; no hay DDL ni comprobaciones de existencia durante consultas. Las migraciones ya aplicadas no se vuelven a ejecutar en una base existente. Consulta el [contrato del módulo](../../system/modules/05_customers.md) para proyecciones, cursor firmado y detalle bajo demanda.
 
 ## Operación de servicios y restaurante
 

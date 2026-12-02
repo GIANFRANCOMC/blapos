@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
+use App\Exceptions\{ErrorReference};
 use App\Models\System\Finance\{CashRegister, PaymentMethod, PaymentMethodVariant, Tax};
 use App\Models\System\Organizations\{Branch, CompanySetting, CompanySubSection, Role, RoleSubSection, User};
 use App\Observers\System\Organizations\{BusinessAuditObserver, CompanySubSectionObserver, RoleObserver, RoleSubSectionObserver};
+use App\Services\Security\{ErrorReferenceService};
 use App\Services\System\Tenancy\{BranchContext, TenantCompanyContext, TenantContext};
 use App\View\Components\System\{SystemGuestLayout};
-use Illuminate\Support\Facades\{Blade};
+use Illuminate\Support\Facades\{Blade, View};
 use Illuminate\Support\{ServiceProvider};
 
 class AppServiceProvider extends ServiceProvider {
@@ -29,6 +31,15 @@ class AppServiceProvider extends ServiceProvider {
     public function boot(): void {
 
         Blade::component("system-guest-layout", SystemGuestLayout::class);
+        // Registered once, resolves the current Request; no View::share or captured tenant/request state.
+        View::composer(["errors.*", "errors::*"], static function($view): void {
+
+            $state = $view->getData()["_errorReferenceState"] ?? null;
+            $reference = $state instanceof ErrorReference ? $state : app(ErrorReferenceService::class)->reference(request());
+            $view->with("errorReference", $reference->id);
+
+        });
+
         CompanySubSection::observe(CompanySubSectionObserver::class);
         Role::observe(RoleObserver::class);
         RoleSubSection::observe(RoleSubSectionObserver::class);

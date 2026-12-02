@@ -2,6 +2,7 @@
     <InputText
         ref="input"
         v-bind="$attrs"
+        :show-char-counter="false"
         :model-value="modelValue"
         :disabled="disabled"
         @update:model-value="$emit('update:modelValue', $event)"

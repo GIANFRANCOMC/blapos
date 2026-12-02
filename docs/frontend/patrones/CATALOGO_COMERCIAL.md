@@ -2,6 +2,8 @@
 
 Productos, Servicios, Membresías, Categorías, Marcas y Recetas y platillos comparten la botonera de filtros, una tabla compacta y el paginador con el total de resultados.
 
+La cabecera de Productos es la referencia para los [CRUD sencillos](CRUD_SIMPLE.md): título sin breadcrumb, Agregar como acción primaria y un menú Acciones que reúne Importar y Descargar. La complejidad de su editor no obliga a copiar todas sus pestañas en maestros con pocos campos; esos apartados usan las mínimas pestañas compactas y diez registros por página. La copia de códigos de Productos responde a su operación y no se extiende a los datos del directorio de Clientes.
+
 | Vista | Información visible y detalle disponible |
 | --- | --- |
 | Productos | Código interno, código de barras cuando existe, nombre, precio de venta y estado. El icono junto al nombre abre el inventario. Los límites de precio se despliegan desde la misma celda. |

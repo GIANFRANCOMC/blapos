@@ -1,5 +1,5 @@
 @extends('Platform.layouts.app')
-@section('title', 'Clientes | Blapos')
+@section('title', ($initialSection === 'httpErrors' ? 'Errores HTTP' : 'Clientes').' | Blapos')
 @section('content')
 <div id="platform-app"></div>
 <script>
@@ -7,9 +7,14 @@
         'user' => ['name' => $platformUser->name, 'email' => $platformUser->email],
         'brandLogo' => asset('System/assets/img/utils/owner_app/logomark.png'),
         'initialTenantId' => $initialTenantId,
+        'initialSection' => $initialSection,
+        'initialErrorContext' => $initialErrorContext,
         'routes' => [
             'tenants' => route('platform.tenants.index'),
             'tenantApi' => url('/api/tenants'),
+            'httpErrors' => route('platform.httpErrors.index'),
+            'httpErrorApi' => url('/api/httpErrors'),
+            'httpErrorTenantOptions' => route('platform.api.httpErrors.tenantOptions'),
             'profile' => route('platform.api.profile.update'),
             'logout' => route('platform.logout'),
             'login' => route('platform.login'),

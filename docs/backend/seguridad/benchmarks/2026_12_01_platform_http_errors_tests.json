@@ -1,0 +1,67 @@
+{
+  "status": "passed",
+  "completed_at_utc": "2026-12-01T20:07:11.49782Z",
+  "php_version": "8.1.10",
+  "phpunit_version": "10.5.5",
+  "configuration": "phpunit.xml",
+  "default_database": "blapos_testing",
+  "driver": "mysql",
+  "exit_code": 0,
+  "tests": 381,
+  "assertions": 174193,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "console_runtime": "10:28.298",
+  "console_runtime_seconds": 628.298,
+  "console_memory_mb": 182.0,
+  "suites": {
+    "Unit": {
+      "tests": 111,
+      "assertions": 168811,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time_seconds": 29.064079
+    },
+    "Feature": {
+      "tests": 270,
+      "assertions": 5382,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time_seconds": 597.485468
+    }
+  },
+  "source_fingerprint": {
+    "file_count_before": 855,
+    "file_count_after": 855,
+    "sha256_before": "43af6a8d04646dcf79cb749c4438088e2ae7e92d13dc9ee597d83414ca275db2",
+    "sha256_after": "43af6a8d04646dcf79cb749c4438088e2ae7e92d13dc9ee597d83414ca275db2",
+    "unchanged": true,
+    "scope": "PHP, Blade, CSV fixtures, phpunit.xml, composer.lock, pint.json; excludes JS/CSS/build and generated bootstrap/cache",
+    "before": "storage/app/platform-http-errors-general-source-before.json",
+    "after": "storage/app/platform-http-errors-general-source-after.json"
+  },
+  "artifacts": {
+    "log": "storage/app/platform-http-errors-general.log",
+    "junit": "storage/app/platform-http-errors-general-junit.xml",
+    "directed_log": "storage/app/platform-http-errors-directed.log",
+    "directed_junit": "storage/app/platform-http-errors-directed-junit.xml"
+  },
+  "directed": {
+    "tests": 107,
+    "assertions": 9723,
+    "runtime_seconds": 97.909,
+    "exit_code": 0,
+    "cursor_unit_tests": 15,
+    "cursor_unit_assertions": 21,
+    "cursor_unit_runtime_seconds": 2.422
+  },
+  "notes": [
+    "A single complete execution includes Unit and Feature; Unit was not duplicated.",
+    "The deliberate spool saturation alarm is expected by the regression test.",
+    "Platform tenant fixtures use owned guarded schemas and clean them up; the principal database is forced by phpunit.xml.",
+    "No source files in the fingerprint scope changed during the run."
+  ]
+}

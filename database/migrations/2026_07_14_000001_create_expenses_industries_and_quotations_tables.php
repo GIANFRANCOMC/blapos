@@ -34,11 +34,19 @@ return new class extends Migration {
             $table->unsignedBigInteger("misc_expense_category_id")->nullable();
             $table->unsignedBigInteger("responsible_user_id")->nullable();
             $table->date("expense_date");
-            $table->string("reference", 100)->nullable();
-            $table->string("concept", 255);
+            $table->string("reference", 100)->charset("utf8mb4")->collation("utf8mb4_unicode_ci")->nullable();
+            $table->string("concept", 255)->charset("utf8mb4")->collation("utf8mb4_unicode_ci");
             $table->decimal("amount", 15, 3);
-            $table->text("description")->nullable();
-            $table->text("observation")->nullable();
+            $table->text("description")->charset("utf8mb4")->collation("utf8mb4_unicode_ci")->nullable();
+            $table->text("observation")->charset("utf8mb4")->collation("utf8mb4_unicode_ci")->nullable();
+            $table->string("search_description_prefix", 128)->charset("utf8mb4")->collation("utf8mb4_unicode_ci")->nullable()->virtualAs("LEFT(`description`, 128)");
+            $table->string("search_observation_prefix", 128)->charset("utf8mb4")->collation("utf8mb4_unicode_ci")->nullable()->virtualAs("LEFT(`observation`, 128)");
+            $table->boolean("search_details_are_long")->virtualAs("CASE WHEN CHAR_LENGTH(`description`) > 128 OR CHAR_LENGTH(`observation`) > 128 THEN 1 ELSE 0 END");
+            $table->boolean("search_text_is_ascii")->virtualAs("CASE WHEN (`reference` IS NULL OR LENGTH(`reference`) = CHAR_LENGTH(`reference`)) AND LENGTH(`concept`) = CHAR_LENGTH(`concept`) AND (`description` IS NULL OR LENGTH(`description`) = CHAR_LENGTH(`description`)) AND (`observation` IS NULL OR LENGTH(`observation`) = CHAR_LENGTH(`observation`)) THEN 1 ELSE 0 END");
+            $table->string("search_reference_ascii", 100)->charset("ascii")->collation("ascii_bin")->nullable()->virtualAs("CASE WHEN `search_text_is_ascii` = 1 THEN LOWER(`reference`) ELSE NULL END");
+            $table->string("search_concept_ascii", 255)->charset("ascii")->collation("ascii_bin")->nullable()->virtualAs("CASE WHEN `search_text_is_ascii` = 1 THEN LOWER(`concept`) ELSE NULL END");
+            $table->string("search_description_ascii", 128)->charset("ascii")->collation("ascii_bin")->nullable()->virtualAs("CASE WHEN `search_text_is_ascii` = 1 THEN LOWER(LEFT(`description`, 128)) ELSE NULL END");
+            $table->string("search_observation_ascii", 128)->charset("ascii")->collation("ascii_bin")->nullable()->virtualAs("CASE WHEN `search_text_is_ascii` = 1 THEN LOWER(LEFT(`observation`, 128)) ELSE NULL END");
             $table->enum("status", ["active", "canceled"])->default("active");
 
             $table->timestamp("created_at")->useCurrent()->nullable();
@@ -58,6 +66,8 @@ return new class extends Migration {
             $table->index(["branch_id", "expense_date", "id"], "misc_expenses_branch_date_idx");
             $table->index(["status", "expense_date", "id"], "misc_expenses_status_date_idx");
             $table->index(["branch_id", "status", "expense_date", "id"], "misc_expenses_branch_status_date_idx");
+            $table->rawIndex("status DESC, search_text_is_ascii DESC, search_details_are_long DESC, expense_date DESC, id DESC, branch_id DESC, cash_session_id DESC, concept DESC, reference DESC, search_description_prefix DESC, search_observation_prefix DESC", "misc_expenses_text_page_idx");
+            $table->rawIndex("status DESC, search_text_is_ascii DESC, search_details_are_long DESC, expense_date DESC, id DESC, branch_id DESC, cash_session_id DESC, search_concept_ascii DESC, search_reference_ascii DESC, search_description_ascii DESC, search_observation_ascii DESC", "misc_expenses_ascii_page_idx");
 
         });
 

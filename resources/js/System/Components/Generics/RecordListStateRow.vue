@@ -4,6 +4,7 @@
             <FgListLoading v-if="loading" :label="loadingLabel"/>
             <FgEmptyState
                 v-else
+                :state="failed ? 'error' : 'empty'"
                 :title="failed ? errorTitle : emptyTitle"
                 :description="failed ? errorDescription : emptyDescription">
                 <div v-if="failed || $slots.default" class="fg-empty__actions">

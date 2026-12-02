@@ -8,6 +8,7 @@
                         <button class="platform-icon-button" type="button" title="Volver a clientes" @click="$emit('back')"><i class="fa-solid fa-arrow-left"></i></button>
                         <div><span class="platform-eyebrow">Cliente tenant</span><h1 class="platform-title">{{ tenant.slug }}</h1><p class="platform-subtitle"><a v-if="tenant.url" :href="tenant.url" target="_blank" rel="noopener">{{ tenant.domain }}</a><span v-if="tenant.domain"> · </span>{{ tenant.database_name }}</p></div>
                     </div>
+                    <button v-if="canViewErrors" class="btn platform-btn-subtle platform-action-button" type="button" @click="$emit('errors', tenant)"><i class="fa-solid fa-bug" aria-hidden="true"></i><span>Consultar errores</span></button>
                 </div>
 
                 <div class="platform-detail-grid">
@@ -106,8 +107,8 @@ const emptyAnnouncement = () => ({title: "", message: "", severity: "info", star
 export default {
     components: {InitialLoadTransition},
     name: "TenantDetail",
-    props: {tenantId: {type: String, required: true}, apiBase: {type: String, required: true}},
-    emits: ["back", "notify"],
+    props: {tenantId: {type: String, required: true}, apiBase: {type: String, required: true}, canViewErrors: Boolean},
+    emits: ["back", "notify", "errors"],
     data() {
         return {tenant: null, modules: [], announcements: [], enabledModuleIds: [], statusForm: "active", statusReason: "", showStatusModal: false, announcementForm: emptyAnnouncement(), loading: true, loadingStatus: false, savingStatus: false, savingModules: false, publishing: false, updatingAnnouncementId: null};
     },

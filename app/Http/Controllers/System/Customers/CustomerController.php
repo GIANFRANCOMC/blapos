@@ -7,13 +7,14 @@ namespace App\Http\Controllers\System\Customers;
 use App\Exports\System\Customers\{CustomerImportTemplateExport, CustomerListExport};
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
-use App\Http\Requests\System\Customers\Customers\{ImportCustomersRequest, RegisterCustomerFingerprintRequest, StoreCustomerRequest, UpdateCustomerRequest};
+use App\Http\Requests\System\Customers\Customers\{ImportCustomersRequest, ListCustomersRequest, RegisterCustomerFingerprintRequest, StoreCustomerRequest, UpdateCustomerRequest};
 use App\Imports\System\Customers\{CustomerImport};
 use App\Models\System\Customers\{Subscription};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
 use App\Services\System\Customers\Customers\{CustomerConfigService, CustomerService};
 use App\Services\System\Devices\BiometricDevices\{BiometricDeviceService};
 use App\Services\System\General\{AutomaticMasterDataService};
+use App\Services\System\Organizations\Roles\{RolePermissionService};
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Validation\{ValidationException};
 use Maatwebsite\Excel\Facades\{Excel};
@@ -43,12 +44,18 @@ class CustomerController extends BaseController {
         $params->config->automatic = [
             AutomaticMasterDataService::CUSTOMER_FINGERPRINT_REGISTRATION => $fingerprintEnabled,
         ];
+        $actor = $this->getAuthUser();
+        $params->config->actions = [
+            "view" => RolePermissionService::canAccessRoute($actor, "customers.show", "GET"),
+            "create" => RolePermissionService::canAccessRoute($actor, "customers.store", "POST"),
+            "update" => RolePermissionService::canAccessRoute($actor, "customers.update", "PATCH"),
+            "import" => RolePermissionService::canAccessRoute($actor, "customers.import", "POST"),
+            "export" => RolePermissionService::canAccessRoute($actor, "customers.export", "GET"),
+            "registerBiometricFingerprint" => RolePermissionService::canAccessRoute($actor, "customers.registerBiometricFingerprint", "POST"),
+        ];
 
-        if(!$fingerprintEnabled) {
-
-            $params->config->biometricDevices = (object) ["records" => []];
-
-        }
+        $params->config->biometricDevices = (object) ["records" => $fingerprintEnabled && $params->config->actions["registerBiometricFingerprint"]
+            ? CustomerConfigService::biometricDeviceOptions($this->getUserId()) : []];
 
         return $params;
 
@@ -59,19 +66,26 @@ class CustomerController extends BaseController {
      *
      * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
      */
-    public function list(Request $request) {
+    public function list(ListCustomersRequest $request) {
 
-        $filters = $this->getFilters($request);
-        $perPage = $this->getPerPage($request, Utilities::$per_page_default);
+        $data = $request->validated();
+        $filters = array_intersect_key($data, array_flip(["filter_by", "word", "status", "sort_by", "sort_direction"]));
+        $perPage = (int) ($data["per_page"] ?? Utilities::$per_page_default);
+
+        if(($data["pagination"] ?? null) === "cursor") {
+
+            return CustomerService::getCursorList($filters, $perPage, $this->getUserId(), (int) $this->getAuthUser()->session_version, $data["cursor"] ?? null);
+
+        }
 
         return CustomerService::getPaginatedList($filters, $perPage);
 
     }
 
-    public function export(Request $request): BinaryFileResponse {
+    public function export(ListCustomersRequest $request): BinaryFileResponse {
 
         return Excel::download(
-            new CustomerListExport($this->getFilters($request)),
+            new CustomerListExport(array_intersect_key($request->validated(), array_flip(["filter_by", "word", "status", "sort_by", "sort_direction"]))),
             "clientes_".now()->format("Y-m-d_His").".xlsx"
         );
 
@@ -118,6 +132,14 @@ class CustomerController extends BaseController {
     public function index() {
 
         return view("System/general/Customers/customers/main");
+
+    }
+
+    public function show(int $id): JsonResponse {
+
+        $customer = CustomerService::findDetail($id);
+
+        return $customer === null ? $this->notFoundResponse() : $this->successResponse(["customer" => $customer]);
 
     }
 
@@ -200,19 +222,11 @@ class CustomerController extends BaseController {
      */
     private function prepareCustomerData($request): array {
 
-        return [
-            "identity_document_type_id" => $request->identity_document_type_id,
-            "document_number" => $request->document_number,
-            "name" => $request->name,
-            "email" => $request->email,
-            "phone_number" => $request->phone_number,
-            "emergency_contact_name" => $request->emergency_contact_name,
-            "emergency_contact_phone" => $request->emergency_contact_phone,
-            "medical_notes" => $request->medical_notes,
-            "gender" => $request->gender ?? "other",
-            "birthdate" => $request->birthdate,
-            "status" => $request->status,
-        ];
+        $data = $request->validated();
+
+        if($request instanceof StoreCustomerRequest) $data["gender"] ??= "other";
+
+        return $data;
 
     }
 

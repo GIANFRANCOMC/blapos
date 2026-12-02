@@ -1,0 +1,14 @@
+{
+  "result": "PASS",
+  "method": "PHP register_shutdown_function in the CLI wrapper, after the unchanged frozen replay finally/exit, reads metadata on its same guarded PDO connection; outside every measured service interval.",
+  "log_artifact": "cash-historical-unicode-replay.log",
+  "log_sha256": "3f4c890a730a97ef701dc5e18d2bda80d6cb7ebfd39f31999936933d6eeb4484",
+  "session": {
+    "database": "blapos_testing_cash_cursor_20261130215118_170d9808",
+    "foreign_key_checks": 1,
+    "restored_max_execution_time": 0,
+    "transaction_level": 0,
+    "pdo_in_transaction": false
+  },
+  "database_queries_after_session_closed": 0
+}

@@ -7,16 +7,6 @@
   padding-bottom: 2rem;
 }
 
-.fg-account-page__breadcrumb {
-  display: flex;
-  justify-content: flex-end;
-  margin: 0;
-}
-
-.fg-account-page__breadcrumb .fg-breadcrumb {
-  margin: 0;
-}
-
 .fg-account-page__hero { margin: 0; }
 .fg-account-page__hero .fg-page-header__actions > .fg-button { flex: none; }
 

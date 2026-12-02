@@ -18,19 +18,36 @@
             </div>
         </header>
 
+        <nav v-if="config.routes.httpErrors" class="platform-sections" aria-label="Secciones de Platform">
+            <a :href="config.routes.tenants" :aria-current="section === 'tenants' ? 'page' : undefined" @click="navigateSection($event, 'tenants')"><i class="fa-regular fa-building" aria-hidden="true"></i><span>Clientes</span></a>
+            <a :href="config.routes.httpErrors" :aria-current="section === 'httpErrors' ? 'page' : undefined" @click="navigateSection($event, 'httpErrors')"><i class="fa-solid fa-bug" aria-hidden="true"></i><span>Errores HTTP</span></a>
+        </nav>
+
         <div v-if="notice.message" :class="['platform-notice', `is-${notice.type}`]" role="status">
             <i :class="notice.type === 'success' ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'"></i>
             <span>{{ notice.message }}</span>
             <button type="button" @click="notice.message = ''"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
-        <main class="platform-main">
+        <main ref="content" class="platform-main" tabindex="-1">
+            <HttpErrorIndex
+                v-if="section === 'httpErrors'"
+                :key="errorPageKey"
+                :api-base="config.routes.httpErrorApi"
+                :tenant-api="config.routes.tenantApi"
+                :tenant-options-api="config.routes.httpErrorTenantOptions"
+                :page-url="config.routes.httpErrors"
+                :login-url="config.routes.login"
+                :initial-context="activeErrorContext"
+                @notify="showNotice"/>
             <TenantDetail
-                v-if="tenantId"
+                v-else-if="tenantId"
                 :key="tenantId"
                 :tenant-id="tenantId"
                 :api-base="config.routes.tenantApi"
+                :can-view-errors="Boolean(config.routes.httpErrors)"
                 @back="openList"
+                @errors="openErrors"
                 @notify="showNotice"/>
             <TenantIndex
                 v-else
@@ -74,16 +91,22 @@
 import api, {errorMessage} from "./api";
 import TenantDetail from "./pages/TenantDetail.vue";
 import TenantIndex from "./pages/TenantIndex.vue";
+import HttpErrorIndex from "./pages/HttpErrorIndex.vue";
+import {centralErrorContext, emptyErrorFilters, errorLocationState, errorLocationUrl, resolvePlatformPage} from "./httpErrors.js";
 
 export default {
     name: "PlatformApp",
-    components: {TenantDetail, TenantIndex},
+    components: {TenantDetail, TenantIndex, HttpErrorIndex},
     props: {
         config: {type: Object, required: true}
     },
     data() {
+        const location = resolvePlatformPage(window.location.pathname, this.config.routes);
         return {
-            tenantId: this.resolveTenantId(),
+            tenantId: location.tenantId,
+            section: location.section,
+            errorPageKey: 0,
+            activeErrorContext: errorLocationState({search: window.location.search, state: window.history.state}, this.config.initialErrorContext).context,
             currentUser: {...this.config.user},
             showUserMenu: false,
             showProfile: false,
@@ -97,6 +120,7 @@ export default {
     mounted() {
         window.addEventListener("popstate", this.syncLocation);
         document.addEventListener("click", this.closeUserMenuOutside);
+        this.updateTitle();
     },
     beforeUnmount() {
         window.removeEventListener("popstate", this.syncLocation);
@@ -108,23 +132,46 @@ export default {
         emptyProfileForm() {
             return {name: this.config.user?.name || "", email: this.config.user?.email || "", current_password: "", password: "", password_confirmation: ""};
         },
-        resolveTenantId() {
-            const match = window.location.pathname.match(/\/tenants\/([^/]+)\/?$/);
-            return match ? decodeURIComponent(match[1]) : (this.config.initialTenantId || null);
-        },
         syncLocation() {
-            this.tenantId = this.resolveTenantId();
+            const location = resolvePlatformPage(window.location.pathname, this.config.routes);
+            this.section = location.section;
+            this.tenantId = location.tenantId;
+            this.errorPageKey++;
+            this.activeErrorContext = errorLocationState({search: window.location.search, state: window.history.state}, this.config.initialErrorContext).context;
+            this.updateTitle();
+        },
+        updateTitle() { document.title = `${this.section === "httpErrors" ? "Errores HTTP" : "Clientes"} | Blapos`; },
+        navigateSection(event, section) {
+            if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button > 0) return;
+            event.preventDefault();
+            if(section === "httpErrors") { if(this.section !== section) this.openErrors(); }
+            else this.openList();
         },
         openList() {
-            if(window.location.pathname !== this.config.routes.tenants) {
+            if(window.location.href !== new URL(this.config.routes.tenants, window.location.href).href) {
                 window.history.pushState({}, "", this.config.routes.tenants);
             }
+            this.section = "tenants";
             this.tenantId = null;
+            this.updateTitle();
         },
         openTenant(tenant) {
             const url = `${this.config.routes.tenants}/${tenant.id}`;
             window.history.pushState({}, "", url);
+            this.section = "tenants";
             this.tenantId = tenant.id;
+            this.updateTitle();
+        },
+        openErrors(tenant = null) {
+            const context = tenant ? {type: "tenant", id: tenant.id, label: tenant.slug, status: tenant.status} : centralErrorContext();
+            const url = errorLocationUrl(this.config.routes.httpErrors, context, emptyErrorFilters(), null, window.location.href);
+            window.history.pushState({httpErrorContext: context}, "", url);
+            this.tenantId = null;
+            this.section = "httpErrors";
+            this.activeErrorContext = context;
+            this.errorPageKey++;
+            this.updateTitle();
+            this.$nextTick(() => { this.$refs.content?.focus({preventScroll: true}); window.scrollTo(0, 0); });
         },
         closeUserMenuOutside(event) {
             if(this.showUserMenu && !this.$refs.userMenu?.contains(event.target)) this.showUserMenu = false;

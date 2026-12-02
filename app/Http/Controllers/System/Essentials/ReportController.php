@@ -144,7 +144,7 @@ class ReportController extends BaseController {
 
         if(!in_array($type, ["a4", "mm80"], true)) {
 
-            return response()->view("errors.404", ["msg" => "Información no encontrada"], 404);
+            return response()->view("errors.404", ["publicErrorMessage" => "Información no encontrada"], 404);
 
         }
 
@@ -154,7 +154,7 @@ class ReportController extends BaseController {
 
     public function sale(Request $request) {
 
-        $message500 = "Por favor, no altere el enlace generado. Cualquier modificación podría invalidarlo. Si tiene algún problema, solicite uno nuevo";
+        $message500 = "El enlace no es válido. Solicita uno nuevo a quien te lo compartió.";
         $message404 = "Información no encontrada";
 
         if(Utilities::isDefined($request->document)) {
@@ -168,7 +168,7 @@ class ReportController extends BaseController {
 
             if(!(intval($document) > 0) || !in_array($printType, ["a4", "mm80"]) || !Utilities::isDefined($expdt)) {
 
-                return response()->view("errors.500", ["msg" => $message500], 500);
+                return response()->view("errors.500", ["publicErrorMessage" => $message500], 500);
 
             }
 
@@ -181,11 +181,11 @@ class ReportController extends BaseController {
 
             }catch(InvalidFormatException $e) {
 
-                return response()->view("errors.500", ["msg" => $message500." (expdt)"], 500);
+                return app(\App\Services\Security\ErrorReferenceService::class)->attach(request(), response()->view("errors.500", ["publicErrorMessage" => $message500], 500), $e);
 
             }catch(Exception $e) {
 
-                return response()->view("errors.500", ["msg" => $message500]." (expdt)", 500);
+                return app(\App\Services\Security\ErrorReferenceService::class)->attach(request(), response()->view("errors.500", ["publicErrorMessage" => $message500], 500), $e);
 
             }
 
@@ -199,13 +199,13 @@ class ReportController extends BaseController {
 
             }else {
 
-                return response()->view("errors.500", ["msg" => "El enlace ha caducado. Por favor, solicita uno nuevo."], 500);
+                return response()->view("errors.500", ["publicErrorMessage" => "El enlace ha caducado. Por favor, solicita uno nuevo."], 500);
 
             }
 
         }
 
-        return response()->view("errors.404", ["msg" => $message404], 404);
+        return response()->view("errors.404", ["publicErrorMessage" => $message404], 404);
 
     }
 
@@ -226,7 +226,7 @@ class ReportController extends BaseController {
 
         if(!Utilities::isDefined($saleHeader) || !Utilities::isDefined($company)) {
 
-            return response()->view("errors.404", ["msg" => "Información no encontrada"], 404);
+            return response()->view("errors.404", ["publicErrorMessage" => "Información no encontrada"], 404);
 
         }
 
@@ -277,11 +277,11 @@ class ReportController extends BaseController {
 
         }catch(\Exception $e) {
 
-            return response()->view("errors.500", ["msg" => $e->getMessage()], 500);
+            return app(\App\Services\Security\ErrorReferenceService::class)->attach(request(), response()->view("errors.500", [], 500), $e);
 
         }
 
-        return response()->view("errors.404", ["msg" => "Información no encontrada"], 404);
+        return response()->view("errors.404", ["publicErrorMessage" => "Información no encontrada"], 404);
 
     }
 

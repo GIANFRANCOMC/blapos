@@ -1,385 +1,126 @@
 <template>
-    <Breadcrumb :list="breadcrumbTitles"/>
-    <FgPageHeader title="Clientes" description="Consulta los datos de contacto y administra el registro de clientes.">
+    <FgPageHeader title="Clientes" description="Administra los datos y el estado de tus clientes.">
         <template #actions>
-            <button type="button" class="fg-button flex-grow-0" :disabled="initialLoading || entityList.extras.loading" @click="openModal()">
-                <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                <span>{{ MODULE.texts.actions.add }}</span>
-            </button>
+            <FgButton v-if="customerActions.create" icon="fa-solid fa-plus" :disabled="initialLoading || initError" @click="openModal()">Agregar cliente</FgButton>
+            <ActionsDropdown v-if="customerActions.import || customerActions.export" type="button" text="Acciones" label="Acciones de clientes" :disabled="initialLoading || initError">
+                <li v-if="customerActions.import"><button type="button" class="fg-menu__item" @click="openImportModal">Importar clientes</button></li>
+                <li v-if="customerActions.export"><button type="button" class="fg-menu__item" :disabled="isExporting || entityList.extras.loading" @click="downloadRecords">Descargar Excel</button></li>
+            </ActionsDropdown>
         </template>
     </FgPageHeader>
-
     <InitialLoadTransition>
         <PageSkeleton v-if="initialLoading" table/>
-        <div v-else class="fg-page-content">
-            <main class="fg-entity">
-            <FiltersSection
-                :filter-by-value="filterByValue"
-                @update:filterByValue="filterByValue = $event"
-                :filter-word-value="filterWordValue"
-                @update:filterWordValue="filterWordValue = $event"
-                :filter-by-options="filterByOptions"
-                :search-placeholder="searchPlaceholder"
-                :loading="entityList.extras.loading"
-                :filter-by-title="MODULE.texts.filters.filterBy"
-                :search-title="MODULE.texts.filters.search"
-                :show-add-button="false"
-                show-clear-button
-                :show-download-button="true"
-                :show-import-button="true"
-                :group-secondary-actions="true"
-                import-button-text="Cargar masivamente"
-                download-button-text="Descargar Excel"
-                :downloading="isExporting"
-                :title-class="[config.forms.classes.title]"
-                :select-class="config.forms.classes.select2"
-                @search="handleSearch"
-                @import="openImportModal"
-                @download="downloadRecords"/>
-
-            <CatalogReferenceImportModal
-                ref="customerImportModal"
-                modal-id="customerImportModal"
-                resource="clientes"
-                template-file-name="plantilla_clientes.xlsx"
-                intro="Usa dni o ruc y conserva el documento como texto. Si hay errores, no se guarda ninguna fila."
-                help="Excel o CSV · máximo 500 filas · género: male/female/other · fecha: AAAA-MM-DD."
-                :import-route="routeActions.import"
-                @imported="listEntity({})"/>
-
-            <section aria-labelledby="customer-list-title">
-                <h2 id="customer-list-title" class="fg-section-title mb-2">Clientes registrados</h2>
-                <ResponsiveTable>
-                    <table class="fg-table fg-customer-table fg-entity-table--directory fg-record-table" role="table">
-                        <colgroup>
-                            <col style="width: 15%;">
-                            <col style="width: 22%;">
-                            <col style="width: 20%;">
-                            <col style="width: 13%;">
-                            <col style="width: 15%;">
-                            <col style="width: 9%;">
-                            <col style="width: 6%;">
-                        </colgroup>
-                        <thead role="rowgroup">
-                            <tr role="row">
-                                <th scope="col" role="columnheader">Identificación</th>
-                                <th scope="col" role="columnheader">Cliente</th>
-                                <th scope="col" role="columnheader">Correo</th>
-                                <th scope="col" role="columnheader">Teléfono</th>
-                                <th scope="col" role="columnheader">Datos adicionales</th>
-                                <th scope="col" role="columnheader" class="fg-align-center">Estado</th>
-                                <th scope="col" role="columnheader"><span class="visually-hidden">Acciones</span></th>
-                            </tr>
-                        </thead>
-                        <tbody role="rowgroup">
-                            <tr v-if="entityList.extras.loading" class="fg-table__state" role="row">
-                                <td colspan="7" role="cell"><Loader label="Buscando clientes…"/></td>
-                            </tr>
-                            <template v-else-if="entityList.records.total > 0">
-                                <tr v-for="record in entityList.records.data" :key="record.id" role="row">
-                                    <td class="fg-entity-table__identification-cell" role="cell">
-                                        <span class="fg-record-table__label" aria-hidden="true">Documento</span>
-                                        <span class="fg-record-table__value">
-                                            <span class="fg-entity-identifier__label" v-text="record.identity_document_type?.code?.toUpperCase() || record.identity_document_type?.name || ''"></span>
-                                            <span class="fg-copy-value">
-                                                <span class="fg-entity-code" v-text="record.document_number || '—'"></span>
-                                                <CopyButton v-if="record.document_number" :value="record.document_number" label="Número de documento"/>
-                                            </span>
-                                        </span>
-                                    </td>
-                                    <td class="fg-record-table__identity" role="cell">
-                                        <span class="fg-entity-table__name" v-text="record.name"></span>
-                                    </td>
-                                    <td role="cell">
-                                        <span class="fg-record-table__label" aria-hidden="true">Correo</span>
-                                        <span class="fg-record-table__value">
-                                            <span v-if="record.email" class="fg-customer-table__value fg-copy-value">
-                                                <span v-text="record.email"></span>
-                                                <CopyButton :value="record.email" label="Correo electrónico"/>
-                                            </span>
-                                            <span v-else class="fg-customer-table__muted">—</span>
-                                        </span>
-                                    </td>
-                                    <td role="cell">
-                                        <span class="fg-record-table__label" aria-hidden="true">Teléfono</span>
-                                        <span class="fg-record-table__value">
-                                            <span v-if="record.phone_number" class="fg-customer-table__value fg-copy-value">
-                                                <span v-text="record.phone_number"></span>
-                                                <CopyButton :value="record.phone_number" label="Celular"/>
-                                            </span>
-                                            <span v-else class="fg-customer-table__muted">—</span>
-                                        </span>
-                                    </td>
-                                    <td role="cell">
-                                        <span class="fg-record-table__label" aria-hidden="true">Datos adicionales</span>
-                                        <div class="fg-entity-offering-details fg-record-table__value">
-                                            <span v-if="record.formatted_gender">
-                                                <strong class="colon-at-end">Género</strong>
-                                                <span class="fg-entity-offering-details__value">{{ record.formatted_gender }}</span>
-                                            </span>
-                                            <span v-if="record.birthdate">
-                                                <strong class="colon-at-end">Nacimiento</strong>
-                                                <span class="fg-entity-offering-details__value">{{ legibleFormatDate({dateString: record.birthdate, type: 'date'}) }}</span>
-                                            </span>
-                                            <span v-if="getEmergencyContactLabel(record)">
-                                                <strong class="colon-at-end">Emergencia</strong>
-                                                <span class="fg-entity-offering-details__value">{{ getEmergencyContactLabel(record) }}</span>
-                                            </span>
-                                            <span v-if="!record.formatted_gender && !record.birthdate && !getEmergencyContactLabel(record)" class="fg-customer-table__muted">Sin datos adicionales</span>
-                                        </div>
-                                    </td>
-                                    <td class="fg-record-table__state" role="cell">
-                                        <StatusBadge :status="record.status" :formatted-status="record.formatted_status"/>
-                                    </td>
-                                    <td class="fg-record-table__actions" role="cell">
-                                        <TableActionsDropdown :label="`Acciones de ${record.name}`">
-                                            <li>
-                                                <button type="button" class="dropdown-item" @click="openModal(record)">
-                                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                                                    <span v-text="MODULE.texts.actions.edit"></span>
-                                                </button>
-                                            </li>
-                                            <li>
-                                                <button type="button" class="dropdown-item" @click="openCarnetModal(record)">
-                                                    <i class="fa-solid fa-id-card" aria-hidden="true"></i>
-                                                    <span v-text="MODULE.texts.actions.carnet"></span>
-                                                </button>
-                                            </li>
-                                            <li v-if="canRegisterCustomerFingerprint">
-                                                <button type="button" class="dropdown-item" @click="openRegisterBiometricModal(record)">
-                                                    <i class="fa-solid fa-fingerprint" aria-hidden="true"></i>
-                                                    <span v-text="MODULE.texts.actions.registerBiometric"></span>
-                                                </button>
-                                            </li>
-                                        </TableActionsDropdown>
-                                    </td>
-                                </tr>
-                            </template>
-                            <tr class="fg-table__state" v-else role="row">
-                                <td colspan="7" role="cell">
-                                    <FgEmptyState :title="entityList.appliedFilters?.word ? 'No hay coincidencias' : 'Aún no hay clientes registrados'" :description="entityList.appliedFilters?.word ? 'Prueba con otros filtros.' : undefined"/>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </ResponsiveTable>
-            </section>
-
-            <!-- Pagination -->
-            <Paginator aria-label="Paginación de clientes" :links="entityList.records.links" :pagination="entityList.records" :loading="entityList.extras.loading" @clickPage="listEntity"/>
+        <div v-else class="fg-page-content fg-customer-directory">
+            <FgEmptyState v-if="initError" state="error" title="No se pudo preparar Clientes" description="Revisa tu conexión y vuelve a intentarlo.">
+                <FgButton tone="secondary" @click="initializeCustomers">Volver a intentar</FgButton>
+            </FgEmptyState>
+            <main v-else class="fg-entity">
+                <CustomerFilters ref="customerFilters" v-model:filters="entityList.filters" :fields="filterByOptions" :statuses="statusFilterOptions" :loading="entityList.extras.loading" @search="handleSearch" @clear="clearCustomerFilters"/>
+                <p v-if="hasUnappliedFilters" class="fg-help fg-customer-directory__query" role="status">Hay cambios en los filtros. Pulsa Buscar para aplicarlos.</p>
+                <RecordListSection :title="customerListTitle">
+                    <template #heading="{headingId}">
+                        <h2 :id="headingId" class="fg-section-title">{{ customerListTitle }}</h2>
+                        <FgField class="fg-list-order" label="Ordenado por" input-id="fg-customers-order">
+                            <FgSelect input-id="fg-customers-order" :model-value="sortDirection" :options="sortOptions" :reduce="option => option.code" :clearable="false" :searchable="false" :disabled="entityList.extras.loading" @update:modelValue="changeSort"/>
+                        </FgField>
+                    </template>
+                    <template #table>
+                        <CustomerDirectoryTable :records="entityList.records.data || []" :loading="entityList.extras.loading" :failed="listFailed" :error="listError" :has-filters="hasAppliedFilters" :has-cursor="hasCustomerCursor" :actions="customerActions" :can-register-fingerprint="canRegisterCustomerFingerprint"
+                            @view="openCustomerProfile" @edit="openModal" @carnet="openCarnetModal" @fingerprint="openRegisterBiometricModal" @retry="listEntity(listRequestLink)" @clear="clearCustomerFilters"/>
+                    </template>
+                    <template #footer>
+                        <CursorPaginator aria-label="Paginación de clientes" :pagination="entityList.records" :loading="entityList.extras.loading" :failed="listFailed" :has-cursor="hasCustomerCursor" singular="cliente" plural="clientes" @navigate="listEntity" @reset="listEntity()"/>
+                    </template>
+                </RecordListSection>
             </main>
-
+            <FileImportModal v-if="customerActions.import" ref="customerImportModal" modal-id="customerImportModal" resource="clientes" template-file-name="plantilla_clientes.xlsx"
+                instructions="Usa dni o ruc y conserva el documento como texto. Si hay errores, no se guarda ninguna fila."
+                upload-title="2. Selecciona el archivo"
+                help="Excel o CSV · máximo 500 filas · género: male/female/other · fecha: AAAA-MM-DD."
+                :import-route="routeActions.import" @imported="listEntity()"/>
         </div>
     </InitialLoadTransition>
-    <FormModal
-        :modal-id="forms[entity].createUpdate.extras.modals.default.id"
-        :title="isUpdate ? 'EDITAR CLIENTE' : 'AGREGAR CLIENTE'"
-        modal-size="modal-lg"
-        modal-class="fg-entity-modal--tabbed"
-        :submit-button-class="isUpdate ? 'fg-button--edit' : ''"
-        :submit-disabled="isSaving"
-        @submit="saveEntity">
+    <FormModal :modal-id="customerProfileModalId" title="Ficha del cliente" modal-size="modal-lg" modal-class="fg-customer-modal" :show-submit="false" @hidden="closeCustomerDetail('view')">
         <template #body>
-            <AppTabs
-                v-model="activeFormTab"
-                :tabs="customerFormTabs"
-                :has-errors="tabHasErrors"
-                :id-prefix="customerFormModalId"
-                :controls-prefix="customerFormModalId"
-                variant="descriptive"
-                label="Secciones del cliente"/>
-            <form @submit.prevent="saveEntity">
-                <section
-                    v-show="activeFormTab === 'client'"
-                    :id="`${customerFormModalId}-tab-client`"
-                    :aria-labelledby="`${customerFormModalId}-tab-trigger-client`"
-                    class="fg-entity-form-section"
-                    role="tabpanel">
-                        <div class="row g-3">
-                            <InputSlot
-                                hasDiv
-                                :title="MODULE.texts.form.identityDocumentType"
-                                :titleClass="[config.forms.classes.title]"
-                                isRequired
-                                hasTextBottom
-                                :textBottomInfo="forms[entity].createUpdate.errors?.identity_document_type_id || forms[entity].createUpdate.errors?.identity_document_type"
-                                xl="6"
-                                lg="6">
-                                <template v-slot:input>
-                                    <v-select
-                                        v-model="forms[entity].createUpdate.data.identity_document_type"
-                                        :options="identityDocumentTypes"
-                                        :class="config.forms.classes.select2"
-                                        @close="tooltips({show: true, time: 500})"
-                                        :clearable="false"
-                                        :searchable="false"/>
-                                </template>
-                            </InputSlot>
-                            <InputText
-                                v-model="forms[entity].createUpdate.data.document_number"
-                                hasDiv
-                                :title="MODULE.texts.form.documentNumber"
-                                :titleClass="[config.forms.classes.title]"
-                                isRequired
-                                :maxlength="documentNumberMaxLength"
-                                showCharCounter
-                                hasTextBottom
-                                :textBottomInfo="forms[entity].createUpdate.errors?.document_number"
-                                xl="6"
-                                lg="6">
-                                <template v-slot:inputGroupPrepend>
-                                    <template v-if="isDocumentTypeSearchable">
-                                        <SearchButton @click="searchDocumentNumber"/>
-                                    </template>
-                                </template>
+            <FgListLoading v-if="detailLoading && detailAction === 'view'" label="Consultando la ficha del cliente…"/>
+            <FgEmptyState v-else-if="detailError && detailAction === 'view'" state="error" title="No se pudo consultar el cliente" :description="detailError"><FgButton tone="secondary" @click="retryCustomerDetail">Volver a intentar</FgButton></FgEmptyState>
+            <CustomerProfile v-else-if="detailRecord && detailAction === 'view'" :record="detailRecord"/>
+        </template>
+        <template #footer><FgButton v-if="detailRecord && customerActions.update && !detailLoading && !detailError" @click="editProfileCustomer">Editar cliente</FgButton></template>
+    </FormModal>
+    <FormModal :modal-id="customerFormModalId" :title="isUpdate ? 'Editar cliente' : 'Agregar cliente'"
+        modal-size="modal-lg" modal-class="fg-modal--editor fg-customer-editor"
+        :submit-button-class="isUpdate ? 'fg-button--edit' : ''"
+        :submit-button-text="isUpdate ? 'Guardar cambios' : 'Guardar cliente'"
+        :submit-disabled="isSaving || detailLoading || Boolean(detailError)" :close-disabled="isSaving"
+        @hidden="closeCustomerDetail('edit')" @submit="saveEntity">
+        <template #body>
+            <FgListLoading v-if="detailLoading && detailAction === 'edit'" label="Consultando los datos del cliente…"/>
+            <FgEmptyState v-else-if="detailError && detailAction === 'edit'" state="error" title="No se pudo consultar el cliente" :description="detailError"><FgButton tone="secondary" @click="retryCustomerDetail">Volver a intentar</FgButton></FgEmptyState>
+            <div v-else class="fg-editor">
+                <AppTabs v-model="activeFormTab" :tabs="customerFormTabs" :has-errors="tabHasErrors"
+                    :id-prefix="customerFormModalId" :controls-prefix="customerFormModalId" variant="compact" layout="content" label="Secciones del cliente"/>
+                <form class="fg-editor__panel" @submit.prevent="saveEntity">
+                    <section v-show="activeFormTab === 'client'" :id="customerFormModalId + '-tab-client'"
+                        :aria-labelledby="customerFormModalId + '-tab-trigger-client'" role="tabpanel" class="fg-stack">
+                        <div class="fg-section-heading"><h3 class="fg-section-title">Datos del cliente</h3><span class="fg-help"><span class="fg-required">*</span> Obligatorios</span></div>
+                        <div class="fg-grid">
+                            <FgField :label="MODULE.texts.form.identityDocumentType" required :input-id="customerFormModalId + '-document-type'" :error="entityForms.errors?.identity_document_type_id || entityForms.errors?.identity_document_type">
+                                <FgSelect :input-id="customerFormModalId + '-document-type'" v-model="entityForms.data.identity_document_type" :options="identityDocumentTypes" :clearable="false" :searchable="false" :disabled="isSaving"/>
+                            </FgField>
+                            <InputText v-model="entityForms.data.document_number" :title="MODULE.texts.form.documentNumber" is-required :maxlength="documentNumberMaxLength" show-char-counter has-text-bottom :text-bottom-info="entityForms.errors?.document_number" :disabled="isSaving">
+                                <template #inputGroupPrepend><SearchButton v-if="isDocumentTypeSearchable" :disabled="isSaving" @click="searchDocumentNumber"/></template>
                             </InputText>
-                            <InputText
-                                v-model="forms[entity].createUpdate.data.name"
-                                hasDiv
-                                :title="MODULE.texts.form.name"
-                                :titleClass="[config.forms.classes.title]"
-                                isRequired
-                                maxlength="100"
-                                showCharCounter
-                                hasTextBottom
-                                :textBottomInfo="forms[entity].createUpdate.errors?.name"
-                                xl="6"
-                                lg="6"/>
-                            <InputSlot
-                                hasDiv
-                                :title="MODULE.texts.form.status"
-                                :titleClass="[config.forms.classes.title]"
-                                isRequired
-                                hasTextBottom
-                                :textBottomInfo="forms[entity].createUpdate.errors?.status"
-                                xl="6"
-                                lg="6">
-                                <template v-slot:input>
-                                    <v-select
-                                        v-model="forms[entity].createUpdate.data.status"
-                                        :options="statuses"
-                                        :class="config.forms.classes.select2"
-                                        :clearable="false"
-                                        :searchable="false"/>
-                                </template>
-                            </InputSlot>
                         </div>
-                </section>
-                <section
-                    v-show="activeFormTab === 'contact'"
-                    :id="`${customerFormModalId}-tab-contact`"
-                    :aria-labelledby="`${customerFormModalId}-tab-trigger-contact`"
-                    class="fg-entity-form-section"
-                    role="tabpanel">
-                        <div class="row g-3">
-                            <InputText
-                                v-model="forms[entity].createUpdate.data.email"
-                                hasDiv
-                                :title="MODULE.texts.form.email"
-                                :titleClass="[config.forms.classes.title]"
-                                maxlength="100"
-                                showCharCounter
-                                hasTextBottom
-                                :textBottomInfo="forms[entity].createUpdate.errors?.email"
-                                xl="6"
-                                lg="6"/>
-                            <InputText
-                                v-model="forms[entity].createUpdate.data.phone_number"
-                                hasDiv
-                                :title="MODULE.texts.form.phoneNumber"
-                                :titleClass="[config.forms.classes.title]"
-                                maxlength="15"
-                                showCharCounter
-                                hasTextBottom
-                                :textBottomInfo="forms[entity].createUpdate.errors?.phone_number"
-                                xl="6"
-                                lg="6"/>
-                            <InputSlot
-                                hasDiv
-                                :title="MODULE.texts.form.gender"
-                                :titleClass="[config.forms.classes.title]"
-                                hasTextBottom
-                                :textBottomInfo="forms[entity].createUpdate.errors?.gender"
-                                xl="6"
-                                lg="6">
-                                <template v-slot:input>
-                                    <v-select
-                                        v-model="forms[entity].createUpdate.data.gender"
-                                        :options="genders"
-                                        :class="config.forms.classes.select2"
-                                        :clearable="false"
-                                        :searchable="false"/>
-                                </template>
-                            </InputSlot>
-                            <InputDate
-                                v-model="forms[entity].createUpdate.data.birthdate"
-                                hasDiv
-                                :title="MODULE.texts.form.birthdate"
-                                :titleClass="[config.forms.classes.title]"
-                                hasTextBottom
-                                :textBottomInfo="forms[entity].createUpdate.errors?.birthdate"
-                                xl="6"
-                                lg="6"/>
+                        <div class="fg-grid fg-customer-editor__identity">
+                            <InputText v-model="entityForms.data.name" :title="MODULE.texts.form.name" is-required maxlength="100" show-char-counter placeholder="Nombre o razón social del cliente" has-text-bottom :text-bottom-info="entityForms.errors?.name" :disabled="isSaving"/>
+                            <FgField :label="MODULE.texts.form.status" required :input-id="customerFormModalId + '-status'" :error="entityForms.errors?.status">
+                                <FgSelect :input-id="customerFormModalId + '-status'" v-model="entityForms.data.status" :options="statuses" :clearable="false" :searchable="false" :disabled="isSaving"/>
+                            </FgField>
                         </div>
-                </section>
-                <section
-                    v-show="activeFormTab === 'emergency'"
-                    :id="`${customerFormModalId}-tab-emergency`"
-                    :aria-labelledby="`${customerFormModalId}-tab-trigger-emergency`"
-                    class="fg-entity-form-section"
-                    role="tabpanel">
-                    <div class="row g-3">
-                        <InputText
-                            v-model="forms[entity].createUpdate.data.emergency_contact_name"
-                            hasDiv
-                            :title="MODULE.texts.form.emergencyContactName"
-                            :titleClass="[config.forms.classes.title]"
-                            maxlength="255"
-                            showCharCounter
-                            hasTextBottom
-                            :textBottomInfo="forms[entity].createUpdate.errors?.emergency_contact_name"
-                            xl="6"
-                            lg="6"/>
-                        <InputText
-                            v-model="forms[entity].createUpdate.data.emergency_contact_phone"
-                            hasDiv
-                            :title="MODULE.texts.form.emergencyContactPhone"
-                            :titleClass="[config.forms.classes.title]"
-                            maxlength="50"
-                            showCharCounter
-                            hasTextBottom
-                            :textBottomInfo="forms[entity].createUpdate.errors?.emergency_contact_phone"
-                            xl="6"
-                            lg="6"/>
-                        <InputTextArea
-                            v-model="forms[entity].createUpdate.data.medical_notes"
-                            hasDiv
-                            :title="MODULE.texts.form.medicalNotes"
-                            :titleClass="[config.forms.classes.title]"
-                            maxlength="5000"
-                            rows="3"
-                            hasTextBottom
-                            :textBottomInfo="forms[entity].createUpdate.errors?.medical_notes"
-                            xl="12"
-                            lg="12"/>
-                    </div>
-                </section>
-            </form>
+                        <div class="fg-grid">
+                            <InputText v-model="entityForms.data.email" :title="MODULE.texts.form.email" maxlength="100" show-char-counter placeholder="nombre@ejemplo.com" has-text-bottom :text-bottom-info="entityForms.errors?.email" :disabled="isSaving"/>
+                            <InputText v-model="entityForms.data.phone_number" :title="MODULE.texts.form.phoneNumber" maxlength="15" show-char-counter placeholder="Número de contacto" has-text-bottom :text-bottom-info="entityForms.errors?.phone_number" :disabled="isSaving"/>
+                        </div>
+                        <div class="fg-grid">
+                            <FgField :label="MODULE.texts.form.gender" :input-id="customerFormModalId + '-gender'" :error="entityForms.errors?.gender">
+                                <FgSelect :input-id="customerFormModalId + '-gender'" v-model="entityForms.data.gender" :options="genders" :clearable="false" :searchable="false" :disabled="isSaving"/>
+                            </FgField>
+                            <InputDate v-model="entityForms.data.birthdate" :title="MODULE.texts.form.birthdate" has-text-bottom :text-bottom-info="entityForms.errors?.birthdate" :disabled="isSaving"/>
+                        </div>
+                    </section>
+                    <section v-show="activeFormTab === 'emergency'" :id="customerFormModalId + '-tab-emergency'"
+                        :aria-labelledby="customerFormModalId + '-tab-trigger-emergency'" role="tabpanel" class="fg-stack">
+                        <div class="fg-section-heading"><h3 class="fg-section-title">Información adicional</h3><span class="fg-help">Opcional</span></div>
+                        <div class="fg-grid">
+                            <InputText v-model="entityForms.data.emergency_contact_name" :title="MODULE.texts.form.emergencyContactName" maxlength="255" show-char-counter placeholder="Nombre de la persona de contacto" has-text-bottom :text-bottom-info="entityForms.errors?.emergency_contact_name" :disabled="isSaving"/>
+                            <InputText v-model="entityForms.data.emergency_contact_phone" :title="MODULE.texts.form.emergencyContactPhone" maxlength="50" show-char-counter placeholder="Número de emergencia" has-text-bottom :text-bottom-info="entityForms.errors?.emergency_contact_phone" :disabled="isSaving"/>
+                        </div>
+                        <InputTextArea v-model="entityForms.data.medical_notes" :title="MODULE.texts.form.medicalNotes" maxlength="5000" rows="4" placeholder="Información relevante para la atención del cliente" has-text-bottom :text-bottom-info="entityForms.errors?.medical_notes" :disabled="isSaving"/>
+                    </section>
+                </form>
+            </div>
         </template>
     </FormModal>
-    <FormModal :modal-id="forms[entity].carnet.extras.modals.default.id" title="CARNET DEL CLIENTE" :show-submit="false">
+    <FormModal :modal-id="forms[entity].carnet.extras.modals.default.id" title="Carnet del cliente" modal-class="fg-customer-modal" :show-submit="false" @hidden="closeCustomerDetail('carnet')">
         <template #body>
+            <FgListLoading v-if="detailLoading && detailAction === 'carnet'" label="Preparando los datos del carnet…"/>
+            <FgEmptyState v-else-if="detailError && detailAction === 'carnet'" state="error" title="No se pudo preparar el carnet" :description="detailError"><FgButton tone="secondary" @click="retryCustomerDetail">Volver a intentar</FgButton></FgEmptyState>
+            <template v-else-if="forms[entity].carnet.data.id">
             <div class="fg-entity-form-section">
                 <CarnetCustomer :customer="forms[entity].carnet.data"/>
             </div>
+            </template>
         </template>
     </FormModal>
     <FormModal
         :modal-id="forms[entity].registerBiometric.extras.modals.default.id"
         title="REGISTRAR HUELLA BIOMÉTRICA"
+        modal-class="fg-customer-modal"
         :submit-button-text="MODULE.texts.modal.registerFingerprint"
         submit-button-class="fg-button"
         :submit-disabled="isSavingBiometric"
+        :close-disabled="isSavingBiometric"
         @submit="registerBiometricFingerprint">
         <template #body>
             <div class="fg-entity-form-section">
@@ -394,8 +135,8 @@
                             :textBottomInfo="forms[entity].registerBiometric.errors?.biometric_device_id"
                             xl="12"
                             lg="12">
-                            <template v-slot:input>
-                                <v-select
+                            <template v-slot:input="{id, describedBy}">
+                                <FgSelect :input-id="id" :aria-describedby="describedBy"
                                     v-model="forms[entity].registerBiometric.data.biometric_device"
                                     :options="biometricDevicesOptions"
                                     :class="config.forms.classes.select2"
@@ -412,8 +153,10 @@
                             :textBottomInfo="forms[entity].registerBiometric.errors?.device_user_id"
                             xl="6"
                             lg="6">
-                            <template v-slot:input>
+                            <template v-slot:input="{id, describedBy}">
                                 <input
+                                    :id="id"
+                                    :aria-describedby="describedBy"
                                     v-model="forms[entity].registerBiometric.data.device_user_id"
                                     type="number"
                                     class="form-control"
@@ -429,8 +172,8 @@
                             :textBottomInfo="forms[entity].registerBiometric.errors?.finger_index"
                             xl="6"
                             lg="6">
-                            <template v-slot:input>
-                                <v-select
+                            <template v-slot:input="{id, describedBy}">
+                                <FgSelect :input-id="id" :aria-describedby="describedBy"
                                     v-model="forms[entity].registerBiometric.data.finger_index"
                                     :options="fingerIndexes"
                                     :class="config.forms.classes.select2"
@@ -445,7 +188,6 @@
 </template>
 
 <script>
-import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
@@ -458,164 +200,28 @@ import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
 import { validateOnlyDigits } from "@System/Helpers/ValidationHelpers.js";
 import AppTabs from "@/Shared/AppTabs.vue";
-import CatalogReferenceImportModal from "@System/Components/Catalogs/References/CatalogReferenceImportModal.vue";
-import CopyButton from "@System/Components/CopyButton.vue";
+import FileImportModal from "@System/Components/Generics/FileImportModal.vue";
 import FormModal from "@System/Components/Generics/FormModal.vue";
-import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
-
-const MODULE_CONFIG = {
-    entity: "customers",
-    menuId: "menu-customers",
-    pageTitle: "Clientes",
-    pageTitleSingular: "Cliente",
-    breadcrumbParent: "Operaciones y clientes",
-    perPage: 10
-};
-
-const FORM_FIELDS = {
-    identity_document_type: null,
-    document_number: "",
-    name: "",
-    email: "",
-    phone_number: "",
-    gender: null,
-    birthdate: "",
-    emergency_contact_name: "",
-    emergency_contact_phone: "",
-    medical_notes: "",
-    status: null
-};
-
-const CUSTOMER_FORM_TABS = [
-    {id: "client", label: "CLIENTE", description: "Identificación y estado", icon: "fa-solid fa-id-card", fields: ["identity_document_type", "identity_document_type_id", "document_number", "name", "status"]},
-    {id: "contact", label: "CONTACTO", description: "Medios y datos personales", icon: "fa-solid fa-address-book", fields: ["email", "phone_number", "gender", "birthdate"]},
-    {id: "emergency", label: "EMERGENCIA", description: "Contacto y salud", icon: "fa-solid fa-kit-medical", fields: ["emergency_contact_name", "emergency_contact_phone", "medical_notes"]}
-];
-
-const FORM_FIELD_CONFIG = {
-    identity_document_type: {getCode: true},
-    document_number: {trim: true},
-    name: {trim: true},
-    email: {normalize: true},
-    phone_number: {normalize: true},
-    gender: {getCode: true},
-    birthdate: {normalize: true},
-    emergency_contact_name: {trim: true},
-    emergency_contact_phone: {trim: true},
-    medical_notes: {trim: true},
-    status: {getCode: true}
-};
-
-const VALIDATION_RULES = {
-    identity_document_type: {required: true},
-    document_number: {required: true},
-    name: {required: true},
-    email: {required: false, email: true},
-    phone_number: {required: false},
-    gender: {required: false},
-    birthdate: {required: false},
-    emergency_contact_name: {required: false},
-    emergency_contact_phone: {required: false},
-    medical_notes: {required: false},
-    status: {required: true}
-};
-
-const ERROR_LABELS = {
-    identity_document_type: "Tipo de documento",
-    document_number: "Número de documento",
-    name: "Nombre",
-    email: "Correo electrónico",
-    phone_number: "Celular",
-    gender: "Género",
-    birthdate: "Fecha de nacimiento",
-    emergency_contact_name: "Contacto de emergencia",
-    emergency_contact_phone: "Celular de emergencia",
-    medical_notes: "Observaciones médicas",
-    status: "Estado"
-};
-
-const FORM_FIELDS_REGISTER_BIOMETRIC = {
-    biometric_device: null,
-    device_user_id: "",
-    finger_index: null
-};
-
-const FORM_FIELD_CONFIG_REGISTER_BIOMETRIC = {
-    biometric_device: {getCode: true},
-    device_user_id: {trim: true},
-    finger_index: {getCode: true}
-};
-
-const VALIDATION_RULES_REGISTER_BIOMETRIC = {
-    biometric_device: {required: true},
-    device_user_id: {required: false},
-    finger_index: {required: true}
-};
-
-const ERROR_LABELS_REGISTER_BIOMETRIC = {
-    biometric_device: "Dispositivo biométrico",
-    device_user_id: "ID de usuario en el dispositivo",
-    finger_index: "Índice del dedo"
-};
-
-const FILTER_OPTIONS = [
-    {code: "all", label: "Todos los filtros"},
-    {code: "document_number", label: "Número de documento"},
-    {code: "name", label: "Nombre"},
-    {code: "email", label: "Correo electrónico"},
-    {code: "phone_number", label: "Celular"}
-];
-
-const TEXTS = {
-    filters: {
-        filterBy: "Filtrar por",
-        search: "Búsqueda"
-    },
-    actions: {
-        search: "Buscar",
-        add: "Agregar cliente",
-        edit: "Editar cliente",
-        carnet: "Carnet",
-        registerBiometric: "Registrar huella"
-    },
-    form: {
-        identityDocumentType: "Tipo de documento",
-        documentNumber: "Número de documento",
-        name: "Nombre",
-        email: "Correo electrónico",
-        phoneNumber: "Celular",
-        gender: "Género",
-        birthdate: "Fecha de nacimiento",
-        emergencyBlockTitle: "Contacto de emergencia y salud",
-        emergencyBlockSubtitle: "Opcional. Úsalo cuando el equipo necesite actuar rápido ante una incidencia.",
-        emergencyContactName: "Contacto de emergencia",
-        emergencyContactPhone: "Celular de emergencia",
-        medicalNotes: "Observaciones médicas",
-        status: "Estado",
-        customer: "Cliente",
-        biometricDevice: "Dispositivo biométrico",
-        deviceUserId: "ID de usuario en el dispositivo",
-        fingerIndex: "Índice del dedo"
-    },
-    modal: {
-        registerFingerprint: "Registrar huella"
-    }
-};
-
-const MODULE = {
-    config: MODULE_CONFIG,
-    formFields: FORM_FIELDS,
-    formFieldConfig: FORM_FIELD_CONFIG,
-    validationRules: VALIDATION_RULES,
-    errorLabels: ERROR_LABELS,
-    texts: TEXTS,
-    filterOptions: FILTER_OPTIONS
-};
+import FgButton from "@System/Components/Figma/FgButton.vue";
+import FgSelect from "@System/Components/Figma/FgSelect.vue";
+import FgField from "@System/Components/Figma/FgField.vue";
+import ActionsDropdown from "@System/Components/Generics/ActionsDropdown.vue";
+import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
+import RecordListSection from "@System/Components/Generics/RecordListSection.vue";
+import CursorPaginator from "@System/Components/CursorPaginator.vue";
+import {emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
+import {createLatestRequest} from "@System/Helpers/LatestRequest.js";
+import CustomerFilters from "./CustomerFilters.vue";
+import CustomerDirectoryTable from "./CustomerDirectoryTable.vue";
+import CustomerProfile from "./CustomerProfile.vue";
+import {customerFilters, customerSort, customerQueryError, fetchCustomerPage, fetchCustomerDetail} from "./customerDirectory.js";
+import {MODULE, CUSTOMER_FORM_TABS, FORM_FIELDS_REGISTER_BIOMETRIC, FORM_FIELD_CONFIG_REGISTER_BIOMETRIC, VALIDATION_RULES_REGISTER_BIOMETRIC, ERROR_LABELS_REGISTER_BIOMETRIC} from "./customerForm.js";
+import "../../../../../css/System/fg/modules/customer-directory.css";
 
 export default {
     mixins: [InitialPageMixin],
     name: "CustomersMain",
-    components: {ResponsiveTable, FgEmptyState, FgPageHeader, SearchButton, AppTabs, CatalogReferenceImportModal, CopyButton, FormModal, TableActionsDropdown},
+    components: {FgEmptyState, FgPageHeader, SearchButton, AppTabs, FileImportModal, FormModal, FgButton, FgSelect, FgListLoading, RecordListSection, CursorPaginator, CustomerFilters, CustomerDirectoryTable, CustomerProfile, FgField, ActionsDropdown},
     data() {
 
         const crudModule = initCrudModule({
@@ -626,6 +232,8 @@ export default {
         });
 
         crudModule.lists[MODULE.config.entity].filters.filter_by = MODULE.filterOptions[0];
+        crudModule.lists[MODULE.config.entity].filters.status = {code: "", label: "Todos los estados"};
+        crudModule.lists[MODULE.config.entity].records = emptyCursorPagination();
         crudModule.forms[MODULE.config.entity].createUpdate.data = Forms.initFormData(MODULE.formFields);
 
         // Add carnet form
@@ -673,6 +281,22 @@ export default {
             isSaving: false,
             isSavingBiometric: false,
             isExporting: false,
+            initError: false,
+            listFailed: false,
+            listError: "",
+            listRequestLink: null,
+            sortDirection: "asc",
+            sortOptions: [{code: "asc", label: "Nombre A–Z"}, {code: "desc", label: "Nombre Z–A"}],
+            customerProfileModalId: Utils.uuid(),
+            detailLoading: false,
+            detailError: "",
+            detailAction: null,
+            detailId: null,
+            detailRecord: null,
+            customerDetailOpener: null,
+            actionPermissions: {},
+            listRequest: createLatestRequest(),
+            detailRequest: createLatestRequest(),
             automaticSettings: {},
             activeFormTab: CUSTOMER_FORM_TABS[0].id
         };
@@ -683,24 +307,28 @@ export default {
         navbarItem("menu-parent-operations", {addClass: "open"});
         navbarItem(this.config.entity.page.menu.id, {});
 
-        const initParams = await this.loadInitialParams(() => this.initParams());
-
-        this.isInitialized = true;
-
-        if(initParams) {
-
-            this.listEntity({});
-
-        }
+        await this.initializeCustomers();
 
     },
+    beforeUnmount() {
+        this.listRequest.cancel();
+        this.detailRequest.cancel();
+    },
     methods: {
+        async initializeCustomers() {
+            this.initialLoading = true;
+            this.initError = false;
+            const ready = await this.loadInitialParams(() => this.initParams());
+            this.isInitialized = true;
+            this.initError = !ready;
+            if(ready) await this.listEntity();
+        },
         async initParams() {
 
             const response = await Requests.get({
                 route: this.routeActions.initParams,
                 data: {page: "main"},
-                showAlert: true
+                showAlert: false
             });
 
             if(response?.data?.config) {
@@ -710,6 +338,7 @@ export default {
                 this.options.genders               = response.data.config.genders;
                 this.options.statuses              = response.data.config.statuses;
                 this.automaticSettings              = response.data.config.automatic || {};
+                this.actionPermissions              = response.data.config.actions || {};
 
             }
 
@@ -717,65 +346,46 @@ export default {
 
         },
         // List
-        async listEntity(params = null) {
-
-            const entityList   = this.lists[this.entity];
-            const emptyRecords = {total: 0, data: [], links: []};
-            const filters      = (entityList.appliedFilters ??= {...entityList.filters});
-            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word};
-
-            entityList.extras.loading = true;
-            this.entityList.records = Requests.emptyPagination();
-
+        async listEntity(link = null) {
+            const list = this.entityList;
+            const ticket = this.listRequest.start();
+            list.appliedFilters ??= {...list.filters};
+            this.listRequestLink = typeof link === "object" ? link?.url || null : link;
+            list.extras.loading = true;
+            this.listFailed = false;
+            this.listError = "";
+            list.records = emptyCursorPagination();
             try {
-
-                const url = this.isDefined(params) && typeof params === "object" ? params.url : params;
-
-                let requestUrl  = url || entityList.extras.route;
-                let requestData = {};
-
-                if(this.isDefined(url)) {
-
-                    const urlObj = new URL(url, window.location.origin);
-
-                    Object.entries(filterData).forEach(([key, value]) => {
-
-                        if(value != null) urlObj.searchParams.set(key, value);
-                        else urlObj.searchParams.delete(key);
-
-                    });
-
-                    requestUrl = `${urlObj.pathname}${urlObj.search}`;
-
-                }else {
-
-                    requestData = filterData;
-
+                const page = await fetchCustomerPage({route: list.extras.route, link: this.listRequestLink, filters: list.appliedFilters, sortDirection: this.sortDirection, perPage: MODULE.config.perPage}, ticket.signal);
+                if(ticket.current()) list.records = page;
+            } catch(error) {
+                if(!ticket.current()) return;
+                this.listFailed = true;
+                this.listError = customerQueryError(error);
+            } finally {
+                if(ticket.current()) {
+                    list.extras.loading = false;
+                    this.listRequest.finish(ticket);
                 }
-
-                const response = await Requests.get({route: requestUrl, data: requestData, showAlert: true});
-
-                entityList.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
-
-            }catch(error) {
-
-                entityList.records = emptyRecords;
-
-            }finally {
-
-                entityList.extras.loading = false;
-                this.$nextTick(() => Alerts.tooltips({}));
-
             }
-
+        },
+        changeSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;
+            this.sortDirection = direction;
+            return this.listEntity();
         },
         handleSearch() {
             this.entityList.appliedFilters = {...this.entityList.filters};
-            return this.listEntity({});
+            return this.listEntity();
+        },
+        async clearCustomerFilters() {
+            this.entityList.filters = {filter_by: this.filterByOptions[0], word: "", status: this.statusFilterOptions[0]};
+            await this.handleSearch();
+            this.focusCustomerDirectory();
         },
         async downloadRecords() {
 
-            if(this.isExporting) {
+            if(this.isExporting || !this.customerActions.export) {
 
                 return;
 
@@ -797,8 +407,8 @@ export default {
                 await Requests.download({
                     route: this.routeActions.export,
                     data: {
-                        filter_by: this.entityList.appliedFilters?.filter_by?.code,
-                        word: this.entityList.appliedFilters?.word || ""
+                        ...customerFilters(this.entityList.appliedFilters),
+                        ...customerSort(this.sortDirection)
                     },
                     fileName: "clientes.xlsx",
                     showAlert: true
@@ -814,55 +424,105 @@ export default {
         },
         openImportModal() {
 
+            if(!this.customerActions.import) return;
             Alerts.tooltips({show: false});
             this.$refs.customerImportModal?.open();
 
         },
         // Forms
         openModal(record = null) {
-
-            const entityForms = this.forms[this.entity].createUpdate;
-
-            entityForms.errors = {};
+            if(record ? !this.customerActions.update : !this.customerActions.create) return;
+            const form = this.forms[this.entity].createUpdate;
+            form.errors = {};
             this.activeFormTab = CUSTOMER_FORM_TABS[0].id;
-            Forms.clearFormData(entityForms.data, this.MODULE.formFields);
-
-            if(this.isDefined(record)) {
-
-                // Map record data to form
-                const identityDocumentTypeOption = this.identityDocumentTypes.find(e => e.code === record?.identity_document_type_id),
-                      genderOption               = this.genders.find(g => g.code === record.gender),
-                      statusOption               = this.statuses.find(s => s.code === record.status);
-
-                entityForms.data.id                     = record.id;
-                entityForms.data.identity_document_type = identityDocumentTypeOption;
-                entityForms.data.document_number        = record.document_number;
-                entityForms.data.name                   = record.name;
-                entityForms.data.email                  = record.email;
-                entityForms.data.phone_number           = record.phone_number;
-                entityForms.data.gender                 = genderOption;
-                entityForms.data.birthdate              = record.birthdate;
-                entityForms.data.emergency_contact_name  = record.emergency_contact_name;
-                entityForms.data.emergency_contact_phone = record.emergency_contact_phone;
-                entityForms.data.medical_notes           = record.medical_notes;
-                entityForms.data.status                 = statusOption;
-
-            }else {
-
-                // Set defaults for new record
-                entityForms.data.identity_document_type = this.identityDocumentTypes.length > 1 ? this.identityDocumentTypes[1] : null;
-                entityForms.data.gender                 = this.genders.length > 0 ? this.genders[0] : null;
-                entityForms.data.status                 = this.statuses.length > 0 ? this.statuses[0] : null;
-
+            Forms.clearFormData(form.data, this.MODULE.formFields);
+            if(record) {
+                form.data.id = record.id;
+                return this.loadCustomerDetail(record.id, "edit", form.extras.modals.default.id, customer => this.fillCustomerForm(customer));
             }
-
-            Alerts.modals({type: "show", id: entityForms.extras.modals.default.id});
-            Alerts.tooltips({show: true, time: 500});
-
+            this.closeCustomerDetail(this.detailAction);
+            this.detailAction = "edit";
+            this.rememberCustomerOpener();
+            this.fillCustomerForm();
+            Alerts.modals({type: "show", id: form.extras.modals.default.id});
+        },
+        fillCustomerForm(record = null) {
+            const data = this.forms[this.entity].createUpdate.data;
+            data.id = record?.id || null;
+            data.identity_document_type = record
+                ? this.identityDocumentTypes.find(option => option.code === record.identity_document_type_id) || null
+                : this.identityDocumentTypes.length > 1 ? this.identityDocumentTypes[1] : null;
+            data.gender = record ? this.genders.find(option => option.code === record.gender) || null : this.genders[0] || null;
+            data.status = record ? this.statuses.find(option => option.code === record.status) || null : this.statuses[0] || null;
+            for(const field of ["document_number", "name", "email", "phone_number", "birthdate", "emergency_contact_name", "emergency_contact_phone", "medical_notes"]) data[field] = record?.[field] || "";
+        },
+        async loadCustomerDetail(id, action, modalId, apply = null) {
+            const ticket = this.detailRequest.start();
+            this.rememberCustomerOpener();
+            this.detailId = id;
+            this.detailAction = action;
+            this.detailRecord = null;
+            this.detailError = "";
+            this.detailLoading = true;
+            Alerts.modals({type: "show", id: modalId});
+            try {
+                const record = await fetchCustomerDetail(this.routeActions.consult, id, ticket.signal);
+                if(!ticket.current() || this.detailAction !== action || String(this.detailId) !== String(id)) return;
+                this.detailRecord = record;
+                apply?.(record);
+            } catch(error) {
+                if(ticket.current()) this.detailError = customerQueryError(error, "consultar la ficha del cliente");
+            } finally {
+                if(ticket.current()) {
+                    this.detailLoading = false;
+                    this.detailRequest.finish(ticket);
+                }
+            }
+        },
+        openCustomerProfile(record) {
+            if(!this.customerActions.view) return;
+            return this.loadCustomerDetail(record.id, "view", this.customerProfileModalId);
+        },
+        closeCustomerDetail(action) {
+            if(this.detailAction !== action) return;
+            this.detailRequest.cancel();
+            this.detailLoading = false;
+            this.detailError = "";
+            this.detailRecord = null;
+            this.detailId = null;
+            this.detailAction = null;
+            const opener = this.customerDetailOpener;
+            this.customerDetailOpener = null;
+            this.$nextTick(() => {
+                if(this.detailAction || document.querySelector('.modal.show, .swal2-container')) return;
+                if(opener?.isConnected && !opener.disabled) opener.focus({preventScroll: true});
+                else this.focusCustomerDirectory();
+            });
+        },
+        focusCustomerDirectory() {
+            if(this.detailAction || document.querySelector('.modal.show, .swal2-container')) return;
+            this.$refs.customerFilters?.focus();
+        },
+        rememberCustomerOpener() {
+            const active = document.activeElement;
+            if(active && !active.closest(".modal")) this.customerDetailOpener = active;
+        },
+        retryCustomerDetail() {
+            const record = {id: this.detailId};
+            if(this.detailAction === "edit") return this.openModal(record);
+            if(this.detailAction === "carnet") return this.openCarnetModal(record);
+            if(this.detailAction === "view") return this.openCustomerProfile(record);
+        },
+        editProfileCustomer() {
+            if(!this.detailRecord || !this.customerActions.update) return;
+            const record = this.detailRecord;
+            const opener = this.customerDetailOpener;
+            document.getElementById(this.customerProfileModalId)?.addEventListener("hidden.bs.modal", () => {this.customerDetailOpener = opener; this.openModal(record);}, {once: true});
+            Alerts.modals({type: "hide", id: this.customerProfileModalId});
         },
         async saveEntity() {
 
-            if(this.isSaving) return;
+            if(this.isSaving || this.detailLoading || this.detailError || !(this.isUpdate ? this.customerActions.update : this.customerActions.create)) return;
 
             const entityForms = this.forms[this.entity].createUpdate;
 
@@ -901,14 +561,12 @@ export default {
                 if(Requests.valid({result})) {
 
                     Alerts.modals({type: "hide", id: entityForms.extras.modals.default.id});
-                    Alerts.generateAlert({type: "success", msgContent: result.data.msg});
+                    const feedback = Alerts.generateAlert({type: "success", msgContent: result.data.msg});
 
                     Forms.clearFormData(entityForms.data, this.MODULE.formFields);
 
-                    const entityList  = this.entityList;
-                    const currentPage = entityList?.records?.current_page ?? 1;
-
-                    this.listEntity({url: `${entityList?.extras?.route || ""}?page=${currentPage}`});
+                    await Promise.all([feedback, this.listEntity()]);
+                    this.focusCustomerDirectory();
 
                 }else {
 
@@ -930,31 +588,16 @@ export default {
         },
         // Carnet
         openCarnetModal(record = null) {
-
-            const carnetForm = this.forms[this.entity].carnet;
-
-            if(this.isDefined(record)) {
-
-                // Map record data to form
-                const identityDocumentTypeOption = this.identityDocumentTypes.find(e => e.code === record?.identity_document_type_id),
-                      genderOption               = this.genders.find(g => g.code === record.gender),
-                      statusOption               = this.statuses.find(s => s.code === record.status);
-
-                carnetForm.data.id                     = record.id;
-                carnetForm.data.identity_document_type = identityDocumentTypeOption;
-                carnetForm.data.document_number        = record.document_number;
-                carnetForm.data.name                   = record.name;
-                carnetForm.data.email                  = record.email;
-                carnetForm.data.phone_number           = record.phone_number;
-                carnetForm.data.gender                 = genderOption;
-                carnetForm.data.birthdate              = record.birthdate;
-                carnetForm.data.status                 = statusOption;
-
-            }
-
-            Alerts.modals({type: "show", id: carnetForm.extras.modals.default.id});
-            Alerts.tooltips({show: true, time: 500});
-
+            if(!record || !this.customerActions.view) return;
+            const form = this.forms[this.entity].carnet;
+            form.data = {};
+            return this.loadCustomerDetail(record.id, "carnet", form.extras.modals.default.id, customer => {
+                form.data = {...customer,
+                    identity_document_type: this.identityDocumentTypes.find(option => option.code === customer.identity_document_type_id),
+                    gender: this.genders.find(option => option.code === customer.gender),
+                    status: this.statuses.find(option => option.code === customer.status)
+                };
+            });
         },
         // Register Biometric
         openRegisterBiometricModal(record = null) {
@@ -1067,18 +710,6 @@ export default {
             }
 
         },
-        getEmergencyContactLabel(record) {
-
-            const name = record.emergency_contact_name;
-            const phone = record.emergency_contact_phone;
-
-            if(this.isDefined(name) && this.isDefined(phone)) return `${name} - ${phone}`;
-            if(this.isDefined(name)) return name;
-            if(this.isDefined(phone)) return phone;
-
-            return null;
-
-        },
         async searchDocumentNumber() {
 
             const entityForms          = this.forms[this.entity].createUpdate;
@@ -1150,9 +781,30 @@ export default {
         }
     },
     computed: {
+        customerListTitle() {
+            const word = customerFilters(this.entityList.appliedFilters).word;
+            return word ? `Resultados de «${word}»` : "Clientes registrados";
+        },
+        customerActions() {
+            return Object.fromEntries(["view", "create", "update", "import", "export", "registerBiometricFingerprint"].map(action => [action, this.actionPermissions[action] === true]));
+        },
+        statusFilterOptions() {
+            return [{code: "", label: "Todos los estados"}, ...this.statuses];
+        },
+        hasAppliedFilters() {
+            const filters = customerFilters(this.entityList.appliedFilters || {});
+            return Boolean(filters.word || filters.status || filters.filter_by !== "all");
+        },
+        hasUnappliedFilters() {
+            return JSON.stringify(customerFilters(this.entityList.filters)) !== JSON.stringify(customerFilters(this.entityList.appliedFilters || this.entityList.filters));
+        },
+        hasCustomerCursor() {
+            const link = typeof this.listRequestLink === "object" ? this.listRequestLink?.url : this.listRequestLink;
+            return typeof link === "string" && new URL(link, window.location.origin).searchParams.has("cursor");
+        },
         canRegisterCustomerFingerprint() {
 
-            return this.automaticSettings.customer_fingerprint_registration === true;
+            return this.customerActions.registerBiometricFingerprint && this.automaticSettings.customer_fingerprint_registration === true;
 
         },
         customerFormTabs() {
@@ -1175,18 +827,14 @@ export default {
             return this.config.entity.routes;
 
         },
+        entityForms() {
+
+            return this.forms[this.entity].createUpdate;
+
+        },
         entityList() {
 
             return this.lists[this.entity];
-
-        },
-        breadcrumbTitles() {
-
-            return [
-                {title: this.MODULE.config.breadcrumbParent},
-                {title: "Datos e historial"},
-                this.config.entity.page
-            ];
 
         },
         identityDocumentTypes() {
@@ -1237,39 +885,6 @@ export default {
         filterByOptions() {
 
             return this.MODULE.filterOptions;
-
-        },
-        filterByValue: {
-            get() {
-
-                return this.entityList.filters?.filter_by || this.MODULE.filterOptions[0];
-
-            },
-            set(value) {
-
-                this.entityList.filters.filter_by = value;
-
-            }
-        },
-        filterWordValue: {
-            get() {
-
-                return this.entityList.filters.word || "";
-
-            },
-            set(value) {
-
-                this.entityList.filters.word = value;
-
-            }
-        },
-        searchPlaceholder() {
-
-            const filterBy = this.entityList.filters.filter_by;
-
-            if(!filterBy) return "Buscar...";
-
-            return `Buscar por ${(filterBy.label || "...").toLowerCase()}`;
 
         },
         isDocumentTypeSearchable() {

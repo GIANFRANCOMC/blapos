@@ -2,6 +2,12 @@
 
 Consulta [la documentación del proyecto](docs/backend/proyecto/README.md) y la guía del módulo afectado. Conserva los límites entre System, Guest y Platform, así como el contexto de tenant y los contratos vigentes.
 
+## Prioridad de trabajo
+
+- Primero completa el funcionamiento del flujo y las pruebas funcionales pertinentes, incluidos permisos y aislamiento de tenant.
+- Deja el benchmarking, las cargas de millones de registros y el afinamiento de rendimiento como [tareas pendientes](docs/backend/proyecto/PENDIENTES_RENDIMIENTO.md). Ejecútalos cuando el usuario pida retomar esa etapa; no los añadas por iniciativa propia como requisito de cada entrega.
+- Conserva las evidencias de rendimiento ya obtenidas y las prácticas de implementación eficientes; registra las nuevas mediciones como pendientes.
+
 ## Cambios de backend y producto
 
 - Usa la skill [blapos-backend](.agents/skills/blapos-backend/SKILL.md) para analizar procesos de negocio, diseñar mejoras de producto o implementar lógica de backend. Consulta [las guías de desarrollo, datos y seguridad](docs/backend/README.md) y el módulo afectado.

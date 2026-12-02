@@ -1,51 +1,44 @@
 <template>
-    <div>
-        <div class="overflow-auto">
-            <div id="carnet" ref="carnet" class="card carnet-card-entity mx-auto shadow-sm border border-light" style="min-width: 400px;" :style="{ backgroundImage: backgroundUrl }">
-                <img :src="fallbackUrl" class="carnet-watermark-entity img-fluid" style="width: 25%;" @error="onImageError($event)"/>
-                <div class="card-header d-flex align-items-center justify-content-start carnet-header-entity pb-0 pt-3">
-                    <span class="text-white fw-semibold h5" v-text="header"></span>
-                </div>
-                <div class="card-body d-flex flex-column align-items-center py-3">
-                    <template v-if="isLoading">
-                        <Loader/>
-                    </template>
-                    <template v-else>
-                        <div class="carnet-qr-entity flex-shrink-0 p-2 bg-white rounded-4 shadow-sm">
-                            <img :src="qrImage" alt="QR" class="img-fluid" style="width: 320px; height: 320px;"/>
-                        </div>
-                        <div class="mt-3 text-center text-dark text-shadow-dark-1">
-                            <p class="h6 mb-1 fw-bold">
-                                <i class="fa fa-user"></i>
-                                <span class="ms-2" v-text="title"></span>
-                            </p>
-                            <p class="h6 mb-0 fw-semibold text-opacity-75" v-text="subtitle"></p>
-                        </div>
-                    </template>
-                </div>
+    <div class="fg-customer-carnet">
+        <div ref="carnet" class="carnet-card-entity" :style="{backgroundImage: backgroundUrl}">
+            <div class="carnet-header-entity"><span>{{ header }}</span><img v-if="fallbackUrl" :src="fallbackUrl" class="carnet-watermark-entity" alt="" @error="onImageError"/></div>
+            <div class="carnet-content-entity">
+                <FgListLoading v-if="isLoading" label="Generando el código del carnet…"/>
+                <template v-else-if="qrImage">
+                    <div class="carnet-qr-entity"><img :src="qrImage" :alt="`Código QR del carnet de ${title}`" width="320" height="320"/></div>
+                    <div class="carnet-identity-entity"><strong>{{ title }}</strong><span>{{ subtitle }}</span></div>
+                </template>
+                <p v-else class="fg-help" role="alert">No se pudo generar el código. Cierra el carnet y vuelve a intentarlo.</p>
             </div>
         </div>
-        <div class="d-flex flex-wrap justify-content-center gap-2 gap-md-3 mt-3">
-            <button @click="compartirCarnet" class="btn btn-primary waves-effect">
-                <i class="fa-solid fa-share-nodes"></i>
-                <span class="ms-2">Compartir</span>
-            </button>
-            <button @click="descargarCarnet" class="btn btn-success waves-effect">
-                <i class="fa fa-download"></i>
-                <span class="ms-2">Descargar</span>
-            </button>
+        <div class="fg-customer-carnet__actions">
+            <FgButton tone="secondary" icon="fa-solid fa-share-nodes" :disabled="isLoading || captureLoading || !qrImage" @click="compartirCarnet">Compartir</FgButton>
+            <FgButton icon="fa-solid fa-download" :disabled="isLoading || captureLoading || !qrImage" @click="descargarCarnet">Descargar</FgButton>
         </div>
+        <p v-if="captureError" class="fg-error mt-2" role="alert">{{ captureError }}</p>
+        <p v-else-if="captureLoading" class="fg-help mt-2" role="status">Preparando la imagen del carnet…</p>
     </div>
 </template>
-
 <script>
 import QRCodeStyling from "qr-code-styling";
-import html2canvas from "html2canvas";
+import FgButton from "@System/Components/Figma/FgButton.vue";
+import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 
 import { encodeBase64UTF8 } from "../../Helpers/Utils.js";
 
+let captureLibraryPromise = null;
+function loadCaptureLibrary() {
+    return captureLibraryPromise ??= import("html2canvas")
+        .then(module => module.default)
+        .catch(error => {
+            captureLibraryPromise = null;
+            throw error;
+        });
+}
+
 export default {
     name: "CarnetCustomer",
+    components: {FgButton, FgListLoading},
     props: {
         customer: {
             type: Object,
@@ -55,7 +48,10 @@ export default {
     data() {
         return {
             qrImage: "",
-            isLoading: true
+            isLoading: true,
+            qrVersion: 0,
+            captureLoading: false,
+            captureError: ""
         };
     },
     computed: {
@@ -81,7 +77,7 @@ export default {
         },
         fallbackUrl() {
 
-            return window.ownerApp.assets.img.logotype;
+            return window.ownerApp?.assets?.img?.logotype || "";
 
         }
     },
@@ -90,14 +86,21 @@ export default {
         this.generarQR();
 
     },
+    beforeUnmount() {
+        this.qrVersion += 1;
+        if(this.qrImage) URL.revokeObjectURL(this.qrImage);
+    },
     methods: {
         onImageError(event) {
 
-            event.target.src = this.fallbackUrl;
+            event.target.hidden = true;
 
         },
         generarQR() {
 
+            const version = ++this.qrVersion;
+            if(this.qrImage) URL.revokeObjectURL(this.qrImage);
+            this.qrImage = "";
             if(this.customer?.id) {
 
                 this.isLoading = true;
@@ -139,6 +142,7 @@ export default {
                 qr.getRawData("png")
                 .then((blob) => {
 
+                    if(version !== this.qrVersion) return;
                     this.qrImage = URL.createObjectURL(blob);
 
                     this.isLoading = false;
@@ -146,86 +150,79 @@ export default {
                 })
                 .catch((error) => {
 
-                    console.error("Error al generar QR:", error);
-                    this.isLoading = false;
+                    if(version === this.qrVersion) this.isLoading = false;
 
                 });
 
             }
 
         },
-        async compartirCarnet() {
-
+        async captureCarnetImage() {
             const original = this.$refs.carnet;
+            if(!original) throw new Error("card_unavailable");
+            const html2canvas = await loadCaptureLibrary();
+            if(this.$refs.carnet !== original) throw new Error("card_unavailable");
             const cloned = original.cloneNode(true);
-
-            document.body.appendChild(cloned);
-
-            // 2. Esperar a que todas las <img> (logo + QR) estén cargadas
-            const imgs = Array.from(cloned.querySelectorAll('img'));
-            await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-
-            // 3. Renderizar con html2canvas a mayor resolución
-            const canvas = await html2canvas(cloned, {
-                scale: 2,
-                useCORS: true,
-                allowTaint: false,
-                backgroundColor: null
-            });
-
-            // 4. Eliminar el clon
-            document.body.removeChild(cloned);
-
-            // 5. Compartir
-            canvas.toBlob(async blob => {
-
-                const file = new File([blob], 'carnet.png', { type: 'image/png' });
-
-                if(navigator.canShare && navigator.canShare({ files: [file] })) {
-
-                    try {
-
-                        await navigator.share({title: 'Carnet Digital', text: this.customer?.name, files: [file]});
-
-                    }catch(err) {
-
-                        console.error('Error al compartir:', err);
-
-                    }
-
-                }else {
-
-                    alert('Tu navegador no soporta compartir archivos.');
+            try {
+                document.body.appendChild(cloned);
+                const images = Array.from(cloned.querySelectorAll("img"));
+                await Promise.all(images.map(image => image.complete ? Promise.resolve() : new Promise(resolve => {image.onload = image.onerror = resolve;})));
+                const canvas = await html2canvas(cloned, {scale: 2, useCORS: true, allowTaint: false, backgroundColor: null});
+                return await new Promise((resolve, reject) => {
+                    canvas.toBlob(blob => blob?.size ? resolve(blob) : reject(new Error("empty_capture")), "image/png");
+                });
+            }finally {
+                cloned.remove();
+            }
+        },
+        downloadCarnetBlob(blob, documentNumber) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            try {
+                link.href = url;
+                link.download = `carnet_${documentNumber}.png`;
+                document.body.appendChild(link);
+                link.click();
+            }finally {
+                link.remove();
+                // Keep the URL alive while the browser starts consuming the attached download.
+                setTimeout(() => URL.revokeObjectURL(url), 30000);
+            }
+        },
+        async runCarnetAction(action) {
+            if(this.captureLoading || this.isLoading || !this.qrImage) return;
+            this.captureLoading = true;
+            this.captureError = "";
+            const version = this.qrVersion;
+            const customer = {...this.customer};
+            try {
+                const blob = await this.captureCarnetImage();
+                if(version !== this.qrVersion || customer.id !== this.customer?.id) return;
+                if(action === "download") {
+                    this.downloadCarnetBlob(blob, customer.document_number);
+                    return;
                 }
-
-            }, 'image/png');
-
+                const file = new File([blob], "carnet.png", {type: "image/png"});
+                if(!navigator.share || !navigator.canShare?.({files: [file]})) {
+                    this.captureError = "Tu navegador no permite compartir archivos. Usa Descargar para guardar el carnet.";
+                    return;
+                }
+                try {
+                    await navigator.share({title: "Carnet Digital", text: customer.name, files: [file]});
+                }catch(error) {
+                    if(error?.name !== "AbortError") this.captureError = "No se pudo compartir el carnet. Puedes usar Descargar para guardarlo.";
+                }
+            }catch {
+                if(version === this.qrVersion) this.captureError = "No se pudo preparar la imagen del carnet. Vuelve a pulsar Compartir o Descargar para intentarlo nuevamente.";
+            }finally {
+                this.captureLoading = false;
+            }
+        },
+        async compartirCarnet() {
+            return this.runCarnetAction("share");
         },
         async descargarCarnet() {
-
-            const original = this.$refs.carnet;
-            const cloned = original.cloneNode(true);
-
-            document.body.appendChild(cloned);
-
-            const imgs = Array.from(cloned.querySelectorAll("img"));
-
-            await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-
-            const canvas = await html2canvas(cloned, {
-                scale: 2,
-                useCORS: true,
-                allowTaint: false,
-                backgroundColor: null
-            });
-
-            document.body.removeChild(cloned);
-
-            const link = document.createElement("a");
-            link.href = canvas.toDataURL("image/png");
-            link.download = `carnet_${this.customer?.document_number}.png`;
-            link.click();
-
+            return this.runCarnetAction("download");
         }
     },
     watch: {
@@ -242,32 +239,15 @@ export default {
 </script>
 
 <style scoped>
-.carnet-card-entity {
-    max-width: 300px;
-    min-width: 300px;
-    background-color: #ffffff;
-    border-radius: 1.5rem;
-    box-shadow: 0 8px 16px rgba(0,0,0,0.1);
-    background-size: cover;
-    background-repeat: no-repeat;
-}
-
-.carnet-header-entity {
-    background: linear-gradient(135deg, #2899E5, #1A1A35);
-}
-
-.carnet-qr-entity {
-    border: 3px solid #a19ca9;
-    border-radius: 1rem;
-    box-shadow: inset 0 0 8px rgba(157, 140, 140, 0.05);
-    backdrop-filter: blur(2px);
-}
-
-.carnet-watermark-entity {
-    position: absolute;
-    top: 15px;
-    right: 10px;
-    z-index: 5;
-    pointer-events: none;
-}
+.fg-customer-carnet { min-inline-size: 0; }
+.carnet-card-entity { position: relative; inline-size: min(100%, 400px); min-inline-size: 0; margin-inline: auto; overflow: hidden; border: 1px solid var(--fg-border); border-radius: var(--fg-panel-radius); background-color: var(--fg-surface); background-size: cover; background-repeat: no-repeat; }
+.carnet-header-entity { display: flex; align-items: center; justify-content: space-between; gap: var(--fg-space-3); min-block-size: 56px; padding: var(--fg-space-4); background: linear-gradient(135deg, #176fae, #1a1a35); color: #fff; }
+.carnet-header-entity > span { font-size: var(--fg-modal-title-size); font-weight: var(--fg-title-weight); overflow-wrap: anywhere; }
+.carnet-watermark-entity { flex: 0 0 auto; max-inline-size: 72px; max-block-size: 32px; object-fit: contain; }
+.carnet-content-entity { display: grid; justify-items: center; gap: var(--fg-space-4); padding: var(--fg-space-4); }
+.carnet-qr-entity { max-inline-size: 100%; padding: var(--fg-space-2); border: 1px solid var(--fg-border); border-radius: var(--fg-radius); background: #fff; }
+.carnet-qr-entity img { display: block; inline-size: min(100%, 320px); block-size: auto; aspect-ratio: 1; }
+.carnet-identity-entity { display: grid; gap: var(--fg-space-1); min-inline-size: 0; color: var(--fg-heading); text-align: center; overflow-wrap: anywhere; }
+.fg-customer-carnet__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--fg-space-2); margin-block-start: var(--fg-space-4); }
+.fg-customer-carnet__actions .fg-button { flex: 0 0 auto; }
 </style>

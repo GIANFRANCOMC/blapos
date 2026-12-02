@@ -390,7 +390,7 @@ final class CashSearchEquivalence {
         $this->fixture();
         DB::listen(function($event): void { $this->queries[] = $event->sql; });
         $base = ["payment_method_id" => $this->payment];
-        $terms = ["cafe", "CAFÉ", "Cafe\u{0301}", "nino", "NIÑO", "ñ", "jose", "MUÑOZ", "nandú", "SAO", "CÓD", "100%", "100\\%", "under_score", "under\\_score", "path\\folder", "path\\\\folder", "abc\\", "%", "_", "\\", "a.b+c?[]", "quote'", "ss", "ß", "😀", "漢字", "DEEP_NEEDLE", "DEEP_NEEDLE_CAFE", "LONG_PREFIX_MATCH", "Z511END", "Z512END", "Z513END", "U511END", "U512END", "U513END", "C511END", "SEAM_TOKEN", "TAIL ", "TAIL        ", "CROSS_FIELD_LEFTCROSS_FIELD_RIGHT", "AB", "A_B", "A%B", "ASCII_REFERENCE_MATCH", "ascii_note_match", "ASCII_NOTE_ONLY", "kelvin", "istanbul", "no_coincidencia_única", "", "0", " "];
+        $terms = ["cafe", "CAFÉ", "Cafe\u{0301}", "nino", "NIÑO", "ñ", "jose", "MUÑOZ", "nandú", "SAO", "CÓD", "100%", "100\\%", "under_score", "under\\_score", "path\\folder", "path\\\\folder", "abc\\", "%", "_", "\\", "a.b+c?[]", "quote'", "ss", "ß", "😀", "漢字", "DEEP_NEEDLE", "DEEP_NEEDLE_CAFE", "LONG_PREFIX_MATCH", "Z511END", "Z512END", "Z513END", "U511END", "U512END", "U513END", "C511END", "SEAM_TOKEN", "TAIL ", "TAIL        ", "CROSS_FIELD_LEFTCROSS_FIELD_RIGHT", "AB", "A_B", "A%B", "ASCII_REFERENCE_MATCH", "ascii_note_match", "ASCII_NOTE_ONLY", "kelvin", "istanbul", "no_coincidencia_única", "", "0", " ", "ＡＳＣＩＩ", "ｃａｆｅ", "KELVIN", "İSTANBUL", "Æ", "æ", "ﬁ", "ﬃ", "CAFÉ%", "CAFÉ_", "CAFÉ\\%", "A\u{0301}B", "A\0B", "A\x1fB", "A\x7fB", "１００％", "ｕｎｄｅｒ＿ｓｃｏｒｅ"];
 
         foreach($terms as $index => $term) {
 
@@ -504,6 +504,34 @@ final class CashSearchEquivalence {
 
 }
 
+$sourcePaths = [
+    "app/Services/System/Finance/CashSessionService.php", "app/Services/System/Finance/CashMovementService.php", "app/Services/System/Finance/MiscExpenseService.php",
+    "app/Services/System/Finance/CashMovementSearch.php", "app/Services/System/Finance/CashSessionSearch.php", "app/Services/System/Finance/MiscExpenseSearch.php",
+    "app/Services/System/Finance/CashLikePattern.php", "app/Services/System/Finance/CashTextCandidates.php",
+    "app/Services/System/Finance/CashCursorPagination.php", "app/Services/System/Finance/CashCursorPaginator.php", "app/Services/System/Finance/CashSessionProjection.php", "app/Services/System/Finance/CashRegisterAccess.php",
+    "app/Services/System/Base/CompanyReferenceDataService.php", "app/Services/System/Organizations/AccessScopeService.php",
+    "app/Models/System/Finance/CashSession.php", "app/Models/System/Finance/CashSessionPayment.php", "app/Models/System/Finance/CashMovement.php", "app/Models/System/Finance/MiscExpense.php",
+    "app/Models/System/Finance/CashRegister.php", "app/Models/System/Finance/PaymentMethod.php", "app/Models/System/Finance/MiscExpenseCategory.php",
+    "app/Models/System/Organizations/User.php", "app/Models/System/Organizations/Branch.php", "app/Models/System/General/Currency.php",
+    "database/migrations/2024_02_11_223124_create_init_companies_table.php", "database/migrations/2026_07_14_000001_create_expenses_industries_and_quotations_tables.php",
+];
+$sourceHashes = static function() use ($root, $sourcePaths): array {
+
+    $hashes = [];
+
+    foreach($sourcePaths as $path) {
+
+        $hash = hash_file("sha256", $root."/".$path);
+
+        if(!is_string($hash)) throw new RuntimeException("Could not fingerprint the declared workspace source: ".$path);
+        $hashes[$path] = $hash;
+
+    }
+
+    return $hashes;
+
+};
+$sourcesBefore = $sourceHashes();
 ob_start();
 $harness = new CashSearchHttpHarness("smoke");
 $harness->boot();
@@ -522,7 +550,7 @@ if($database !== "blapos_testing" || !in_array($host, ["127.0.0.1", "localhost",
 }
 
 $connection->beginTransaction();
-$report = ["recorded_at" => gmdate(DATE_ATOM), "database" => $database, "product_source_sha256" => hash_file("sha256", $root."/app/Services/System/Finance/CashMovementService.php")];
+$report = ["recorded_at" => gmdate(DATE_ATOM), "database" => $database, "product_source_sha256" => $sourcesBefore["app/Services/System/Finance/CashMovementService.php"], "product_sources_sha256" => $sourcesBefore];
 $failed = false;
 
 try {
@@ -543,6 +571,16 @@ try {
     while($connection->transactionLevel() > 0) $connection->rollBack();
     $report["rolled_back"] = true;
     $harness->stop();
+
+}
+$report["product_sources_sha256_after"] = $sourceHashes();
+$report["product_sources_unchanged"] = $sourcesBefore === $report["product_sources_sha256_after"];
+
+if(!$report["product_sources_unchanged"]) {
+
+    $failed = true;
+    $report["result"] = "FAIL";
+    $report["source_integrity_error"] = "A declared product source changed during the movement equivalence regression.";
 
 }
 

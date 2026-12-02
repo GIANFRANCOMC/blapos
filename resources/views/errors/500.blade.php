@@ -1,5 +1,6 @@
 @include("errors.page", [
     "code" => 500,
-    "heading" => "Ocurrió un problema",
-    "description" => "No pudimos completar la solicitud. Inténtalo de nuevo más tarde.",
+    "illustrationCode" => 500,
+    "heading" => "Algo se detuvo por un momento",
+    "description" => "No pudimos completar esta solicitud.",
 ])

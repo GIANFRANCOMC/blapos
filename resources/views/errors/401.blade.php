@@ -1,5 +1,6 @@
 @include("errors.page", [
     "code" => 401,
+    "illustrationCode" => 401,
     "heading" => "Inicia sesión para continuar",
-    "description" => "Necesitas una sesión activa para acceder a esta página.",
+    "description" => "Esta página necesita una sesión activa para que puedas continuar.",
 ])

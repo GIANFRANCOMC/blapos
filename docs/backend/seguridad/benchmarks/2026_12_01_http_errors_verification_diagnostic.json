@@ -1,0 +1,27 @@
+{
+    "purpose": "Separate read-only diagnosis of failed validation, not a resumed benchmark",
+    "started_at": "2026-12-01T17:55:59+00:00",
+    "server": {
+        "wait_timeout": 28800,
+        "interactive_timeout": 28800
+    },
+    "guards_verified": 2,
+    "inspector_2": {
+        "completed": false,
+        "sqlstate": "HY000",
+        "driver_errno": 2006,
+        "elapsed_ms": 2001.4913
+    },
+    "inspector_30": {
+        "completed": true,
+        "data": {
+            "rows_count": 1000000,
+            "unique_uuids": 1000000,
+            "min_status": 400,
+            "max_status": 599,
+            "uuid_v4": "1000000"
+        },
+        "elapsed_ms": 5433.5803
+    },
+    "finished_at": "2026-12-01T17:56:06+00:00"
+}

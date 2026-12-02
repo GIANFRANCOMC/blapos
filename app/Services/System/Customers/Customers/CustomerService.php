@@ -48,6 +48,10 @@ class CustomerService {
         "phone_number",
     ];
 
+    private const DIRECTORY_COLUMNS = ["id", "identity_document_type_id", "document_number", "name", "email", "phone_number", "status"];
+
+    private const DOCUMENT_COLUMNS = "identityDocumentType:id,code,name,min_length,max_length,is_searchable";
+
     /**
      * Get translation with fallback
      *
@@ -100,7 +104,7 @@ class CustomerService {
 
         foreach(self::ALLOWED_FIELDS as $field) {
 
-            if(isset($data[$field]) && $data[$field] !== $customer->$field) {
+            if(array_key_exists($field, $data) && $data[$field] !== $customer->$field) {
 
                 $updateData[$field] = $data[$field];
 
@@ -206,7 +210,34 @@ class CustomerService {
      */
     public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator {
 
-        return self::getFilteredListQuery($filters)->paginate($perPage);
+        return self::getFilteredListQuery($filters)->paginate(max(1, min(50, $perPage)));
+
+    }
+
+    public static function getCursorList(array $filters, int $perPage, int $actorId, int $sessionVersion, ?string $cursor = null): CustomerCursorPaginator {
+
+        $query = self::getFilteredListQuery($filters)
+            ->select(array_map(fn($column) => "customers.".$column, self::DIRECTORY_COLUMNS))
+            ->with("identityDocumentType:id,code,name");
+        $page = CustomerCursorPagination::paginate($query, $filters, $perPage, $actorId, $sessionVersion, $cursor);
+        $page->getCollection()->each(function(Customer $customer): void {
+
+            $customer->setAppends(["formatted_status"]);
+            $customer->identityDocumentType?->setAppends([]);
+
+        });
+
+        return $page;
+
+    }
+
+    /** Fetch optional and sensitive form fields only when a customer is opened. */
+    public static function findDetail(int $id): ?Customer {
+
+        $customer = Customer::query()->select(array_merge(["id"], self::ALLOWED_FIELDS))->with(self::DOCUMENT_COLUMNS)->find($id);
+        $customer?->identityDocumentType?->setAppends([]);
+
+        return $customer;
 
     }
 
@@ -214,6 +245,12 @@ class CustomerService {
 
         $query = Customer::query()
             ->with(["identityDocumentType"]);
+
+        if(in_array($filters["status"] ?? null, ["active", "inactive"], true)) {
+
+            $query->where("status", $filters["status"]);
+
+        }
 
         // Apply filters
 
@@ -256,7 +293,9 @@ class CustomerService {
 
         }
 
-        return $query->orderBy("name", "ASC");
+        $direction = ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc";
+
+        return $query->orderBy("name", $direction)->orderBy("id", $direction);
 
     }
 

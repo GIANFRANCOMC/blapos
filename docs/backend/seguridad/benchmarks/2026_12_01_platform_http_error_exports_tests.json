@@ -1,0 +1,111 @@
+{
+  "date": "2026-12-01",
+  "scope": "Platform HTTP error CSV export and one final complete Unit+Feature PHPUnit cohort",
+  "final_general": {
+    "status": "passed",
+    "started_at_utc": "2026-12-01T21:45:55.4765693Z",
+    "completed_at_utc": "2026-12-01T21:53:21.1485312Z",
+    "php_version": "8.1.10",
+    "phpunit_version": "10.5.5",
+    "configuration": "phpunit.xml",
+    "default_database": "blapos_testing",
+    "driver": "mysql",
+    "database_url_neutralized": true,
+    "exit_code": 0,
+    "tests": 423,
+    "assertions": 175204,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "console_runtime": "07:24.031",
+    "console_runtime_seconds": 444.031,
+    "console_memory_mb": 182.0,
+    "measured_wall_seconds": 444.947045,
+    "suites": {
+      "Unit": {
+        "tests": 130,
+        "assertions": 168973,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time_seconds": 20.671467
+      },
+      "Feature": {
+        "tests": 293,
+        "assertions": 6231,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time_seconds": 422.125707
+      }
+    },
+    "unique_testcase_identifiers": 423,
+    "source_fingerprint": {
+      "file_count_before": 869,
+      "file_count_after": 869,
+      "sha256_before": "d6be45829cfada130f90cc81cb692bf234f9ca61b658915740ad2481abfb4a88",
+      "sha256_after": "d6be45829cfada130f90cc81cb692bf234f9ca61b658915740ad2481abfb4a88",
+      "unchanged": true,
+      "scope": "PHP/Blade and CSV under app, bootstrap (without cache), config, database, resources/views, routes, scripts and tests; composer.json/lock, phpunit.xml and pint.json; excludes JS/CSS/build, generated cache and Markdown documentation.",
+      "before": "storage/app/platform-http-error-exports-general-final-cleanup-source-before.json",
+      "after": "storage/app/platform-http-error-exports-general-final-cleanup-source-after.json"
+    },
+    "artifacts": {
+      "log": "storage/app/platform-http-error-exports-general-final-cleanup.log",
+      "junit": "storage/app/platform-http-error-exports-general-final-cleanup-junit.xml",
+      "summary": "storage/app/platform-http-error-exports-general-final-cleanup-summary.json",
+      "initial_unit_failure_preserved": "storage/app/platform-http-error-exports-unit-initial.xml"
+    },
+    "notes": [
+      "One complete PHPUnit execution includes Unit and Feature with no filter and without repeating Unit.",
+      "The deliberate spool saturation alarm is expected by the persistence regression test.",
+      "The testing database is forced by phpunit.xml; Platform fixtures use independently owned nonce-guarded schemas.",
+      "No other SQL workload or database benchmark runs concurrently with this cohort.",
+      "Synthetic browser QA and Node shadow builds may run concurrently without database access; the public build waits until this cohort ends.",
+      "This cohort validates functional behavior. Its wall time is not an isolated performance benchmark."
+    ]
+  },
+  "initial_general": {
+    "raw_summary": "storage/app/platform-http-error-exports-general-summary.json",
+    "failures": 0,
+    "tests": 423,
+    "assertions": 175181,
+    "cause": "Synthetic BinaryFileResponse objects were inspected without finalizing sendContent; test cleanup retained shared locks",
+    "errors": 7
+  },
+  "second_general": {
+    "raw_summary": "storage/app/platform-http-error-exports-general-final-summary.json",
+    "failures": 0,
+    "tests": 423,
+    "assertions": 175181,
+    "cause": "Transient Windows directory cleanup with live SPL iterator; fixture now inventories scalar paths and retries bounded removal",
+    "errors": 1
+  },
+  "directed_export_final": {
+    "failures": 0,
+    "skipped": 0,
+    "memory_mib": 48,
+    "tests": 23,
+    "assertions": 849,
+    "runtime_seconds": 63.453,
+    "errors": 0
+  },
+  "cleanup_repetition": {
+    "runtime_seconds_sum": 19.283,
+    "independent_runs": 5,
+    "assertions_each": 32
+  },
+  "frontend": {
+    "failed": 0,
+    "passed": 344,
+    "tests": 344
+  },
+  "product_changes_after_million_row_benchmark": "None; subsequent PHP fixes affected only test response/resource cleanup. Final UI changes have separate Node/browser/build evidence.",
+  "fixture_cleanup": {
+    "valid_clean_manifests": 143,
+    "owned_schemas_verified_absent": 429,
+    "private_directories_verified_absent": 143,
+    "historical_recoveries": 8,
+    "raw": "storage/app/platform-http-error-exports-fixture-cleanup.json"
+  }
+}

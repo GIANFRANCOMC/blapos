@@ -29,6 +29,18 @@ El trait `ProvisionsSystemDatabase` crea la empresa raíz de pruebas, sus datos 
 
 La prueba de la exportación de stock comprueba la abreviatura de unidad proyectada por la consulta y el archivo. La prueba de `initParams` vigila la carga de catálogos completos en ventas, donde clientes e ítems pasaron a opciones paginadas.
 
+## Flujo de errores HTTP
+
+Las pruebas dirigidas de páginas, correlación, persistencia y consulta se pueden ejecutar juntas:
+
+```bash
+php vendor/bin/phpunit --filter 'ErrorPagesTest|ErrorReferenceTest|HttpErrorPersistenceTest|HttpErrorEndToEndTest|PlatformHttpErrorsTest'
+```
+
+`HttpErrorEndToEndTest` usa el kernel y la resolución tenant reales con disparadores registrados sólo durante la prueba. Comprueba el mismo UUID desde HTML hasta diario, SQL y detalle Platform autorizado. Crea tres bases locales efímeras por caso, aplica las migraciones reales necesarias y valida nombre y nonce antes de eliminarlas. No apunta a las bases de desarrollo ni requiere desplegar rutas, comandos o datos de demostración.
+
+Esta integración comprueba entrega eventual invocando el consumidor del scheduler; no acredita que el cron del entorno esté instalado ni prueba la operación comercial que originó un error. La [revisión del flujo](../../frontend/calidad/HTTP_ERROR_FLOW_REVIEW.md) distingue cobertura PHP, presentación en navegador y pendientes.
+
 ## Caché de configuración
 
 `BaseConfigServiceTest` debe implementar exactamente:
@@ -59,6 +71,8 @@ Las pruebas HTTP de autenticación deshabilitan únicamente la resolución de te
 `AttendanceFlowsTest` valida ingreso y salida de clientes, límite diario, jornada del colaborador y bloqueo de jornadas simultáneas. Obtiene moneda, sede, almacén, serie, cliente y usuario por claves estables después del aprovisionamiento.
 
 ## Criterio de entrega
+
+La prioridad es que el flujo funcione correctamente. Las pruebas funcionales pertinentes, los permisos y el aislamiento de tenant forman parte de la implementación. El benchmarking, las siembras masivas y las campañas de afinamiento se mantienen en [Pendientes de rendimiento](../proyecto/PENDIENTES_RENDIMIENTO.md) hasta que el usuario pida retomarlas. No son un requisito adicional de cada entrega ni sustituyen las pruebas funcionales.
 
 Antes de cerrar un cambio transversal:
 

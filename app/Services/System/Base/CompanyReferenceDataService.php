@@ -214,7 +214,7 @@ final class CompanyReferenceDataService {
 
     }
 
-    public function biometricDevices(): Collection {
+    public function biometricDevices(array $columns = ["*"], array $relations = []): Collection {
 
         $query = BiometricDevice::query()
             ->where("status", "active");
@@ -227,7 +227,7 @@ final class CompanyReferenceDataService {
 
         }
 
-        return $query->orderBy("name")->get();
+        return $query->with($relations)->orderBy("name")->get($columns);
 
     }
 

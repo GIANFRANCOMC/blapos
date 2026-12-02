@@ -4,6 +4,8 @@
 
 El subdominio `app` administra el registro landlord, los estados de los clientes tenant, los módulos habilitados y los avisos. Está aislado de los usuarios y bases de datos tenant.
 
+La sección [Errores HTTP](../seguridad/PLATFORM_HTTP_ERRORS.md) permite a esos mismos administradores consultar UUID, código y fecha del origen central o de un tenant explícito. Usa conexiones de lectura independientes, proyección acotada y paginación por cursor; no cambia los permisos ni el contexto activo de la aplicación.
+
 ## Arquitectura
 
 Consulta la [interfaz de administración SaaS](../../frontend/desarrollo/PLATFORM_PRESENTACION.md) para el shell Vue y sus entradas de Blade y Vite.
@@ -88,6 +90,8 @@ php artisan tenant:create demo --admin-password="una-clave-segura"
 5. `platform:install` puede crear el contenedor de base landlord; sus tablas solo se modifican mediante migraciones.
 6. Toda consulta a una base tenant debe liberar la conexión en `finally`.
 7. El acceso directo y los botones atrás/adelante del navegador deben seguir funcionando.
+
+La sección de errores aplica estas reglas también a su [exportación CSV privada](../seguridad/PLATFORM_HTTP_ERROR_EXPORTS.md): mantiene el origen y filtros aplicados, procesa keysets pequeños en tareas landlord recuperables y descarga sólo un archivo completo autorizado. No usa una respuesta HTTP de larga duración ni acumula todos los registros en la memoria del navegador.
 
 La prueba `PlatformAdministrationArchitectureTest` protege el shell único, la escritura masiva y la fuente única de migraciones.
 

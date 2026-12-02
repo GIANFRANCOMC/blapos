@@ -18,7 +18,9 @@ final class CustomerListExport extends DefaultValueBinder implements FromQuery, 
 
     public function query(): Builder {
 
-        return CustomerService::getFilteredListQuery($this->filters);
+        return CustomerService::getFilteredListQuery($this->filters)
+            ->select(["customers.id", "customers.identity_document_type_id", "customers.document_number", "customers.name", "customers.email", "customers.phone_number", "customers.gender", "customers.birthdate", "customers.status"])
+            ->with("identityDocumentType:id,name");
 
     }
 

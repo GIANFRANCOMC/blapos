@@ -1,0 +1,177 @@
+{
+    "recorded_at": "2026-11-30T23:22:18+00:00",
+    "canonical_path": "scripts/benchmarks/cash-rare-measure.php",
+    "v1_sha256": "a52ef341269c8807c2d79049f7c9f14698eaa6013518be0a6b8bb50fe020d932",
+    "v2_sha256": "a3a238a450b4eb259a73b3f0c73271cf208e657caabd3bfd7d7823ff855ce95a",
+    "patch_artifact": "2026_11_30_cash_rare_instrumentation_v1_to_v2.patch",
+    "patch_sha256": "8dc8bf27f8bf899af8d431ffcd51a65714da30517d9879d6d3d026e6c1bbc510",
+    "reverse_reconstruction": {
+        "result": "PASS",
+        "method": "Current V2 copied under a uniquely owned temporary workspace; git apply --reverse with canonical headers, --directory and core.autocrlf=false/core.eol=lf. Restored file hashed byte-for-byte to V1; only the marker-verified temporary directory was removed. Canonical V2 and original V1 backup were not modified.",
+        "restored_sha256": "a52ef341269c8807c2d79049f7c9f14698eaa6013518be0a6b8bb50fe020d932",
+        "owned_temporary_directory_removed": true,
+        "database_connected": false
+    },
+    "method_comparison_scope": "Exact declaration line through closing method brace, extracted with PHP tokens; original bytes/newlines preserved.",
+    "method_count": 24,
+    "changed_methods": [
+        "__construct",
+        "measure",
+        "scenario",
+        "read"
+    ],
+    "identical_methods": [
+        "run",
+        "enrich",
+        "verifyProfiles",
+        "createOracle",
+        "cases",
+        "createHits",
+        "auditHits",
+        "oraclePage",
+        "attempt",
+        "verify",
+        "semanticChecks",
+        "boundary",
+        "oracleDate",
+        "cursorDate",
+        "ids",
+        "descendingIds",
+        "sourceHashes",
+        "loadBaseline",
+        "percentile",
+        "check"
+    ],
+    "method_sha256": {
+        "run": {
+            "v1_sha256": "6f9808f5a44533be2995dbbb88adbf0316d8049f8d4ea9fb8455c029afb6a260",
+            "v2_sha256": "6f9808f5a44533be2995dbbb88adbf0316d8049f8d4ea9fb8455c029afb6a260",
+            "identical": true
+        },
+        "__construct": {
+            "v1_sha256": "9fa4f561fd2634f8b8da4c2c129717c0cf31f923268bb943471eced4585e36fd",
+            "v2_sha256": "fabe47186269d5bf2dda9d68bac48cc0870592f926be263b6a0951623f82bca0",
+            "identical": false
+        },
+        "measure": {
+            "v1_sha256": "b8019695fd64aec716e76c18251b29e8d333969b519e390cc0b99fadcc43a7a3",
+            "v2_sha256": "5c60133448890ad8a6655a817785c9297ec57e3a6b9d490e4ae442149c7c82b4",
+            "identical": false
+        },
+        "enrich": {
+            "v1_sha256": "738256c47d43ead1d448dc4b23dfb8889b7edca52e2d055211d375ead0f500a6",
+            "v2_sha256": "738256c47d43ead1d448dc4b23dfb8889b7edca52e2d055211d375ead0f500a6",
+            "identical": true
+        },
+        "verifyProfiles": {
+            "v1_sha256": "6ae8f801166a04c39aa83dfcb6eb60095b16bbab528cf3ce4d30e941afad511c",
+            "v2_sha256": "6ae8f801166a04c39aa83dfcb6eb60095b16bbab528cf3ce4d30e941afad511c",
+            "identical": true
+        },
+        "createOracle": {
+            "v1_sha256": "65de03b831c75af230026e22a19af69d2f913968dd80ee7fec8dd1a89a842a71",
+            "v2_sha256": "65de03b831c75af230026e22a19af69d2f913968dd80ee7fec8dd1a89a842a71",
+            "identical": true
+        },
+        "cases": {
+            "v1_sha256": "b6ef94b7b7d563ad6b7aa103386c53cdebd97682aa97ee104fee3aa8e92b6b25",
+            "v2_sha256": "b6ef94b7b7d563ad6b7aa103386c53cdebd97682aa97ee104fee3aa8e92b6b25",
+            "identical": true
+        },
+        "createHits": {
+            "v1_sha256": "6dccbe0ef839b5f1ba072cdf29ae5df00c302c96b0e63d66e811d0dbd9e525c3",
+            "v2_sha256": "6dccbe0ef839b5f1ba072cdf29ae5df00c302c96b0e63d66e811d0dbd9e525c3",
+            "identical": true
+        },
+        "auditHits": {
+            "v1_sha256": "927c8e42a80e4053e0d7ca553d8fbb75d41d6c8193498842630f6301b39d2f61",
+            "v2_sha256": "927c8e42a80e4053e0d7ca553d8fbb75d41d6c8193498842630f6301b39d2f61",
+            "identical": true
+        },
+        "oraclePage": {
+            "v1_sha256": "1ea77bb198b0007a1e096205f7db3278e4d54d3203e333233c2fd64008019fcd",
+            "v2_sha256": "1ea77bb198b0007a1e096205f7db3278e4d54d3203e333233c2fd64008019fcd",
+            "identical": true
+        },
+        "scenario": {
+            "v1_sha256": "300f4d67fb1730ad8751f46a22e8603316ae3975dfb70052049b106f81b82f68",
+            "v2_sha256": "20feec3c440913bbc17e1ff8bd7f3cf08b9b31906714f1c072c01b0205cc15fb",
+            "identical": false
+        },
+        "attempt": {
+            "v1_sha256": "75ac5c3c359668d11d911158966d9aae329bfa7c0e871a82576559c403dc2096",
+            "v2_sha256": "75ac5c3c359668d11d911158966d9aae329bfa7c0e871a82576559c403dc2096",
+            "identical": true
+        },
+        "read": {
+            "v1_sha256": "5bfd60f224b1a050bf9ed7e65fc722f5f5b7332c9b6b3282804ab05764cce1f9",
+            "v2_sha256": "7e27d4cc98e6171585b561e148f51f45b80298fbcf38998480764aaa4d871275",
+            "identical": false
+        },
+        "verify": {
+            "v1_sha256": "09bf7d2b6aab5dbbd6544cb7b67ffa79026491a121d259a52cbfb3fb2f40e1eb",
+            "v2_sha256": "09bf7d2b6aab5dbbd6544cb7b67ffa79026491a121d259a52cbfb3fb2f40e1eb",
+            "identical": true
+        },
+        "semanticChecks": {
+            "v1_sha256": "e074a6f84bdef43517b9781b00337a7fe651f603745545bd363b29833a5da5f8",
+            "v2_sha256": "e074a6f84bdef43517b9781b00337a7fe651f603745545bd363b29833a5da5f8",
+            "identical": true
+        },
+        "boundary": {
+            "v1_sha256": "ccec7cf5b1fc04a0cda0ee6cf2c5203f952a7fa8d0234139ae89115825eaf467",
+            "v2_sha256": "ccec7cf5b1fc04a0cda0ee6cf2c5203f952a7fa8d0234139ae89115825eaf467",
+            "identical": true
+        },
+        "oracleDate": {
+            "v1_sha256": "86494027f78bb9e37ad5e1b6ce5d0e9d5226c09e8a12e9400cdc97b4277e56f8",
+            "v2_sha256": "86494027f78bb9e37ad5e1b6ce5d0e9d5226c09e8a12e9400cdc97b4277e56f8",
+            "identical": true
+        },
+        "cursorDate": {
+            "v1_sha256": "924029e55706f5c129f71bc4b57b0a5896f01b8046b58e7d18ab39befb8ac886",
+            "v2_sha256": "924029e55706f5c129f71bc4b57b0a5896f01b8046b58e7d18ab39befb8ac886",
+            "identical": true
+        },
+        "ids": {
+            "v1_sha256": "701c0a6e417d76a48679c46fe07c47667efde85aab47a980ce71915183183957",
+            "v2_sha256": "701c0a6e417d76a48679c46fe07c47667efde85aab47a980ce71915183183957",
+            "identical": true
+        },
+        "descendingIds": {
+            "v1_sha256": "b0560b9854e6b0fa28fa6deaba7f8ac3c37b8699a89a13731f50a3f7686f84a2",
+            "v2_sha256": "b0560b9854e6b0fa28fa6deaba7f8ac3c37b8699a89a13731f50a3f7686f84a2",
+            "identical": true
+        },
+        "sourceHashes": {
+            "v1_sha256": "0dfbc977ee922a0809cbc8c95890a6c3fb56775af75c117562df887aadee7e10",
+            "v2_sha256": "0dfbc977ee922a0809cbc8c95890a6c3fb56775af75c117562df887aadee7e10",
+            "identical": true
+        },
+        "loadBaseline": {
+            "v1_sha256": "d240a5e6c066b77b4f9c883f2fd42bad765bfbdb817b10e3eba1310a47428bc3",
+            "v2_sha256": "d240a5e6c066b77b4f9c883f2fd42bad765bfbdb817b10e3eba1310a47428bc3",
+            "identical": true
+        },
+        "percentile": {
+            "v1_sha256": "4aec80f7e7c30456b1e20872b11fb8e1af2288d60e76da83dc94d8707352ed52",
+            "v2_sha256": "4aec80f7e7c30456b1e20872b11fb8e1af2288d60e76da83dc94d8707352ed52",
+            "identical": true
+        },
+        "check": {
+            "v1_sha256": "30ebf483d35b5b281cf13468c956d33a976fc5a9707e844e08b275312b30f9fc",
+            "v2_sha256": "30ebf483d35b5b281cf13468c956d33a976fc5a9707e844e08b275312b30f9fc",
+            "identical": true
+        }
+    },
+    "timed_read_block": {
+        "identical": true,
+        "sha256": "d7ea860097b250d56b5577b78f0a2af75b99c35cc7d6bf6710508df8151adef8",
+        "scope": "From $started = hrtime(true) through $queries = $connection->getQueryLog(), including actual service, original payload/envelope serialization and elapsed capture."
+    },
+    "declared_class_level_changes": [
+        "Known V1 helper hash constant",
+        "Explicit snapshot instrumentation acknowledgement property"
+    ],
+    "changes": "Only constructor compatibility acknowledgement, measurement metadata, read query classification/count reporting and scenario pipeline metadata. Same oracles, fixture generation, cases, samples, verification and read clock. Exact SET remains in elapsed/query_count/sql_time; PDO BEGIN/COMMIT are inside elapsed but absent from Laravel query logging."
+}

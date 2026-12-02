@@ -1,0 +1,238 @@
+{
+    "recorded_at": "2026-11-30T22:42:21+00:00",
+    "database": "blapos_testing",
+    "source_sha256": {
+        "CashSessionService": "a383606daaa84975a49de33ce7eb78301cf2a4d65012857a7265ec0fabcb14ea",
+        "CashMovementService": "636fa0fb4d805ff22d928355fac96ce9ee466fb314e1178752fc79d2d7080225",
+        "CashMovementSearch": "e58d9e62e26a92a6385215c921319816f94bbf82474c5e8f900bfc02a0209d95",
+        "MiscExpenseService": "d3c97a4dc565cff382f62793c135ea6e67dd1609f910c6f8fe8ee9bc8a152d10",
+        "CashCursorPagination": "b6b1c78a96f73623a822ab2fff29171b5af38aea1d4f97fa58130d30e68f6974"
+    },
+    "product_sources_sha256": {
+        "app\/Services\/System\/Finance\/CashSessionService.php": "a383606daaa84975a49de33ce7eb78301cf2a4d65012857a7265ec0fabcb14ea",
+        "app\/Services\/System\/Finance\/CashMovementService.php": "636fa0fb4d805ff22d928355fac96ce9ee466fb314e1178752fc79d2d7080225",
+        "app\/Services\/System\/Finance\/MiscExpenseService.php": "d3c97a4dc565cff382f62793c135ea6e67dd1609f910c6f8fe8ee9bc8a152d10",
+        "app\/Services\/System\/Finance\/CashMovementSearch.php": "e58d9e62e26a92a6385215c921319816f94bbf82474c5e8f900bfc02a0209d95",
+        "app\/Services\/System\/Finance\/CashSessionSearch.php": "4c1b1187c997d731462e21605c3b3296526c735ed03cecfa01be412493e682c6",
+        "app\/Services\/System\/Finance\/MiscExpenseSearch.php": "74e19aabbb023fb9cc369c436c54dced71b6ce7155b6272508a66d1ec84a7902",
+        "app\/Services\/System\/Finance\/CashLikePattern.php": "f448075e74259231bf6a980424d1721b9794285867eca91b453dce4ec2d4e9d8",
+        "app\/Services\/System\/Finance\/CashTextCandidates.php": "5ffb535b0000c68ad877aaf4e4235bd1163e57309b4af8a867de1a4b8481087f",
+        "app\/Services\/System\/Finance\/CashCursorPagination.php": "b6b1c78a96f73623a822ab2fff29171b5af38aea1d4f97fa58130d30e68f6974",
+        "app\/Services\/System\/Finance\/CashCursorPaginator.php": "7f2b10e033b4ab9d32c7018363c9770763e2ed84d3d7a2e982dd158f93e907e2",
+        "app\/Services\/System\/Finance\/CashSessionProjection.php": "e9301ee30f39bc9e66935846c7044bc2000af15f69bf72ddfa78838681cd148f",
+        "app\/Services\/System\/Finance\/CashRegisterAccess.php": "a8d9642501b8a6903136342dd5ae3458e613abd307cd975437555dd17ea43957",
+        "app\/Services\/System\/Base\/CompanyReferenceDataService.php": "5cce8d9ac5dc200759342ad357bdf8c566da283f69f7c0208fc166e36ad60aa4",
+        "app\/Services\/System\/Organizations\/AccessScopeService.php": "d5bfc86ba8f3d81387dc5db143502312087807e3be6d6fd8695f66b9f12bc6a8",
+        "app\/Models\/System\/Finance\/CashSession.php": "98fad18455c933ae729b7cc0855eb1ba879852a475a6c1e5acf53aff939c4bdb",
+        "app\/Models\/System\/Finance\/CashSessionPayment.php": "687caf6333c91e8685d8b430d42db750cb261af64677ea14250a9d41d5736be0",
+        "app\/Models\/System\/Finance\/CashMovement.php": "19674e51d888b07fd2d10083620b73050722bdd1c849f0128c55d412576f8d11",
+        "app\/Models\/System\/Finance\/MiscExpense.php": "707fd107d56429a1b513c8f5f54994611d4989794535b454892982242e919a2e",
+        "app\/Models\/System\/Finance\/CashRegister.php": "30138d5585a7b5a23faea19bcbd691ae1c769502bda908539e3f1a081dbef1fa",
+        "app\/Models\/System\/Finance\/PaymentMethod.php": "366e84a9e2c58c3efd5b1f2065e41405abcad7eb45c641d646863fd390e2c282",
+        "app\/Models\/System\/Finance\/MiscExpenseCategory.php": "272ae98b8fbb812f4a70b62308eb74c4f2576ebe24581876bfe5cad770d8a830",
+        "app\/Models\/System\/Organizations\/User.php": "7129cf250c9641c2335128484e0a97f04ce92e1c2d4bbbd5cb0a1ce8c118b73b",
+        "app\/Models\/System\/Organizations\/Branch.php": "aa7a57f02e5f4ed5c2241e753a580f0e33ee90f3310ff724260bde75e54c2d21",
+        "app\/Models\/System\/General\/Currency.php": "d877b6955722a92648e7b18833e53e512c4af4fe578ead6d98067309b6ffa81e",
+        "database\/migrations\/2024_02_11_223124_create_init_companies_table.php": "eeed7e9713e8bf119f0e4a16e244f1d2807612bed2bdb5cd8606c0ca07d41e3d",
+        "database\/migrations\/2026_07_14_000001_create_expenses_industries_and_quotations_tables.php": "2c4642ce78b9786cdeec47c3fdc480941146b4e860ac0958e65e5e199d485f21"
+    },
+    "result": "PASS",
+    "checks": 3586,
+    "http_requests": 322,
+    "http_status_counts": {
+        "200": 281,
+        "422": 27,
+        "403": 11,
+        "401": 3
+    },
+    "fixture_rows": {
+        "sessions": 24,
+        "movements": 50,
+        "miscExpenses": 27
+    },
+    "cases": {
+        "sessions": {
+            "admin_all": {
+                "matched": 24,
+                "forward_pages": 8,
+                "result": "PASS"
+            },
+            "reader_all": {
+                "matched": 24,
+                "forward_pages": 8,
+                "result": "PASS"
+            },
+            "peer_all": {
+                "matched": 24,
+                "forward_pages": 8,
+                "result": "PASS"
+            },
+            "register_and_branch_restricted": {
+                "matched": 8,
+                "forward_pages": 3,
+                "result": "PASS"
+            },
+            "branch_hierarchy": {
+                "matched": 16,
+                "forward_pages": 6,
+                "result": "PASS"
+            },
+            "scope_intersection": {
+                "matched": 8,
+                "forward_pages": 3,
+                "result": "PASS"
+            },
+            "empty_operational_scopes": {
+                "matched": 0,
+                "forward_pages": 1,
+                "result": "PASS"
+            },
+            "empty_result": {
+                "matched": 0,
+                "forward_pages": 1,
+                "result": "PASS"
+            },
+            "combined_filters": {
+                "matched": 4,
+                "forward_pages": 2,
+                "result": "PASS"
+            }
+        },
+        "movements": {
+            "admin_all": {
+                "matched": 41,
+                "forward_pages": 14,
+                "result": "PASS"
+            },
+            "reader_all": {
+                "matched": 41,
+                "forward_pages": 14,
+                "result": "PASS"
+            },
+            "peer_all": {
+                "matched": 41,
+                "forward_pages": 14,
+                "result": "PASS"
+            },
+            "register_and_branch_restricted": {
+                "matched": 13,
+                "forward_pages": 5,
+                "result": "PASS"
+            },
+            "foreign_session_filter_is_scoped_empty": {
+                "matched": 0,
+                "forward_pages": 1,
+                "result": "PASS"
+            },
+            "branch_hierarchy": {
+                "matched": 26,
+                "forward_pages": 9,
+                "result": "PASS"
+            },
+            "scope_intersection": {
+                "matched": 13,
+                "forward_pages": 5,
+                "result": "PASS"
+            },
+            "empty_operational_scopes": {
+                "matched": 0,
+                "forward_pages": 1,
+                "result": "PASS"
+            },
+            "empty_result": {
+                "matched": 0,
+                "forward_pages": 1,
+                "result": "PASS"
+            },
+            "combined_filters": {
+                "matched": 2,
+                "forward_pages": 1,
+                "result": "PASS"
+            }
+        },
+        "miscExpenses": {
+            "admin_all": {
+                "matched": 27,
+                "forward_pages": 9,
+                "result": "PASS"
+            },
+            "reader_all": {
+                "matched": 27,
+                "forward_pages": 9,
+                "result": "PASS"
+            },
+            "peer_all": {
+                "matched": 27,
+                "forward_pages": 9,
+                "result": "PASS"
+            },
+            "register_and_branch_restricted": {
+                "matched": 10,
+                "forward_pages": 4,
+                "result": "PASS"
+            },
+            "branch_hierarchy": {
+                "matched": 18,
+                "forward_pages": 6,
+                "result": "PASS"
+            },
+            "scope_intersection": {
+                "matched": 10,
+                "forward_pages": 4,
+                "result": "PASS"
+            },
+            "empty_operational_scopes": {
+                "matched": 1,
+                "forward_pages": 1,
+                "result": "PASS"
+            },
+            "empty_result": {
+                "matched": 0,
+                "forward_pages": 1,
+                "result": "PASS"
+            },
+            "combined_filters": {
+                "matched": 6,
+                "forward_pages": 2,
+                "result": "PASS"
+            }
+        }
+    },
+    "methodology": {
+        "oracle": "Independent parameterized SQL with explicit actor resource sets, original LIKE and date\/ID ordering. No product list\/search builder determines expected IDs.",
+        "middleware": "Actual router, authentication guard, module.permission, resource.scope, FormRequests, controllers, services and JSON. Host\/tenant\/session-version\/announcement middleware disabled only to hold the harness on local blapos_testing.",
+        "coverage": "HTTP authorization, denied guest\/module\/resource, scope hierarchy\/intersection\/empty\/change, invalid and foreign cursor contexts, bidirectional navigation and combined filters; this is a small functional fixture, not a scale\/concurrency or login\/session-security measurement.",
+        "global_expenses": "NULL branch and NULL session expenses remain visible under empty operational scopes, matching the established expense contract. Unrelated resource filters return403; nested foreign session filters are intersected by service scope and return an empty200."
+    },
+    "rolled_back": true,
+    "operational_row_counts_restored": true,
+    "product_sources_sha256_after": {
+        "app\/Services\/System\/Finance\/CashSessionService.php": "a383606daaa84975a49de33ce7eb78301cf2a4d65012857a7265ec0fabcb14ea",
+        "app\/Services\/System\/Finance\/CashMovementService.php": "636fa0fb4d805ff22d928355fac96ce9ee466fb314e1178752fc79d2d7080225",
+        "app\/Services\/System\/Finance\/MiscExpenseService.php": "d3c97a4dc565cff382f62793c135ea6e67dd1609f910c6f8fe8ee9bc8a152d10",
+        "app\/Services\/System\/Finance\/CashMovementSearch.php": "e58d9e62e26a92a6385215c921319816f94bbf82474c5e8f900bfc02a0209d95",
+        "app\/Services\/System\/Finance\/CashSessionSearch.php": "4c1b1187c997d731462e21605c3b3296526c735ed03cecfa01be412493e682c6",
+        "app\/Services\/System\/Finance\/MiscExpenseSearch.php": "74e19aabbb023fb9cc369c436c54dced71b6ce7155b6272508a66d1ec84a7902",
+        "app\/Services\/System\/Finance\/CashLikePattern.php": "f448075e74259231bf6a980424d1721b9794285867eca91b453dce4ec2d4e9d8",
+        "app\/Services\/System\/Finance\/CashTextCandidates.php": "5ffb535b0000c68ad877aaf4e4235bd1163e57309b4af8a867de1a4b8481087f",
+        "app\/Services\/System\/Finance\/CashCursorPagination.php": "b6b1c78a96f73623a822ab2fff29171b5af38aea1d4f97fa58130d30e68f6974",
+        "app\/Services\/System\/Finance\/CashCursorPaginator.php": "7f2b10e033b4ab9d32c7018363c9770763e2ed84d3d7a2e982dd158f93e907e2",
+        "app\/Services\/System\/Finance\/CashSessionProjection.php": "e9301ee30f39bc9e66935846c7044bc2000af15f69bf72ddfa78838681cd148f",
+        "app\/Services\/System\/Finance\/CashRegisterAccess.php": "a8d9642501b8a6903136342dd5ae3458e613abd307cd975437555dd17ea43957",
+        "app\/Services\/System\/Base\/CompanyReferenceDataService.php": "5cce8d9ac5dc200759342ad357bdf8c566da283f69f7c0208fc166e36ad60aa4",
+        "app\/Services\/System\/Organizations\/AccessScopeService.php": "d5bfc86ba8f3d81387dc5db143502312087807e3be6d6fd8695f66b9f12bc6a8",
+        "app\/Models\/System\/Finance\/CashSession.php": "98fad18455c933ae729b7cc0855eb1ba879852a475a6c1e5acf53aff939c4bdb",
+        "app\/Models\/System\/Finance\/CashSessionPayment.php": "687caf6333c91e8685d8b430d42db750cb261af64677ea14250a9d41d5736be0",
+        "app\/Models\/System\/Finance\/CashMovement.php": "19674e51d888b07fd2d10083620b73050722bdd1c849f0128c55d412576f8d11",
+        "app\/Models\/System\/Finance\/MiscExpense.php": "707fd107d56429a1b513c8f5f54994611d4989794535b454892982242e919a2e",
+        "app\/Models\/System\/Finance\/CashRegister.php": "30138d5585a7b5a23faea19bcbd691ae1c769502bda908539e3f1a081dbef1fa",
+        "app\/Models\/System\/Finance\/PaymentMethod.php": "366e84a9e2c58c3efd5b1f2065e41405abcad7eb45c641d646863fd390e2c282",
+        "app\/Models\/System\/Finance\/MiscExpenseCategory.php": "272ae98b8fbb812f4a70b62308eb74c4f2576ebe24581876bfe5cad770d8a830",
+        "app\/Models\/System\/Organizations\/User.php": "7129cf250c9641c2335128484e0a97f04ce92e1c2d4bbbd5cb0a1ce8c118b73b",
+        "app\/Models\/System\/Organizations\/Branch.php": "aa7a57f02e5f4ed5c2241e753a580f0e33ee90f3310ff724260bde75e54c2d21",
+        "app\/Models\/System\/General\/Currency.php": "d877b6955722a92648e7b18833e53e512c4af4fe578ead6d98067309b6ffa81e",
+        "database\/migrations\/2024_02_11_223124_create_init_companies_table.php": "eeed7e9713e8bf119f0e4a16e244f1d2807612bed2bdb5cd8606c0ca07d41e3d",
+        "database\/migrations\/2026_07_14_000001_create_expenses_industries_and_quotations_tables.php": "2c4642ce78b9786cdeec47c3fdc480941146b4e860ac0958e65e5e199d485f21"
+    },
+    "product_sources_unchanged": true
+}

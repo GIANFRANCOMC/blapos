@@ -1,0 +1,551 @@
+{
+    "measurement": "privateSessionSnapshotReplay",
+    "database": "blapos_testing",
+    "sources_sha256": {
+        "search_candidate": "3516f5da57cff8d6ea5ea05b5ae5064c2550115606005377a0731304e71d2ad2",
+        "service_candidate": "79934328dd0b9efe98ac8837df07110df5ed09af8fdbf6b01004d73a9a7132e8",
+        "search_product": "3516f5da57cff8d6ea5ea05b5ae5064c2550115606005377a0731304e71d2ad2",
+        "service_product": "79934328dd0b9efe98ac8837df07110df5ed09af8fdbf6b01004d73a9a7132e8"
+    },
+    "loaded_classes": {
+        "App\\Services\\System\\Finance\\CashSessionSearchSnapshotCandidate": {
+            "reflection_file": "C:\\laragon\\www\\blapos\\storage\\app\\cash-session-snapshot-loaded-CashSessionSearchSnapshotCandidate-26d2efeb44e6.php",
+            "sha256": "26d2efeb44e6d00201f897f7f8cde40a9493d8c8d9e7c27eaea926502cbbdeba"
+        },
+        "App\\Services\\System\\Finance\\CashSessionServiceSnapshotCandidate": {
+            "reflection_file": "C:\\laragon\\www\\blapos\\storage\\app\\cash-session-snapshot-loaded-CashSessionServiceSnapshotCandidate-5c71f04936dc.php",
+            "sha256": "5c71f04936dc2822154683ff7e6f6641a350c65761368f6b0bf5b7cc7964667d"
+        }
+    },
+    "physical_connections": {
+        "reader_id": 1672,
+        "writer_id": 1673,
+        "distinct_pdo": true
+    },
+    "methodology": "Private candidate classes only; five committed owned sessions, two owned registers and five owned movements. Two separate MySQL connections. Session default deliberately READ COMMITTED; candidate alone sets next transaction REPEATABLE READ. Writer commits a rename and amount update after catalogue top-K and before text\/hydration\/totals. No DDL, TEMP tables, foreign-key changes or millions-fixture access.",
+    "cases": {
+        "concurrentRenameAndTotals": {
+            "result": "PASS",
+            "query_trace": [
+                {
+                    "sql": "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+                    "bindings": [],
+                    "time_ms": 0.45,
+                    "transaction_level": 0
+                },
+                {
+                    "sql": "select distinct `search_id`, `search_date` from ((select `cash_session_rows`.`search_id` as `search_id`, `cash_session_rows`.`search_date` as `search_date` from (select `cash_registers`.`id` as `catalog_id` from `cash_registers` where (`cash_registers`.`name` like ? or `cash_registers`.`code` like ?)) as `cash_session_parent` inner join LATERAL (select distinct `search_id`, `search_date` from ((select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_register_open_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`cash_register_id` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`cash_register_id` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_register_open_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`cash_register_id` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`cash_register_id` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_register_open_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`cash_register_id` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`cash_register_id` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3)) as `cash_search_sources` order by `search_date` desc, `search_id` desc limit 3) as cash_session_rows on 1 = 1 order by `search_date` desc, `search_id` desc limit 3) union all (select `cash_session_rows`.`search_id` as `search_id`, `cash_session_rows`.`search_date` as `search_date` from (select `users`.`id` as `catalog_id` from `users` where `users`.`name` like ?) as `cash_session_parent` inner join LATERAL (select distinct `search_id`, `search_date` from ((select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_opened_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`opened_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`opened_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_opened_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`opened_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`opened_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_opened_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`opened_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`opened_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3)) as `cash_search_sources` order by `search_date` desc, `search_id` desc limit 3) as cash_session_rows on 1 = 1 order by `search_date` desc, `search_id` desc limit 3) union all (select `cash_session_rows`.`search_id` as `search_id`, `cash_session_rows`.`search_date` as `search_date` from (select `users`.`id` as `catalog_id` from `users` where `users`.`name` like ?) as `cash_session_parent` inner join LATERAL (select distinct `search_id`, `search_date` from ((select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_closed_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`closed_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`closed_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_closed_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`closed_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`closed_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_closed_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`closed_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`closed_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3)) as `cash_search_sources` order by `search_date` desc, `search_id` desc limit 3) as cash_session_rows on 1 = 1 order by `search_date` desc, `search_id` desc limit 3)) as `cash_search_sources` order by `search_date` desc, `search_id` desc limit 3",
+                    "bindings": [
+                        "%SSR_fe486a619e62_MATCH%",
+                        "%SSR_fe486a619e62_MATCH%",
+                        "open",
+                        "closed",
+                        "canceled",
+                        "%SSR_fe486a619e62_MATCH%",
+                        "open",
+                        "closed",
+                        "canceled",
+                        "%SSR_fe486a619e62_MATCH%",
+                        "open",
+                        "closed",
+                        "canceled"
+                    ],
+                    "time_ms": 5.54,
+                    "transaction_level": 1
+                },
+                {
+                    "sql": "select distinct `search_id`, `search_date` from ((select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_text_page_idx`) where `cash_sessions`.`opened_at` >= ? and (`cash_sessions`.`opened_at` > ? or `cash_sessions`.`id` >= ?) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`search_observation_prefix` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where `cash_sessions`.`opened_at` >= ? and (`cash_sessions`.`opened_at` > ? or `cash_sessions`.`id` >= ?) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`observation` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where `cash_sessions`.`opened_at` >= ? and (`cash_sessions`.`opened_at` > ? or `cash_sessions`.`id` >= ?) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and cash_sessions.search_observation_ascii LIKE CONVERT(? USING ascii) COLLATE ascii_bin order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where `cash_sessions`.`opened_at` >= ? and (`cash_sessions`.`opened_at` > ? or `cash_sessions`.`id` >= ?) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`observation` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_text_page_idx`) where `cash_sessions`.`opened_at` >= ? and (`cash_sessions`.`opened_at` > ? or `cash_sessions`.`id` >= ?) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`search_observation_prefix` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where `cash_sessions`.`opened_at` >= ? and (`cash_sessions`.`opened_at` > ? or `cash_sessions`.`id` >= ?) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`observation` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where `cash_sessions`.`opened_at` >= ? and (`cash_sessions`.`opened_at` > ? or `cash_sessions`.`id` >= ?) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and cash_sessions.search_observation_ascii LIKE CONVERT(? USING ascii) COLLATE ascii_bin order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where `cash_sessions`.`opened_at` >= ? and (`cash_sessions`.`opened_at` > ? or `cash_sessions`.`id` >= ?) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`observation` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_text_page_idx`) where `cash_sessions`.`opened_at` >= ? and (`cash_sessions`.`opened_at` > ? or `cash_sessions`.`id` >= ?) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`search_observation_prefix` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where `cash_sessions`.`opened_at` >= ? and (`cash_sessions`.`opened_at` > ? or `cash_sessions`.`id` >= ?) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`observation` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where `cash_sessions`.`opened_at` >= ? and (`cash_sessions`.`opened_at` > ? or `cash_sessions`.`id` >= ?) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and cash_sessions.search_observation_ascii LIKE CONVERT(? USING ascii) COLLATE ascii_bin order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where `cash_sessions`.`opened_at` >= ? and (`cash_sessions`.`opened_at` > ? or `cash_sessions`.`id` >= ?) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`observation` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3)) as `cash_search_sources` order by `search_date` desc, `search_id` desc limit 3",
+                    "bindings": [
+                        "2025-05-15 13:00:00",
+                        "2025-05-15 13:00:00",
+                        1065,
+                        "open",
+                        0,
+                        0,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "2025-05-15 13:00:00",
+                        "2025-05-15 13:00:00",
+                        1065,
+                        "open",
+                        0,
+                        1,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "2025-05-15 13:00:00",
+                        "2025-05-15 13:00:00",
+                        1065,
+                        "open",
+                        1,
+                        0,
+                        "%ssr_fe486a619e62_match%",
+                        "2025-05-15 13:00:00",
+                        "2025-05-15 13:00:00",
+                        1065,
+                        "open",
+                        1,
+                        1,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "2025-05-15 13:00:00",
+                        "2025-05-15 13:00:00",
+                        1065,
+                        "closed",
+                        0,
+                        0,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "2025-05-15 13:00:00",
+                        "2025-05-15 13:00:00",
+                        1065,
+                        "closed",
+                        0,
+                        1,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "2025-05-15 13:00:00",
+                        "2025-05-15 13:00:00",
+                        1065,
+                        "closed",
+                        1,
+                        0,
+                        "%ssr_fe486a619e62_match%",
+                        "2025-05-15 13:00:00",
+                        "2025-05-15 13:00:00",
+                        1065,
+                        "closed",
+                        1,
+                        1,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "2025-05-15 13:00:00",
+                        "2025-05-15 13:00:00",
+                        1065,
+                        "canceled",
+                        0,
+                        0,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "2025-05-15 13:00:00",
+                        "2025-05-15 13:00:00",
+                        1065,
+                        "canceled",
+                        0,
+                        1,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "2025-05-15 13:00:00",
+                        "2025-05-15 13:00:00",
+                        1065,
+                        "canceled",
+                        1,
+                        0,
+                        "%ssr_fe486a619e62_match%",
+                        "2025-05-15 13:00:00",
+                        "2025-05-15 13:00:00",
+                        1065,
+                        "canceled",
+                        1,
+                        1,
+                        "%SSR_fe486a619e62_MATCH%"
+                    ],
+                    "time_ms": 6.42,
+                    "transaction_level": 1
+                },
+                {
+                    "sql": "select `cash_sessions`.`id`, `branch_id`, `cash_register_id`, `opened_by`, `closed_by`, `opened_at`, `closed_at`, `opening_amount`, `expected_amount`, `counted_amount`, `difference_amount`, `status` from `cash_sessions` where `cash_sessions`.`id` in (?, ?, ?) order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3",
+                    "bindings": [
+                        1063,
+                        1064,
+                        1065
+                    ],
+                    "time_ms": 1,
+                    "transaction_level": 1
+                },
+                {
+                    "sql": "select `id`, `name` from `cash_registers` where `cash_registers`.`id` in (144)",
+                    "bindings": [],
+                    "time_ms": 0.67,
+                    "transaction_level": 1
+                },
+                {
+                    "sql": "select `id`, `name` from `branches` where `branches`.`id` in (144)",
+                    "bindings": [],
+                    "time_ms": 0.63,
+                    "transaction_level": 1
+                },
+                {
+                    "sql": "select `id`, `name` from `users` where `users`.`id` in (10149)",
+                    "bindings": [],
+                    "time_ms": 0.63,
+                    "transaction_level": 1
+                },
+                {
+                    "sql": "select `cash_session_id`, SUM(amount) as amount from `cash_movements` where `cash_session_id` in (?, ?) and `status` = ? group by `cash_session_id`",
+                    "bindings": [
+                        1063,
+                        1064,
+                        "active"
+                    ],
+                    "time_ms": 1.39,
+                    "transaction_level": 1
+                },
+                {
+                    "sql": "select table_name as `name`, (data_length + index_length) as `size`, table_comment as `comment`, engine as `engine`, table_collation as `collation` from information_schema.tables where table_schema = 'blapos_testing' and table_type = 'BASE TABLE' order by table_name",
+                    "bindings": [],
+                    "time_ms": 9.99,
+                    "transaction_level": 1
+                },
+                {
+                    "sql": "select * from `companies` order by `id` asc limit 2",
+                    "bindings": [],
+                    "time_ms": 1.05,
+                    "transaction_level": 1
+                },
+                {
+                    "sql": "select `key`, `value`, `value_type` from `company_settings` where `company_id` = ? and `group` = ? and `status` = ? order by `id` asc",
+                    "bindings": [
+                        1,
+                        "numeric_validation",
+                        "active"
+                    ],
+                    "time_ms": 1.08,
+                    "transaction_level": 1
+                },
+                {
+                    "sql": "SELECT @@SESSION.transaction_isolation AS isolation_level",
+                    "bindings": [],
+                    "time_ms": 0.53,
+                    "transaction_level": 0
+                }
+            ],
+            "snapshot_rows": [
+                {
+                    "id": 1063,
+                    "branch_id": 144,
+                    "cash_register_id": 144,
+                    "opened_by": {
+                        "id": 10149,
+                        "name": "Administrador de pruebas"
+                    },
+                    "closed_by": null,
+                    "opened_at": "2025-05-15 15:00:00",
+                    "closed_at": null,
+                    "opening_amount": "0.000",
+                    "expected_amount": "10.11",
+                    "counted_amount": "0.000",
+                    "difference_amount": "0.000",
+                    "status": "open",
+                    "register": {
+                        "id": 144,
+                        "name": "SSR_fe486a619e62_MATCH"
+                    },
+                    "branch": {
+                        "id": 144,
+                        "name": "Sede Principal"
+                    }
+                },
+                {
+                    "id": 1064,
+                    "branch_id": 144,
+                    "cash_register_id": 144,
+                    "opened_by": {
+                        "id": 10149,
+                        "name": "Administrador de pruebas"
+                    },
+                    "closed_by": null,
+                    "opened_at": "2025-05-15 14:00:00",
+                    "closed_at": null,
+                    "opening_amount": "0.000",
+                    "expected_amount": "10.11",
+                    "counted_amount": "0.000",
+                    "difference_amount": "0.000",
+                    "status": "open",
+                    "register": {
+                        "id": 144,
+                        "name": "SSR_fe486a619e62_MATCH"
+                    },
+                    "branch": {
+                        "id": 144,
+                        "name": "Sede Principal"
+                    }
+                }
+            ],
+            "original_movement_amount": "10.111",
+            "expected_projected_amount": "10.11",
+            "writer_committed_movement_amount": "999.111",
+            "writer_committed_register_name": "SSR_fe486a619e62_REMOVED",
+            "reader_session_default": "READ-COMMITTED",
+            "transaction_level_at_catalogue": 1
+        },
+        "exactTraversal\/catalogAndTextOverlap\/2": {
+            "result": "PASS",
+            "ids": [
+                1063,
+                1064,
+                1065,
+                1066,
+                1067
+            ]
+        },
+        "exactTraversal\/catalogAndTextOverlap\/100": {
+            "result": "PASS",
+            "ids": [
+                1063,
+                1064,
+                1065,
+                1066,
+                1067
+            ]
+        },
+        "exactTraversal\/unicodeFold\/2": {
+            "result": "PASS",
+            "ids": [
+                1065,
+                1066
+            ]
+        },
+        "exactTraversal\/unicodeFold\/100": {
+            "result": "PASS",
+            "ids": [
+                1065,
+                1066
+            ]
+        },
+        "exactTraversal\/longTail\/2": {
+            "result": "PASS",
+            "ids": [
+                1065
+            ]
+        },
+        "exactTraversal\/longTail\/100": {
+            "result": "PASS",
+            "ids": [
+                1065
+            ]
+        },
+        "exactTraversal\/prefixSeam\/2": {
+            "result": "PASS",
+            "ids": [
+                1066
+            ]
+        },
+        "exactTraversal\/prefixSeam\/100": {
+            "result": "PASS",
+            "ids": [
+                1066
+            ]
+        },
+        "exactTraversal\/escapedUnderscore\/2": {
+            "result": "PASS",
+            "ids": [
+                1067
+            ]
+        },
+        "exactTraversal\/escapedUnderscore\/100": {
+            "result": "PASS",
+            "ids": [
+                1067
+            ]
+        },
+        "exactTraversal\/escapedPercent\/2": {
+            "result": "PASS",
+            "ids": [
+                1067
+            ]
+        },
+        "exactTraversal\/escapedPercent\/100": {
+            "result": "PASS",
+            "ids": [
+                1067
+            ]
+        },
+        "exactTraversal\/escapedBackslash\/2": {
+            "result": "PASS",
+            "ids": [
+                1067
+            ]
+        },
+        "exactTraversal\/escapedBackslash\/100": {
+            "result": "PASS",
+            "ids": [
+                1067
+            ]
+        },
+        "exactTraversal\/noMatch\/2": {
+            "result": "PASS",
+            "ids": []
+        },
+        "exactTraversal\/noMatch\/100": {
+            "result": "PASS",
+            "ids": []
+        },
+        "exactTraversal\/explicitRegister\/2": {
+            "result": "PASS",
+            "ids": [
+                1063,
+                1064,
+                1065
+            ]
+        },
+        "exactTraversal\/explicitRegister\/100": {
+            "result": "PASS",
+            "ids": [
+                1063,
+                1064,
+                1065
+            ]
+        },
+        "exactTraversal\/legacyZero\/2": {
+            "result": "PASS",
+            "ids": [
+                1063,
+                1064,
+                1065
+            ]
+        },
+        "exactTraversal\/legacyZero\/100": {
+            "result": "PASS",
+            "ids": [
+                1063,
+                1064,
+                1065
+            ]
+        },
+        "nestedReadCommitted": {
+            "result": "PASS",
+            "query_trace": [
+                {
+                    "sql": "select `cash_sessions`.`id`, `branch_id`, `cash_register_id`, `opened_by`, `closed_by`, `opened_at`, `closed_at`, `opening_amount`, `expected_amount`, `counted_amount`, `difference_amount`, `status` from `cash_sessions` inner join (select `search_id`, `search_date` from (WITH cash_session_catalog AS (select distinct `search_id`, `search_date` from ((select `cash_session_rows`.`search_id` as `search_id`, `cash_session_rows`.`search_date` as `search_date` from (select `cash_registers`.`id` as `catalog_id` from `cash_registers` where (`cash_registers`.`name` like ? or `cash_registers`.`code` like ?)) as `cash_session_parent` inner join LATERAL (select distinct `search_id`, `search_date` from ((select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_register_open_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`cash_register_id` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`cash_register_id` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_register_open_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`cash_register_id` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`cash_register_id` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_register_open_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`cash_register_id` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`cash_register_id` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3)) as `cash_search_sources` order by `search_date` desc, `search_id` desc limit 3) as cash_session_rows on 1 = 1 order by `search_date` desc, `search_id` desc limit 3) union all (select `cash_session_rows`.`search_id` as `search_id`, `cash_session_rows`.`search_date` as `search_date` from (select `users`.`id` as `catalog_id` from `users` where `users`.`name` like ?) as `cash_session_parent` inner join LATERAL (select distinct `search_id`, `search_date` from ((select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_opened_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`opened_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`opened_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_opened_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`opened_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`opened_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_opened_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`opened_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`opened_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3)) as `cash_search_sources` order by `search_date` desc, `search_id` desc limit 3) as cash_session_rows on 1 = 1 order by `search_date` desc, `search_id` desc limit 3) union all (select `cash_session_rows`.`search_id` as `search_id`, `cash_session_rows`.`search_date` as `search_date` from (select `users`.`id` as `catalog_id` from `users` where `users`.`name` like ?) as `cash_session_parent` inner join LATERAL (select distinct `search_id`, `search_date` from ((select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_closed_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`closed_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`closed_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_closed_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`closed_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`closed_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_closed_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`closed_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`closed_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3)) as `cash_search_sources` order by `search_date` desc, `search_id` desc limit 3) as cash_session_rows on 1 = 1 order by `search_date` desc, `search_id` desc limit 3)) as `cash_search_sources` order by `search_date` desc, `search_id` desc limit 3), cash_session_threshold AS (select `search_id`, `search_date` from (select `search_id`, `search_date`, ROW_NUMBER() OVER (ORDER BY search_date DESC, search_id DESC) as search_rank from `cash_session_catalog`) as `cash_session_ranked` where `search_rank` = ? limit 1) select distinct `search_id`, `search_date` from ((select `search_id`, `search_date` from `cash_session_catalog`) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_text_page_idx`) where (NOT EXISTS (SELECT 1 FROM cash_session_threshold) or `cash_sessions`.`opened_at` > (SELECT search_date FROM cash_session_threshold) or (`cash_sessions`.`opened_at` = (SELECT search_date FROM cash_session_threshold) and `cash_sessions`.`id` >= (SELECT search_id FROM cash_session_threshold))) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`search_observation_prefix` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where (NOT EXISTS (SELECT 1 FROM cash_session_threshold) or `cash_sessions`.`opened_at` > (SELECT search_date FROM cash_session_threshold) or (`cash_sessions`.`opened_at` = (SELECT search_date FROM cash_session_threshold) and `cash_sessions`.`id` >= (SELECT search_id FROM cash_session_threshold))) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`observation` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where (NOT EXISTS (SELECT 1 FROM cash_session_threshold) or `cash_sessions`.`opened_at` > (SELECT search_date FROM cash_session_threshold) or (`cash_sessions`.`opened_at` = (SELECT search_date FROM cash_session_threshold) and `cash_sessions`.`id` >= (SELECT search_id FROM cash_session_threshold))) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and cash_sessions.search_observation_ascii LIKE CONVERT(? USING ascii) COLLATE ascii_bin order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where (NOT EXISTS (SELECT 1 FROM cash_session_threshold) or `cash_sessions`.`opened_at` > (SELECT search_date FROM cash_session_threshold) or (`cash_sessions`.`opened_at` = (SELECT search_date FROM cash_session_threshold) and `cash_sessions`.`id` >= (SELECT search_id FROM cash_session_threshold))) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`observation` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_text_page_idx`) where (NOT EXISTS (SELECT 1 FROM cash_session_threshold) or `cash_sessions`.`opened_at` > (SELECT search_date FROM cash_session_threshold) or (`cash_sessions`.`opened_at` = (SELECT search_date FROM cash_session_threshold) and `cash_sessions`.`id` >= (SELECT search_id FROM cash_session_threshold))) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`search_observation_prefix` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where (NOT EXISTS (SELECT 1 FROM cash_session_threshold) or `cash_sessions`.`opened_at` > (SELECT search_date FROM cash_session_threshold) or (`cash_sessions`.`opened_at` = (SELECT search_date FROM cash_session_threshold) and `cash_sessions`.`id` >= (SELECT search_id FROM cash_session_threshold))) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`observation` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where (NOT EXISTS (SELECT 1 FROM cash_session_threshold) or `cash_sessions`.`opened_at` > (SELECT search_date FROM cash_session_threshold) or (`cash_sessions`.`opened_at` = (SELECT search_date FROM cash_session_threshold) and `cash_sessions`.`id` >= (SELECT search_id FROM cash_session_threshold))) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and cash_sessions.search_observation_ascii LIKE CONVERT(? USING ascii) COLLATE ascii_bin order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where (NOT EXISTS (SELECT 1 FROM cash_session_threshold) or `cash_sessions`.`opened_at` > (SELECT search_date FROM cash_session_threshold) or (`cash_sessions`.`opened_at` = (SELECT search_date FROM cash_session_threshold) and `cash_sessions`.`id` >= (SELECT search_id FROM cash_session_threshold))) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`observation` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_text_page_idx`) where (NOT EXISTS (SELECT 1 FROM cash_session_threshold) or `cash_sessions`.`opened_at` > (SELECT search_date FROM cash_session_threshold) or (`cash_sessions`.`opened_at` = (SELECT search_date FROM cash_session_threshold) and `cash_sessions`.`id` >= (SELECT search_id FROM cash_session_threshold))) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`search_observation_prefix` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where (NOT EXISTS (SELECT 1 FROM cash_session_threshold) or `cash_sessions`.`opened_at` > (SELECT search_date FROM cash_session_threshold) or (`cash_sessions`.`opened_at` = (SELECT search_date FROM cash_session_threshold) and `cash_sessions`.`id` >= (SELECT search_id FROM cash_session_threshold))) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`observation` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where (NOT EXISTS (SELECT 1 FROM cash_session_threshold) or `cash_sessions`.`opened_at` > (SELECT search_date FROM cash_session_threshold) or (`cash_sessions`.`opened_at` = (SELECT search_date FROM cash_session_threshold) and `cash_sessions`.`id` >= (SELECT search_id FROM cash_session_threshold))) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and cash_sessions.search_observation_ascii LIKE CONVERT(? USING ascii) COLLATE ascii_bin order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_ascii_page_idx`) where (NOT EXISTS (SELECT 1 FROM cash_session_threshold) or `cash_sessions`.`opened_at` > (SELECT search_date FROM cash_session_threshold) or (`cash_sessions`.`opened_at` = (SELECT search_date FROM cash_session_threshold) and `cash_sessions`.`id` >= (SELECT search_id FROM cash_session_threshold))) and `cash_sessions`.`status` = ? and `cash_sessions`.`search_observation_is_ascii` = ? and `cash_sessions`.`search_observation_is_long` = ? and `cash_sessions`.`observation` like ? order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3)) as `cash_search_sources` order by `search_date` desc, `search_id` desc limit 3) as cash_session_candidates) as `cash_search_page` on `cash_sessions`.`id` = `cash_search_page`.`search_id` order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3",
+                    "bindings": [
+                        "%SSR_fe486a619e62_MATCH%",
+                        "%SSR_fe486a619e62_MATCH%",
+                        "open",
+                        "closed",
+                        "canceled",
+                        "%SSR_fe486a619e62_MATCH%",
+                        "open",
+                        "closed",
+                        "canceled",
+                        "%SSR_fe486a619e62_MATCH%",
+                        "open",
+                        "closed",
+                        "canceled",
+                        3,
+                        "open",
+                        0,
+                        0,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "open",
+                        0,
+                        1,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "open",
+                        1,
+                        0,
+                        "%ssr_fe486a619e62_match%",
+                        "open",
+                        1,
+                        1,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "closed",
+                        0,
+                        0,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "closed",
+                        0,
+                        1,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "closed",
+                        1,
+                        0,
+                        "%ssr_fe486a619e62_match%",
+                        "closed",
+                        1,
+                        1,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "canceled",
+                        0,
+                        0,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "canceled",
+                        0,
+                        1,
+                        "%SSR_fe486a619e62_MATCH%",
+                        "canceled",
+                        1,
+                        0,
+                        "%ssr_fe486a619e62_match%",
+                        "canceled",
+                        1,
+                        1,
+                        "%SSR_fe486a619e62_MATCH%"
+                    ],
+                    "time_ms": 504.12,
+                    "transaction_level": 1
+                },
+                {
+                    "sql": "select `id`, `name` from `cash_registers` where `cash_registers`.`id` in (144)",
+                    "bindings": [],
+                    "time_ms": 5.3,
+                    "transaction_level": 1
+                },
+                {
+                    "sql": "select `id`, `name` from `branches` where `branches`.`id` in (144)",
+                    "bindings": [],
+                    "time_ms": 0.73,
+                    "transaction_level": 1
+                },
+                {
+                    "sql": "select `id`, `name` from `users` where `users`.`id` in (10149)",
+                    "bindings": [],
+                    "time_ms": 0.63,
+                    "transaction_level": 1
+                },
+                {
+                    "sql": "select `cash_session_id`, SUM(amount) as amount from `cash_movements` where `cash_session_id` in (?, ?) and `status` = ? group by `cash_session_id`",
+                    "bindings": [
+                        1063,
+                        1064,
+                        "active"
+                    ],
+                    "time_ms": 1.37,
+                    "transaction_level": 1
+                }
+            ]
+        },
+        "exceptionRollback": {
+            "result": "PASS",
+            "query_trace": [
+                {
+                    "sql": "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+                    "bindings": [],
+                    "time_ms": 0.46,
+                    "transaction_level": 0
+                },
+                {
+                    "sql": "select distinct `search_id`, `search_date` from ((select `cash_session_rows`.`search_id` as `search_id`, `cash_session_rows`.`search_date` as `search_date` from (select `cash_registers`.`id` as `catalog_id` from `cash_registers` where (`cash_registers`.`name` like ? or `cash_registers`.`code` like ?)) as `cash_session_parent` inner join LATERAL (select distinct `search_id`, `search_date` from ((select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_register_open_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`cash_register_id` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`cash_register_id` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_register_open_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`cash_register_id` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`cash_register_id` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_register_open_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`cash_register_id` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`cash_register_id` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3)) as `cash_search_sources` order by `search_date` desc, `search_id` desc limit 3) as cash_session_rows on 1 = 1 order by `search_date` desc, `search_id` desc limit 3) union all (select `cash_session_rows`.`search_id` as `search_id`, `cash_session_rows`.`search_date` as `search_date` from (select `users`.`id` as `catalog_id` from `users` where `users`.`name` like ?) as `cash_session_parent` inner join LATERAL (select distinct `search_id`, `search_date` from ((select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_opened_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`opened_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`opened_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_opened_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`opened_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`opened_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_opened_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`opened_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`opened_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3)) as `cash_search_sources` order by `search_date` desc, `search_id` desc limit 3) as cash_session_rows on 1 = 1 order by `search_date` desc, `search_id` desc limit 3) union all (select `cash_session_rows`.`search_id` as `search_id`, `cash_session_rows`.`search_date` as `search_date` from (select `users`.`id` as `catalog_id` from `users` where `users`.`name` like ?) as `cash_session_parent` inner join LATERAL (select distinct `search_id`, `search_date` from ((select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_closed_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`closed_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`closed_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_closed_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`closed_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`closed_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3) union all (select `cash_sessions`.`id` as `search_id`, `cash_sessions`.`opened_at` as `search_date` from `cash_sessions` force index (`cash_sessions_closed_text_page_idx`) where `cash_sessions`.`status` = ? and `cash_sessions`.`closed_by` = `cash_session_parent`.`catalog_id` order by `cash_sessions`.`closed_by` desc, `cash_sessions`.`status` desc, `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 3)) as `cash_search_sources` order by `search_date` desc, `search_id` desc limit 3) as cash_session_rows on 1 = 1 order by `search_date` desc, `search_id` desc limit 3)) as `cash_search_sources` order by `search_date` desc, `search_id` desc limit 3",
+                    "bindings": [
+                        "%SSR_fe486a619e62_MATCH%",
+                        "%SSR_fe486a619e62_MATCH%",
+                        "open",
+                        "closed",
+                        "canceled",
+                        "%SSR_fe486a619e62_MATCH%",
+                        "open",
+                        "closed",
+                        "canceled",
+                        "%SSR_fe486a619e62_MATCH%",
+                        "open",
+                        "closed",
+                        "canceled"
+                    ],
+                    "time_ms": 2.55,
+                    "transaction_level": 1
+                }
+            ]
+        }
+    },
+    "checks": 73,
+    "result": "PASS",
+    "fixture_cleaned": true,
+    "sources_sha256_after": {
+        "search_candidate": "3516f5da57cff8d6ea5ea05b5ae5064c2550115606005377a0731304e71d2ad2",
+        "service_candidate": "79934328dd0b9efe98ac8837df07110df5ed09af8fdbf6b01004d73a9a7132e8",
+        "search_product": "3516f5da57cff8d6ea5ea05b5ae5064c2550115606005377a0731304e71d2ad2",
+        "service_product": "79934328dd0b9efe98ac8837df07110df5ed09af8fdbf6b01004d73a9a7132e8"
+    },
+    "source_unchanged": true
+}

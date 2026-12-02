@@ -10,7 +10,7 @@ use Database\Seeders\{SystemNavigationSeeder};
 use Illuminate\Contracts\Console\{Kernel};
 use Illuminate\Support\Facades\{Artisan, DB};
 
-$options = getopt("", ["run", "rows:", "batch:", "prepare-only", "measure-only:", "cleanup-only:", "report:", "measurement:"]);
+$options = getopt("", ["run", "rows:", "batch:", "prepare-only", "measure-only:", "cleanup-only:", "keep-database", "report:", "measurement:", "phase:", "baseline-report:", "query-timeout:", "acknowledge-snapshot-instrumentation"]);
 
 if(!isset($options["run"])) {
 
@@ -23,21 +23,56 @@ $projectRoot = dirname(__DIR__, 2);
 
 $measurement = (string) ($options["measurement"] ?? "cursor");
 
-if(!in_array($measurement, ["cursor", "textSearch"], true)) {
+if(!in_array($measurement, ["cursor", "textSearch", "rareSearch"], true)) {
 
-    fwrite(STDERR, "Choose --measurement=cursor or --measurement=textSearch. No database was connected.\n");
+    fwrite(STDERR, "Choose --measurement=cursor, textSearch or rareSearch. No database was connected.\n");
     exit(1);
 
 }
 
-$helperPath = __DIR__.($measurement === "textSearch" ? "/cash-text-measure.php" : "/cash-cursor-measure.php");
+$helperPath = __DIR__.match($measurement) {
+    "textSearch" => "/cash-text-measure.php", "rareSearch" => "/cash-rare-measure.php", default => "/cash-cursor-measure.php",
+};
+$measurementClass = match($measurement) {
+    "textSearch" => "CashTextScaleMeasurement", "rareSearch" => "CashRareScaleMeasurement", default => "CashCursorScaleMeasurement",
+};
+$rarePhase = (string) ($options["phase"] ?? "baseline");
+$queryTimeout = (int) ($options["query-timeout"] ?? 30000);
+$snapshotInstrumentationAcknowledged = isset($options["acknowledge-snapshot-instrumentation"]);
 
-$measurementClass = $measurement === "textSearch" ? "CashTextScaleMeasurement" : "CashCursorScaleMeasurement";
+if($snapshotInstrumentationAcknowledged && ($measurement !== "rareSearch" || isset($options["prepare-only"]) || isset($options["cleanup-only"]))) {
+
+    fwrite(STDERR, "Use --acknowledge-snapshot-instrumentation only with a rareSearch measurement, not preparation or cleanup. No database was connected.\n");
+    exit(1);
+
+}
+
+if($measurement === "rareSearch" && $rarePhase === "candidate" && !$snapshotInstrumentationAcknowledged) {
+
+    fwrite(STDERR, "Candidate requires explicit --acknowledge-snapshot-instrumentation for the declared V1 to V2 instrumentation change. No database was connected.\n");
+    exit(1);
+
+}
+
+if(($measurement !== "rareSearch" && (isset($options["phase"]) || isset($options["baseline-report"]) || isset($options["query-timeout"])))
+    || ($measurement === "rareSearch" && (!in_array($rarePhase, ["baseline", "candidate"], true) || $queryTimeout < 1000 || $queryTimeout > 120000 || ($rarePhase === "candidate" && !isset($options["baseline-report"]))))) {
+
+    fwrite(STDERR, "Rare-search phases require baseline/candidate, a 1000–120000 ms query deadline, and a baseline report for candidate only. No database was connected.\n");
+    exit(1);
+
+}
 $modes = array_filter(["prepare-only", "measure-only", "cleanup-only"], static fn(string $mode): bool => isset($options[$mode]));
 
 if(count($modes) > 1) {
 
     fwrite(STDERR, "Choose only one mode: --prepare-only, --measure-only or --cleanup-only.\n");
+    exit(1);
+
+}
+
+if(isset($options["keep-database"]) && (isset($options["prepare-only"]) || isset($options["cleanup-only"]))) {
+
+    fwrite(STDERR, "Use --keep-database only with a measurement; preparation already keeps its database and cleanup must remove it.\n");
     exit(1);
 
 }
@@ -285,17 +320,17 @@ try {
                 if($table === "cash_sessions") {
 
                     $status = "CASE WHEN seed.id > ".($rows - 20)." THEN 'open' WHEN MOD(seed.id,997)=0 THEN 'canceled' ELSE 'closed' END";
-                    DB::statement("INSERT INTO cash_sessions (id,branch_id,cash_register_id,opened_by,closed_by,opened_at,closed_at,opening_amount,expected_amount,counted_amount,difference_amount,observation,status,created_by) SELECT seed.id,regs.branch_id,regs.register_id,{$actor},IF(seed.id > ".($rows - 20).",NULL,{$actor}),{$date},IF(seed.id > ".($rows - 20).",NULL,TIMESTAMPADD(MINUTE,10,{$date})),0,12.250,12.250,0,CONCAT('Synthetic session ',seed.id),{$status},{$actor} FROM ({$seed}) seed JOIN cash_cursor_benchmark_registers regs ON regs.slot=MOD(seed.id-1,20)");
+                    DB::statement("INSERT INTO cash_sessions (id,branch_id,cash_register_id,opened_by,closed_by,opened_at,closed_at,opening_amount,expected_amount,counted_amount,difference_amount,observation,status,created_by) SELECT seed.id,regs.branch_id,regs.register_id,{$actor},IF(seed.id > ".($rows - 20).",NULL,{$actor}),{$date},IF(seed.id > ".($rows - 20).",NULL,TIMESTAMPADD(MINUTE,10,{$date})),0,12.250,12.250,0,CONCAT('Synthetic session ',seed.id),{$status},{$actor} FROM ({$seed}) seed JOIN cash_cursor_benchmark_registers regs ON regs.slot=MOD(seed.id-1,20) ORDER BY seed.id");
 
                 }elseif($table === "cash_movements") {
 
                     $types = "ELT(1+MOD(seed.id,6),'opening','sale','income','expense','withdrawal','adjustment')";
-                    DB::statement("INSERT INTO cash_movements (id,branch_id,cash_session_id,payment_method_id,user_id,movement_type,origin_type,origin_id,amount,reference,note,occurred_at,status,created_by) SELECT seed.id,regs.branch_id,seed.id,methods.method_id,{$actor},{$types},'cursor_benchmark',seed.id,IF(MOD(seed.id,6) IN (3,4),-2.125,12.250),CONCAT('CURSOR-',LPAD(seed.id,10,'0')),'Synthetic cursor benchmark movement',{$date},IF(MOD(seed.id,17)=0,'canceled','active'),{$actor} FROM ({$seed}) seed JOIN cash_cursor_benchmark_registers regs ON regs.slot=MOD(seed.id-1,20) JOIN cash_cursor_benchmark_methods methods ON methods.slot=MOD(seed.id-1,".count($methods).")");
+                    DB::statement("INSERT INTO cash_movements (id,branch_id,cash_session_id,payment_method_id,user_id,movement_type,origin_type,origin_id,amount,reference,note,occurred_at,status,created_by) SELECT seed.id,regs.branch_id,seed.id,methods.method_id,{$actor},{$types},'cursor_benchmark',seed.id,IF(MOD(seed.id,6) IN (3,4),-2.125,12.250),CONCAT('CURSOR-',LPAD(seed.id,10,'0')),'Synthetic cursor benchmark movement',{$date},IF(MOD(seed.id,17)=0,'canceled','active'),{$actor} FROM ({$seed}) seed JOIN cash_cursor_benchmark_registers regs ON regs.slot=MOD(seed.id-1,20) JOIN cash_cursor_benchmark_methods methods ON methods.slot=MOD(seed.id-1,".count($methods).") ORDER BY seed.id");
 
                 }else {
 
                     $expenseDate = "DATE(TIMESTAMPADD(DAY,FLOOR((seed.id-1)/5000),'2020-01-01'))";
-                    DB::statement("INSERT INTO misc_expenses (id,branch_id,cash_session_id,payment_method_id,currency_id,misc_expense_category_id,responsible_user_id,expense_date,reference,concept,amount,description,observation,status,created_by) SELECT seed.id,regs.branch_id,seed.id,methods.method_id,{$currency},{$category},{$actor},{$expenseDate},CONCAT('EXP-',LPAD(seed.id,10,'0')),CONCAT('Synthetic expense ',seed.id),12.125,'Synthetic benchmark detail','Synthetic benchmark observation',IF(MOD(seed.id,19)=0,'canceled','active'),{$actor} FROM ({$seed}) seed JOIN cash_cursor_benchmark_registers regs ON regs.slot=MOD(seed.id-1,20) JOIN cash_cursor_benchmark_methods methods ON methods.slot=MOD(seed.id-1,".count($methods).")");
+                    DB::statement("INSERT INTO misc_expenses (id,branch_id,cash_session_id,payment_method_id,currency_id,misc_expense_category_id,responsible_user_id,expense_date,reference,concept,amount,description,observation,status,created_by) SELECT seed.id,regs.branch_id,seed.id,methods.method_id,{$currency},{$category},{$actor},{$expenseDate},CONCAT('EXP-',LPAD(seed.id,10,'0')),CONCAT('Synthetic expense ',seed.id),12.125,'Synthetic benchmark detail','Synthetic benchmark observation',IF(MOD(seed.id,19)=0,'canceled','active'),{$actor} FROM ({$seed}) seed JOIN cash_cursor_benchmark_registers regs ON regs.slot=MOD(seed.id-1,20) JOIN cash_cursor_benchmark_methods methods ON methods.slot=MOD(seed.id-1,".count($methods).") ORDER BY seed.id");
 
                 }
 
@@ -315,11 +350,28 @@ try {
         if(isset($options["prepare-only"])) exit(0);
 
     }
+    if($measurement === "rareSearch") {
+
+        $manifest["rare_search_phase"] = $rarePhase;
+        $manifest["rare_search_query_timeout_ms"] = $queryTimeout;
+        $manifest["rare_search_acknowledge_snapshot_instrumentation"] = $snapshotInstrumentationAcknowledged;
+        if(isset($options["baseline-report"])) $manifest["rare_search_baseline_report"] = $normalizePath((string) $options["baseline-report"]);
+
+    }
+
     require $helperPath;
 
     $report = $measurementClass::run($manifest);
     $writeJson($output, $report);
     echo "Measurement report: ".$output.PHP_EOL;
+
+    if(isset($options["keep-database"])) {
+
+        echo "Kept the owned disposable database for another measurement; use its manifest for the next run or --cleanup-only.".PHP_EOL;
+        exit(0);
+
+    }
+
     $cleanup($manifest);
     $manifest["cleaned_up"] = true;
     $writeJson($manifestPath, $manifest);

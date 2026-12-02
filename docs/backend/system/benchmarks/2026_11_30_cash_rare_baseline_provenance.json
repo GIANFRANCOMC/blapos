@@ -1,0 +1,43 @@
+{
+  "recorded_at": "2026-11-30T23:48:31.5876863Z",
+  "git_revision": "07c95caad3477e9fb6f07ee3f2336554e996972f",
+  "note": "Each frozen original matches the baseline Git blob after the repository clean filters. Actual captured-file SHA-256 values preserve their original line endings.",
+  "sources": [
+    {
+      "path": "app/Services/System/Finance/CashMovementSearch.php",
+      "original_sha256": "f12b1cf0529eb1ba8875fbe495d08214dd334585066746ce249ce23db3ce20f5",
+      "git_blob": "beee1a4700384360ed6c69febc581ed08c1cf6a4",
+      "canonical_git_content_matches": true
+    },
+    {
+      "path": "app/Services/System/Finance/CashMovementService.php",
+      "original_sha256": "636fa0fb4d805ff22d928355fac96ce9ee466fb314e1178752fc79d2d7080225",
+      "git_blob": "e1df81fdef59ca1c12500bdaaad7cbcdbb018533",
+      "canonical_git_content_matches": true
+    },
+    {
+      "path": "app/Services/System/Finance/CashSessionService.php",
+      "original_sha256": "c6893b74cc339a74e34de3d8062efb4b80950ac956875ba1567a2ac392a52794",
+      "git_blob": "842627caeb05e505fa1299a191266dea96da18c5",
+      "canonical_git_content_matches": true
+    },
+    {
+      "path": "app/Services/System/Finance/MiscExpenseService.php",
+      "original_sha256": "957d7869a8e46d396afb7f688d7c53143c216ff8f81c0bf5fc0792e9b45a74b4",
+      "git_blob": "6e7e7582edf129d010ac0f5ea57a167e19b41f2c",
+      "canonical_git_content_matches": true
+    },
+    {
+      "path": "database/migrations/2024_02_11_223124_create_init_companies_table.php",
+      "original_sha256": "aba7fd44adc961e6278576d9395848b33431e8b9aab0ffba5ce3451aac3bb996",
+      "git_blob": "ed701a20876d3427cfac592fa36522186d53838c",
+      "canonical_git_content_matches": true
+    },
+    {
+      "path": "database/migrations/2026_07_14_000001_create_expenses_industries_and_quotations_tables.php",
+      "original_sha256": "6d7026d7e2283fe9db2d04d7081e76745492c35c2b937aec66281c08f578249e",
+      "git_blob": "029c547496262c33a5374458e2c8d0841e94e3bc",
+      "canonical_git_content_matches": true
+    }
+  ]
+}

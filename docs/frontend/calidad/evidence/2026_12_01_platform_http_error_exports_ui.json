@@ -1,0 +1,575 @@
+{
+  "date": "2026-12-01",
+  "scope": "Real Platform Blade/Vite, synthetic API in isolated Chrome, database blocked. Backend/permissions and million-row data verified separately.",
+  "frontend_tests": {
+    "passed": 344,
+    "failed": 0,
+    "duration_ms": 25826.0212,
+    "tests": 344
+  },
+  "matrix_and_flows": {
+    "scope": "Real Platform Blade and private shadow Vite build; synthetic APIs intercepted in isolated Chrome. Database blocked by fixture.",
+    "matrix": [
+      {
+        "width": 1440,
+        "mode": "preparing",
+        "geometry": {
+          "document": 1440,
+          "viewport": 1440,
+          "tableClient": 1382,
+          "tableScroll": 1382,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 1440,
+        "mode": "ready",
+        "geometry": {
+          "document": 1440,
+          "viewport": 1440,
+          "tableClient": 1382,
+          "tableScroll": 1382,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 1440,
+        "mode": "failed",
+        "geometry": {
+          "document": 1440,
+          "viewport": 1440,
+          "tableClient": 1382,
+          "tableScroll": 1382,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 1440,
+        "mode": "cancelled",
+        "geometry": {
+          "document": 1440,
+          "viewport": 1440,
+          "tableClient": 1382,
+          "tableScroll": 1382,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 1440,
+        "mode": "sessionRestore",
+        "geometry": {
+          "document": 1440,
+          "viewport": 1440,
+          "tableClient": 1382,
+          "tableScroll": 1382,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": false
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 768,
+        "mode": "preparing",
+        "geometry": {
+          "document": 768,
+          "viewport": 768,
+          "tableClient": 710,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 768,
+        "mode": "ready",
+        "geometry": {
+          "document": 768,
+          "viewport": 768,
+          "tableClient": 710,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 768,
+        "mode": "failed",
+        "geometry": {
+          "document": 768,
+          "viewport": 768,
+          "tableClient": 710,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 768,
+        "mode": "cancelled",
+        "geometry": {
+          "document": 768,
+          "viewport": 768,
+          "tableClient": 710,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 768,
+        "mode": "sessionRestore",
+        "geometry": {
+          "document": 768,
+          "viewport": 768,
+          "tableClient": 710,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": false
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 390,
+        "mode": "preparing",
+        "geometry": {
+          "document": 390,
+          "viewport": 390,
+          "tableClient": 362,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 390,
+        "mode": "ready",
+        "geometry": {
+          "document": 390,
+          "viewport": 390,
+          "tableClient": 362,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 390,
+        "mode": "failed",
+        "geometry": {
+          "document": 390,
+          "viewport": 390,
+          "tableClient": 362,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 390,
+        "mode": "cancelled",
+        "geometry": {
+          "document": 390,
+          "viewport": 390,
+          "tableClient": 362,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 390,
+        "mode": "sessionRestore",
+        "geometry": {
+          "document": 390,
+          "viewport": 390,
+          "tableClient": 362,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": false
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 320,
+        "mode": "preparing",
+        "geometry": {
+          "document": 320,
+          "viewport": 320,
+          "tableClient": 292,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 320,
+        "mode": "ready",
+        "geometry": {
+          "document": 320,
+          "viewport": 320,
+          "tableClient": 292,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 320,
+        "mode": "failed",
+        "geometry": {
+          "document": 320,
+          "viewport": 320,
+          "tableClient": 292,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 320,
+        "mode": "cancelled",
+        "geometry": {
+          "document": 320,
+          "viewport": 320,
+          "tableClient": 292,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 320,
+        "mode": "sessionRestore",
+        "geometry": {
+          "document": 320,
+          "viewport": 320,
+          "tableClient": 292,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": false
+        },
+        "result": "PASS"
+      }
+    ],
+    "flows": [
+      {
+        "name": "appliedFiltersSourceSwitchPaginationAndNativeDownload",
+        "result": "PASS"
+      },
+      {
+        "name": "cancelDuringAdvancePreservesFocusAndRetrySnapshot",
+        "result": "PASS"
+      },
+      {
+        "name": "409RestoresExistingTenantAndFilters",
+        "result": "PASS"
+      },
+      {
+        "name": "429RecoversAutomaticallyAndBusyAdvanceWaits",
+        "result": "PASS"
+      },
+      {
+        "name": "readySessionRevokedNavigatesLoginWithoutDownloadingHtml",
+        "result": "PASS"
+      },
+      {
+        "name": "readyExpiredShows410WithoutFalseCsv",
+        "result": "PASS"
+      },
+      {
+        "name": "unknownRestoredJobClearsOnlyUUID",
+        "result": "PASS"
+      },
+      {
+        "name": "sessionExpiryDuringAdvanceDisablesDownloadAndSearch",
+        "result": "PASS"
+      }
+    ],
+    "screenshots": [
+      "storage/app/platform-http-error-export-qa/preparing-1440.png",
+      "storage/app/platform-http-error-export-qa/ready-1440.png",
+      "storage/app/platform-http-error-export-qa/failed-1440.png",
+      "storage/app/platform-http-error-export-qa/sessionRestore-1440.png",
+      "storage/app/platform-http-error-export-qa/preparing-390.png",
+      "storage/app/platform-http-error-export-qa/ready-390.png",
+      "storage/app/platform-http-error-export-qa/failed-390.png",
+      "storage/app/platform-http-error-export-qa/sessionRestore-390.png"
+    ],
+    "pageErrors": [],
+    "assetFailures": [],
+    "externalRequests": [],
+    "failures": [],
+    "source_before": {
+      "resources/js/Platform/httpErrors.js": "e83bbbf32b9a0dcc4d73f55832399039f6e7ec9648686fe1235dddef30a25c3d",
+      "resources/js/Platform/httpErrorExports.js": "c0cf2c53e2f649e985a0d9c3dbbbbcd0a93628d5a8f8ec9d255854a3476bedaf",
+      "resources/js/Platform/components/HttpErrorExport.vue": "74c07408a18e83fb0853ff323686471f4d83b7a4d52c462dbb837ad81027adac",
+      "resources/js/Platform/pages/HttpErrorIndex.vue": "da3d00343692cc9408023fabd454c62ecf08b6c7f577ff7427ade360a428bf8e",
+      "resources/css/Platform/http-errors.css": "447743bb85d5fd9d4f4fe6c04092426cafa16fa0ae12dd93bccb27d803cac31b"
+    },
+    "product_manifest_before": "1f950a7cfcc00e6f41edfd18858f608086815f56bdd88528d0ad3e83eed77a53",
+    "shadow_manifest": "df103a7580fa9cf69fd0bae29bed25918304ce8019721d48c472b6759923885c",
+    "hot_before": "9b59efcb02c25aa18c8e3c79b3e0d35fce5c94f41eb3aa0892ae79cca46801b9",
+    "nativeDownload": {
+      "filename": "httpErrors-qa.csv",
+      "bytes": 78,
+      "sha256": "8585841b9eaa8ea239d36006a9bfcee3c2b69f64ffea742d4ac381e99944b6ae",
+      "browser_event": "download",
+      "automatic": false
+    },
+    "source_after": {
+      "resources/js/Platform/httpErrors.js": "e83bbbf32b9a0dcc4d73f55832399039f6e7ec9648686fe1235dddef30a25c3d",
+      "resources/js/Platform/httpErrorExports.js": "c0cf2c53e2f649e985a0d9c3dbbbbcd0a93628d5a8f8ec9d255854a3476bedaf",
+      "resources/js/Platform/components/HttpErrorExport.vue": "74c07408a18e83fb0853ff323686471f4d83b7a4d52c462dbb837ad81027adac",
+      "resources/js/Platform/pages/HttpErrorIndex.vue": "da3d00343692cc9408023fabd454c62ecf08b6c7f577ff7427ade360a428bf8e",
+      "resources/css/Platform/http-errors.css": "447743bb85d5fd9d4f4fe6c04092426cafa16fa0ae12dd93bccb27d803cac31b"
+    },
+    "product_manifest_after": "1f950a7cfcc00e6f41edfd18858f608086815f56bdd88528d0ad3e83eed77a53",
+    "hot_after": "9b59efcb02c25aa18c8e3c79b3e0d35fce5c94f41eb3aa0892ae79cca46801b9",
+    "finished_at": "2026-12-01T21:39:29.339Z",
+    "completed": true
+  },
+  "final_build": {
+    "product_files": 171,
+    "shadow_files": 171,
+    "differences": [],
+    "identical": true,
+    "product_manifest": "df103a7580fa9cf69fd0bae29bed25918304ce8019721d48c472b6759923885c",
+    "shadow_manifest": "df103a7580fa9cf69fd0bae29bed25918304ce8019721d48c472b6759923885c",
+    "finished_at": "2026-12-01T21:42:52.626Z"
+  },
+  "final_build_smoke": {
+    "scope": "Real Platform Blade and final product Vite build; synthetic APIs intercepted in isolated Chrome. Database blocked by fixture.",
+    "matrix": [
+      {
+        "width": 1440,
+        "mode": "preparing",
+        "geometry": {
+          "document": 1440,
+          "viewport": 1440,
+          "tableClient": 1382,
+          "tableScroll": 1382,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 1440,
+        "mode": "ready",
+        "geometry": {
+          "document": 1440,
+          "viewport": 1440,
+          "tableClient": 1382,
+          "tableScroll": 1382,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 320,
+        "mode": "preparing",
+        "geometry": {
+          "document": 320,
+          "viewport": 320,
+          "tableClient": 292,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 320,
+        "mode": "ready",
+        "geometry": {
+          "document": 320,
+          "viewport": 320,
+          "tableClient": 292,
+          "tableScroll": 1020,
+          "headingOutside": true,
+          "footerOutside": true,
+          "statusWithin": true,
+          "exportButtonWidth": 144,
+          "filterCounters": false,
+          "enabledFilters": true
+        },
+        "result": "PASS"
+      }
+    ],
+    "flows": [
+      {
+        "name": "appliedFiltersSourceSwitchPaginationAndNativeDownload",
+        "result": "PASS"
+      },
+      {
+        "name": "cancelDuringAdvancePreservesFocusAndRetrySnapshot",
+        "result": "PASS"
+      },
+      {
+        "name": "429RecoversAutomaticallyAndBusyAdvanceWaits",
+        "result": "PASS"
+      },
+      {
+        "name": "readySessionRevokedNavigatesLoginWithoutDownloadingHtml",
+        "result": "PASS"
+      },
+      {
+        "name": "readyExpiredShows410WithoutFalseCsv",
+        "result": "PASS"
+      }
+    ],
+    "screenshots": [
+      "storage/app/platform-http-error-export-qa/preparing-1440.png",
+      "storage/app/platform-http-error-export-qa/ready-1440.png"
+    ],
+    "pageErrors": [],
+    "assetFailures": [],
+    "externalRequests": [],
+    "failures": [],
+    "source_before": {
+      "resources/js/Platform/httpErrors.js": "e83bbbf32b9a0dcc4d73f55832399039f6e7ec9648686fe1235dddef30a25c3d",
+      "resources/js/Platform/httpErrorExports.js": "c0cf2c53e2f649e985a0d9c3dbbbbcd0a93628d5a8f8ec9d255854a3476bedaf",
+      "resources/js/Platform/components/HttpErrorExport.vue": "74c07408a18e83fb0853ff323686471f4d83b7a4d52c462dbb837ad81027adac",
+      "resources/js/Platform/pages/HttpErrorIndex.vue": "da3d00343692cc9408023fabd454c62ecf08b6c7f577ff7427ade360a428bf8e",
+      "resources/css/Platform/http-errors.css": "447743bb85d5fd9d4f4fe6c04092426cafa16fa0ae12dd93bccb27d803cac31b"
+    },
+    "product_manifest_before": "df103a7580fa9cf69fd0bae29bed25918304ce8019721d48c472b6759923885c",
+    "shadow_manifest": "df103a7580fa9cf69fd0bae29bed25918304ce8019721d48c472b6759923885c",
+    "hot_before": "9b59efcb02c25aa18c8e3c79b3e0d35fce5c94f41eb3aa0892ae79cca46801b9",
+    "nativeDownload": {
+      "filename": "httpErrors-qa.csv",
+      "bytes": 78,
+      "sha256": "8585841b9eaa8ea239d36006a9bfcee3c2b69f64ffea742d4ac381e99944b6ae",
+      "browser_event": "download",
+      "automatic": false
+    },
+    "source_after": {
+      "resources/js/Platform/httpErrors.js": "e83bbbf32b9a0dcc4d73f55832399039f6e7ec9648686fe1235dddef30a25c3d",
+      "resources/js/Platform/httpErrorExports.js": "c0cf2c53e2f649e985a0d9c3dbbbbcd0a93628d5a8f8ec9d255854a3476bedaf",
+      "resources/js/Platform/components/HttpErrorExport.vue": "74c07408a18e83fb0853ff323686471f4d83b7a4d52c462dbb837ad81027adac",
+      "resources/js/Platform/pages/HttpErrorIndex.vue": "da3d00343692cc9408023fabd454c62ecf08b6c7f577ff7427ade360a428bf8e",
+      "resources/css/Platform/http-errors.css": "447743bb85d5fd9d4f4fe6c04092426cafa16fa0ae12dd93bccb27d803cac31b"
+    },
+    "product_manifest_after": "df103a7580fa9cf69fd0bae29bed25918304ce8019721d48c472b6759923885c",
+    "hot_after": "9b59efcb02c25aa18c8e3c79b3e0d35fce5c94f41eb3aa0892ae79cca46801b9",
+    "finished_at": "2026-12-01T21:43:56.744Z",
+    "completed": true
+  },
+  "limitations": [
+    "No manual screen-reader or Safari/iOS test",
+    "Native browser download event and bytes tested; does not prove a person saved the file"
+  ]
+}

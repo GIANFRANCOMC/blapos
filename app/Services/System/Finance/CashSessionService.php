@@ -20,8 +20,32 @@ final class CashSessionService {
 
     public function listSessions(array $filters, int $perPage, ?int $userId = null, ?string $cursor = null): CashCursorPaginator {
 
-        $query = CashSessionProjection::withListRelations($this->sessionsQuery($filters, $userId, false));
-        $page = CashCursorPagination::paginate($query, "sessions", $filters, $perPage, $userId, $cursor);
+        if(empty($filters["search"]) || DB::transactionLevel() > 0) {
+
+            return $this->paginateSessions($filters, $perPage, $userId, $cursor, false);
+
+        }
+
+        // Catalog pruning and all displayed data must share the same read snapshot.
+        // SET TRANSACTION changes only the next transaction, preserving the session default.
+        DB::statement("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+
+        return DB::transaction(fn() => $this->paginateSessions($filters, $perPage, $userId, $cursor, true));
+
+    }
+
+    private function paginateSessions(array $filters, int $perPage, ?int $userId, ?string $cursor, bool $snapshot): CashCursorPaginator {
+
+        $baseFilters = $filters;
+        unset($baseFilters["search"]);
+        $query = CashSessionProjection::withListRelations($this->sessionsQuery($baseFilters, $userId, false));
+        $search = !empty($filters["search"])
+            ? new CashSessionSearch((string) $filters["search"], ($filters["status"] ?? null) ?: null, !empty($filters["cash_register_id"]))
+            : null;
+        $page = CashCursorPagination::paginate($query, "sessions", $filters, $perPage, $userId, $cursor,
+            $search === null ? null : fn(Builder $bounded, string $direction, int $limit) => $snapshot
+                ? $search->pageInSnapshot($bounded, $direction, $limit)
+                : $search->page($bounded, $direction, $limit));
 
         return $page->setCollection(CashSessionProjection::loadMovementTotals($page->getCollection()));
 

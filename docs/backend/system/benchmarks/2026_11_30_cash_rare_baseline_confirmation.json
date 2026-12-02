@@ -1,0 +1,373 @@
+{
+    "measured_at": "2026-11-30T22:29:13+00:00",
+    "measurement": "rareSearchBaselineConfirmation",
+    "phase": "baseline_confirmation",
+    "reason": "Independent backend smoke/proof activity on the shared MySQL server from 2026-11-30T22:08:36Z to 2026-11-30T22:08:57Z may have overlapped the first two session baseline cases. Repeat only those cases after the original baseline exits and other server workloads stop. Preserve the original report unchanged.",
+    "comparison_use": "Use this separate confirmation for sessions/rareObservationUnbounded and sessions/absentUnbounded; retain the other eighteen cases from the original baseline. Do not pool the two runs or overwrite historical samples.",
+    "baseline_artifact": "cash-rare-baseline-report.json",
+    "baseline_artifact_sha256": "a4a1e8b274bd22d684810c1b21807703adb0339857d7ee2e6c4056748d70ec71",
+    "helper_sha256": "a52ef341269c8807c2d79049f7c9f14698eaa6013518be0a6b8bb50fe020d932",
+    "confirmation_script_sha256": "10774f744310f1acf46713cf87d11a13bfdc8db7a9e71f2d8e6dc86a61bff854",
+    "product_sources_sha256": {
+        "app/Models/System/Finance/CashMovement.php": "19674e51d888b07fd2d10083620b73050722bdd1c849f0128c55d412576f8d11",
+        "app/Models/System/Finance/CashSession.php": "98fad18455c933ae729b7cc0855eb1ba879852a475a6c1e5acf53aff939c4bdb",
+        "app/Models/System/Finance/MiscExpense.php": "707fd107d56429a1b513c8f5f54994611d4989794535b454892982242e919a2e",
+        "app/Services/System/Base/CompanyReferenceDataService.php": "5cce8d9ac5dc200759342ad357bdf8c566da283f69f7c0208fc166e36ad60aa4",
+        "app/Services/System/Finance/CashCursorPagination.php": "b6b1c78a96f73623a822ab2fff29171b5af38aea1d4f97fa58130d30e68f6974",
+        "app/Services/System/Finance/CashCursorPaginator.php": "7f2b10e033b4ab9d32c7018363c9770763e2ed84d3d7a2e982dd158f93e907e2",
+        "app/Services/System/Finance/CashRegisterAccess.php": "a8d9642501b8a6903136342dd5ae3458e613abd307cd975437555dd17ea43957",
+        "app/Services/System/Finance/CashSessionProjection.php": "e9301ee30f39bc9e66935846c7044bc2000af15f69bf72ddfa78838681cd148f",
+        "app/Services/System/Organizations/AccessScopeService.php": "d5bfc86ba8f3d81387dc5db143502312087807e3be6d6fd8695f66b9f12bc6a8",
+        "storage/app/cash-rare-baseline/CashMovementSearch.baseline.php": "25819ea8fe505bbbb62f385d1c37eab13e53c87d465e68ca43b6ab3fd1c8606e",
+        "storage/app/cash-rare-baseline/CashMovementSearch.source.php": "f12b1cf0529eb1ba8875fbe495d08214dd334585066746ce249ce23db3ce20f5",
+        "storage/app/cash-rare-baseline/CashMovementService.baseline.php": "ae2bf199b3d211c641a44a693dbf042bcd2529577d03411fb1ae168ea12b7638",
+        "storage/app/cash-rare-baseline/CashMovementService.source.php": "636fa0fb4d805ff22d928355fac96ce9ee466fb314e1178752fc79d2d7080225",
+        "storage/app/cash-rare-baseline/CashSessionService.baseline.php": "a70b682c170137570a0f33305312a14a6c65a1f3c23dc0b692359b47eb467630",
+        "storage/app/cash-rare-baseline/CashSessionService.source.php": "c6893b74cc339a74e34de3d8062efb4b80950ac956875ba1567a2ac392a52794",
+        "storage/app/cash-rare-baseline/MiscExpenseService.baseline.php": "03f34106f422374c7807bc92b49a80d56c3e1ef1aa020aab16728292b4885381",
+        "storage/app/cash-rare-baseline/MiscExpenseService.source.php": "957d7869a8e46d396afb7f688d7c53143c216ff8f81c0bf5fc0792e9b45a74b4",
+        "storage/app/cash-rare-baseline/companies.migration.php": "aba7fd44adc961e6278576d9395848b33431e8b9aab0ffba5ce3451aac3bb996",
+        "storage/app/cash-rare-baseline/expenses.migration.php": "6d7026d7e2283fe9db2d04d7081e76745492c35c2b937aec66281c08f578249e"
+    },
+    "baseline_original_sources_sha256": {
+        "CashMovementSearch": "f12b1cf0529eb1ba8875fbe495d08214dd334585066746ce249ce23db3ce20f5",
+        "CashMovementService": "636fa0fb4d805ff22d928355fac96ce9ee466fb314e1178752fc79d2d7080225",
+        "CashSessionService": "c6893b74cc339a74e34de3d8062efb4b80950ac956875ba1567a2ac392a52794",
+        "MiscExpenseService": "957d7869a8e46d396afb7f688d7c53143c216ff8f81c0bf5fc0792e9b45a74b4"
+    },
+    "workload": {
+        "database": "blapos_testing_cash_cursor_20261130215118_170d9808",
+        "rows_per_table": 2000000,
+        "row_counts": {
+            "cash_sessions": 2000000,
+            "cash_movements": 2000000,
+            "misc_expenses": 2000000
+        },
+        "actor_id": 1
+    },
+    "query_timeout_ms": 30000,
+    "php_version": "8.1.10",
+    "database_version": "8.0.30",
+    "innodb_buffer_pool_bytes": 134217728,
+    "fixture_fingerprint": {
+        "sessions": {
+            "rows": 2000000,
+            "original_inputs_sha256": "197d6b0483ccf4d25efc7afd7df216130645a838de8fd026b31f9c4eb5d17514",
+            "collations": {
+                "id": null,
+                "branch_id": null,
+                "cash_register_id": null,
+                "opened_by": null,
+                "closed_by": null,
+                "boundary_date": null,
+                "closed_at": null,
+                "opening_amount": null,
+                "expected_amount": null,
+                "counted_amount": null,
+                "difference_amount": null,
+                "status": "utf8mb4_unicode_ci",
+                "observation": "utf8mb4_unicode_ci",
+                "register_name": "utf8mb4_unicode_ci",
+                "register_code": "utf8mb4_unicode_ci",
+                "opener_name": "utf8mb4_unicode_ci",
+                "closer_name": "utf8mb4_unicode_ci"
+            }
+        }
+    },
+    "fixture_inputs_match_original_baseline": true,
+    "oracle_build_seconds": 91.151,
+    "methodology": "Invoke only the frozen helper constructor, profiles, independent session oracle/hit scans, warmup and original scenario method through Reflection. No enrich(), measure(), permanent DDL or fixture UPDATE. Exactly first/25 and three planned samples per selected case, same SQL deadline and nearest-rank percentiles; incomplete scenarios retain null percentiles. Temporary oracle preparation is outside request latency. This is not HTTP, concurrent load or a production p95 estimate.",
+    "cases": {
+        "sessions/rareObservationUnbounded": {
+            "audit": {
+                "matched_rows": 2,
+                "id_sum": "1999561",
+                "date_id_sha256": "b321e8e07116754b84e42dd4adb30f64e2230ea02a83d56e54930a26d128a86a"
+            },
+            "filters": {
+                "search": "RARE-BENCH-98317 S RARE"
+            },
+            "profile": "all",
+            "matching_set_equals_original_baseline": true
+        },
+        "sessions/absentUnbounded": {
+            "audit": {
+                "matched_rows": 0,
+                "id_sum": "0",
+                "date_id_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "filters": {
+                "search": "RARE-ABSENT-SESSION-98317"
+            },
+            "profile": "all",
+            "matching_set_equals_original_baseline": true
+        }
+    },
+    "scenarios": [
+        {
+            "entity": "sessions",
+            "name": "rareObservationUnbounded",
+            "depth": "first",
+            "per_page": 25,
+            "filters": {
+                "search": "RARE-BENCH-98317 S RARE"
+            },
+            "profile": "all",
+            "boundary": null,
+            "status": "completed",
+            "warmup_completed": true,
+            "planned_samples": 3,
+            "sample_count": 3,
+            "samples": [
+                {
+                    "elapsed_ms": 14007.186,
+                    "query_count": 6,
+                    "sql_time_ms": 14001.26,
+                    "response_bytes": 1142,
+                    "query_text_and_binding_bytes": 1023,
+                    "retained_memory_delta_bytes": 47296,
+                    "process_peak_bytes": 47306688
+                },
+                {
+                    "elapsed_ms": 13684.011,
+                    "query_count": 6,
+                    "sql_time_ms": 13679.03,
+                    "response_bytes": 1142,
+                    "query_text_and_binding_bytes": 1023,
+                    "retained_memory_delta_bytes": 45792,
+                    "process_peak_bytes": 47306688
+                },
+                {
+                    "elapsed_ms": 13884.847,
+                    "query_count": 6,
+                    "sql_time_ms": 13880.35,
+                    "response_bytes": 1142,
+                    "query_text_and_binding_bytes": 1023,
+                    "retained_memory_delta_bytes": 45792,
+                    "process_peak_bytes": 47306688
+                }
+            ],
+            "p50_ms": 13884.847,
+            "p95_ms": 14007.186,
+            "interruption": null,
+            "returned_rows": 2,
+            "ids_sha256": "e057daa4031ed373526da474a08fdaeecd1da006bfc1e3c3caf45849f82c307a",
+            "navigation": [],
+            "primary_query": {
+                "sql": "select `cash_sessions`.`id`, `branch_id`, `cash_register_id`, `opened_by`, `closed_by`, `opened_at`, `closed_at`, `opening_amount`, `expected_amount`, `counted_amount`, `difference_amount`, `status` from `cash_sessions` where (`observation` like ? or `cash_register_id` in (select `id` from `cash_registers` where (`name` like ? or `code` like ?)) or `opened_by` in (select `id` from `users` where `name` like ?) or `closed_by` in (select `id` from `users` where `name` like ?)) order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 26",
+                "bindings": [
+                    "%RARE-BENCH-98317 S RARE%",
+                    "%RARE-BENCH-98317 S RARE%",
+                    "%RARE-BENCH-98317 S RARE%",
+                    "%RARE-BENCH-98317 S RARE%",
+                    "%RARE-BENCH-98317 S RARE%"
+                ],
+                "explain": [
+                    {
+                        "id": 1,
+                        "select_type": "PRIMARY",
+                        "table": "cash_sessions",
+                        "partitions": null,
+                        "type": "index",
+                        "possible_keys": null,
+                        "key": "cash_sessions_date_idx",
+                        "key_len": "12",
+                        "ref": null,
+                        "rows": 26,
+                        "filtered": 100,
+                        "Extra": "Using where; Backward index scan"
+                    },
+                    {
+                        "id": 4,
+                        "select_type": "SUBQUERY",
+                        "table": "users",
+                        "partitions": null,
+                        "type": "ALL",
+                        "possible_keys": "PRIMARY",
+                        "key": null,
+                        "key_len": null,
+                        "ref": null,
+                        "rows": 1,
+                        "filtered": 100,
+                        "Extra": "Using where"
+                    },
+                    {
+                        "id": 3,
+                        "select_type": "SUBQUERY",
+                        "table": "users",
+                        "partitions": null,
+                        "type": "ALL",
+                        "possible_keys": "PRIMARY",
+                        "key": null,
+                        "key_len": null,
+                        "ref": null,
+                        "rows": 1,
+                        "filtered": 100,
+                        "Extra": "Using where"
+                    },
+                    {
+                        "id": 2,
+                        "select_type": "SUBQUERY",
+                        "table": "cash_registers",
+                        "partitions": null,
+                        "type": "ALL",
+                        "possible_keys": "PRIMARY",
+                        "key": null,
+                        "key_len": null,
+                        "ref": null,
+                        "rows": 21,
+                        "filtered": 20.98567771911621,
+                        "Extra": "Using where"
+                    }
+                ]
+            }
+        },
+        {
+            "entity": "sessions",
+            "name": "absentUnbounded",
+            "depth": "first",
+            "per_page": 25,
+            "filters": {
+                "search": "RARE-ABSENT-SESSION-98317"
+            },
+            "profile": "all",
+            "boundary": null,
+            "status": "completed",
+            "warmup_completed": true,
+            "planned_samples": 3,
+            "sample_count": 3,
+            "samples": [
+                {
+                    "elapsed_ms": 12646.646,
+                    "query_count": 2,
+                    "sql_time_ms": 12644.73,
+                    "response_bytes": 265,
+                    "query_text_and_binding_bytes": 762,
+                    "retained_memory_delta_bytes": 26552,
+                    "process_peak_bytes": 47306688
+                },
+                {
+                    "elapsed_ms": 13210.635,
+                    "query_count": 2,
+                    "sql_time_ms": 13208.87,
+                    "response_bytes": 265,
+                    "query_text_and_binding_bytes": 762,
+                    "retained_memory_delta_bytes": 26552,
+                    "process_peak_bytes": 47306688
+                },
+                {
+                    "elapsed_ms": 14340.539,
+                    "query_count": 2,
+                    "sql_time_ms": 14339.49,
+                    "response_bytes": 265,
+                    "query_text_and_binding_bytes": 762,
+                    "retained_memory_delta_bytes": 26552,
+                    "process_peak_bytes": 47306688
+                }
+            ],
+            "p50_ms": 13210.635,
+            "p95_ms": 14340.539,
+            "interruption": null,
+            "returned_rows": 0,
+            "ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "navigation": [],
+            "primary_query": {
+                "sql": "select `cash_sessions`.`id`, `branch_id`, `cash_register_id`, `opened_by`, `closed_by`, `opened_at`, `closed_at`, `opening_amount`, `expected_amount`, `counted_amount`, `difference_amount`, `status` from `cash_sessions` where (`observation` like ? or `cash_register_id` in (select `id` from `cash_registers` where (`name` like ? or `code` like ?)) or `opened_by` in (select `id` from `users` where `name` like ?) or `closed_by` in (select `id` from `users` where `name` like ?)) order by `cash_sessions`.`opened_at` desc, `cash_sessions`.`id` desc limit 26",
+                "bindings": [
+                    "%RARE-ABSENT-SESSION-98317%",
+                    "%RARE-ABSENT-SESSION-98317%",
+                    "%RARE-ABSENT-SESSION-98317%",
+                    "%RARE-ABSENT-SESSION-98317%",
+                    "%RARE-ABSENT-SESSION-98317%"
+                ],
+                "explain": [
+                    {
+                        "id": 1,
+                        "select_type": "PRIMARY",
+                        "table": "cash_sessions",
+                        "partitions": null,
+                        "type": "index",
+                        "possible_keys": null,
+                        "key": "cash_sessions_date_idx",
+                        "key_len": "12",
+                        "ref": null,
+                        "rows": 26,
+                        "filtered": 100,
+                        "Extra": "Using where; Backward index scan"
+                    },
+                    {
+                        "id": 4,
+                        "select_type": "SUBQUERY",
+                        "table": "users",
+                        "partitions": null,
+                        "type": "ALL",
+                        "possible_keys": "PRIMARY",
+                        "key": null,
+                        "key_len": null,
+                        "ref": null,
+                        "rows": 1,
+                        "filtered": 100,
+                        "Extra": "Using where"
+                    },
+                    {
+                        "id": 3,
+                        "select_type": "SUBQUERY",
+                        "table": "users",
+                        "partitions": null,
+                        "type": "ALL",
+                        "possible_keys": "PRIMARY",
+                        "key": null,
+                        "key_len": null,
+                        "ref": null,
+                        "rows": 1,
+                        "filtered": 100,
+                        "Extra": "Using where"
+                    },
+                    {
+                        "id": 2,
+                        "select_type": "SUBQUERY",
+                        "table": "cash_registers",
+                        "partitions": null,
+                        "type": "ALL",
+                        "possible_keys": "PRIMARY",
+                        "key": null,
+                        "key_len": null,
+                        "ref": null,
+                        "rows": 21,
+                        "filtered": 20.98567771911621,
+                        "Extra": "Using where"
+                    }
+                ]
+            }
+        }
+    ],
+    "sampled_requests": 6,
+    "completed_scenarios": 2,
+    "not_completed_scenarios": 0,
+    "verified_requests": 6,
+    "verified_row_occurrences": 6,
+    "product_sources_sha256_after": {
+        "app/Models/System/Finance/CashMovement.php": "19674e51d888b07fd2d10083620b73050722bdd1c849f0128c55d412576f8d11",
+        "app/Models/System/Finance/CashSession.php": "98fad18455c933ae729b7cc0855eb1ba879852a475a6c1e5acf53aff939c4bdb",
+        "app/Models/System/Finance/MiscExpense.php": "707fd107d56429a1b513c8f5f54994611d4989794535b454892982242e919a2e",
+        "app/Services/System/Base/CompanyReferenceDataService.php": "5cce8d9ac5dc200759342ad357bdf8c566da283f69f7c0208fc166e36ad60aa4",
+        "app/Services/System/Finance/CashCursorPagination.php": "b6b1c78a96f73623a822ab2fff29171b5af38aea1d4f97fa58130d30e68f6974",
+        "app/Services/System/Finance/CashCursorPaginator.php": "7f2b10e033b4ab9d32c7018363c9770763e2ed84d3d7a2e982dd158f93e907e2",
+        "app/Services/System/Finance/CashRegisterAccess.php": "a8d9642501b8a6903136342dd5ae3458e613abd307cd975437555dd17ea43957",
+        "app/Services/System/Finance/CashSessionProjection.php": "e9301ee30f39bc9e66935846c7044bc2000af15f69bf72ddfa78838681cd148f",
+        "app/Services/System/Organizations/AccessScopeService.php": "d5bfc86ba8f3d81387dc5db143502312087807e3be6d6fd8695f66b9f12bc6a8",
+        "storage/app/cash-rare-baseline/CashMovementSearch.baseline.php": "25819ea8fe505bbbb62f385d1c37eab13e53c87d465e68ca43b6ab3fd1c8606e",
+        "storage/app/cash-rare-baseline/CashMovementSearch.source.php": "f12b1cf0529eb1ba8875fbe495d08214dd334585066746ce249ce23db3ce20f5",
+        "storage/app/cash-rare-baseline/CashMovementService.baseline.php": "ae2bf199b3d211c641a44a693dbf042bcd2529577d03411fb1ae168ea12b7638",
+        "storage/app/cash-rare-baseline/CashMovementService.source.php": "636fa0fb4d805ff22d928355fac96ce9ee466fb314e1178752fc79d2d7080225",
+        "storage/app/cash-rare-baseline/CashSessionService.baseline.php": "a70b682c170137570a0f33305312a14a6c65a1f3c23dc0b692359b47eb467630",
+        "storage/app/cash-rare-baseline/CashSessionService.source.php": "c6893b74cc339a74e34de3d8062efb4b80950ac956875ba1567a2ac392a52794",
+        "storage/app/cash-rare-baseline/MiscExpenseService.baseline.php": "03f34106f422374c7807bc92b49a80d56c3e1ef1aa020aab16728292b4885381",
+        "storage/app/cash-rare-baseline/MiscExpenseService.source.php": "957d7869a8e46d396afb7f688d7c53143c216ff8f81c0bf5fc0792e9b45a74b4",
+        "storage/app/cash-rare-baseline/companies.migration.php": "aba7fd44adc961e6278576d9395848b33431e8b9aab0ffba5ce3451aac3bb996",
+        "storage/app/cash-rare-baseline/expenses.migration.php": "6d7026d7e2283fe9db2d04d7081e76745492c35c2b937aec66281c08f578249e"
+    },
+    "product_sources_unchanged": true,
+    "elapsed_seconds": 223.483,
+    "process_peak_bytes": 47306688
+}

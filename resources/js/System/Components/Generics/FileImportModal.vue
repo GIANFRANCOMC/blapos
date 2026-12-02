@@ -5,7 +5,7 @@
             <section class="fg-import__section" :aria-labelledby="fileId + '-template'"><h3 :id="fileId + '-template'" class="fg-section-title">1. Prepara el archivo</h3><p class="fg-help">{{ instructions }}</p>
                 <button type="button" class="fg-button fg-button--template" :disabled="busy" @click="downloadTemplate"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"/>{{ downloadingTemplate ? 'Preparando plantilla…' : 'Plantilla Excel' }}</button>
             </section>
-            <section class="fg-import__section" :aria-labelledby="fileId + '-upload'"><h3 :id="fileId + '-upload'" class="fg-section-title">2. Selecciona el archivo y su almacén</h3>
+            <section class="fg-import__section" :aria-labelledby="fileId + '-upload'"><h3 :id="fileId + '-upload'" class="fg-section-title">{{ uploadTitle }}</h3>
                 <div class="fg-import__fields"><slot name="fields" :errors="errors" :busy="busy"/><p :id="fileId + '-help'" class="fg-help">{{ help }}</p>
                     <div class="fg-import__picker">
                         <input :id="fileId" ref="fileInput" class="fg-sr-only" type="file" accept=".xlsx,.xls,.csv" aria-required="true" :aria-invalid="Boolean(errors.file)" :aria-describedby="fileId + '-help ' + fileId + '-status' + (errors.file ? ' ' + fileId + '-error' : '')" :disabled="busy" @change="selectFile"/>
@@ -42,6 +42,7 @@ export default {
         modalSize: {type: String, default: "modal-lg"},
         resource: {type: String, required: true},
         instructions: {type: String, required: true},
+        uploadTitle: {type: String, default: "2. Selecciona el archivo y su almacén"},
         importRoute: {type: String, required: true},
         templateFileName: {type: String, required: true},
         help: {type: String, default: "Usa un archivo Excel o CSV de hasta 500 registros."},

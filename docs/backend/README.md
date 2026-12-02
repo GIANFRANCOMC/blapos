@@ -19,6 +19,9 @@ Consulta estas guías para trabajar con Laravel, reglas de negocio, endpoints, p
 - [Configuración inicial y caché](desarrollo/GENERALIDADES.md#cache-e-initparams) para consultas de arranque y sus dependencias.
 - [Reglas por módulo de System](system/README.md) y [Guest](guest/README.md) para estados, permisos y validaciones propias del flujo.
 - [Instalación y operación](despliegue/INSTALACION.md) para los procedimientos de entorno y despliegue.
+- [Referencias de errores HTTP](seguridad/ERROR_REFERENCES.md) para UUID, logs seguros, persistencia SQL y recuperación de incidencias.
+- [Consulta de errores en Platform](seguridad/PLATFORM_HTTP_ERRORS.md) para búsqueda por origen, UUID, código y fecha con cursor autenticado.
+- [Exportación CSV de errores](seguridad/PLATFORM_HTTP_ERROR_EXPORTS.md) para archivos privados por lotes, filtros, autorización y recuperación.
 
 El código se consulta desde [`app`](../../app), [`routes`](../../routes), [`config`](../../config), [`database`](../../database) y [`tests`](../../tests). Para cambios en la presentación que consumen estos contratos, consulta [Frontend](../frontend/README.md).
 

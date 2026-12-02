@@ -4,31 +4,31 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Services\System\Organizations\Roles\RolePermissionService;
-use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
+use App\Services\System\Organizations\Roles\{RolePermissionService};
+use Illuminate\Database\{Seeder};
+use Illuminate\Support\Facades\{DB};
 
 final class AccessProfilesSeeder extends Seeder {
 
     private const PROFILE_PERMISSIONS = [
         "vendedor" => [
-            ["routes" => ["workspace.index", "home.index", "account.index", "products.index", "services.index", "subscriptions.index", "categories.index", "brands.index"], "actions" => ["view"]],
+            ["routes" => ["home.index", "account.index", "products.index", "services.index", "subscriptions.index", "categories.index", "brands.index"], "actions" => ["view"]],
             ["routes" => ["customers.index", "sales.create", "sales.index", "sales.pos", "quotations.create", "quotations.index", "service_sessions.index"], "actions" => ["view", "create", "update", "operate"]],
             ["routes" => ["cash_sessions.index", "cash_movements.index"], "actions" => ["view", "operate"]],
         ],
         "compras" => [
-            ["routes" => ["workspace.index", "home.index", "account.index", "products.index", "services.index", "subscriptions.index", "categories.index", "brands.index", "stocks_management.kardex.index", "stocks_management.valued.index"], "actions" => ["view"]],
+            ["routes" => ["home.index", "account.index", "products.index", "services.index", "subscriptions.index", "categories.index", "brands.index", "stocks_management.kardex.index", "stocks_management.valued.index"], "actions" => ["view"]],
             ["routes" => ["purchases.create", "purchases.index", "purchases.receipts.index", "suppliers.index", "stocks_management.stock.index", "stocks_management.transfers.index", "stocks_management.guides.index"], "actions" => ["view", "create", "update", "operate", "import", "export"]],
         ],
         "gestion" => [
-            ["routes" => ["workspace.index", "home.index", "account.index", "reports.index", "companies.index", "branches.index", "users.index", "products.index", "services.index", "subscriptions.index", "categories.index", "brands.index", "customers.index", "sales.index", "purchases.index", "suppliers.index", "stocks_management.stock.index", "stocks_management.transfers.index", "stocks_management.guides.index", "stocks_management.kardex.index", "stocks_management.valued.index", "cash_summary.index"], "actions" => ["view", "export"]],
+            ["routes" => ["home.index", "account.index", "reports.index", "companies.index", "branches.index", "users.index", "products.index", "services.index", "subscriptions.index", "categories.index", "brands.index", "customers.index", "sales.index", "purchases.index", "suppliers.index", "stocks_management.stock.index", "stocks_management.transfers.index", "stocks_management.guides.index", "stocks_management.kardex.index", "stocks_management.valued.index", "cash_summary.index"], "actions" => ["view", "export"]],
             ["routes" => ["branches.index", "users.index", "products.index", "services.index", "subscriptions.index", "categories.index", "brands.index", "customers.index", "sales.index", "purchases.index", "suppliers.index"], "actions" => ["view", "create", "update", "import", "export"]],
         ],
         "auditoria" => [
-            ["routes" => ["workspace.index", "home.index", "account.index", "reports.index", "companies.index", "branches.index", "users.index", "customers.index", "products.index", "services.index", "subscriptions.index", "sales.index", "purchases.index", "stocks_management.stock.index", "stocks_management.transfers.index", "stocks_management.guides.index", "stocks_management.kardex.index", "stocks_management.valued.index", "cash_summary.index", "cash_movements.index"], "actions" => ["view", "export"]],
+            ["routes" => ["home.index", "account.index", "reports.index", "companies.index", "branches.index", "users.index", "customers.index", "products.index", "services.index", "subscriptions.index", "sales.index", "purchases.index", "stocks_management.stock.index", "stocks_management.transfers.index", "stocks_management.guides.index", "stocks_management.kardex.index", "stocks_management.valued.index", "cash_summary.index", "cash_movements.index"], "actions" => ["view", "export"]],
         ],
         "contador" => [
-            ["routes" => ["workspace.index", "home.index", "account.index", "reports.index", "companies.index", "sales.index", "purchases.index", "accounts_receivable.index", "accounts_payable.index", "cash_registers.index", "cash_sessions.index", "cash_movements.index", "cash_summary.index", "misc_expenses.index", "stocks_management.valued.index"], "actions" => ["view", "export"]],
+            ["routes" => ["home.index", "account.index", "reports.index", "companies.index", "sales.index", "purchases.index", "accounts_receivable.index", "accounts_payable.index", "cash_registers.index", "cash_sessions.index", "cash_movements.index", "cash_summary.index", "misc_expenses.index", "stocks_management.valued.index"], "actions" => ["view", "export"]],
             ["routes" => ["accounts_receivable.index", "accounts_payable.index", "misc_expenses.index", "cash_movements.index"], "actions" => ["view", "create", "update", "operate", "export"]],
         ],
     ];
@@ -64,6 +64,7 @@ final class AccessProfilesSeeder extends Seeder {
             }
 
             $roleIds[] = $roleId;
+
             $permissions = [];
 
             foreach(self::PROFILE_PERMISSIONS[$slug] as $group) {

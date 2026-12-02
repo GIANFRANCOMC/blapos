@@ -2,13 +2,13 @@
 
 ## Marco de trabajo
 
-El navbar ocupa todo el ancho sobre el riel oscuro y el panel de submódulos. Agrupa el isotipo de Inicio con el control del panel a la izquierda, el buscador queda centrado y las acciones de cuenta van a la derecha. El riel permanece visible en escritorio y tablet. El control de panel abre o cierra los submódulos desde 768 px y toda la navegación lateral en móvil. El breadcrumb ubica el contenido. [Navegación tenant](TENANT_NAVIGATION.md) · [Menu.js](../../../resources/js/System/Layout/Menu.js).
+El navbar ocupa todo el ancho sobre el riel oscuro y el panel de submódulos. Agrupa el isotipo de Inicio con el control del panel a la izquierda, el buscador queda centrado y las acciones de cuenta van a la derecha. El riel permanece visible en escritorio y tablet. El control de panel abre o cierra los submódulos desde 768 px y toda la navegación lateral en móvil. No hay breadcrumb dentro del contenido: el mundo/submódulo activos y el título ya identifican la ubicación. [Navegación tenant](TENANT_NAVIGATION.md) · [Menu.js](../../../resources/js/System/Layout/Menu.js).
 
 ## Composición según la tarea
 
 | Pantalla | Orden de lectura y superficie |
 | --- | --- |
-| Listado administrativo | Ubicación, filtros y acciones, tabla, paginador y total. Los controles comparten fila cuando hay espacio, en orden de lectura. |
+| Listado administrativo | Título y acción primaria, filtros con Acciones secundarias agrupadas, tabla y paginación exterior. Los CRUD sencillos muestran diez registros; el total sólo se presenta si lo entrega el contrato. [Patrón de CRUD sencillos](CRUD_SIMPLE.md). |
 | Alta o edición breve | Modal compartida, campos agrupados, validación junto al control y pie de acciones. Usa una página para formularios largos que requieran contexto persistente. |
 | Detalle de traslado | Datos de cabecera sobre las pestañas compactas de Productos, Recepciones e Historial. Etiqueta y valor juntos, título en el header y PDF en el pie. Referencia en [Control de stock y traslados](../../backend/system/modules/16_stock_management.md). |
 | Panel lateral o edición directa | Úsalo si hace falta consultar o editar un dato acotado conservando el contexto de la lista. Revisa primero las implementaciones existentes del área. |

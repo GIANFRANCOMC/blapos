@@ -371,6 +371,7 @@ return new class extends Migration {
             );
 
             $table->index(["status", "name"], "customers_operation_search_index");
+            $table->index(["name", "id"], "customers_name_id_idx");
 
         });
         Schema::create("warehouses", function(Blueprint $table) {
@@ -508,7 +509,11 @@ return new class extends Migration {
             $table->decimal("expected_amount", 15, 3)->default(0);
             $table->decimal("counted_amount", 15, 3)->default(0);
             $table->decimal("difference_amount", 15, 3)->default(0);
-            $table->text("observation")->nullable();
+            $table->text("observation")->charset("utf8mb4")->collation("utf8mb4_unicode_ci")->nullable();
+            $table->string("search_observation_prefix", 512)->charset("utf8mb4")->collation("utf8mb4_unicode_ci")->nullable()->virtualAs("LEFT(`observation`, 512)");
+            $table->boolean("search_observation_is_long")->virtualAs("CASE WHEN CHAR_LENGTH(`observation`) > 512 THEN 1 ELSE 0 END");
+            $table->boolean("search_observation_is_ascii")->virtualAs("CASE WHEN `observation` IS NULL OR LENGTH(`observation`) = CHAR_LENGTH(`observation`) THEN 1 ELSE 0 END");
+            $table->string("search_observation_ascii", 512)->charset("ascii")->collation("ascii_bin")->nullable()->virtualAs("CASE WHEN `search_observation_is_ascii` = 1 THEN LOWER(LEFT(`observation`, 512)) ELSE NULL END");
             $table->enum("status", ["open", "closed", "canceled"])->default("open");
 
             $table->timestamp("created_at")->useCurrent()->nullable();
@@ -525,6 +530,10 @@ return new class extends Migration {
             $table->index(["cash_register_id", "status", "opened_at", "id"], "cash_sessions_register_open_idx");
             $table->index(["branch_id", "opened_at", "id"], "cash_sessions_branch_date_idx");
             $table->index(["status", "opened_at", "id"], "cash_sessions_status_date_idx");
+            $table->rawIndex("status DESC, search_observation_is_ascii DESC, search_observation_is_long DESC, opened_at DESC, id DESC, branch_id DESC, cash_register_id DESC, opened_by DESC, closed_by DESC, search_observation_prefix DESC", "cash_sessions_text_page_idx");
+            $table->rawIndex("status DESC, search_observation_is_ascii DESC, search_observation_is_long DESC, opened_at DESC, id DESC, branch_id DESC, cash_register_id DESC, opened_by DESC, closed_by DESC, search_observation_ascii DESC", "cash_sessions_ascii_page_idx");
+            $table->rawIndex("opened_by DESC, status DESC, opened_at DESC, id DESC, branch_id DESC, cash_register_id DESC, closed_by DESC", "cash_sessions_opened_text_page_idx");
+            $table->rawIndex("closed_by DESC, status DESC, opened_at DESC, id DESC, branch_id DESC, cash_register_id DESC, opened_by DESC", "cash_sessions_closed_text_page_idx");
 
         });
 

@@ -1,9 +1,5 @@
 <template>
     <main class="fg-account-page" aria-labelledby="account-title">
-        <div class="fg-account-page__breadcrumb">
-            <Breadcrumb :list="[{title: 'Configuración'}, {title: 'Preferencias'}, {title: 'Mi cuenta', active: true}]"/>
-        </div>
-
         <header class="fg-page-header fg-account-page__hero">
             <div>
                 <h1 id="account-title" class="fg-title">Mi cuenta</h1>

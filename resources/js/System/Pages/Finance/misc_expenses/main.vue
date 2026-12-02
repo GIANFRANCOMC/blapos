@@ -11,6 +11,7 @@
         <div v-else class="fg-page-content fg-cash-page">
             <FgEmptyState
                 v-if="initError"
+                state="error"
                 title="No se pudieron preparar los gastos"
                 :description="queryError || 'Revisa tu conexión y vuelve a intentar.'">
                 <FgButton tone="secondary" @click="retryInitialLoad">Volver a intentar</FgButton>

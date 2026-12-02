@@ -1,0 +1,46 @@
+{
+    "cash_sessions": {
+        "columns": [
+            "search_observation_prefix",
+            "search_observation_is_long",
+            "search_observation_is_ascii",
+            "search_observation_ascii"
+        ],
+        "indexes": [
+            "cash_sessions_text_page_idx",
+            "cash_sessions_ascii_page_idx",
+            "cash_sessions_opened_text_page_idx",
+            "cash_sessions_closed_text_page_idx"
+        ],
+        "source_sha256": "eeed7e9713e8bf119f0e4a16e244f1d2807612bed2bdb5cd8606c0ca07d41e3d",
+        "sql": [
+            "alter table `cash_sessions` add `search_observation_prefix` varchar(512) character set utf8mb4 collate 'utf8mb4_unicode_ci' as (LEFT(`observation`, 512)), add `search_observation_is_long` tinyint(1) as (CASE WHEN CHAR_LENGTH(`observation`) > 512 THEN 1 ELSE 0 END), add `search_observation_is_ascii` tinyint(1) as (CASE WHEN `observation` IS NULL OR LENGTH(`observation`) = CHAR_LENGTH(`observation`) THEN 1 ELSE 0 END), add `search_observation_ascii` varchar(512) character set ascii collate 'ascii_bin' as (CASE WHEN `search_observation_is_ascii` = 1 THEN LOWER(LEFT(`observation`, 512)) ELSE NULL END)",
+            "alter table `cash_sessions` add index `cash_sessions_text_page_idx`(status DESC, search_observation_is_ascii DESC, search_observation_is_long DESC, opened_at DESC, id DESC, branch_id DESC, cash_register_id DESC, opened_by DESC, closed_by DESC, search_observation_prefix DESC)",
+            "alter table `cash_sessions` add index `cash_sessions_ascii_page_idx`(status DESC, search_observation_is_ascii DESC, search_observation_is_long DESC, opened_at DESC, id DESC, branch_id DESC, cash_register_id DESC, opened_by DESC, closed_by DESC, search_observation_ascii DESC)",
+            "alter table `cash_sessions` add index `cash_sessions_opened_text_page_idx`(opened_by DESC, status DESC, opened_at DESC, id DESC, branch_id DESC, cash_register_id DESC, closed_by DESC)",
+            "alter table `cash_sessions` add index `cash_sessions_closed_text_page_idx`(closed_by DESC, status DESC, opened_at DESC, id DESC, branch_id DESC, cash_register_id DESC, opened_by DESC)"
+        ]
+    },
+    "misc_expenses": {
+        "columns": [
+            "search_description_prefix",
+            "search_observation_prefix",
+            "search_details_are_long",
+            "search_text_is_ascii",
+            "search_reference_ascii",
+            "search_concept_ascii",
+            "search_description_ascii",
+            "search_observation_ascii"
+        ],
+        "indexes": [
+            "misc_expenses_text_page_idx",
+            "misc_expenses_ascii_page_idx"
+        ],
+        "source_sha256": "2c4642ce78b9786cdeec47c3fdc480941146b4e860ac0958e65e5e199d485f21",
+        "sql": [
+            "alter table `misc_expenses` add `search_description_prefix` varchar(128) character set utf8mb4 collate 'utf8mb4_unicode_ci' as (LEFT(`description`, 128)), add `search_observation_prefix` varchar(128) character set utf8mb4 collate 'utf8mb4_unicode_ci' as (LEFT(`observation`, 128)), add `search_details_are_long` tinyint(1) as (CASE WHEN CHAR_LENGTH(`description`) > 128 OR CHAR_LENGTH(`observation`) > 128 THEN 1 ELSE 0 END), add `search_text_is_ascii` tinyint(1) as (CASE WHEN (`reference` IS NULL OR LENGTH(`reference`) = CHAR_LENGTH(`reference`)) AND LENGTH(`concept`) = CHAR_LENGTH(`concept`) AND (`description` IS NULL OR LENGTH(`description`) = CHAR_LENGTH(`description`)) AND (`observation` IS NULL OR LENGTH(`observation`) = CHAR_LENGTH(`observation`)) THEN 1 ELSE 0 END), add `search_reference_ascii` varchar(100) character set ascii collate 'ascii_bin' as (CASE WHEN `search_text_is_ascii` = 1 THEN LOWER(`reference`) ELSE NULL END), add `search_concept_ascii` varchar(255) character set ascii collate 'ascii_bin' as (CASE WHEN `search_text_is_ascii` = 1 THEN LOWER(`concept`) ELSE NULL END), add `search_description_ascii` varchar(128) character set ascii collate 'ascii_bin' as (CASE WHEN `search_text_is_ascii` = 1 THEN LOWER(LEFT(`description`, 128)) ELSE NULL END), add `search_observation_ascii` varchar(128) character set ascii collate 'ascii_bin' as (CASE WHEN `search_text_is_ascii` = 1 THEN LOWER(LEFT(`observation`, 128)) ELSE NULL END)",
+            "alter table `misc_expenses` add index `misc_expenses_text_page_idx`(status DESC, search_text_is_ascii DESC, search_details_are_long DESC, expense_date DESC, id DESC, branch_id DESC, cash_session_id DESC, concept DESC, reference DESC, search_description_prefix DESC, search_observation_prefix DESC)",
+            "alter table `misc_expenses` add index `misc_expenses_ascii_page_idx`(status DESC, search_text_is_ascii DESC, search_details_are_long DESC, expense_date DESC, id DESC, branch_id DESC, cash_session_id DESC, search_concept_ascii DESC, search_reference_ascii DESC, search_description_ascii DESC, search_observation_ascii DESC)"
+        ]
+    }
+}

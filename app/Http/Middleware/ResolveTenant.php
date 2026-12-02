@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Services\Security\HttpErrors\{HttpErrorDestination};
 use App\Services\System\Tenancy\{TenantAdministrationService, TenantConnectionManager, TenantContext, TenantResolver};
 use Closure;
 use Illuminate\Http\{Request};
@@ -58,6 +59,9 @@ final class ResolveTenant {
             abort(404);
 
         }
+
+        // Capture validated identity before connection setup can fail or leave mutable context behind.
+        $request->attributes->set(HttpErrorDestination::ATTRIBUTE, HttpErrorDestination::tenant($tenant));
 
         $this->connectionManager->connect($tenant);
 

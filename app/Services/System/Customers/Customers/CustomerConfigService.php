@@ -20,18 +20,25 @@ final class CustomerConfigService extends BaseConfigService {
 
     protected static function buildConfig(string $page, ?int $userId = null): stdClass {
 
-        $references = CompanyReferenceDataService::forUser($userId);
-
         return self::data([
             "biometricDevices" => self::data([
-                "records" => $references->biometricDevices(),
+                "records" => [],
             ]),
             "identityDocumentTypes" => self::data([
-                "records" => MasterReferenceDataService::customerIdentityDocuments(),
+                "records" => MasterReferenceDataService::customerIdentityDocuments()
+                    ->map(fn($document) => $document->only(["id", "code", "name", "min_length", "max_length", "is_searchable"]))->values()->all(),
             ]),
             "genders" => Customer::getGenders(),
             "statuses" => Customer::getStatuses(),
         ]);
+
+    }
+
+    /** Permission-dependent device options are resolved live, only while registration is available. */
+    public static function biometricDeviceOptions(int $userId): array {
+
+        return CompanyReferenceDataService::forUser($userId)->biometricDevices(["id", "name", "branch_id", "ip_address"], ["branch:id,name"])
+            ->map(fn($device) => $device->only(["id", "name", "branch_id", "ip_address"]) + ["branch" => $device->branch?->only(["id", "name"])])->values()->all();
 
     }
 

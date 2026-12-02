@@ -1,0 +1,889 @@
+{
+  "scope": "Real Platform Blade and final Vite assets; synthetic API mocked by Playwright; no HTTP kernel or database",
+  "origin": "http://127.0.0.1:56674",
+  "matrix": [
+    {
+      "width": 1440,
+      "mode": "populated",
+      "geometry": {
+        "viewport": 1440,
+        "document": 1440,
+        "tableClient": 1382,
+        "tableScroll": 1382,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": null,
+        "filterHeight": 160.796875,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 32
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 1440,
+      "mode": "loader",
+      "geometry": {
+        "viewport": 1440,
+        "document": 1440,
+        "tableClient": 1382,
+        "tableScroll": 1382,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 160.796875,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 32
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 1440,
+      "mode": "empty",
+      "geometry": {
+        "viewport": 1440,
+        "document": 1440,
+        "tableClient": 1382,
+        "tableScroll": 1382,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 160.796875,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 32
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 1440,
+      "mode": "none",
+      "geometry": {
+        "viewport": 1440,
+        "document": 1440,
+        "tableClient": 1382,
+        "tableScroll": 1382,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 160.796875,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 32
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 1440,
+      "mode": "503",
+      "geometry": {
+        "viewport": 1440,
+        "document": 1440,
+        "tableClient": 1382,
+        "tableScroll": 1382,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 160.796875,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 32
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 1440,
+      "mode": "detailLongMetadata",
+      "dialog": {
+        "client": 758,
+        "scroll": 758
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 768,
+      "mode": "populated",
+      "geometry": {
+        "viewport": 768,
+        "document": 768,
+        "tableClient": 710,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": null,
+        "filterHeight": 230.796875,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 32
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 768,
+      "mode": "loader",
+      "geometry": {
+        "viewport": 768,
+        "document": 768,
+        "tableClient": 710,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 230.796875,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 32
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 768,
+      "mode": "empty",
+      "geometry": {
+        "viewport": 768,
+        "document": 768,
+        "tableClient": 710,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 230.796875,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 32
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 768,
+      "mode": "none",
+      "geometry": {
+        "viewport": 768,
+        "document": 768,
+        "tableClient": 710,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 230.796875,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 32
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 768,
+      "mode": "503",
+      "geometry": {
+        "viewport": 768,
+        "document": 768,
+        "tableClient": 710,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 230.796875,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 32
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "text",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          },
+          {
+            "type": "date",
+            "height": 36
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 768,
+      "mode": "detailLongMetadata",
+      "dialog": {
+        "client": 722,
+        "scroll": 722
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 390,
+      "mode": "populated",
+      "geometry": {
+        "viewport": 390,
+        "document": 390,
+        "tableClient": 362,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": null,
+        "filterHeight": 435.59375,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 40
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 390,
+      "mode": "loader",
+      "geometry": {
+        "viewport": 390,
+        "document": 390,
+        "tableClient": 362,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 435.59375,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 40
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 390,
+      "mode": "empty",
+      "geometry": {
+        "viewport": 390,
+        "document": 390,
+        "tableClient": 362,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 435.59375,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 40
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 390,
+      "mode": "none",
+      "geometry": {
+        "viewport": 390,
+        "document": 390,
+        "tableClient": 362,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 435.59375,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 40
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 390,
+      "mode": "503",
+      "geometry": {
+        "viewport": 390,
+        "document": 390,
+        "tableClient": 362,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 435.59375,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 40
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 390,
+      "mode": "detailLongMetadata",
+      "dialog": {
+        "client": 368,
+        "scroll": 368
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 320,
+      "mode": "populated",
+      "geometry": {
+        "viewport": 320,
+        "document": 320,
+        "tableClient": 292,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": null,
+        "filterHeight": 435.59375,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 40
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 320,
+      "mode": "loader",
+      "geometry": {
+        "viewport": 320,
+        "document": 320,
+        "tableClient": 292,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 435.59375,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 40
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 320,
+      "mode": "empty",
+      "geometry": {
+        "viewport": 320,
+        "document": 320,
+        "tableClient": 292,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 435.59375,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 40
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 320,
+      "mode": "none",
+      "geometry": {
+        "viewport": 320,
+        "document": 320,
+        "tableClient": 292,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 435.59375,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 40
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 320,
+      "mode": "503",
+      "geometry": {
+        "viewport": 320,
+        "document": 320,
+        "tableClient": 292,
+        "tableScroll": 1020,
+        "headingOutside": true,
+        "footerOutside": true,
+        "feedbackCentered": true,
+        "filterHeight": 435.59375,
+        "inputs": [
+          {
+            "type": "search",
+            "height": 40
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "text",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          },
+          {
+            "type": "date",
+            "height": 44
+          }
+        ],
+        "counterText": false
+      },
+      "result": "PASS"
+    },
+    {
+      "width": 320,
+      "mode": "detailLongMetadata",
+      "dialog": {
+        "client": 298,
+        "scroll": 298
+      },
+      "result": "PASS"
+    }
+  ],
+  "flows": [
+    {
+      "name": "cursorFiltersAndFocus",
+      "result": "PASS"
+    },
+    {
+      "name": "pageSizeKeepsAppliedFiltersAndFocus",
+      "result": "PASS"
+    },
+    {
+      "name": "detailFocusTrapEscapeAndRestore",
+      "result": "PASS"
+    },
+    {
+      "name": "detailRetryPreservesFocusDuringLoader",
+      "result": "PASS"
+    },
+    {
+      "name": "deletedDetailRefreshFocus",
+      "result": "PASS"
+    },
+    {
+      "name": "remoteOptionsLoadMoreAndContext",
+      "result": "PASS"
+    },
+    {
+      "name": "staleTenantResponseNeverReturns",
+      "result": "PASS"
+    },
+    {
+      "name": "copyRealKeyboardAndStableWidth",
+      "result": "PASS"
+    },
+    {
+      "name": "copyDeniedSelectsWithoutVisibleProse",
+      "result": "PASS"
+    },
+    {
+      "name": "copyBusyKeepsButtonWidth",
+      "result": "PASS"
+    },
+    {
+      "name": "navigationBackForwardReloadAndUppercaseTenant",
+      "result": "PASS"
+    },
+    {
+      "name": "sessionHtmlIsNotAnEmptySuccess",
+      "result": "PASS"
+    }
+  ],
+  "screenshots": [
+    "storage/app/platform-http-errors-qa/populated-desktop.png",
+    "storage/app/platform-http-errors-qa/503-desktop.png",
+    "storage/app/platform-http-errors-qa/detail-desktop.png",
+    "storage/app/platform-http-errors-qa/populated-mobile.png",
+    "storage/app/platform-http-errors-qa/503-mobile.png",
+    "storage/app/platform-http-errors-qa/detail-mobile.png"
+  ],
+  "failures": [],
+  "pageErrors": [],
+  "assetFailures": [],
+  "externalRequests": [],
+  "source_sha256_before": {
+    "resources/js/Platform/App.vue": "8e304617b278a4c9899b99e4765af76474c327333f407d65b7a9af6a504c79cf",
+    "resources/js/Platform/pages/HttpErrorIndex.vue": "0d1fc7fa4b73bf8507cf30de6d371589a648137610e3fbddbea3b7f39d91289b",
+    "resources/js/Platform/components/HttpErrorReference.vue": "53d835e619fa54e95999ad026cbbe54cd5b13b3b9d911212508218d0758dd659",
+    "resources/js/Platform/httpErrors.js": "f629802cca605a795d15c38750da6e426a5e10cc00823b047b2200bb16a7aeb3",
+    "resources/js/Platform/pages/TenantDetail.vue": "17a7cf77f4bf77a9baab0a5c0f38e641844ab011070a570b87a00e818a2f9171",
+    "resources/css/Platform/app.css": "fc85af6ed1e7d0aca831146e208eab391e8eec8880bf250e3e46c16f1e773fd2",
+    "resources/css/Platform/http-errors.css": "56a31b2789a7c7c5c9d23662022a61d8d1ea45a2adfb88e2983322eec33bae30"
+  },
+  "product_manifest_before": "35839a395498a23f5d2419d48be1d767e97f359d13980bc808e3549e84a58009",
+  "shadow_manifest": "5562d026e14980431abd8b76a40515df0208d7bc231caa99a6af6baf0f694d37",
+  "source_sha256_after": {
+    "resources/js/Platform/App.vue": "8e304617b278a4c9899b99e4765af76474c327333f407d65b7a9af6a504c79cf",
+    "resources/js/Platform/pages/HttpErrorIndex.vue": "0d1fc7fa4b73bf8507cf30de6d371589a648137610e3fbddbea3b7f39d91289b",
+    "resources/js/Platform/components/HttpErrorReference.vue": "53d835e619fa54e95999ad026cbbe54cd5b13b3b9d911212508218d0758dd659",
+    "resources/js/Platform/httpErrors.js": "f629802cca605a795d15c38750da6e426a5e10cc00823b047b2200bb16a7aeb3",
+    "resources/js/Platform/pages/TenantDetail.vue": "17a7cf77f4bf77a9baab0a5c0f38e641844ab011070a570b87a00e818a2f9171",
+    "resources/css/Platform/app.css": "fc85af6ed1e7d0aca831146e208eab391e8eec8880bf250e3e46c16f1e773fd2",
+    "resources/css/Platform/http-errors.css": "56a31b2789a7c7c5c9d23662022a61d8d1ea45a2adfb88e2983322eec33bae30"
+  },
+  "product_manifest_after": "35839a395498a23f5d2419d48be1d767e97f359d13980bc808e3549e84a58009",
+  "sources_unchanged": true,
+  "product_manifest_unchanged": true,
+  "completed": true,
+  "finished_at": "2026-12-01T20:08:15.130Z"
+}

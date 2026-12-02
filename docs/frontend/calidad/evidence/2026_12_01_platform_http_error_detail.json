@@ -1,0 +1,184 @@
+{
+  "date": "2026-12-01",
+  "scope": "Platform error detail presentation; real Blade/Vite, synthetic APIs, database blocked. No benchmark or backend change.",
+  "frontend_tests": {
+    "passed": 340,
+    "failed": 0,
+    "duration_ms": 16307.8138,
+    "tests": 340,
+    "platform_tests": 36
+  },
+  "build": {
+    "passed": true,
+    "manifest": "cba905b39956bda722fefed6480f825cfad4ab20b5df7092e0dc6a8eccf1ca8a",
+    "seconds": 21.13
+  },
+  "contracts": {
+    "count": 8,
+    "changes": [],
+    "before": {
+      "routes/platform.php": "2bc25f39abdbe5953452864609b906204b5a451775ae8aa1cfa1c866028f874a",
+      "app/Http/Middleware/EnsurePlatformAuthenticated.php": "e87f4c218f92d9d612cf231e51d43c920084ccb70cd6c1dbdaaa6234e3fc757d",
+      "app/Http/Controllers/Platform/HttpErrorController.php": "61685676e071100dc80681b8761b0afd896fdb1269fcdff3e87f7167b46e9018",
+      "app/Services/Platform/HttpErrors/HttpErrorQueryService.php": "f00b7bf4cf18ff248d3ee3f009e03042157a3aca0df88f2e39f3d83913a56a84",
+      "app/Services/Platform/HttpErrors/HttpErrorCursor.php": "a648cb8ebc94e40583651dc41b02372bb53afa3eeb5c1bb5d2379b87551a137e",
+      "resources/js/Platform/httpErrors.js": "e83bbbf32b9a0dcc4d73f55832399039f6e7ec9648686fe1235dddef30a25c3d",
+      "resources/js/Platform/httpErrorExports.js": "c0cf2c53e2f649e985a0d9c3dbbbbcd0a93628d5a8f8ec9d255854a3476bedaf",
+      "resources/js/Platform/components/HttpErrorReference.vue": "53d835e619fa54e95999ad026cbbe54cd5b13b3b9d911212508218d0758dd659"
+    },
+    "parent_methods_unchanged": true
+  },
+  "detail": {
+    "scope": "Real Platform Blade and product Vite assets; focused detail UI regression with three synthetic rows; database access blocked by fixture. No performance benchmark or massive seed.",
+    "origin": "http://127.0.0.1:57731",
+    "matrix": [
+      {
+        "width": 1440,
+        "mode": "detailLongMetadata",
+        "dialog": {
+          "client": 758,
+          "scroll": 758
+        },
+        "scroll": {
+          "bodyClient": 667,
+          "bodyScroll": 667,
+          "overflowY": "auto",
+          "headTop": 98.265625,
+          "footBottom": 901.71875,
+          "headerShift": 0,
+          "footerShift": 0
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 768,
+        "mode": "detailLongMetadata",
+        "dialog": {
+          "client": 726,
+          "scroll": 726
+        },
+        "scroll": {
+          "bodyClient": 667,
+          "bodyScroll": 667,
+          "overflowY": "auto",
+          "headTop": 98.265625,
+          "footBottom": 901.71875,
+          "headerShift": 0,
+          "footerShift": 0
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 390,
+        "mode": "detailLongMetadata",
+        "dialog": {
+          "client": 372,
+          "scroll": 372
+        },
+        "scroll": {
+          "bodyClient": 672,
+          "bodyScroll": 971,
+          "overflowY": "auto",
+          "headTop": 9,
+          "footBottom": 835,
+          "headerShift": 0,
+          "footerShift": 0
+        },
+        "result": "PASS"
+      },
+      {
+        "width": 320,
+        "mode": "detailLongMetadata",
+        "dialog": {
+          "client": 302,
+          "scroll": 302
+        },
+        "scroll": {
+          "bodyClient": 672,
+          "bodyScroll": 1049,
+          "overflowY": "auto",
+          "headTop": 9,
+          "footBottom": 835,
+          "headerShift": 0,
+          "footerShift": 0
+        },
+        "result": "PASS"
+      }
+    ],
+    "flows": [
+      {
+        "name": "detailFocusTrapEscapeAndRestore",
+        "result": "PASS"
+      },
+      {
+        "name": "detailRetryPreservesFocusDuringLoader",
+        "result": "PASS"
+      },
+      {
+        "name": "deletedDetailRefreshFocus",
+        "result": "PASS"
+      },
+      {
+        "name": "closeLoadingAndReopenIgnoresLateResponse",
+        "result": "PASS"
+      },
+      {
+        "name": "detailContextAndUuidGuardsAndNavigation",
+        "result": "PASS"
+      },
+      {
+        "name": "detailSessionAndPermissions",
+        "result": "PASS"
+      },
+      {
+        "name": "detailNullMetadata",
+        "result": "PASS"
+      },
+      {
+        "name": "detailCopyNormalDeniedAndBusy",
+        "result": "PASS"
+      }
+    ],
+    "screenshots": [
+      "storage/app/platform-error-detail-qa/detail-viewport-1440.png",
+      "storage/app/platform-error-detail-qa/detail-viewport-768.png",
+      "storage/app/platform-error-detail-qa/detail-viewport-390.png",
+      "storage/app/platform-error-detail-qa/detail-viewport-320-technical.png"
+    ],
+    "failures": [],
+    "pageErrors": [],
+    "assetFailures": [],
+    "externalRequests": [],
+    "source_sha256_before": {
+      "resources/js/Platform/App.vue": "8e304617b278a4c9899b99e4765af76474c327333f407d65b7a9af6a504c79cf",
+      "resources/js/Platform/pages/HttpErrorIndex.vue": "9b0242ac54da22ec53bb0e3ac143b0882856a08bbbd8ea852eca7343399ef1e1",
+      "resources/js/Platform/components/HttpErrorReference.vue": "53d835e619fa54e95999ad026cbbe54cd5b13b3b9d911212508218d0758dd659",
+      "resources/js/Platform/components/HttpErrorStatus.vue": "100cf37374b4a1eaac89588c5d0f0f5a3db466c74e8611f95400f8fa1ed31460",
+      "resources/js/Platform/components/HttpErrorDetail.vue": "d4b7ddd33a2a2b7dc58fdda8a0016b1f52fb42fbf9fc541e54a8b83cee70bdad",
+      "resources/js/Platform/httpErrors.js": "e83bbbf32b9a0dcc4d73f55832399039f6e7ec9648686fe1235dddef30a25c3d",
+      "resources/css/Platform/app.css": "fc85af6ed1e7d0aca831146e208eab391e8eec8880bf250e3e46c16f1e773fd2",
+      "resources/css/Platform/http-errors.css": "6a47763eb3d18105f54986d60e8b7eea7dc0a5562b7ed73b4a639651cc8b6d1d"
+    },
+    "product_manifest_before": "cba905b39956bda722fefed6480f825cfad4ab20b5df7092e0dc6a8eccf1ca8a",
+    "source_sha256_after": {
+      "resources/js/Platform/App.vue": "8e304617b278a4c9899b99e4765af76474c327333f407d65b7a9af6a504c79cf",
+      "resources/js/Platform/pages/HttpErrorIndex.vue": "9b0242ac54da22ec53bb0e3ac143b0882856a08bbbd8ea852eca7343399ef1e1",
+      "resources/js/Platform/components/HttpErrorReference.vue": "53d835e619fa54e95999ad026cbbe54cd5b13b3b9d911212508218d0758dd659",
+      "resources/js/Platform/components/HttpErrorStatus.vue": "100cf37374b4a1eaac89588c5d0f0f5a3db466c74e8611f95400f8fa1ed31460",
+      "resources/js/Platform/components/HttpErrorDetail.vue": "d4b7ddd33a2a2b7dc58fdda8a0016b1f52fb42fbf9fc541e54a8b83cee70bdad",
+      "resources/js/Platform/httpErrors.js": "e83bbbf32b9a0dcc4d73f55832399039f6e7ec9648686fe1235dddef30a25c3d",
+      "resources/css/Platform/app.css": "fc85af6ed1e7d0aca831146e208eab391e8eec8880bf250e3e46c16f1e773fd2",
+      "resources/css/Platform/http-errors.css": "6a47763eb3d18105f54986d60e8b7eea7dc0a5562b7ed73b4a639651cc8b6d1d"
+    },
+    "product_manifest_after": "cba905b39956bda722fefed6480f825cfad4ab20b5df7092e0dc6a8eccf1ca8a",
+    "sources_unchanged": true,
+    "product_manifest_unchanged": true,
+    "completed": true,
+    "finished_at": "2026-12-01T23:04:42.42Z"
+  },
+  "limitations": [
+    "Synthetic API responses; backend suite not rerun for this presentation-only change.",
+    "Manual screen reader and Safari review pending.",
+    "Benchmarking and massive seed deferred."
+  ]
+}

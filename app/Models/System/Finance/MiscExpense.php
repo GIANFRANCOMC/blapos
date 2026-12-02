@@ -12,6 +12,11 @@ final class MiscExpense extends Model {
 
     protected $table = "misc_expenses";
 
+    protected $hidden = [
+        "search_description_prefix", "search_observation_prefix", "search_text_is_ascii", "search_details_are_long",
+        "search_reference_ascii", "search_concept_ascii", "search_description_ascii", "search_observation_ascii",
+    ];
+
     protected $fillable = [
         "branch_id",
         "cash_session_id",

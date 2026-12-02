@@ -61,27 +61,47 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--fg-space-3);
 }
+.fg-cash-overview { margin: 0; }
 .fg-cash-overview__item,
 .fg-cash-summary__card {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     min-width: 0;
-    gap: var(--fg-space-2);
-    padding: var(--fg-space-4);
+    gap: var(--fg-space-1);
+    padding: var(--fg-space-3);
     border: 1px solid var(--fg-border);
     border-radius: var(--fg-radius);
     background: var(--fg-surface);
 }
-.fg-cash-overview__item strong,
+.fg-cash-overview__item {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--fg-space-3);
+    min-block-size: 56px;
+    padding-inline: var(--fg-space-4);
+}
+.fg-cash-overview__label {
+    min-inline-size: 0;
+    min-block-size: 1lh;
+    color: var(--fg-muted);
+    font-size: var(--fg-body-size);
+    font-weight: var(--fg-label-weight);
+    line-height: 1.35;
+}
+.fg-cash-overview__value,
 .fg-cash-summary__card strong {
+    min-inline-size: 0;
+    min-block-size: 1lh;
+    margin: 0;
     color: var(--fg-heading);
     font-size: var(--fg-title-size);
     font-weight: var(--fg-title-weight);
     font-variant-numeric: tabular-nums;
+    line-height: 1.1;
     overflow-wrap: anywhere;
 }
-.fg-cash-overview__item > span:last-child,
 .fg-cash-summary__card small {
     color: var(--fg-muted);
     font-size: var(--fg-help-size);
@@ -147,8 +167,18 @@
     .fg-cash-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 575.98px) {
-    .fg-cash-overview,
-    .fg-cash-summary,
+    .fg-cash-overview { gap: var(--fg-space-2); }
+    .fg-cash-overview__item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--fg-space-1);
+        padding: var(--fg-space-2);
+    }
+    .fg-cash-overview__label {
+        min-block-size: 2lh;
+        font-size: var(--fg-help-size);
+        line-height: 1.25;
+    }
     .fg-cash-payment-grid,
     .fg-cash-form-grid { grid-template-columns: minmax(0, 1fr); }
     .fg-cash-form-grid__wide { grid-column: auto; }
