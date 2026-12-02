@@ -105,6 +105,18 @@
     font-weight: var(--fg-label-weight);
     letter-spacing: 0;
 }
+.fg-record-codes,
+.fg-product-codes {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow-wrap: anywhere;
+}
+.fg-record-codes small,
+.fg-product-codes small {
+    font-size: var(--fg-help-size);
+    color: var(--fg-muted);
+}
 .fg-entity-empty-state .fg-empty-state__custom-image {
     width: min(16rem, 70vw);
     height: 9.5rem;

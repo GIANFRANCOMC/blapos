@@ -7,7 +7,7 @@
                 <th scope="col" role="columnheader" class="fg-align-center">Estado</th><th scope="col" role="columnheader"><span class="visually-hidden">Acciones</span></th>
             </tr></thead>
             <tbody role="rowgroup">
-                <RecordListStateRow v-if="loading || failed || !records.length" :column-count="5" :loading="loading" :failed="failed" loading-label="Buscando clientes…"
+                <RecordListStateRow v-if="loading || failed || !records.length" :column-count="5" :loading="loading" :failed="failed" loading-label="Cargando clientes…"
                     error-title="No se pudieron consultar los clientes" :error-description="error"
                     :empty-title="hasCursor ? 'No hay clientes en esta página' : hasFilters ? 'No encontramos clientes con estos filtros' : 'Aún no hay clientes registrados'"
                     :empty-description="hasCursor ? 'Los registros pueden haber cambiado. Vuelve al inicio para continuar.' : hasFilters ? 'Prueba con otro dato o limpia los filtros.' : 'Agrega un cliente o importa tu directorio para comenzar.'" @retry="$emit('retry')">
@@ -16,9 +16,10 @@
                 <tr v-else v-for="record in records" :key="record.id" role="row">
                     <td class="fg-entity-table__identification-cell" role="cell">
                         <span class="fg-record-table__label" aria-hidden="true">Documento</span>
-                        <span class="fg-record-table__value"><span class="fg-entity-identifier__label">{{ record.identity_document_type?.code?.toUpperCase() || record.identity_document_type?.name || 'Documento' }}</span>
-                            <span class="fg-customer-table__document">{{ record.document_number || '—' }}</span>
-                        </span>
+                        <div class="fg-record-table__value fg-record-codes">
+                            <small>{{ record.identity_document_type?.code?.toUpperCase() || record.identity_document_type?.name || 'Documento' }}</small>
+                            <span>{{ record.document_number || '—' }}</span>
+                        </div>
                     </td>
                     <td class="fg-record-table__identity" role="cell">
                         <span class="fg-entity-table__name" v-text="record.name"/>
@@ -36,7 +37,7 @@
                         <FgButton v-if="actions.view" tone="link" class="fg-button--small" :aria-label="`Ver ficha de ${record.name}`" @click="$emit('view', record)">Ver ficha</FgButton>
                         <TableActionsDropdown :label="`Acciones de ${record.name}`">
                             <li v-if="actions.update"><button type="button" class="fg-menu__item" @click="$emit('edit', record)">Editar cliente</button></li>
-                            <li v-if="actions.view"><button type="button" class="fg-menu__item" @click="$emit('carnet', record)">Carnet</button></li>
+                            <li v-if="actions.view"><button type="button" class="fg-menu__item" @click="$emit('carnet', record)">Visualizar carnet</button></li>
                             <li v-if="canRegisterFingerprint"><button type="button" class="fg-menu__item" @click="$emit('fingerprint', record)">Registrar huella</button></li>
                         </TableActionsDropdown>
                         </div>

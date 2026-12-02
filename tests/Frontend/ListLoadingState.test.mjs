@@ -198,6 +198,10 @@ for(const [path, name, recordsPath, loadingPath, argType] of lists) {
         }
         if(/^Finance\/(cash_registers|cash_sessions|cash_movements|cash_summary|misc_expenses)\//.test(path) || argType === "customerCursor") {
             const context = contextFor(loadingPath);
+            if(argType === "customerCursor") {
+                context.documentRequest = createLatestRequest();
+                context.cancelDocumentSearch = method(root + path, "cancelDocumentSearch", {Alerts: {swals: noop}}).bind(context);
+            }
             const lifecycleSource = path === "Finance/misc_expenses/main.vue" || argType === "customerCursor" ? root + path : root + "Finance/cash_shared/CashPageMixin.js";
             const dispose = method(lifecycleSource, "beforeUnmount", {
                 clearModalFocusReturn: noop,
@@ -205,7 +209,7 @@ for(const [path, name, recordsPath, loadingPath, argType] of lists) {
             });
             request = deferred();
             const pending = run.call(context);
-            dispose.call(context);
+            await dispose.call(context);
             const page = isCursor ? {...emptyCursorPagination(), data: [{id: 42}], count: 1} : {...emptyPagination(), data: [{id: 42}], total: 1};
             const payload = name === "getRegisters" ? [{id: 42}]
                 : name === "getSummary" ? {session_count: 1, payments: [{payment_method_id: 42}], totals: {}}

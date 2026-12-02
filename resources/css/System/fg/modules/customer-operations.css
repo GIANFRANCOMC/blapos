@@ -23,7 +23,6 @@
 .fg-customer-table .fg-entity-table__name {
     color: var(--fg-heading);
     font-size: var(--fg-body-size);
-    font-weight: var(--fg-title-weight);
     line-height: 1.35;
     overflow-wrap: anywhere;
 }

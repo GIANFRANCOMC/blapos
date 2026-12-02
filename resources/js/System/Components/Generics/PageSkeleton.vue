@@ -1,6 +1,6 @@
 <template>
-    <section class="fg-page-skeleton fg-skeleton" role="status" aria-live="polite" aria-busy="true" aria-label="Cargando configuración">
-        <span class="fg-sr-only">Cargando configuración</span>
+    <section class="fg-page-skeleton fg-skeleton" role="status" aria-live="polite" aria-busy="true" :aria-label="label">
+        <span class="fg-sr-only">{{ label }}</span>
         <FgSkeletonFilters/>
         <div v-if="table" class="fg-table-scroll fg-page-skeleton__surface" aria-hidden="true">
             <table class="fg-table">
@@ -11,7 +11,7 @@
                 </thead>
                 <tbody>
                     <tr class="fg-table__state">
-                        <td><FgListLoading label="Cargando configuración…"/></td>
+                        <td><FgListLoading :label="`${label}…`"/></td>
                     </tr>
                 </tbody>
             </table>
@@ -26,6 +26,9 @@ import FgSkeletonFilters from "@System/Components/Figma/FgSkeletonFilters.vue";
 
 export default {
     components: {FgListLoading, FgSkeletonFilters},
-    props: {table: Boolean}
+    props: {
+        table: Boolean,
+        label: {type: String, default: "Cargando configuración"}
+    }
 };
 </script>

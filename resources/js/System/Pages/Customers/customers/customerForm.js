@@ -21,7 +21,7 @@ const FORM_FIELDS = {
 };
 
 const CUSTOMER_FORM_TABS = [
-    {id: "client", label: "Cliente", icon: "fa-solid fa-user", fields: ["identity_document_type", "identity_document_type_id", "document_number", "name", "status", "email", "phone_number", "gender", "birthdate"]},
+    {id: "client", label: "Cliente", icon: "fa-solid fa-user", fields: ["identity_document_type", "identity_document_type_id", "document_number", "name", "email", "phone_number", "status", "gender", "birthdate"]},
     {id: "emergency", label: "Adicional", icon: "fa-solid fa-address-card", fields: ["emergency_contact_name", "emergency_contact_phone", "medical_notes"]}
 ];
 
@@ -56,7 +56,7 @@ const VALIDATION_RULES = {
 const ERROR_LABELS = {
     identity_document_type: "Tipo de documento",
     document_number: "Número de documento",
-    name: "Nombre",
+    name: "Nombre del cliente",
     email: "Correo electrónico",
     phone_number: "Celular",
     gender: "Género",
@@ -108,13 +108,13 @@ const TEXTS = {
         search: "Buscar",
         add: "Agregar cliente",
         edit: "Editar cliente",
-        carnet: "Carnet",
+        carnet: "Visualizar carnet",
         registerBiometric: "Registrar huella"
     },
     form: {
         identityDocumentType: "Tipo de documento",
         documentNumber: "Número de documento",
-        name: "Nombre",
+        name: "Nombre del cliente",
         email: "Correo electrónico",
         phoneNumber: "Celular",
         gender: "Género",

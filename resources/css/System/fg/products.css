@@ -10,8 +10,6 @@
 .fg-products-table__price { width: 16%; }
 .fg-products-table__status { width: 13%; }
 .fg-products-table__actions { width: 9%; }
-.fg-product-codes { display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
-.fg-product-codes small { font-size: var(--fg-help-size); color: var(--fg-muted); }
 .fg-product-cell { display: flex; align-items: center; gap: 10px; }
 .fg-product-cell__copy { flex: 1; min-width: 0; }
 .fg-product-name { font-weight: var(--fg-label-weight); display: block; overflow-wrap: anywhere; }

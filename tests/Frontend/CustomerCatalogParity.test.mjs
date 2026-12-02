@@ -49,7 +49,7 @@ test("clientes comparte tabla, acciones y modales del catálogo sin perder carne
     assert.match(source, /@click="downloadRecords"/);
     assert.match(source, /@click="openImportModal"/);
     assert.match(source, /#footer>[\s\S]*?<CursorPaginator/);
-    assert.match(source, /<RecordListSection :title="customerListTitle">/);
+    assert.match(source, /<RecordListSection :title="customerListTitle" class="fg-customer-directory__list">/);
     assert.match(source, /class="fg-list-order" label="Ordenado por"/);
     assert.doesNotMatch(source, /Directorio de clientes|singular="cliente en esta página"|:count="entityList/);
     assert.doesNotMatch(source, /records\.total|current_page|\?page=/);
