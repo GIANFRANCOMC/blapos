@@ -13,7 +13,7 @@ use App\Services\System\Catalogs\Recipes\{RecipeConfigService};
 use App\Services\System\Catalogs\Services\{ServiceConfigService};
 use App\Services\System\Catalogs\Subscriptions\{SubscriptionConfigService};
 use App\Services\System\Customers\Customers\{CustomerConfigService};
-use App\Services\System\Customers\Tracking\{TrackingAttendanceConfigService, TrackingCustomerConfigService, TrackingSubscriptionConfigService};
+use App\Services\System\Customers\Tracking\{TrackingAttendanceConfigService, TrackingSubscriptionConfigService};
 use App\Services\System\Devices\BiometricDevices\{BiometricDeviceConfigService};
 use App\Services\System\Essentials\{DashboardConfigService, ReportConfigService};
 use App\Services\System\Finance\{CashMovementConfigService, CashRegisterConfigService, CashSessionConfigService, CashSummaryConfigService, MiscExpenseConfigService};
@@ -108,7 +108,6 @@ final class InitParamsCacheInvalidationService {
             CustomerConfigService::class,
             SaleConfigService::class,
             TrackingAttendanceConfigService::class,
-            TrackingCustomerConfigService::class,
             TrackingSubscriptionConfigService::class,
             ServiceOperationConfigService::class,
         ],
@@ -210,7 +209,6 @@ final class InitParamsCacheInvalidationService {
             StockManagementConfigService::class,
             SubscriptionConfigService::class,
             TrackingAttendanceConfigService::class,
-            TrackingCustomerConfigService::class,
             TrackingSubscriptionConfigService::class,
             UserAttendanceConfigService::class,
             UserConfigService::class,

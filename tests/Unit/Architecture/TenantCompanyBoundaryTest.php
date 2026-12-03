@@ -12,6 +12,7 @@ use Tests\{TestCase};
 final class TenantCompanyBoundaryTest extends TestCase {
 
     private const BACKEND_COMPANY_ID_USAGE = [
+        "app/Http/Requests/System/Customers/Customers/CustomerHistoryRequest.php" => 1,
         "app/Models/Guest/Branch.php" => 2,
         "app/Models/Guest/Company.php" => 1,
         "app/Models/Guest/CompanySocialMedia.php" => 2,
@@ -174,6 +175,23 @@ final class TenantCompanyBoundaryTest extends TestCase {
 
             $content = file_get_contents($file->getPathname());
 
+            if($file->getFilename() === "2026_12_02_000005_merge_customer_history_navigation.php") {
+                // User-authorized catalog consolidation; operational tables remain outside this one exception.
+                preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
+                $allowed = ["sub_sections", "menu_groups", "companies_sub_sections", "role_sub_sections", "user_preferences", "user_navigation_metrics"];
+                $this->assertNotEmpty($tables[1]);
+                $this->assertSame([], array_values(array_diff($tables[1], $allowed)));
+                $this->assertStringContainsString("INSERT INTO user_navigation_metrics", $content);
+                $this->assertStringContainsString("private const CUSTOMERS = 40", $content);
+                $this->assertStringContainsString("private const RETIRED_HISTORY = 41", $content);
+                preg_match_all('/DB::statement\("([^"]+)"/s', $content, $statements);
+                $this->assertCount(1, $statements[1]);
+                $this->assertSame("INSERT INTO user_navigation_metrics (user_id, sub_section_id, visit_count) SELECT legacy.user_id, ?, legacy.visit_count FROM user_navigation_metrics AS legacy WHERE legacy.sub_section_id = ? ON DUPLICATE KEY UPDATE visit_count = user_navigation_metrics.visit_count + VALUES(visit_count)", preg_replace('/\s+/', ' ', trim($statements[1][0])));
+                $this->assertDoesNotMatchRegularExpression('/\b(?:DB::(?:insert|update|delete|unprepared)|Schema::)/', $content);
+
+                continue;
+            }
+
             $this->assertStringNotContainsString(
                 "DB::table(",
                 $content,
@@ -271,6 +289,7 @@ final class TenantCompanyBoundaryTest extends TestCase {
         ksort($usage);
 
         $this->assertSame(self::BACKEND_COMPANY_ID_USAGE, $usage);
+        $this->assertStringContainsString('"company_id" => ["prohibited"]', file_get_contents(app_path("Http/Requests/System/Customers/Customers/CustomerHistoryRequest.php")));
 
     }
 

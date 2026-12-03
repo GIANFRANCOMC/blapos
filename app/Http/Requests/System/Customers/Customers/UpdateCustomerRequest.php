@@ -23,4 +23,16 @@ final class UpdateCustomerRequest extends FormRequest {
 
     }
 
+    public function messages(): array {
+
+        return CustomerValidationMessages::messages();
+
+    }
+
+    public function attributes(): array {
+
+        return CustomerValidationMessages::attributes();
+
+    }
+
 }

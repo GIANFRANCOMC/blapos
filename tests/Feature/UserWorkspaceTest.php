@@ -184,8 +184,8 @@ final class UserWorkspaceTest extends TestCase {
             route("tracking_attendances.index"),
             route("customers.index"),
             route("tracking_subscriptions.index"),
-            route("tracking_customers.index"),
             route("tracking_notifications.index"),
+            route("book_complaints.index"),
         ], $workspace["actions"]->pluck("url")->all());
         $this->assertTrue($workspace["actions"]->every(fn(array $item) => !array_key_exists("visit_count", $item)));
 

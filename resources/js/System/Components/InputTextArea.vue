@@ -3,9 +3,9 @@
         <template #action><slot name="default"/></template>
         <template #default="{describedBy}">
             <div :class="['fg-field__control', {'fg-field__control--invalid': hasError}]">
-                <textarea :id="controlId" :value="modelValue" class="fg-input" :placeholder="placeholder" :disabled="disabled" :maxlength="maxlength" :rows="rows"
-                    :aria-required="isRequired || undefined" :aria-invalid="hasError || undefined" :aria-describedby="describedBy" @input="updateValue($event.target.value)" @keyup.enter="handleEnterKey"/>
-                <span v-if="maxlength" class="fg-field__counter">{{ String(modelValue || '').length }} / {{ maxlength }}</span>
+                <textarea :id="controlId" :value="displayValue" class="fg-input" :placeholder="placeholder" :disabled="disabled" :maxlength="nativeMaxlength" :rows="rows"
+                    :aria-required="isRequired || undefined" :aria-invalid="hasError || undefined" :aria-describedby="describedBy" @paste="captureTextPaste" @beforeinput="captureBeforeTextInput" @input="handleTextInput" @compositionstart="startTextComposition" @compositionend="endTextComposition" @keyup.enter="handleEnterKey"/>
+                <span v-if="maxlength && showCharCounter" class="fg-field__counter">{{ currentLength }} / {{ maxlength }}</span>
             </div>
         </template>
     </FgField>
@@ -17,16 +17,21 @@
 import FgField from "./Figma/FgField.vue";
 import {useId} from "vue";
 import { generalConfig } from "../Helpers/Constants.js";
+import {countTextLength} from "../../Shared/TextLength.js";
+import {textInputLengthMixin, limitTextEdit, writeTextInputValue} from "../../Shared/TextInputLength.js";
 
 export default {
     name: "InputTextArea",
     components: {FgField},
+    mixins: [textInputLengthMixin],
     setup() {
         return {controlId: useId()};
     },
     emits: ["enterKeyPressed", "update:modelValue", "input", "change"],
     props: {
         help: {type: String, default: ""},
+        lengthUnit: {type: String, default: "utf16", validator: value => ["utf16", "codePoint"].includes(value)},
+        showCharCounter: {type: Boolean, default: true},
         modelValue: {
             type: [String, Number],
             default: ""
@@ -139,6 +144,9 @@ export default {
         }
     },
     computed: {
+        currentLength() {
+            return countTextLength(this.lengthUnit === "codePoint" ? this.modelValue : this.modelValue || "", this.lengthUnit);
+        },
         hasError() {
 
             return Boolean(this.textBottom);
@@ -164,14 +172,21 @@ export default {
         }
     },
     methods: {
-        updateValue(value) {
+        updateValue(input, before = null) {
+
+            const raw = typeof input === "object" && input !== null ? input.value : input;
+            const limited = this.lengthUnit === "codePoint" ? limitTextEdit(raw, this.maxlength, this.lengthUnit, before) : {value: raw};
+            const value = limited.value;
+            if(this.lengthUnit === "codePoint" && typeof input === "object" && input !== null) writeTextInputValue(input, value, limited.caret);
 
             this.$emit("update:modelValue", value);
             this.$emit("input", value);
             this.$emit("change", value);
 
         },
-        handleEnterKey() {
+        handleEnterKey(event) {
+
+            if(this.lengthUnit === "codePoint" && (this.isTextComposing || event?.isComposing)) return;
 
             this.$emit("enterKeyPressed");
 

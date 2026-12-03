@@ -1,0 +1,114 @@
+.fg-swal.fg-validation-dialog.swal2-popup {
+    --fg-swal-width: 520px;
+    grid-template-columns: 32px minmax(0, 1fr);
+    justify-items: start;
+    gap: var(--fg-space-2) var(--fg-space-3);
+    max-height: calc(100dvh - 32px);
+    padding: var(--fg-space-6);
+    border: 1px solid var(--fg-border);
+    border-top: 4px solid var(--fg-danger);
+    border-radius: var(--fg-panel-radius);
+    text-align: left;
+}
+
+.fg-swal.fg-validation-dialog .swal2-icon {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.fg-swal.fg-validation-dialog .swal2-title {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    padding-right: var(--fg-space-6);
+    font-size: var(--fg-feedback-title-size);
+    color: var(--fg-danger);
+    line-height: 1.4;
+    text-align: left;
+}
+
+.fg-swal.fg-validation-dialog .swal2-html-container {
+    grid-column: 1 / -1;
+    text-align: left;
+}
+
+.fg-validation-dialog__description {
+    margin: 0 0 var(--fg-space-5) 44px;
+    color: var(--fg-muted);
+    font-size: var(--fg-section-size);
+    line-height: 1.4;
+}
+
+.fg-validation-dialog__list {
+    max-height: min(50dvh, calc(100dvh - 220px));
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-block: 1px solid var(--fg-border);
+    list-style: none;
+}
+
+.fg-validation-dialog__list > li + li {
+    border-top: 1px solid var(--fg-border);
+}
+
+.fg-validation-dialog__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--fg-control-icon-size);
+    gap: var(--fg-space-1) var(--fg-space-3);
+    align-items: center;
+    width: 100%;
+    min-height: 56px;
+    padding: var(--fg-space-3) var(--fg-space-2);
+    border: 0;
+    border-radius: 0;
+    background: var(--fg-surface);
+    color: var(--fg-heading);
+    font: inherit;
+    font-size: var(--fg-section-size);
+    line-height: 1.4;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.fg-validation-dialog__item:hover {
+    background: var(--fg-primary-soft);
+}
+
+.fg-validation-dialog__field {
+    min-width: 0;
+    font-weight: var(--fg-label-weight);
+}
+
+.fg-validation-dialog__message {
+    grid-column: 1;
+    min-width: 0;
+    color: var(--fg-muted);
+    font-weight: var(--fg-regular-weight);
+}
+
+.fg-validation-dialog__arrow {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / 3;
+    inline-size: var(--fg-control-icon-size);
+    block-size: var(--fg-control-icon-size);
+    color: var(--fg-primary);
+    font-size: var(--fg-help-size);
+    line-height: var(--fg-control-icon-size);
+    text-align: center;
+}
+
+.fg-swal.fg-validation-dialog .swal2-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    margin-top: var(--fg-space-4);
+}
+
+@media (max-width: 575px) {
+    .fg-swal.fg-validation-dialog.swal2-popup {
+        padding: var(--fg-space-4);
+    }
+}

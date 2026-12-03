@@ -11,10 +11,11 @@
 </template>
 <script setup>
 import {computed, useId, provide, reactive} from 'vue';
+import {formatValidationDetail} from '../../../Shared/ValidationFeedback.js';
 const props = defineProps({label: String, required: Boolean, error: [String, Array], help: String, inputId: String});
 const uid = useId();
 const id = computed(() => props.inputId || `fg-field-${uid}`);
-const errorText = computed(() => Array.isArray(props.error) ? props.error[0] : props.error);
+const errorText = computed(() => formatValidationDetail(Array.isArray(props.error) ? props.error[0] : props.error, props.label));
 const describedBy = computed(() => [errorText.value && `${id.value}-error`, props.help && `${id.value}-help`].filter(Boolean).join(' ') || undefined);
 provide('fgField', reactive({label: computed(() => props.label), id, required: computed(() => props.required), invalid: computed(() => Boolean(errorText.value)), describedBy}));
 </script>

@@ -1,4 +1,4 @@
-﻿<template>
+<template>
     <FgPageHeader title="Nueva venta" description="Registra los ítems y revisa los importes antes de guardar.">
         <template #actions><a href="/sales" class="fg-button fg-button--secondary">Ver listado</a></template>
     </FgPageHeader>
@@ -108,17 +108,18 @@
                                             v-if="!hasQuotationApplied"
                                             trigger-label="Agregar cliente"
                                             :options="customerOptions"
+                                            :load-validation="loadCustomerValidation"
                                             @postAction="addCustomerPostAction"/>
                                     </template>
                                     <template v-slot:defaultAppend>
-                                        <a
-                                            href="javascript:void(0)"
+                                        <button
+                                            v-if="canViewCustomerHistory"
+                                            type="button"
                                             class="fg-link fg-sale-customer-history-trigger ms-2"
-                                            :aria-disabled="!forms[entity].createUpdate.data.holder"
-                                            :title="MODULE.texts.actions.viewCustomerHistory"
-                                            @click.prevent="forms[entity].createUpdate.data.holder && viewCustomerHistory()">
+                                            :disabled="!forms[entity].createUpdate.data.holder"
+                                            @click="viewCustomerHistory($event.currentTarget)">
                                             <span v-text="MODULE.texts.actions.viewCustomerHistory"></span>
-                                        </a>
+                                        </button>
                                     </template>
                                     <template v-slot:input>
                                         <FgSelect
@@ -1486,131 +1487,7 @@
             </div>
         </div>
     </div>
-    <div class="modal fade fg-modal" :id="forms[entity].createUpdate.extras.modals.subscriptions.id" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" role="dialog">
-        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
-            <div class="modal-content fg-modal__content">
-                <div class="modal-header fg-modal__header">
-                    <h5 class="modal-title text-uppercase fw-bold fg-modal__title" v-text="MODULE.texts.modal.activeMemberships"></h5>
-                    <button type="button" class="fg-button fg-button--icon" data-bs-dismiss="modal" aria-label="Cerrar">
-                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                    </button>
-                </div>
-                <div class="modal-body fg-modal__body fg-sale-customer-history">
-                    <div class="fg-sale-customer-history__header">
-                        <div class="fg-sale-customer-history__avatar" aria-hidden="true">
-                            <i class="fa-solid fa-user"></i>
-                        </div>
-                        <div class="fg-sale-customer-history__identity">
-                            <span class="fg-sale-customer-history__eyebrow">Cliente seleccionado</span>
-                            <strong v-text="forms[entity].createUpdate.data.holder?.data?.name ?? 'Sin cliente'"></strong>
-                            <small v-text="forms[entity].createUpdate.data.holder?.data?.document_number ?? ''"></small>
-                        </div>
-                        <button
-                            type="button"
-                            class="fg-button fg-button--icon fg-sale-customer-history__refresh"
-                            @click="refreshCustomerHistory()"
-                            data-bs-toggle="tooltip"
-                            title="Actualizar">
-                            <i class="fa-solid fa-rotate" aria-hidden="true"></i>
-                        </button>
-                    </div>
-
-                    <template v-if="forms[entity].createUpdate.extras.modals.subscriptions.data.loading">
-                        <div class="fg-sale-customer-history__loader">
-                            <FgListLoading label="Cargando el historial del cliente…"/>
-                        </div>
-                    </template>
-                    <template v-else>
-                        <div class="fg-sale-customer-history__summary">
-                            <article>
-                                <span><i class="fa-solid fa-receipt" aria-hidden="true"></i> Compras</span>
-                                <strong v-text="customerHistorySummary.salesCount"></strong>
-                            </article>
-                            <article>
-                                <span><i class="fa-solid fa-coins" aria-hidden="true"></i> Total comprado</span>
-                                <strong v-text="customerHistorySummary.activeSalesAmountLabel"></strong>
-                            </article>
-                            <article>
-                                <span><i class="fa-solid fa-id-card" aria-hidden="true"></i> Membresías activas</span>
-                                <strong v-text="customerHistorySummary.activeSubscriptions"></strong>
-                            </article>
-                        </div>
-
-                        <div class="row g-3">
-                            <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12">
-                                <section class="fg-sale-customer-history__panel">
-                                    <header>
-                                        <h6>Historial de compras</h6>
-                                        <small>Últimos movimientos comerciales del cliente.</small>
-                                    </header>
-                                    <ResponsiveTable class="fg-sales-table-scroll">
-                                        <table class="table-sm mb-0 fg-table">
-                                            <thead>
-                                                <tr>
-                                                    <th>Fecha</th>
-                                                    <th>Comprobante</th>
-                                                    <th class="text-end">Total</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr v-if="customerHistorySales.length === 0">
-                                                    <td colspan="3" class="text-center text-muted py-3">Sin compras registradas.</td>
-                                                </tr>
-                                                <tr v-for="record in customerHistorySales" :key="`sale-${record.id}`">
-                                                    <td v-text="legibleFormatDate({dateString: record.created_at})"></td>
-                                                    <td>
-                                                        <span v-text="record?.serie?.legible_serie ?? record?.serie?.serie ?? 'Venta'"></span>
-                                                        <small v-if="record?.status" class="d-block text-muted text-capitalize" v-text="record.status"></small>
-                                                    </td>
-                                                    <td class="text-end fw-medium" v-text="formatCurrencyAmount(record.total, record.currency)"></td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </ResponsiveTable>
-                                </section>
-                            </div>
-                            <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12">
-                                <section class="fg-sale-customer-history__panel">
-                                    <header>
-                                        <h6>Historial de membresías</h6>
-                                        <small>Vigentes y anteriores para revisar continuidad.</small>
-                                    </header>
-                                    <ResponsiveTable class="fg-sales-table-scroll">
-                                        <table class="table-sm mb-0 fg-table">
-                                            <thead>
-                                                <tr>
-                                                    <th>Inicio</th>
-                                                    <th>Fin</th>
-                                                    <th class="text-center">Estado</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr v-if="customerHistorySubscriptions.length === 0">
-                                                    <td colspan="3" class="text-center text-muted py-3">Sin membresías registradas.</td>
-                                                </tr>
-                                                <tr v-for="record in customerHistorySubscriptions" :key="`subscription-${record.id}`">
-                                                    <td v-text="legibleFormatDate({dateString: record.start_date})"></td>
-                                                    <td v-text="legibleFormatDate({dateString: record.end_date})"></td>
-                                                    <td class="text-center">
-                                                        <span
-                                                            :class="['fg-badge', record.status === 'active' ? 'fg-badge--success' : 'fg-badge--danger']"
-                                                            v-text="record.status === 'active' ? 'Activa' : 'Historial'"></span>
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </ResponsiveTable>
-                                </section>
-                            </div>
-                        </div>
-                    </template>
-                </div>
-                <div class="modal-footer fg-modal__footer">
-                    <button type="button" class="fg-button fg-button--secondary" data-bs-dismiss="modal" v-text="MODULE.texts.actions.close"></button>
-                </div>
-            </div>
-        </div>
-    </div>
+    <CustomerHistoryModal ref="customerHistoryModal" initial-period="last_12_months"/>
     <PrintSale :modalId="forms[entity].createUpdate.extras.modals.finished.id" :data="forms[entity].createUpdate.extras.modals.finished.data">
         <template v-slot:messageAppend>
             <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 text-center mb-2">
@@ -1675,6 +1552,8 @@
 
 <script>
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
+import CustomerHistoryModal from "@System/Pages/Customers/customers/CustomerHistoryModal.vue";
+import {requestCustomerValidation} from "@System/Components/Customers/customerValidation.js";
 import {navbarItem} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts         from "@System/Helpers/Alerts.js";
@@ -1764,7 +1643,7 @@ const MODULE = {
 
 export default {
     mixins: [InitialPageMixin, createOptionSearch("customers", "items")],
-    components: {FgEmptyState, TableActionsDropdown},
+    components: {FgEmptyState, TableActionsDropdown, CustomerHistoryModal},
     name: "SalesMain",
     data() {
 
@@ -1841,16 +1720,7 @@ export default {
                     payments: {
                         id: Utils.uuid()
                     },
-                    subscriptions: {
-                        id: Utils.uuid(),
-                        titles: {
-                            default: TEXTS.modal.activeMemberships
-                        },
-                        data: {
-                            loading: false,
-                            tracking: null
-                        }
-                    },
+
                     finished: {
                         id: Utils.uuid(),
                         data: {
@@ -1907,6 +1777,9 @@ export default {
         await this.initializePage();
     },
     methods: {
+        loadCustomerValidation() {
+            return requestCustomerValidation(Requests, this.config.entity.routes.initParams);
+        },
         async initializePage() {
             this.initialLoading = true;
             const ready = await this.loadInitialParams(async () => {
@@ -2379,6 +2252,7 @@ export default {
             this.options.saleDeliveryMethods = initParams.data?.config?.saleDeliveryMethods;
             this.options.quotations = initParams.data?.config?.quotations;
             this.options.users = initParams.data?.config?.users;
+            this.options.customerHistory = initParams.data?.config?.customerHistory || {allowed: false};
 
             const salesHeaderConfig = this.options.salesHeader || {};
             this.forms[this.entity].createUpdate.data.payment_modality = salesHeaderConfig.defaultPaymentModality || "paid_now";
@@ -2923,66 +2797,18 @@ export default {
             this.viewCustomerHistory();
 
         },
-        viewCustomerHistory() {
-
+        viewCustomerHistory(opener = null) {
             const holder = this.forms[this.entity].createUpdate.data.holder?.data;
-
-            if(!holder?.id) {
-
-                Alerts.toastrs({type: "warning", subtitle: "Seleccione un cliente para ver su historial."});
-                return;
-
-            }
-
-            const form = this.forms[this.entity].createUpdate.extras.modals.subscriptions;
-
-            this.refreshCustomerHistory();
-
-            Alerts.modals({type: "show", id: form.id});
-
+            if(!holder?.id || !this.canViewCustomerHistory) return;
+            this.$refs.customerHistoryModal?.open(holder, opener);
         },
         async refreshSubscriptions() {
-
-            return this.refreshCustomerHistory();
-
-        },
-        async refreshCustomerHistory() {
-
-            const form = this.forms[this.entity].createUpdate.extras.modals.subscriptions;
             const holder = this.forms[this.entity].createUpdate.data.holder?.data;
-
-            if(!holder?.id) {
-
-                return;
-
-            }
-
-            form.data.loading = true;
-
-            Alerts.tooltips({show: false, time: 0});
-
-            try {
-
-                const [subscriptionsResponse, trackingResponse] = await Promise.all([
-                    Utils.getSubscriptions({customer: holder}),
-                    Utils.getTrackingCustomers({
-                        customer: holder,
-                        period_type: "last_12_months",
-                        options: {information: ["sales", "subscriptions"]}
-                    })
-                ]);
-
-                this.options.holders.subscriptions[holder.id] = this.normalizeSubscriptionsResponse(subscriptionsResponse);
-                form.data.tracking = Requests.valid({result: trackingResponse}) ? (trackingResponse?.data?.tracking ?? null) : null;
-
-            }finally {
-
-                form.data.loading = false;
-                Alerts.tooltips({show: true});
-
-            }
-
+            if(!holder?.id) return;
+            const response = await Utils.getSubscriptions({customer: holder});
+            this.options.holders.subscriptions[holder.id] = this.normalizeSubscriptionsResponse(response);
         },
+
         // Entity forms
         async createUpdateEntity() {
 
@@ -3602,6 +3428,7 @@ export default {
         }
     },
     computed: {
+        canViewCustomerHistory() {return this.options.customerHistory?.allowed === true;},
         entity() {
 
             return this.MODULE.config.entity;
@@ -3635,47 +3462,10 @@ export default {
             return this.users.find(record => Number(record.code) === currentUserId) || this.users[0] || null;
 
         },
-        customerHistoryTracking() {
 
-            return this.forms[this.entity].createUpdate.extras.modals.subscriptions.data.tracking ?? {};
 
-        },
-        customerHistorySales() {
 
-            return this.customerHistoryTracking.sales ?? [];
 
-        },
-        customerHistorySubscriptions() {
-
-            const holderId = this.forms[this.entity].createUpdate.data.holder?.data?.id;
-            const trackingSubscriptions = this.customerHistoryTracking.subscriptions ?? [];
-            const activeSubscriptions = this.options?.holders?.subscriptions?.[holderId] ?? [];
-            const records = new Map();
-
-            [...activeSubscriptions, ...trackingSubscriptions].forEach(record => {
-
-                if(record?.id !== undefined && record?.id !== null) {
-
-                    records.set(record.id, record);
-
-                }
-
-            });
-
-            return Array.from(records.values());
-
-        },
-        customerHistorySummary() {
-
-            const summary = this.customerHistoryTracking.summary ?? {};
-
-            return {
-                salesCount: Number(summary.sales_count ?? this.customerHistorySales.length ?? 0),
-                activeSalesAmountLabel: Utils.formatCurrencyTotals(summary.active_sales_amounts),
-                activeSubscriptions: Number(summary.active_subscriptions ?? this.customerHistorySubscriptions.filter(record => record?.status === "active").length ?? 0)
-            };
-
-        },
         branches: function() {
 
             return (this.options?.branches?.records || []).map(e => ({code: e.id, label: e.name, data: e}));
@@ -4440,8 +4230,6 @@ export default {
         },
         "forms.sales.createUpdate.data.holder": async function(newValue) {
 
-            const form = this.forms[this.entity].createUpdate.extras.modals.subscriptions;
-            form.data.tracking = null;
 
             if(!newValue?.data?.id) {
 

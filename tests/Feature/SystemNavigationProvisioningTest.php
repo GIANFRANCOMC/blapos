@@ -65,7 +65,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $routes = DB::table("sub_sections")->where("status", "active")->orderBy("id")->pluck("dom_route");
 
         $this->actingAs($admin);
-        $this->assertCount(52, $routes);
+        $this->assertCount(51, $routes);
         foreach ($routes as $routeName) {
             $screen = $this->get(route($routeName));
             $this->assertSame(200, $screen->getStatusCode(), $routeName);
@@ -129,7 +129,6 @@ final class SystemNavigationProvisioningTest extends TestCase {
                 "tracking_attendances.index",
                 "customers.index",
                 "tracking_subscriptions.index",
-                "tracking_customers.index",
                 "tracking_notifications.index",
                 "book_complaints.index",
             ],
@@ -167,7 +166,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
             ->where("status", "active")
             ->count());
 
-        $this->assertSame(52, $catalogCount);
+        $this->assertSame(51, $catalogCount);
         $this->assertSame($catalogCount, $companyCount);
         $this->assertSame($catalogCount, $adminCount);
 

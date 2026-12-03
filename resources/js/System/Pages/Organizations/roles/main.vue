@@ -206,7 +206,7 @@
                                                 <input
                                                     type="checkbox"
                                                     :checked="hasAction(module.id, action.code)"
-                                                    :disabled="form.isFullAccess"
+                                                    :disabled="form.isFullAccess || (action.code === 'view' && viewRequired(module.id))"
                                                     @change="toggleAction(module.id, action.code)">
                                                 <span>{{ action.label }}</span>
                                             </label>
@@ -398,7 +398,7 @@ export default {
                 (role.role_sub_sections || []).forEach(permission => {
                     selectedActions[Number(permission.sub_section_id)] = permission.actions?.length
                         ? permission.actions
-                        : this.actionCodes;
+                        : this.actionCodesForModule(permission.sub_section_id).filter(code => role.is_full_access || code !== "history");
                 });
 
                 this.form = {
@@ -437,14 +437,22 @@ export default {
             };
         },
         hasAction(moduleId, actionCode) {
+            if(this.form.isFullAccess) return this.actionCodesForModule(moduleId).includes(actionCode);
             return (this.form.selectedActions[Number(moduleId)] || []).includes(actionCode);
+        },
+        viewRequired(moduleId) {
+            return (this.form.selectedActions[Number(moduleId)] || []).some(code => code !== "view" && code !== "history");
         },
         actionsForModule(module) {
             const allowed = module?.delegable_actions;
+            const available = Array.isArray(module?.available_actions)
+                ? module.available_actions
+                : this.permissionActions.filter(action => action.code !== "history" || module?.dom_route === "customers.index").map(action => action.code);
+            const actions = this.permissionActions.filter(action => available.includes(action.code) && (action.code !== "history" || module?.dom_route === "customers.index"));
 
             return Array.isArray(allowed)
-                ? this.permissionActions.filter(action => allowed.includes(action.code))
-                : this.permissionActions;
+                ? actions.filter(action => allowed.includes(action.code))
+                : actions;
         },
         actionCodesForModule(moduleId) {
             const module = this.availableSections
@@ -458,7 +466,7 @@ export default {
             const current = [...(this.form.selectedActions[id] || [])];
 
             if(current.includes(actionCode)) {
-                if(actionCode === "view" && current.length > 1) return;
+                if(actionCode === "view" && this.viewRequired(id)) return;
                 if(current.length === 1) return;
                 this.form.selectedActions = {
                     ...this.form.selectedActions,
@@ -467,6 +475,7 @@ export default {
                 return;
             }
 
+            if(actionCode !== "history" && actionCode !== "view" && !current.includes("view")) current.unshift("view");
             this.form.selectedActions = {
                 ...this.form.selectedActions,
                 [id]: [...current, actionCode]
@@ -750,7 +759,8 @@ export default {
                     {code: "delete", label: "Eliminar"},
                     {code: "export", label: "Exportar"},
                     {code: "import", label: "Importar"},
-                    {code: "operate", label: "Operar"}
+                    {code: "operate", label: "Operar"},
+                    {code: "history", label: "Ver historial"}
                 ];
         },
         actionCodes() {

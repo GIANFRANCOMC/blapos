@@ -130,7 +130,7 @@ function component(file, dependencies = {}) {
  return result;
 }
 
-test("el pie se oculta al cargar y muestra el total al terminar, incluso con cero resultados", async () => {
+test("el pie heredado se oculta al cargar y conserva su total, incluso con cero resultados", async () => {
     const ListResultCount = component("resources/js/System/Components/Generics/ListResultCount.vue", {normalizeNumber, separatorNumber});
     const Paginator = component("resources/js/System/Components/Paginator.vue", {ListResultCount});
     const links = [{url: null, label: "Anterior"}, {url: "/items?page=1", label: "1", active: true}, {url: null, label: "Siguiente"}];
@@ -183,7 +183,7 @@ test("el pie se oculta al cargar y muestra el total al terminar, incluso con cer
     }
 });
 
-test("todos los listados paginados comparten el pie, total y estado de carga sin ocultarlo al quedar vacíos", () => {
+test("los listados conservan su contrato de paginación fuera de la superficie de tabla", () => {
     function files(directory) {
         return readdirSync(new URL(`../../${directory}/`, import.meta.url), {withFileTypes: true}).flatMap(entry => {
             const file = `${directory}/${entry.name}`;

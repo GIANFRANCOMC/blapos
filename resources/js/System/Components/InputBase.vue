@@ -4,10 +4,10 @@
         <template #default="{describedBy}">
             <div :class="['fg-field__control', {'fg-field__control--invalid': hasError}]">
                 <slot name="inputGroupPrepend"/>
-                <input ref="inputElement" v-bind="$attrs" :id="resolvedControlId" :type="inputType" :value="modelValue" class="fg-input"
-                    :placeholder="placeholder" :disabled="disabled" :maxlength="maxlength" :min="min" :max="max"
+                <input ref="inputElement" v-bind="$attrs" :id="resolvedControlId" :type="inputType" :value="displayValue" class="fg-input"
+                    :placeholder="placeholder" :disabled="disabled" :maxlength="nativeMaxlength" :min="min" :max="max"
                     :aria-label="ariaLabel || undefined" :aria-required="isRequired || undefined" :aria-invalid="hasError || undefined"
-                    :aria-describedby="describedBy" @input="updateValue($event.target)" @keyup.enter="handleEnterKey"/>
+                    :aria-describedby="describedBy" @paste="captureTextPaste" @beforeinput="captureBeforeTextInput" @input="handleTextInput" @compositionstart="startTextComposition" @compositionend="endTextComposition" @keyup.enter="handleEnterKey"/>
                 <slot name="inputGroupAppend"/>
             </div>
         </template>
@@ -20,9 +20,11 @@
 import FgField from "./Figma/FgField.vue";
 import {useId} from "vue";
 import { generalConfig } from "../Helpers/Constants.js";
+import {textInputLengthMixin, limitTextEdit, writeTextInputValue} from "../../Shared/TextInputLength.js";
 
 export default {
     components: {FgField},
+    mixins: [textInputLengthMixin],
     name: "InputBase",
     inheritAttrs: false,
     setup() {
@@ -33,6 +35,7 @@ export default {
         help: {type: String, default: ""},
         noWhitespace: Boolean,
         transformValue: Function,
+        lengthUnit: {type: String, default: "utf16", validator: value => ["utf16", "codePoint"].includes(value)},
         modelValue: {
             type: [String, Number],
             default: ""
@@ -154,16 +157,20 @@ export default {
             this.$refs.inputElement?.focus();
 
         },
-        updateValue(input) {
+        updateValue(input, before = null) {
             const text = this.noWhitespace ? input.value.replace(/[\s\p{Z}]/gu, "") : input.value;
-            const value = this.transformValue ? this.transformValue(text) : text;
-            if(input.value !== value) input.value = value;
+            const transformed = this.transformValue ? this.transformValue(text) : text;
+            const limited = this.lengthUnit === "codePoint" ? limitTextEdit(transformed, this.maxlength, this.lengthUnit, before) : {value: transformed};
+            const value = limited.value;
+            if(this.lengthUnit === "codePoint") writeTextInputValue(input, value, limited.caret);
+            else if(input.value !== value) input.value = value;
 
             this.$emit("update:modelValue", value);
             this.$emit("input", value);
             this.$emit("change", value);
         },
-        handleEnterKey() {
+        handleEnterKey(event) {
+            if(this.lengthUnit === "codePoint" && (this.isTextComposing || event?.isComposing)) return;
             this.$emit("enterKeyPressed");
         }
     }

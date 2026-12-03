@@ -12,7 +12,7 @@ use App\Models\System\Catalogs\{Item};
 use App\Models\System\Organizations\{User};
 use App\Models\System\Sales\{SaleHeader};
 use App\Services\System\Catalogs\Products\{ProductService};
-use App\Services\System\Customers\Tracking\{TrackingCustomerBusinessService};
+use App\Services\System\Customers\Customers\{CustomerHistoryService};
 use App\Services\System\Essentials\{DashboardService};
 use App\Services\System\Finance\{AccountsPayableService, AccountsReceivableService, CashRegisterService, CommercialCreditAccountService, CommercialDocumentSettlementService, FinancialSettlementReportService};
 use App\Services\System\General\{MasterDataService};
@@ -359,10 +359,8 @@ final class CompanyDecimalPrecisionTest extends TestCase {
         $this->assertSame($expected, $supplier->purchase_amounts->pluck("total", "code")->all());
         $this->assertSame($expected, DashboardService::getDashboardData($date)["sales"]["net"]["amounts"]
             ->pluck("total", "code")->all());
-        $tracking = app(TrackingCustomerBusinessService::class)->get([
-            "customer_id" => $customerId, "options" => ["information" => ["sales"]],
-        ]);
-        $this->assertSame($expected, $tracking["tracking"]["summary"]["active_sales_amounts"]->pluck("total", "code")->all());
+        $history = app(CustomerHistoryService::class)->summary((int) $customerId, ["type" => "sales"], User::query()->findOrFail($sellerId));
+        $this->assertSame($expected, collect($history["summary"]["active_sales_amounts"])->pluck("total", "code")->all());
 
         $sale = SaleHeader::query()->where("holder_id", $customerId)->where("currency_id", $currencyIds["PEN"])->firstOrFail();
         $sale->update(["payment_modality" => "installments", "balance_due" => $sale->total, "payment_status" => "unpaid"]);

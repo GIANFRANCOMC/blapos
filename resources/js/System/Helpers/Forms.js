@@ -7,6 +7,7 @@ import * as Utils from "./Utils.js";
 import * as Alerts from "./Alerts.js";
 import * as Requests from "./Requests.js";
 import { validateField } from "./ValidationHelpers.js";
+import {getValidationIssues, normalizeValidationErrors, normalizeValidationMessage} from "../../Shared/ValidationFeedback.js";
 
 /**
  * Inicializa la estructura de datos de un formulario CRUD
@@ -159,46 +160,17 @@ export function toFormDataWithFiles(jsonData, options = {}) {
  * @param {Object|Array} errors - Errores del servidor
  * @param {Object} formErrorsObject - Objeto donde se almacenarán los errores
  */
-export function handleFormErrors(errors, formErrorsObject) {
+export function handleFormErrors(errors, formErrorsObject, {errorLabels = {}, errorAliases = {}} = {}) {
     if (!formErrorsObject) return;
-
-    if (errors && Array.isArray(errors)) {
-        errors.forEach(error => {
-            const field = error.field || error.key;
-            if (field) {
-                if (!formErrorsObject[field]) {
-                    formErrorsObject[field] = [];
-                }
-                formErrorsObject[field].push(normalizeFieldError(error.message || error));
-            }
-        });
-    } else if (typeof errors === "object" && errors !== null) {
-        Object.entries(errors).forEach(([field, messages]) => {
-            const fieldMessages = Array.isArray(messages) ? messages : [messages];
-            formErrorsObject[field] = fieldMessages.map(normalizeFieldError);
-        });
-    }
+    Object.assign(formErrorsObject, normalizeValidationErrors(errors, errorLabels, errorAliases));
 }
 
-export function normalizeFieldError(message) {
-    const normalized = String(message ?? "").trim();
-
-    if(!normalized) return "";
-
-    return normalized.replace(/^[^:]{1,80}:\s*/, "");
+export function normalizeFieldError(message, knownLabels = []) {
+    return normalizeValidationMessage(message, knownLabels);
 }
 
-export function getDescriptiveErrors(errors = {}, errorLabels = {}) {
-    return Object.entries(errors ?? {}).flatMap(([field, messages]) => {
-        const baseField = String(field).split(".")[0];
-        const label = errorLabels[field] || errorLabels[baseField] || baseField;
-        const fieldMessages = Array.isArray(messages) ? messages : [messages];
-
-        return fieldMessages
-            .map(normalizeFieldError)
-            .filter(Boolean)
-            .map(message => `${label}: ${message}`);
-    });
+export function getDescriptiveErrors(errors = {}, errorLabels = {}, errorAliases = {}) {
+    return getValidationIssues(errors, errorLabels, errorAliases).map(({label, message}) => `${label}: ${message}`);
 }
 
 /**
@@ -220,7 +192,7 @@ export function validateFormData(formData, validationRules = {}, config = {}) {
     Object.keys(validationRules).forEach(field => {
         const rules = validationRules[field];
         const value = formData[field];
-        const fieldName = isDescriptive ? (errorLabels[field] || field) : "";
+        const fieldName = isDescriptive ? (errorLabels[field] || "") : "";
         const fieldErrors = validateField(value, rules, fieldName);
 
         if (fieldErrors.length > 0) {
@@ -246,6 +218,7 @@ export function handleFormResponseErrors({
     formErrorsObject,
     config = {},
     errorLabels = {},
+    errorAliases = {},
     setErrors = true,
     showAlert = true
 }) {
@@ -254,12 +227,12 @@ export function handleFormResponseErrors({
     const errorMessage = result?.data?.msg || config.messages?.errorValidate || "Por favor, revisar el formulario para continuar.";
 
     if(setErrors && formErrorsObject) {
-        handleFormErrors(result?.errors ?? {}, formErrorsObject);
+        handleFormErrors(result?.errors ?? {}, formErrorsObject, {errorLabels, errorAliases});
     }
 
     if(showAlert) {
         const messages = isValidationError && hasFieldErrors
-            ? getDescriptiveErrors(result.errors, errorLabels)
+            ? getDescriptiveErrors(result.errors, errorLabels, errorAliases)
             : [];
         const msgContent = (isValidationError && hasFieldErrors)
             ? (config.messages?.errorValidateFields || "El formulario contiene errores de validación. Por favor, revise los campos marcados en rojo y corrija la información según se indique.")

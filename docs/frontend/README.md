@@ -24,6 +24,8 @@ Guía de trabajo para construir y revisar interfaces del ERP conservando la iden
 | Consultar grupos, orden y opciones de menú | [Orden del menú de System](patrones/00_menu_order.md) |
 | Cambiar el panel central o las vistas de error | [Interfaz de administración SaaS](desarrollo/PLATFORM_PRESENTACION.md) · [Páginas de error](patrones/ERROR_PAGES.md) |
 | Resolver consultas, validación, guardado y retroalimentación | [Interacciones](patrones/INTERACTION_PATTERNS.md) |
+| Mostrar errores claros y llevar al campo que se debe corregir | [Estándar de validación de formularios](patrones/FORM_VALIDATION.md) |
+| Compartir límites entre backend, validación, controles y contadores | [Contrato de validación de campos](patrones/FORM_VALIDATION_CONTRACT.md) |
 | Revisar teclado, contraste, reflujo y foco | [Accesibilidad](calidad/ACCESSIBILITY.md) |
 | Verificar un cambio antes de entregarlo | [Lista de verificación](calidad/DESIGN_CHECKLIST.md) |
 | Ver la auditoría inicial y el orden propuesto de adopción | [Auditoría](calidad/AUDIT.md) |

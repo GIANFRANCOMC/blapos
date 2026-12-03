@@ -6,38 +6,38 @@
         <template #body>
             <div class="fg-editor">
                 <AppTabs v-model="activeFormTab" :tabs="formTabs" :has-errors="tabHasErrors" :id-prefix="modalId" :controls-prefix="modalId" variant="descriptive" layout="content" label="Secciones del producto"/>
-                <form class="fg-editor__panel" @submit.prevent="saveEntity">
+                <form ref="validationForm" class="fg-editor__panel" @submit.prevent="saveEntity">
                     <section v-show="activeFormTab === 'general'" :id="modalId + '-tab-general'" :aria-labelledby="modalId + '-tab-trigger-general'" role="tabpanel" class="fg-stack">
                         <div class="fg-section-heading"><h3 class="fg-section-title">Datos del producto</h3><span class="fg-help"><span class="fg-required">*</span> Obligatorios</span></div>
                         <div class="fg-grid">
-                            <InternalCodeInput v-model="productForm.data.internal_code" v-bind="internalCodeInputProps(productForm.data)" title="Código interno" is-required show-char-counter has-text-bottom :text-bottom-info="productForm.errors?.internal_code" :disabled="isSaving">
+                            <InternalCodeInput data-validation-field="internal_code" v-model="productForm.data.internal_code" v-bind="internalCodeInputProps(productForm.data)" title="Código interno" is-required show-char-counter has-text-bottom :text-bottom-info="productForm.errors?.internal_code" :disabled="isSaving">
                                 <template #action><button class="fg-link" type="button" :disabled="isSaving" :title="MODULE.texts.form.generateInternalCodeTooltip" @click="generateInternalCode($event)">Generar</button></template>
                             </InternalCodeInput>
-                            <InputText v-model="productForm.data.barcode" title="Código de barras" no-whitespace is-required maxlength="13" show-char-counter has-text-bottom :text-bottom-info="productForm.errors?.barcode" :disabled="isSaving">
+                            <InputText data-validation-field="barcode" v-model="productForm.data.barcode" title="Código de barras" no-whitespace is-required maxlength="13" show-char-counter has-text-bottom :text-bottom-info="productForm.errors?.barcode" :disabled="isSaving">
                                 <template #default><button class="fg-link" type="button" :disabled="isSaving" :title="MODULE.texts.form.generateBarcodeTooltip" @click="generateBarcode($event)">Generar</button></template>
                             </InputText>
                         </div>
-                        <InputText v-model="productForm.data.name" title="Nombre del producto" is-required maxlength="100" show-char-counter :placeholder="placeholders.names.product" has-text-bottom :text-bottom-info="productForm.errors?.name" :disabled="isSaving"/>
+                        <InputText data-validation-field="name" v-model="productForm.data.name" title="Nombre del producto" is-required maxlength="100" show-char-counter :placeholder="placeholders.names.product" has-text-bottom :text-bottom-info="productForm.errors?.name" :disabled="isSaving"/>
                         <div class="fg-grid fg-grid--price">
-                            <InputNumber v-model="productForm.data.price" title="Precio de venta" is-required :placeholder="placeholders.price" has-text-bottom :text-bottom-info="productForm.errors?.price" :disabled="isSaving">
+                            <InputNumber data-validation-field="price" v-model="productForm.data.price" title="Precio de venta" is-required :placeholder="placeholders.price" has-text-bottom :text-bottom-info="productForm.errors?.price" :disabled="isSaving">
                                 <template #inputGroupPrepend><span class="fg-field__prefix">{{ currencySign }}</span></template>
                             </InputNumber>
-                            <FgField label="Moneda" required :input-id="modalId + '-currency'" :error="productForm.errors?.currency_id">
+                            <FgField data-validation-field="currency" label="Moneda" required :input-id="modalId + '-currency'" :error="productForm.errors?.currency || productForm.errors?.currency_id">
                                 <FgSelect :input-id="modalId + '-currency'" v-model="productForm.data.currency" :options="currencies" class="fg-select" :clearable="false" :searchable="false" :disabled="isSaving"/>
                             </FgField>
-                            <FgField label="Estado" required :input-id="modalId + '-status'" :error="productForm.errors?.status">
+                            <FgField data-validation-field="status" label="Estado" required :input-id="modalId + '-status'" :error="productForm.errors?.status">
                                 <FgSelect :input-id="modalId + '-status'" v-model="productForm.data.status" :options="statuses" class="fg-select" :clearable="false" :searchable="false" :disabled="isSaving"/>
                             </FgField>
                         </div>
-                        <CatalogTaxFields v-model:price-includes-tax="productForm.data.price_includes_tax" v-model:igv-exempt="productForm.data.igv_exempt" :disabled="isSaving"/>
+                        <CatalogTaxFields v-model:price-includes-tax="productForm.data.price_includes_tax" v-model:igv-exempt="productForm.data.igv_exempt" :disabled="isSaving" :errors="productForm.errors"/>
                         <div class="fg-grid">
-                            <FgField label="Categorías" :input-id="modalId + '-categories'" :error="productForm.errors?.categories">
+                            <FgField data-validation-field="categories" label="Categorías" :input-id="modalId + '-categories'" :error="productForm.errors?.categories">
                                 <template #action><AddCategory :internal-code-prefix="internalCodePrefixes.category" :disabled="isSaving" @created="handleCategoryCreated"/></template>
                                 <FgSelect :input-id="modalId + '-categories'" v-model="productForm.data.categories" :options="categories" class="fg-select" multiple :disabled="isSaving" :placeholder="placeholders.categories">
                                     <template #no-options><span>No hay categorías disponibles.</span></template>
                                 </FgSelect>
                             </FgField>
-                            <FgField label="Marca" :input-id="modalId + '-brand'" :error="productForm.errors?.brand_id">
+                            <FgField data-validation-field="brand" label="Marca" :input-id="modalId + '-brand'" :error="productForm.errors?.brand || productForm.errors?.brand_id">
                                 <template #action><AddBrand :internal-code-prefix="internalCodePrefixes.brand" :disabled="isSaving" @created="handleBrandCreated"/></template>
                                 <FgSelect :input-id="modalId + '-brand'" v-model="productForm.data.brand" :options="brands" class="fg-select" :disabled="isSaving" placeholder="Selecciona una marca">
                                     <template #no-options><span>No hay marcas disponibles.</span></template>
@@ -47,10 +47,10 @@
                         <details class="fg-disclosure" :open="detailsOpen" @toggle="detailsOpen = $event.target.open">
                             <summary><span><span>Descripción y límites de precio</span><small class="fg-help">{{ productForm.data.description || productForm.data.min_price || productForm.data.max_price ? 'Configurado' : 'Opcional · Sin configurar' }}</small></span><span class="fg-chevron" aria-hidden="true"></span></summary>
                             <div class="fg-stack">
-                                <InputTextArea v-model="productForm.data.description" title="Descripción comercial" maxlength="100" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="productForm.errors?.description" :disabled="isSaving"/>
+                                <InputTextArea data-validation-field="description" v-model="productForm.data.description" title="Descripción comercial" maxlength="100" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="productForm.errors?.description" :disabled="isSaving"/>
                                 <div class="fg-grid">
-                                    <InputNumber v-model="productForm.data.min_price" title="Precio mínimo" :placeholder="placeholders.minPrice" has-text-bottom :text-bottom-info="productForm.errors?.min_price" :disabled="isSaving"><template #inputGroupPrepend><span class="fg-field__prefix">{{ currencySign }}</span></template></InputNumber>
-                                    <InputNumber v-model="productForm.data.max_price" title="Precio máximo" :placeholder="placeholders.maxPrice" has-text-bottom :text-bottom-info="productForm.errors?.max_price" :disabled="isSaving"><template #inputGroupPrepend><span class="fg-field__prefix">{{ currencySign }}</span></template></InputNumber>
+                                    <InputNumber data-validation-field="min_price" v-model="productForm.data.min_price" title="Precio mínimo" :placeholder="placeholders.minPrice" has-text-bottom :text-bottom-info="productForm.errors?.min_price" :disabled="isSaving"><template #inputGroupPrepend><span class="fg-field__prefix">{{ currencySign }}</span></template></InputNumber>
+                                    <InputNumber data-validation-field="max_price" v-model="productForm.data.max_price" title="Precio máximo" :placeholder="placeholders.maxPrice" has-text-bottom :text-bottom-info="productForm.errors?.max_price" :disabled="isSaving"><template #inputGroupPrepend><span class="fg-field__prefix">{{ currencySign }}</span></template></InputNumber>
                                 </div>
                             </div>
                         </details>
@@ -58,21 +58,23 @@
                     <section v-show="activeFormTab === 'inventory'" :id="modalId + '-tab-inventory'" :aria-labelledby="modalId + '-tab-trigger-inventory'" role="tabpanel" class="fg-stack">
                         <h3 class="fg-section-title">Stock por almacén</h3>
                         <div class="fg-product-summary"><strong class="fg-section-title">{{ productName || 'Producto sin nombre' }}</strong><span class="fg-help">{{ productForm.data.inventory.length }} almacenes</span></div>
-                        <div v-if="productForm.errors?.inventory" class="fg-notice fg-notice--danger" role="alert">{{ firstError(productForm.errors.inventory) }}</div>
-                        <ProductWarehouseInventory v-if="productForm.data.inventory.length" v-model:rows="productForm.data.inventory" mode="edit" :is-update="isUpdate" :disabled="isSaving" :measurement-unit="measurementUnit" :errors="productForm.errors"/>
-                        <FgEmptyState v-else title="No hay almacenes activos" description="Crea una sucursal con almacén antes de registrar productos."/>
+                        <div data-validation-field="inventory" class="fg-stack" tabindex="-1">
+                            <div v-if="productForm.errors?.inventory" class="fg-notice fg-notice--danger" role="alert">{{ firstError(productForm.errors.inventory) }}</div>
+                            <ProductWarehouseInventory v-if="productForm.data.inventory.length" v-model:rows="productForm.data.inventory" mode="edit" :is-update="isUpdate" :disabled="isSaving" :measurement-unit="measurementUnit" :errors="productForm.errors"/>
+                            <FgEmptyState v-else title="No hay almacenes activos" description="Crea una sucursal con almacén antes de registrar productos."/>
+                        </div>
                         <p class="fg-help">{{ isUpdate ? 'El stock actual se modifica desde Inventario. Aquí puedes ajustar el stock mínimo.' : 'Indica las existencias iniciales y el stock mínimo de cada almacén.' }}</p>
                     </section>
                     <section v-show="activeFormTab === 'configuration'" :id="modalId + '-tab-configuration'" :aria-labelledby="modalId + '-tab-trigger-configuration'" role="tabpanel" class="fg-stack">
-                        <CatalogVisibilityFields :id-prefix="modalId" item-label="producto" v-model:published="productForm.data.see_my_web" v-model:show-price="productForm.data.see_my_web_price" :disabled="isSaving"/>
+                        <CatalogVisibilityFields :id-prefix="modalId" item-label="producto" v-model:published="productForm.data.see_my_web" v-model:show-price="productForm.data.see_my_web_price" :disabled="isSaving" :errors="productForm.errors"/>
                         <div class="fg-section-divider"/>
                         <p>Vigencia y comisión</p>
-                        <InputDate v-model="productForm.data.expires_at" title="Disponible hasta" :min="minimumExpiryDate || undefined" :help="isUpdate ? 'Sin fecha, el producto no tiene límite de venta.' : 'Sin fecha, el producto no tiene límite de venta. Elige hoy o una fecha futura.'" has-text-bottom :text-bottom-info="productForm.errors?.expires_at" :disabled="isSaving"/>
+                        <InputDate data-validation-field="expires_at" v-model="productForm.data.expires_at" title="Disponible hasta" :min="minimumExpiryDate || undefined" :help="isUpdate ? 'Sin fecha, el producto no tiene límite de venta.' : 'Sin fecha, el producto no tiene límite de venta. Elige hoy o una fecha futura.'" has-text-bottom :text-bottom-info="productForm.errors?.expires_at" :disabled="isSaving"/>
                         <div class="fg-grid">
-                            <FgField label="Comisión" :input-id="modalId + '-commission'" :error="productForm.errors?.commission_type" help="La comisión es interna y no cambia el precio que paga el cliente.">
+                            <FgField data-validation-field="commission_type" label="Comisión" :input-id="modalId + '-commission'" :error="productForm.errors?.commission_type" help="La comisión es interna y no cambia el precio que paga el cliente.">
                                 <FgSelect :input-id="modalId + '-commission'" v-model="productForm.data.commission_type" :options="commissionTypeOptions" :reduce="option => option.code" class="fg-select" :clearable="false" :searchable="false" :disabled="isSaving" @update:modelValue="resetCatalogCommission(productForm)"/>
                             </FgField>
-                            <CommissionValueInput v-model="productForm.data.commission_value" :commission-type="productForm.data.commission_type" :currency-sign="currencySign" :disabled="isSaving" title="Valor de comisión" has-text-bottom :text-bottom-info="productForm.errors?.commission_value"/>
+                            <CommissionValueInput data-validation-field="commission_value" v-model="productForm.data.commission_value" :commission-type="productForm.data.commission_type" :currency-sign="currencySign" :disabled="isSaving" title="Valor de comisión" has-text-bottom :text-bottom-info="productForm.errors?.commission_value"/>
                         </div>
                     </section>
                 </form>
@@ -86,6 +88,8 @@
 import {productToday, validateProductExpiry} from "./productDate.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
+import {showFormValidationDialog} from "@System/Helpers/FormValidationDialog.js";
+import {focusValidationField, getValidationIssues, validationField} from "@/Shared/ValidationFeedback.js";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import InputTextArea from "@System/Components/InputTextArea.vue";
 import * as Alerts from "@System/Helpers/Alerts.js";
@@ -400,12 +404,7 @@ export default {
                 if(!validation.bool) {
 
                     this.productForm.errors = validation.errors;
-                    await Alerts.generateAlert({
-                        type: "error",
-                        headerTitle: "Revisa los campos indicados",
-                        messages: Forms.getDescriptiveErrors(validation.errors, this.MODULE.errorLabels)
-                    });
-                    this.focusFirstTabWithErrors(validation.errors);
+                    await this.focusFirstFieldWithErrors();
                     return;
 
                 }
@@ -443,7 +442,7 @@ export default {
                 const route = this.routeActions[isUpdate ? "update" : "store"];
 
                 this.isSaving = true;
-                Alerts.loading({title: isUpdate ? "Guardando cambios" : "Guardando producto"});
+                Alerts.loading({title: isUpdate ? "Guardando cambios" : "Guardando producto", returnFocus: false});
                 const result = await Requests[requestMethod]({route, data: preparedData, id}).finally(Alerts.close);
 
                 if(Requests.valid({result})) {
@@ -459,14 +458,23 @@ export default {
 
                 }else {
 
+                    const validationErrors = result?.errors ?? result?.data?.errors;
+                    const hasValidationErrors = result?.code === 422 && getValidationIssues(validationErrors).length > 0;
                     Forms.handleFormResponseErrors({
-                        result,
+                        result: hasValidationErrors ? {...result, errors: validationErrors} : result,
                         formErrorsObject: this.productForm.errors,
                         config: this.config,
-                        errorLabels: this.MODULE.errorLabels
+                        errorLabels: this.validationLabels,
+                        errorAliases: this.getValidationAliases(validationErrors),
+                        showAlert: !hasValidationErrors
                     });
 
-                    this.focusFirstTabWithErrors(this.productForm.errors);
+                    if(hasValidationErrors) {
+
+                        this.isSaving = false;
+                        await this.focusFirstFieldWithErrors();
+
+                    }
 
                 }
 
@@ -490,7 +498,7 @@ export default {
 
             if(!isValidEan13(formData.barcode)) {
 
-                result.errors.barcode = ["Ingrese un código válido o genere uno automáticamente."];
+                result.errors.barcode = ["Ingresa un código EAN-13 válido de 13 dígitos o usa Generar."];
                 result.bool = false;
 
             }
@@ -563,17 +571,38 @@ export default {
             return tab?.fields.some(field => errorFields.some(errorField => errorField === field || errorField.startsWith(`${field}.`))) ?? false;
 
         },
-        focusFirstTabWithErrors(errors) {
+        async focusFirstFieldWithErrors() {
 
-            const errorFields = Object.keys(errors ?? {});
-            const tab = FORM_TABS.find(item =>
-                item.fields.some(field =>
-                    errorFields.some(errorField => errorField === field || errorField.startsWith(`${field}.`))
-                )
-            );
+            const {field} = await showFormValidationDialog({errors: this.productForm.errors, labels: this.validationLabels, aliases: this.validationAliases});
+            if(field) await this.focusInvalidField(field);
+
+        },
+        revealInvalidField(errorField) {
+
+            const field = validationField(errorField, this.validationAliases);
+            const tab = FORM_TABS.find(item => item.fields.some(key => field === key || field.startsWith(`${key}.`)));
 
             this.activeFormTab = tab?.id ?? FORM_TABS[0].id;
-            if(errorFields.some(field => ["description", "min_price", "max_price"].includes(field))) this.detailsOpen = true;
+            if(["description", "min_price", "max_price"].includes(field)) this.detailsOpen = true;
+            return field;
+
+        },
+        async focusInvalidField(errorField) {
+
+            const field = this.revealInvalidField(errorField);
+            await this.$nextTick();
+            focusValidationField(this.$refs.validationForm, field);
+
+        },
+        getValidationAliases(errors = {}) {
+
+            const aliases = {currency_id: "currency", brand_id: "brand"};
+            for(const field of Object.keys(errors ?? {})) {
+
+                if(field.startsWith("categories.")) aliases[field] = "categories";
+
+            }
+            return aliases;
 
         },
         firstError(error) {
@@ -697,6 +726,23 @@ export default {
         validationRules() {
 
             return Utils.cloneJson(this.MODULE.validationRules);
+
+        },
+        validationAliases() {
+
+            return this.getValidationAliases(this.productForm.errors);
+
+        },
+        validationLabels() {
+
+            return {
+                ...this.MODULE.errorLabels,
+                currency_id: "Moneda",
+                brand_id: "Marca",
+                "inventory.*.warehouse_id": "Almacén",
+                "inventory.*.initial_stock": "Stock inicial",
+                "inventory.*.minimum_stock": "Stock mínimo"
+            };
 
         }
     }

@@ -1,21 +1,22 @@
 <template>
-    <FgPageHeader title="Clientes" description="Administra los datos y el estado de tus clientes.">
+    <FgPageHeader title="Clientes" :description="customerActions.view ? 'Administra los datos y el estado de tus clientes.' : 'Selecciona un cliente para consultar su historial.'">
         <template #actions>
             <FgButton v-if="customerActions.create" icon="fa-solid fa-plus" :disabled="initialLoading || initError" @click="openModal()">Agregar cliente</FgButton>
             <ActionsDropdown v-if="customerActions.import || customerActions.export" type="button" text="Acciones" label="Acciones de clientes" :disabled="initialLoading || initError">
-                <li v-if="customerActions.import"><button type="button" class="fg-menu__item" @click="openImportModal">Importar clientes</button></li>
-                <li v-if="customerActions.export"><button type="button" class="fg-menu__item" :disabled="isExporting || entityList.extras.loading" @click="downloadRecords">Descargar Excel</button></li>
+                <li v-if="customerActions.import"><button type="button" class="fg-menu__item" @click="openImportModal">Importar cliente</button></li>
+                <li v-if="customerActions.export"><button type="button" class="fg-menu__item" :disabled="isExporting || hasActiveCustomerExport || exportProgress.sessionExpired || entityList.extras.loading" @click="downloadRecords">Exportar clientes</button></li>
             </ActionsDropdown>
         </template>
     </FgPageHeader>
     <InitialLoadTransition>
         <PageSkeleton v-if="initialLoading" label="Cargando clientes" table/>
         <div v-else class="fg-page-content fg-customer-directory">
-            <FgEmptyState v-if="initError" state="error" title="No se pudo preparar Clientes" description="Revisa tu conexión y vuelve a intentarlo.">
+            <FgEmptyState v-if="initError" state="error" title="No se pudo preparar Clientes" :description="validationConfigError || 'Revisa tu conexión y vuelve a intentarlo.'">
                 <FgButton tone="secondary" @click="initializeCustomers">Volver a intentar</FgButton>
             </FgEmptyState>
             <main v-else class="fg-entity">
-                <CustomerFilters ref="customerFilters" v-model:filters="entityList.filters" :fields="filterByOptions" :statuses="statusFilterOptions" :loading="entityList.extras.loading" @search="handleSearch" @clear="clearCustomerFilters"/>
+                <FileExportStatus :progress="exportProgress" resource="clientes" singular="cliente" plural="clientes" @cancel="cancelCustomerExport" @retry="retryCustomerExport" @restart="downloadRecords" @dismiss="dismissCustomerExport"/>
+                <CustomerFilters ref="customerFilters" v-model:filters="entityList.filters" :fields="filterByOptions" :statuses="statusFilterOptions" :allow-contact="customerActions.view" :loading="entityList.extras.loading" @search="handleSearch" @clear="clearCustomerFilters"/>
                 <RecordListSection :title="customerListTitle" class="fg-customer-directory__list">
                     <template #heading="{headingId}">
                         <h2 :id="headingId" class="fg-section-title">{{ customerListTitle }}</h2>
@@ -25,14 +26,14 @@
                     </template>
                     <template #table>
                         <CustomerDirectoryTable :records="entityList.records.data || []" :loading="entityList.extras.loading" :failed="listFailed" :error="listError" :has-filters="hasAppliedFilters" :has-cursor="hasCustomerCursor" :actions="customerActions" :can-register-fingerprint="canRegisterCustomerFingerprint"
-                            @view="openCustomerProfile" @edit="openModal" @carnet="openCarnetModal" @fingerprint="openRegisterBiometricModal" @retry="listEntity(listRequestLink)" @clear="clearCustomerFilters"/>
+                            @view="openCustomerProfile" @history="openCustomerHistory" @edit="openModal" @carnet="openCarnetModal" @fingerprint="openRegisterBiometricModal" @retry="listEntity(listRequestLink)" @clear="clearCustomerFilters" @reset="resetCustomerCursor"/>
                     </template>
-                    <template #footer>
-                        <CursorPaginator aria-label="Paginación de clientes" :pagination="entityList.records" :loading="entityList.extras.loading" :failed="listFailed" :has-cursor="hasCustomerCursor" singular="cliente" plural="clientes" @navigate="listEntity" @reset="listEntity()"/>
+                    <template v-if="showCustomerPagination" #footer>
+                        <CursorPaginator aria-label="Paginación de clientes" :pagination="entityList.records" :loading="entityList.extras.loading" :failed="listFailed" :has-cursor="hasCustomerCursor" singular="cliente" plural="clientes" @navigate="listEntity" @reset="resetCustomerCursor"/>
                     </template>
                 </RecordListSection>
             </main>
-            <FileImportModal v-if="customerActions.import" ref="customerImportModal" modal-id="customerImportModal" resource="clientes" template-file-name="plantilla_clientes.xlsx"
+            <FileImportModal v-if="customerActions.import" ref="customerImportModal" modal-id="customerImportModal" resource="clientes" action-label="Importar cliente" template-file-name="plantilla_clientes.xlsx"
                 instructions="Usa dni o ruc y conserva el documento como texto. Si hay errores, no se guarda ninguna fila."
                 upload-title="2. Selecciona el archivo"
                 help="Excel o CSV · máximo 500 filas · género: male/female/other · fecha: AAAA-MM-DD."
@@ -45,12 +46,16 @@
             <FgEmptyState v-else-if="detailError && detailAction === 'view'" state="error" title="No se pudo consultar el cliente" :description="detailError"><FgButton tone="secondary" @click="retryCustomerDetail">Volver a intentar</FgButton></FgEmptyState>
             <CustomerProfile v-else-if="detailRecord && detailAction === 'view'" :record="detailRecord"/>
         </template>
-        <template #footer><FgButton v-if="detailRecord && customerActions.update && !detailLoading && !detailError" @click="editProfileCustomer">Editar cliente</FgButton></template>
+        <template #footer>
+            <FgButton v-if="detailRecord && customerActions.history && !detailLoading && !detailError" tone="secondary" @click="openProfileHistory">Ver historial</FgButton>
+            <FgButton v-if="detailRecord && customerActions.update && !detailLoading && !detailError" @click="editProfileCustomer">Editar cliente</FgButton>
+        </template>
     </FormModal>
+    <CustomerHistoryModal v-if="customerActions.history" ref="customerHistoryModal" :base-route="routeActions.consult" @fallback-focus="focusCustomerDirectory"/>
     <FormModal :modal-id="customerFormModalId" :title="isUpdate ? 'Editar cliente' : 'Agregar cliente'"
         modal-size="modal-lg" modal-class="fg-modal--editor fg-customer-editor"
         :submit-button-text="submitButtonText"
-        :submit-disabled="isSaving || isSearchingDocument || detailLoading || Boolean(detailError)" :close-disabled="isSaving"
+        :submit-disabled="isSaving || isSearchingDocument || detailLoading || Boolean(detailError) || !customerValidation.ready || isRefreshingValidation" :close-disabled="isSaving"
         @hidden="closeCustomerDetail('edit')" @submit="saveEntity">
         <template #body>
             <FgListLoading v-if="detailLoading && detailAction === 'edit'" label="Consultando los datos del cliente…"/>
@@ -58,33 +63,37 @@
             <div v-else class="fg-editor">
                 <AppTabs v-model="activeFormTab" :tabs="customerFormTabs" :has-errors="tabHasErrors"
                     :id-prefix="customerFormModalId" :controls-prefix="customerFormModalId" variant="compact" layout="content" label="Secciones del cliente"/>
-                <form class="fg-editor__panel" @submit.prevent="saveEntity">
+                <form ref="customerEditor" class="fg-editor__panel" novalidate @submit.prevent="saveEntity">
+                    <div v-if="!customerValidation.ready" class="fg-notice fg-notice--danger mb-3" role="alert">
+                        <p class="mb-2">{{ validationConfigError || customerValidation.error }}</p>
+                        <FgButton tone="secondary" :disabled="isRefreshingValidation" @click="refreshCustomerValidation">{{ isRefreshingValidation ? 'Actualizando…' : 'Actualizar configuración' }}</FgButton>
+                    </div>
                     <section v-show="activeFormTab === 'client'" :id="customerFormModalId + '-tab-client'"
                         :aria-labelledby="customerFormModalId + '-tab-trigger-client'" role="tabpanel" class="fg-stack fg-customer-editor__fields">
                         <div class="fg-section-heading"><h3 class="fg-section-title">Datos del cliente</h3><span class="fg-help"><span class="fg-required">*</span> Obligatorios</span></div>
                         <div class="fg-grid">
-                            <FgField :label="MODULE.texts.form.identityDocumentType" required :input-id="customerFormModalId + '-document-type'" :error="entityForms.errors?.identity_document_type_id || entityForms.errors?.identity_document_type">
-                                <FgSelect :input-id="customerFormModalId + '-document-type'" v-model="entityForms.data.identity_document_type" :options="identityDocumentTypes" :clearable="false" :searchable="false" :disabled="isSaving"/>
+                            <FgField data-validation-field="identity_document_type" :label="MODULE.texts.form.identityDocumentType" :required="customerFields.identity_document_type.required" :input-id="customerFormModalId + '-document-type'" :error="entityForms.errors?.identity_document_type_id || entityForms.errors?.identity_document_type">
+                                <FgSelect :input-id="customerFormModalId + '-document-type'" v-model="entityForms.data.identity_document_type" :options="identityDocumentTypes" :clearable="false" :searchable="false" :disabled="isSaving || !customerValidation.ready"/>
                             </FgField>
-                            <InputText v-model="entityForms.data.document_number" :title="MODULE.texts.form.documentNumber" is-required :maxlength="documentNumberMaxLength" show-char-counter has-text-bottom :text-bottom-info="entityForms.errors?.document_number" :disabled="isSaving">
+                            <InputText data-validation-field="document_number" v-model="entityForms.data.document_number" v-bind="customerFields.document_number.attrs" :title="MODULE.texts.form.documentNumber" has-text-bottom :text-bottom-info="entityForms.errors?.document_number" :disabled="isSaving || !customerValidation.ready">
                                 <template #default><button v-if="isDocumentTypeSearchable" class="fg-link" type="button" :disabled="isSaving || isSearchingDocument" title="Buscar datos del documento" @click="searchDocumentNumber">{{ isSearchingDocument ? 'Buscando…' : 'Buscar' }}</button></template>
                             </InputText>
                         </div>
-                        <InputText v-model="entityForms.data.name" :title="MODULE.texts.form.name" is-required maxlength="100" show-char-counter placeholder="Nombre o razón social del cliente" has-text-bottom :text-bottom-info="entityForms.errors?.name" :disabled="isSaving"/>
+                        <InputText data-validation-field="name" v-model="entityForms.data.name" v-bind="customerFields.name.attrs" :title="MODULE.texts.form.name" placeholder="Nombre o razón social del cliente" has-text-bottom :text-bottom-info="entityForms.errors?.name" :disabled="isSaving || !customerValidation.ready"/>
                         <div class="fg-grid fg-customer-editor__contact">
-                            <InputText v-model="entityForms.data.email" :title="MODULE.texts.form.email" maxlength="100" show-char-counter placeholder="nombre@ejemplo.com" has-text-bottom :text-bottom-info="entityForms.errors?.email" :disabled="isSaving"/>
-                            <InputText v-model="entityForms.data.phone_number" :title="MODULE.texts.form.phoneNumber" maxlength="15" show-char-counter placeholder="Número de contacto" has-text-bottom :text-bottom-info="entityForms.errors?.phone_number" :disabled="isSaving"/>
-                            <FgField :label="MODULE.texts.form.status" required :input-id="customerFormModalId + '-status'" :error="entityForms.errors?.status">
-                                <FgSelect :input-id="customerFormModalId + '-status'" v-model="entityForms.data.status" :options="statuses" :clearable="false" :searchable="false" :disabled="isSaving"/>
+                            <InputText data-validation-field="email" v-model="entityForms.data.email" v-bind="customerFields.email.attrs" :title="MODULE.texts.form.email" placeholder="nombre@ejemplo.com" has-text-bottom :text-bottom-info="entityForms.errors?.email" :disabled="isSaving || !customerValidation.ready"/>
+                            <InputText data-validation-field="phone_number" v-model="entityForms.data.phone_number" v-bind="customerFields.phone_number.attrs" :title="MODULE.texts.form.phoneNumber" placeholder="Número de contacto" has-text-bottom :text-bottom-info="entityForms.errors?.phone_number" :disabled="isSaving || !customerValidation.ready"/>
+                            <FgField data-validation-field="status" :label="MODULE.texts.form.status" :required="customerFields.status.required" :input-id="customerFormModalId + '-status'" :error="entityForms.errors?.status">
+                                <FgSelect :input-id="customerFormModalId + '-status'" v-model="entityForms.data.status" :options="statuses" :clearable="false" :searchable="false" :disabled="isSaving || !customerValidation.ready"/>
                             </FgField>
                         </div>
                         <details class="fg-disclosure" :open="detailsOpen" @toggle="detailsOpen = $event.target.open">
                             <summary><span><span>Género y fecha de nacimiento</span><small class="fg-help">{{ personalDetailsSummary }}</small></span><span class="fg-chevron" aria-hidden="true"></span></summary>
                             <div class="fg-grid">
-                                <FgField :label="MODULE.texts.form.gender" :input-id="customerFormModalId + '-gender'" :error="entityForms.errors?.gender">
-                                    <FgSelect :input-id="customerFormModalId + '-gender'" v-model="entityForms.data.gender" :options="genders" :clearable="false" :searchable="false" :disabled="isSaving"/>
+                                <FgField data-validation-field="gender" :label="MODULE.texts.form.gender" :required="customerFields.gender.required" :input-id="customerFormModalId + '-gender'" :error="entityForms.errors?.gender">
+                                    <FgSelect :input-id="customerFormModalId + '-gender'" v-model="entityForms.data.gender" :options="genders" placeholder="Selecciona género" :clearable="true" :searchable="false" :disabled="isSaving || !customerValidation.ready"/>
                                 </FgField>
-                                <InputDate v-model="entityForms.data.birthdate" :title="MODULE.texts.form.birthdate" has-text-bottom :text-bottom-info="entityForms.errors?.birthdate" :disabled="isSaving"/>
+                                <InputDate data-validation-field="birthdate" v-model="entityForms.data.birthdate" v-bind="customerFields.birthdate.attrs" :title="MODULE.texts.form.birthdate" :help="birthdateHelp" has-text-bottom :text-bottom-info="entityForms.errors?.birthdate" :disabled="isSaving || !customerValidation.ready"/>
                             </div>
                         </details>
                     </section>
@@ -92,10 +101,10 @@
                         :aria-labelledby="customerFormModalId + '-tab-trigger-emergency'" role="tabpanel" class="fg-stack">
                         <h3 class="fg-section-title">Información adicional</h3>
                         <div class="fg-grid">
-                            <InputText v-model="entityForms.data.emergency_contact_name" :title="MODULE.texts.form.emergencyContactName" maxlength="255" show-char-counter placeholder="Nombre de la persona de contacto" has-text-bottom :text-bottom-info="entityForms.errors?.emergency_contact_name" :disabled="isSaving"/>
-                            <InputText v-model="entityForms.data.emergency_contact_phone" :title="MODULE.texts.form.emergencyContactPhone" maxlength="50" show-char-counter placeholder="Número de emergencia" has-text-bottom :text-bottom-info="entityForms.errors?.emergency_contact_phone" :disabled="isSaving"/>
+                            <InputText data-validation-field="emergency_contact_name" v-model="entityForms.data.emergency_contact_name" v-bind="customerFields.emergency_contact_name.attrs" :title="MODULE.texts.form.emergencyContactName" placeholder="Nombre de la persona de contacto" has-text-bottom :text-bottom-info="entityForms.errors?.emergency_contact_name" :disabled="isSaving || !customerValidation.ready"/>
+                            <InputText data-validation-field="emergency_contact_phone" v-model="entityForms.data.emergency_contact_phone" v-bind="customerFields.emergency_contact_phone.attrs" :title="MODULE.texts.form.emergencyContactPhone" placeholder="Número de emergencia" has-text-bottom :text-bottom-info="entityForms.errors?.emergency_contact_phone" :disabled="isSaving || !customerValidation.ready"/>
                         </div>
-                        <InputTextArea v-model="entityForms.data.medical_notes" :title="MODULE.texts.form.medicalNotes" maxlength="5000" rows="4" placeholder="Información relevante para la atención del cliente" has-text-bottom :text-bottom-info="entityForms.errors?.medical_notes" :disabled="isSaving"/>
+                        <InputTextArea data-validation-field="medical_notes" v-model="entityForms.data.medical_notes" v-bind="customerFields.medical_notes.attrs" :title="MODULE.texts.form.medicalNotes" rows="4" placeholder="Información relevante para la atención del cliente" has-text-bottom :text-bottom-info="entityForms.errors?.medical_notes" :disabled="isSaving || !customerValidation.ready"/>
                     </section>
                 </form>
             </div>
@@ -194,9 +203,15 @@ import { initCrudModule } from "@System/Helpers/ModuleFactory.js";
 import * as Forms from "@System/Helpers/Forms.js";
 import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
-import { validateOnlyDigits } from "@System/Helpers/ValidationHelpers.js";
+import {customerValidationProjection} from "@System/Components/Customers/customerValidation.js";
+import {CUSTOMER_BIRTHDATE_HELP} from "@System/Components/Customers/customerBirthdate.js";
 import AppTabs from "@/Shared/AppTabs.vue";
+import {showFormValidationDialog} from "@System/Helpers/FormValidationDialog.js";
+import {getValidationIssues, focusValidationField} from "@/Shared/ValidationFeedback.js";
 import FileImportModal from "@System/Components/Generics/FileImportModal.vue";
+import FileExportStatus from "@System/Components/Generics/FileExportStatus.vue";
+import {createFileExportTask, emptyFileExportProgress, isFileExportActive} from "@System/Helpers/FileExportTask.js";
+import {downloadCatalogList} from "@System/Components/Catalogs/downloadCatalogList.js";
 import FormModal from "@System/Components/Generics/FormModal.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
@@ -210,6 +225,7 @@ import {createLatestRequest} from "@System/Helpers/LatestRequest.js";
 import CustomerFilters from "./CustomerFilters.vue";
 import CustomerDirectoryTable from "./CustomerDirectoryTable.vue";
 import CustomerProfile from "./CustomerProfile.vue";
+import CustomerHistoryModal from "./CustomerHistoryModal.vue";
 import {customerFilters, customerSort, customerQueryError, fetchCustomerPage, fetchCustomerDetail} from "./customerDirectory.js";
 import {MODULE, CUSTOMER_FORM_TABS, FORM_FIELDS_REGISTER_BIOMETRIC, FORM_FIELD_CONFIG_REGISTER_BIOMETRIC, VALIDATION_RULES_REGISTER_BIOMETRIC, ERROR_LABELS_REGISTER_BIOMETRIC} from "./customerForm.js";
 import "../../../../../css/System/fg/modules/customer-directory.css";
@@ -217,7 +233,7 @@ import "../../../../../css/System/fg/modules/customer-directory.css";
 export default {
     mixins: [InitialPageMixin],
     name: "CustomersMain",
-    components: {FgEmptyState, FgPageHeader, AppTabs, FileImportModal, FormModal, FgButton, FgSelect, FgListLoading, RecordListSection, CursorPaginator, CustomerFilters, CustomerDirectoryTable, CustomerProfile, FgField, ActionsDropdown},
+    components: {FgEmptyState, FgPageHeader, AppTabs, FileImportModal, FileExportStatus, FormModal, FgButton, FgSelect, FgListLoading, RecordListSection, CursorPaginator, CustomerFilters, CustomerDirectoryTable, CustomerProfile, CustomerHistoryModal, FgField, ActionsDropdown},
     data() {
 
         const crudModule = initCrudModule({
@@ -273,16 +289,23 @@ export default {
         return {
             ...crudModule,
             MODULE: MODULE,
+            birthdateHelp: CUSTOMER_BIRTHDATE_HELP,
             isInitialized: false,
             isSaving: false,
+            isRefreshingValidation: false,
+            validationConfigError: "",
             isSearchingDocument: false,
             detailsOpen: false,
             isSavingBiometric: false,
             isExporting: false,
+            exportWorkflow: null,
+            exportProgress: emptyFileExportProgress(),
+            exportDisposed: false,
             initError: false,
             listFailed: false,
             listError: "",
             listRequestLink: null,
+            hadCustomerPagination: false,
             sortDirection: "asc",
             sortOptions: [{code: "asc", label: "Nombre A–Z"}, {code: "desc", label: "Nombre Z–A"}],
             customerProfileModalId: Utils.uuid(),
@@ -310,6 +333,8 @@ export default {
 
     },
     beforeUnmount() {
+        this.exportDisposed = true;
+        this.exportWorkflow?.dispose();
         this.listRequest.cancel();
         this.detailRequest.cancel();
         this.cancelDocumentSearch();
@@ -321,7 +346,10 @@ export default {
             const ready = await this.loadInitialParams(() => this.initParams());
             this.isInitialized = true;
             this.initError = !ready;
-            if(ready) await this.listEntity();
+            if(ready) {
+                await this.listEntity();
+                this.ensureCustomerExportWorkflow?.();
+            }
         },
         async initParams() {
 
@@ -337,13 +365,28 @@ export default {
                 this.options.identityDocumentTypes = response.data.config.identityDocumentTypes;
                 this.options.genders               = response.data.config.genders;
                 this.options.statuses              = response.data.config.statuses;
+                this.options.customerBirthdatePolicy = response.data.config.customerBirthdatePolicy ?? null;
+                this.options.validation = response.data.config.validation ?? null;
                 this.automaticSettings              = response.data.config.automatic || {};
                 this.actionPermissions              = response.data.config.actions || {};
+                if(!this.customerActions.view && this.customerActions.history && this.entityList?.filters) this.entityList.filters.filter_by = this.filterByOptions[0];
 
             }
 
-            return Requests.valid({result: response});
+            this.validationConfigError = this.customerValidation.error;
+            return Requests.valid({result: response}) && this.customerValidation.ready;
 
+        },
+        async refreshCustomerValidation() {
+            if(this.isRefreshingValidation || this.isSaving) return;
+            this.isRefreshingValidation = true;
+            try {
+                await this.initParams();
+            } catch {
+                this.validationConfigError = "No se pudo actualizar la configuración. Vuelve a intentarlo.";
+            } finally {
+                this.isRefreshingValidation = false;
+            }
         },
         // List
         async listEntity(link = null) {
@@ -351,6 +394,7 @@ export default {
             const ticket = this.listRequest.start();
             list.appliedFilters ??= {...list.filters};
             this.listRequestLink = typeof link === "object" ? link?.url || null : link;
+            this.hadCustomerPagination = Boolean(list.records?.data?.length) || (list.extras.loading && this.hadCustomerPagination);
             list.extras.loading = true;
             this.listFailed = false;
             this.listError = "";
@@ -383,45 +427,49 @@ export default {
             await this.handleSearch();
             this.focusCustomerDirectory();
         },
-        async downloadRecords() {
-
-            if(this.isExporting || !this.customerActions.export) {
-
-                return;
-
-            }
-
-            const confirmed = await Alerts.confirmDownload({resource: "el listado de clientes"});
-
-            if(!confirmed) {
-
-                return;
-
-            }
-
-            this.isExporting = true;
-            Alerts.swals({type: "default", title: "Preparando reporte de clientes"});
-
-            try {
-
-                await Requests.download({
-                    route: this.routeActions.export,
-                    data: {
-                        ...customerFilters(this.entityList.appliedFilters),
-                        ...customerSort(this.sortDirection)
-                    },
-                    fileName: "clientes.xlsx",
-                    showAlert: true
-                });
-
-            }finally {
-
-                Alerts.swals({show: false});
-                this.isExporting = false;
-
-            }
-
+        async resetCustomerCursor() {
+            await this.listEntity();
+            this.focusCustomerDirectory();
         },
+        async downloadRecords() {
+            if(this.isExporting || this.hasActiveCustomerExport || this.exportProgress?.sessionExpired || this.exportProgress?.forbidden || this.entityList.extras.loading || !this.customerActions.export) return;
+            const filters = {...customerFilters(this.entityList.appliedFilters), ...customerSort(this.sortDirection)};
+            const scope = {...this.customerExportScope};
+            this.isExporting = true;
+            try {
+                await downloadCatalogList({
+                    resource: "clientes",
+                    route: this.routeActions.export,
+                    filters,
+                    fileName: "clientes.xlsx",
+                    scope,
+                    compactConfirmation: true,
+                    performDownload: ({data}) => this.startCustomerExport(data)
+                });
+            }finally {
+                this.isExporting = false;
+            }
+        },
+        ensureCustomerExportWorkflow() {
+            if(this.exportWorkflow || this.exportDisposed || !this.customerActions.export) return this.exportWorkflow;
+            let storage;
+            try {storage = window.sessionStorage;} catch {storage = null;}
+            this.exportWorkflow = createFileExportTask({
+                baseUrl: `${this.routeActions.consult.replace(/\/$/, "")}/exports`, origin: window.location.origin, userId: window.user?.id, storage,
+                onChange: progress => {
+                    this.exportProgress = progress;
+                    if(progress.forbidden) this.actionPermissions = {...this.actionPermissions, export: false};
+                }
+            });
+            void this.exportWorkflow.restore();
+            return this.exportWorkflow;
+        },
+        startCustomerExport(filters) {
+            return this.ensureCustomerExportWorkflow()?.start(filters);
+        },
+        cancelCustomerExport() {return this.exportWorkflow?.cancel();},
+        retryCustomerExport() {return this.exportWorkflow?.retry();},
+        dismissCustomerExport() {return this.exportWorkflow?.clear();},
         openImportModal() {
 
             if(!this.customerActions.import) return;
@@ -454,7 +502,7 @@ export default {
             data.identity_document_type = record
                 ? this.identityDocumentTypes.find(option => option.code === record.identity_document_type_id) || null
                 : this.identityDocumentTypes.length > 1 ? this.identityDocumentTypes[1] : null;
-            data.gender = record ? this.genders.find(option => option.code === record.gender) || null : this.genders[0] || null;
+            data.gender = record ? this.genders.find(option => option.code === record.gender) || null : null;
             data.status = record ? this.statuses.find(option => option.code === record.status) || null : this.statuses[0] || null;
             for(const field of ["document_number", "name", "email", "phone_number", "birthdate", "emergency_contact_name", "emergency_contact_phone", "medical_notes"]) data[field] = record?.[field] || "";
         },
@@ -484,6 +532,17 @@ export default {
         openCustomerProfile(record) {
             if(!this.customerActions.view) return;
             return this.loadCustomerDetail(record.id, "view", this.customerProfileModalId);
+        },
+        openCustomerHistory(record) {
+            if(!this.customerActions.history) return;
+            return this.$refs.customerHistoryModal?.open(record);
+        },
+        openProfileHistory() {
+            if(!this.detailRecord || !this.customerActions.history) return;
+            const record = this.detailRecord;
+            const opener = this.customerDetailOpener;
+            document.getElementById(this.customerProfileModalId)?.addEventListener("hidden.bs.modal", () => this.$refs.customerHistoryModal?.open(record, opener), {once: true});
+            Alerts.modals({type: "hide", id: this.customerProfileModalId});
         },
         closeCustomerDetail(action) {
             if(this.detailAction !== action) return;
@@ -527,26 +586,23 @@ export default {
         },
         async saveEntity() {
 
-            if(this.isSaving || this.isSearchingDocument || this.detailLoading || this.detailError || !(this.isUpdate ? this.customerActions.update : this.customerActions.create)) return;
+            if(this.isSaving || this.isSearchingDocument || this.detailLoading || this.detailError || !this.customerValidation.ready || this.isRefreshingValidation || !(this.isUpdate ? this.customerActions.update : this.customerActions.create)) return;
 
             const entityForms = this.forms[this.entity].createUpdate;
-
-            Alerts.swals({});
 
             entityForms.errors = {};
             this.isSaving = true;
 
             try {
 
-                const formData   = Utils.cloneJson(entityForms.data);
+                const formData   = this.customerValidation.normalize(Utils.cloneJson(entityForms.data));
                 const validation = Forms.validateFormData(formData, this.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
 
                 if(!validation.bool) {
 
                     entityForms.errors = validation.errors;
-                    this.focusFirstTabWithErrors(validation.errors);
-                    Alerts.generateAlert({messages: Utils.getErrors({errors: validation.errors}), msgContent: this.config.messages.errorValidate});
                     this.isSaving = false;
+                    await this.revealCustomerValidationErrors();
                     return;
 
                 }
@@ -561,6 +617,7 @@ export default {
                 const isUpdate      = this.isDefined(id);
                 const requestMethod = isUpdate ? "patch" : "post";
                 const route         = this.routeActions[isUpdate ? "update" : "store"];
+                Alerts.swals({returnFocus: false});
                 const result        = await Requests[requestMethod]({route, data: preparedData, id});
 
                 if(Requests.valid({result})) {
@@ -575,8 +632,14 @@ export default {
 
                 }else {
 
-                    Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config});
-                    this.focusFirstTabWithErrors(entityForms.errors);
+                    const hasValidationErrors = result?.code === 422 && getValidationIssues(result?.errors ?? result?.data?.errors, this.MODULE.errorLabels, this.MODULE.errorAliases).length > 0;
+                    Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config,
+                        errorLabels: this.MODULE.errorLabels, errorAliases: this.MODULE.errorAliases, showAlert: !hasValidationErrors});
+                    if(hasValidationErrors) {
+                        Alerts.swals({show: false});
+                        this.isSaving = false;
+                        await this.revealCustomerValidationErrors();
+                    }
 
                 }
 
@@ -717,6 +780,20 @@ export default {
             if(errors?.gender?.length || errors?.birthdate?.length) this.detailsOpen = true;
 
         },
+        async focusCustomerValidationField(field) {
+            const resolved = this.MODULE.errorAliases?.[field] || field;
+            this.focusFirstTabWithErrors({[resolved]: [true]});
+            await this.$nextTick();
+            focusValidationField(this.$refs.customerEditor, resolved);
+        },
+        async revealCustomerValidationErrors() {
+            const {field} = await showFormValidationDialog({
+                errors: this.forms[this.entity].createUpdate.errors,
+                labels: this.MODULE.errorLabels,
+                aliases: this.MODULE.errorAliases
+            });
+            if(field) await this.focusCustomerValidationField(field);
+        },
         cancelDocumentSearch() {
             this.documentRequest.cancel();
             if(this.isSearchingDocument) Alerts.swals({show: false});
@@ -809,6 +886,15 @@ export default {
         }
     },
     computed: {
+        customerValidation() {
+            return customerValidationProjection(this.options?.validation, this.forms[this.entity].createUpdate.data);
+        },
+        customerFields() {
+            return this.customerValidation.fields;
+        },
+        birthdateMaxDate() {
+            return this.customerFields.birthdate.attrs.max || "";
+        },
         personalDetailsSummary() {
             const data = this.entityForms.data;
             const birthdate = String(data.birthdate || "").slice(0, 10);
@@ -823,8 +909,28 @@ export default {
             const word = customerFilters(this.entityList.appliedFilters).word;
             return word ? `Resultados de «${word}»` : "Clientes registrados";
         },
+        showCustomerPagination() {
+            return !this.listFailed && (this.entityList.extras.loading ? this.hadCustomerPagination : Boolean(this.entityList.records.data?.length));
+        },
+        hasActiveCustomerExport() {
+            return Boolean(this.exportProgress.pending) || isFileExportActive(this.exportProgress.task);
+        },
+        customerExportScope() {
+            const filters = customerFilters(this.entityList.appliedFilters);
+            const applied = [];
+            if(filters.word) {
+                const field = filters.filter_by === "all" ? "Búsqueda" : this.filterByOptions.find(option => option.code === filters.filter_by)?.label || "Búsqueda";
+                applied.push(`${field}: «${filters.word}»`);
+            }
+            if(filters.status) applied.push(`Estado: ${this.statuses.find(option => option.code === filters.status)?.label || filters.status}`);
+            const order = this.sortDirection === "desc" ? "Nombre Z–A" : "Nombre A–Z";
+            return {
+                label: applied.length ? "Filtros aplicados" : "Todos los clientes",
+                description: `${applied.length ? `El Excel incluye los clientes filtrados. ${applied.join(". ")}.` : "El Excel incluye todos los clientes."} Orden: ${order}.`
+            };
+        },
         customerActions() {
-            return Object.fromEntries(["view", "create", "update", "import", "export", "registerBiometricFingerprint"].map(action => [action, this.actionPermissions[action] === true]));
+            return Object.fromEntries(["view", "history", "create", "update", "import", "export", "registerBiometricFingerprint"].map(action => [action, this.actionPermissions[action] === true]));
         },
         statusFilterOptions() {
             return [{code: "", label: "Todos los estados"}, ...this.statuses];
@@ -919,7 +1025,8 @@ export default {
         },
         filterByOptions() {
 
-            return this.MODULE.filterOptions;
+            if(this.customerActions.view) return this.MODULE.filterOptions;
+            return this.MODULE.filterOptions.filter(option => ["all", "document_number", "name"].includes(option.code)).map(option => option.code === "all" ? {...option, label: "Documento o nombre"} : option);
 
         },
         isDocumentTypeSearchable() {
@@ -930,44 +1037,13 @@ export default {
 
         },
         documentNumberMinLength() {
-
-            const documentType = this.forms[this.entity].createUpdate.data.identity_document_type?.data;
-
-            if(documentType?.min_length) {
-
-                return parseInt(documentType.min_length);
-
-            }
-
-            return 1;
-
+            return this.customerValidation.rules.document_number?.minLength;
         },
         documentNumberMaxLength() {
-
-            const documentType = this.forms[this.entity].createUpdate.data.identity_document_type?.data;
-
-            if(documentType?.max_length) {
-
-                return parseInt(documentType.max_length);
-
-            }
-
-            return 1;
-
+            return this.customerFields.document_number.attrs.maxlength;
         },
         validationRules() {
-
-            const rules = Utils.cloneJson(this.MODULE.validationRules);
-
-            rules.document_number = {
-                ...rules.document_number,
-                minLength: this.documentNumberMinLength,
-                maxLength: this.documentNumberMaxLength,
-                custom: (value) => validateOnlyDigits(value, this.MODULE.errorLabels.document_number)
-            };
-
-            return rules;
-
+            return this.customerValidation.rules;
         }
     },
     watch: {
@@ -982,7 +1058,7 @@ export default {
                 const maxLength    = this.documentNumberMaxLength;
                 const currentValue = this.forms[this.entity].createUpdate.data.document_number?.toString() || "";
 
-                if(currentValue.length > maxLength) {
+                if(maxLength && currentValue.length > maxLength) {
 
                     this.forms[this.entity].createUpdate.data.document_number = currentValue.substring(0, maxLength);
 

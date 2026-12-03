@@ -18,7 +18,7 @@ final class CompanySectionService {
 
     private const CACHE_TTL = 1800;
 
-    private const CACHE_PREFIX = "company_sections:v2";
+    private const CACHE_PREFIX = "company_sections:v3";
 
     public static function getSections(?int $roleId = null, bool $forceRefresh = false): Collection {
 
@@ -66,7 +66,7 @@ final class CompanySectionService {
     }
 
     /**
-     * @param list<string> $routes
+     * @param  list<string>  $routes
      * @return list<string>
      */
     public static function enabledRoutes(array $routes): array {

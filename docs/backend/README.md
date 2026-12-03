@@ -4,7 +4,7 @@ Consulta estas guías para trabajar con Laravel, reglas de negocio, endpoints, p
 
 | Área | Guías |
 | --- | --- |
-| Desarrollo | [Convenciones de controladores, requests, servicios y transacciones](desarrollo/BACKEND_CONVENTIONS.md) · [Estilo PHP](desarrollo/CODE_STYLE.md) · [Pruebas automatizadas](desarrollo/TESTING.md) |
+| Desarrollo | [Convenciones de controladores, requests, servicios y transacciones](desarrollo/BACKEND_CONVENTIONS.md) · [Estilo PHP](desarrollo/CODE_STYLE.md) · [Pruebas automatizadas](desarrollo/TESTING.md) · [Validación de rendimiento por módulo](desarrollo/PERFORMANCE_VALIDATION.md) |
 | Datos | [Instalación y aprovisionamiento](datos/DATABASE_INSTALLATION.md) · [Esquema e índices](datos/DATABASE_OPTIMIZATION.md) · [Tablas de System](datos/system/TABLES.md) · [Tablas de Guest](datos/guest/TABLES.md) |
 | Tenancy | [Arquitectura multi-tenant](tenancy/MULTITENANT.md) · [Límite tenant–empresa](tenancy/TENANT_COMPANY_BOUNDARY.md) · [Operación de tenants](tenancy/TENANT_OPERATIONS.md) |
 | Seguridad | [Autenticación y sesiones](seguridad/SECURITY_AND_AUTH.md) |
@@ -17,6 +17,7 @@ Consulta estas guías para trabajar con Laravel, reglas de negocio, endpoints, p
 
 - [Precisión numérica](desarrollo/GENERALIDADES.md#precisión-numérica) para redondeo, validación, importaciones y exportaciones.
 - [Configuración inicial y caché](desarrollo/GENERALIDADES.md#cache-e-initparams) para consultas de arranque y sus dependencias.
+- [Validación de rendimiento](desarrollo/PERFORMANCE_VALIDATION.md) para pruebas con millones de registros, operaciones y archivos completos; el [registro](proyecto/PENDIENTES_RENDIMIENTO.md) conserva métricas, evidencia histórica y casos pendientes de cada módulo.
 - [Reglas por módulo de System](system/README.md) y [Guest](guest/README.md) para estados, permisos y validaciones propias del flujo.
 - [Instalación y operación](despliegue/INSTALACION.md) para los procedimientos de entorno y despliegue.
 - [Referencias de errores HTTP](seguridad/ERROR_REFERENCES.md) para UUID, logs seguros, persistencia SQL y recuperación de incidencias.

@@ -6,7 +6,7 @@ Consulta [la documentación del proyecto](docs/backend/proyecto/README.md) y la 
 
 - Primero completa el funcionamiento del flujo y las pruebas funcionales pertinentes, incluidos permisos y aislamiento de tenant.
 - Deja el benchmarking, las cargas de millones de registros y el afinamiento de rendimiento como [tareas pendientes](docs/backend/proyecto/PENDIENTES_RENDIMIENTO.md). Ejecútalos cuando el usuario pida retomar esa etapa; no los añadas por iniciativa propia como requisito de cada entrega.
-- Conserva las evidencias de rendimiento ya obtenidas y las prácticas de implementación eficientes; registra las nuevas mediciones como pendientes.
+- Conserva las evidencias de rendimiento ya obtenidas y las prácticas de implementación eficientes; registra las nuevas mediciones como pendientes. Al retomar esa etapa, aplica el [protocolo de rendimiento](docs/backend/desarrollo/PERFORMANCE_VALIDATION.md) en bases aisladas, conservando los límites de negocio.
 
 ## Cambios de backend y producto
 

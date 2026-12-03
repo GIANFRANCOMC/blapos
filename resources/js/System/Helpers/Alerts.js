@@ -109,7 +109,8 @@ export function swals({
     type = "default",
     timeout = 0,
     title = null,
-    entity = null
+    entity = null,
+    returnFocus = true
 }) {
 
     if(show) {
@@ -136,6 +137,7 @@ export function swals({
             allowOutsideClick: false,
             allowEscapeKey: false,
             allowEnterKey: false,
+            returnFocus,
             stopKeydownPropagation: true,
             showConfirmButton: false,
             customClass: {
@@ -157,13 +159,14 @@ export function swals({
  * Alias semántico para procesos asincrónicos de interfaz.
  * Conserva un único loader global y evita que cada módulo implemente el suyo.
  */
-export function loading({message = "", type = "default", title = null, entity = null} = {}) {
+export function loading({message = "", type = "default", title = null, entity = null, returnFocus = true} = {}) {
 
     swals({
         show: true,
         type,
         title: title || message || null,
-        entity
+        entity,
+        returnFocus
     });
 
 }
@@ -199,6 +202,7 @@ function actionConfirmation({
     confirmButtonText = "Realizar acción",
     target = document.body,
     actionIcon = null,
+    showConfirmIcon = true,
     scope = null
 } = {}, inputOptions = {}) {
 
@@ -213,7 +217,11 @@ function actionConfirmation({
         showCancelButton: true,
         showCloseButton: true,
         closeButtonAriaLabel: "Cerrar confirmación",
-        confirmButtonText: actionIcon === "export" ? '<span class="fg-button__content">' + feedbackIconHtml("exportWhite") + "<span>" + escapeFeedbackText(confirmButtonText) + "</span></span>" : confirmButtonText,
+        confirmButtonText: actionIcon === "export"
+            ? showConfirmIcon
+                ? '<span class="fg-button__content">' + feedbackIconHtml("exportWhite") + "<span>" + escapeFeedbackText(confirmButtonText) + "</span></span>"
+                : escapeFeedbackText(confirmButtonText)
+            : confirmButtonText,
         cancelButtonText: "Cerrar",
         reverseButtons: true,
         focusCancel: true,

@@ -14,7 +14,7 @@ final class RolePermissionService {
 
     private const CACHE_TTL = 1800;
 
-    private const CACHE_PREFIX = "role_permissions:v2";
+    private const CACHE_PREFIX = "role_permissions:v3";
 
     private const AUTHENTICATED_ROUTE_PREFIXES = ["account", "workspace", "helpers", "logout"];
     private const START_ROUTES = ["home.index", "home.data"];
@@ -50,12 +50,15 @@ final class RolePermissionService {
         $permissions = self::getPermissions((int) $user->role_id);
 
         $action = self::actionForRoute($routeName, $httpMethod);
+        $routeAnyActions = config("permissions.route_any_actions", []);
+        $acceptedActions = in_array(strtoupper($httpMethod), ["GET", "HEAD"], true) ? ($routeAnyActions[$routeName] ?? [$action]) : [$action];
         $routeModules = config("permissions.route_modules", []);
         $candidates = $routeModules[$routeName] ?? null;
 
         if($routeName === "sales.store" && $context === "pos") {
 
             $action = "operate";
+            $acceptedActions = [$action];
             $candidates = ["sales.pos"];
 
         }
@@ -71,11 +74,11 @@ final class RolePermissionService {
 
         }
 
-        return collect($candidates)->contains(function($moduleRoute) use ($permissions, $action) {
+        return collect($candidates)->contains(function($moduleRoute) use ($permissions, $acceptedActions) {
 
             $allowedActions = $permissions["modules"][$moduleRoute] ?? null;
 
-            return is_array($allowedActions) && in_array($action, $allowedActions, true);
+            return is_array($allowedActions) && array_intersect($acceptedActions, $allowedActions) !== [];
 
         });
 
@@ -158,10 +161,26 @@ final class RolePermissionService {
 
     }
 
+    /** Actions that have a meaning on this module, without exposing customer history elsewhere. */
+    public static function actionCodesForModule(string $moduleRoute): array {
+
+        $scopedActions = config("permissions.module_actions", []);
+
+        return array_values(array_filter(self::actionCodes(), fn(string $code): bool => !isset($scopedActions[$code]) || in_array($moduleRoute, $scopedActions[$code], true)));
+
+    }
+
+    /** NULL permissions predate the separate history grant and must not acquire it implicitly. */
+    public static function legacyActionCodes(): array {
+
+        return array_values(array_diff(self::actionCodes(), ["history"]));
+
+    }
+
     public static function allowedActionsBySubSection(User $user): array {
 
         $role = Role::query()
-            ->with("roleSubSections")
+            ->with("roleSubSections.subSection:id,dom_route")
             ->find($user->role_id);
 
         if(!$role || $role->is_full_access) {
@@ -170,11 +189,11 @@ final class RolePermissionService {
 
         }
 
-        $allActions = self::actionCodes();
+        $allActions = self::legacyActionCodes();
 
         return $role->roleSubSections->mapWithKeys(fn($permission) => [
             (int) $permission->sub_section_id => collect($permission->actions ?: $allActions)
-                ->intersect($allActions)
+                ->intersect(self::actionCodesForModule((string) $permission->subSection?->dom_route))
                 ->values()
                 ->all(),
         ])->all();
@@ -297,7 +316,7 @@ final class RolePermissionService {
             ->where("status", "active")
             ->with(["roleSubSections.subSection" => function($query) use ($companyId) {
 
-                $query->whereHas("companiesSubSections", function($companyQuery) use ($companyId) {
+                $query->where("status", "active")->whereHas("companiesSubSections", function($companyQuery) use ($companyId) {
 
                     $companyQuery->where("company_id", $companyId)->where("status", "active");
 
@@ -335,8 +354,8 @@ final class RolePermissionService {
                     ? null
                     : $role->roleSubSections->firstWhere("sub_section_id", $subSection->id);
 
-                $actions = collect($permission?->actions ?: $allActions)
-                    ->intersect($allActions)
+                $actions = collect($permission?->actions ?: ($role->is_full_access ? $allActions : self::legacyActionCodes()))
+                    ->intersect(self::actionCodesForModule($moduleRoute))
                     ->unique()
                     ->values()
                     ->all();

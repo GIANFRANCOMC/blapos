@@ -130,3 +130,43 @@ test("el paginador es compacto sin alterar globalmente los botones deshabilitado
     assert.match(styles, /\.fg-pagination__button\[aria-current="page"\] \{[^}]*background: var\(--fg-primary\)/);
 
 });
+
+test("el cursor revela la acción enfocada después de actualizar el DOM, también en el último tramo", () => {
+    const cursorSource = read("resources/js/System/Components/CursorPaginator.vue");
+    const cursorDescriptor = parse(cursorSource).descriptor;
+    const cursorPaginator = new Function("FgButton", "separatorNumber", cursorDescriptor.script.content
+        .replace(/^import .*;\s*$/gm, "")
+        .replace("export default", "return"))({}, separatorNumber);
+    const calls = [];
+    const ticks = [];
+    const action = name => ({
+        focus: options => calls.push([name, "focus", options]),
+        scrollIntoView: options => calls.push([name, "reveal", options])
+    });
+    const next = action("next");
+    const previous = action("previous");
+    const instance = {pendingFocus: "next", $nextTick: callback => ticks.push(callback), $refs: {navigation: {
+        querySelector: selector => selector.includes('="next"') ? next : null
+    }}};
+
+    cursorPaginator.watch.loading.call(instance, true);
+    assert.equal(ticks.length, 0, "espera a que termine la carga");
+    cursorPaginator.watch.loading.call(instance, false);
+    assert.deepEqual(calls, [], "el botón se busca una vez renderizada la página nueva");
+    ticks.shift()();
+    assert.deepEqual(calls, [
+        ["next", "focus", {preventScroll: true}],
+        ["next", "reveal", {block: "nearest", inline: "nearest", behavior: "auto"}]
+    ]);
+    assert.equal(instance.pendingFocus, null);
+
+    instance.pendingFocus = "next";
+    instance.$refs.navigation.querySelector = selector => selector === "button:not(:disabled)" ? previous : null;
+    cursorPaginator.watch.loading.call(instance, false);
+    ticks.shift()();
+    assert.deepEqual(calls.slice(2), [
+        ["previous", "focus", {preventScroll: true}],
+        ["previous", "reveal", {block: "nearest", inline: "nearest", behavior: "auto"}]
+    ], "si Siguiente queda deshabilitado, revela la acción disponible");
+    assert.equal(instance.pendingFocus, null);
+});

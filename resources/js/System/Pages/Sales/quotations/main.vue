@@ -195,7 +195,7 @@
                                         xl="12"
                                         lg="12">
                                         <template #default>
-                                            <AddCustomer trigger-label="Agregar cliente" :options="customerQuickCreateOptions" @postAction="addCustomerPostAction"/>
+                                            <AddCustomer trigger-label="Agregar cliente" :options="customerQuickCreateOptions" :load-validation="loadCustomerValidation" @postAction="addCustomerPostAction"/>
                                         </template>
                                         <template #input>
                                             <FgSelect
@@ -411,6 +411,7 @@ import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import { generalConfig } from "../../../Helpers/Constants.js";
 import * as Alerts from "../../../Helpers/Alerts.js";
 import * as Requests from "../../../Helpers/Requests.js";
+import {requestCustomerValidation} from "@System/Components/Customers/customerValidation.js";
 import * as Utils from "../../../Helpers/Utils.js";
 import {createOptionSearch} from "@/Shared/Options.js";
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
@@ -581,6 +582,9 @@ export default {
         await this.initializePage();
     },
     methods: {
+        loadCustomerValidation() {
+            return requestCustomerValidation(Requests, this.config.routes.initParams);
+        },
         async initializePage() {
             this.initialLoading = true;
             const ready = await this.loadInitialParams(async () => {

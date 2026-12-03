@@ -15,15 +15,17 @@ use JsonException;
 /** Opaque alphabetical boundary bound to the current tenant, actor and applied filters. */
 final class CustomerCursorPagination {
 
-    public static function paginate(Builder $query, array $filters, int $perPage, int $actorId, int $sessionVersion, ?string $token): CustomerCursorPaginator {
+    public static function paginate(Builder $query, array $filters, int $perPage, int $actorId, int $sessionVersion, ?string $token, ?callable $fetch = null, bool $identityOnly = false): CustomerCursorPaginator {
 
         $perPage = max(1, min(50, $perPage));
-        $context = self::context($filters, $perPage, $actorId, $sessionVersion);
+        $context = self::context($filters, $perPage, $actorId, $sessionVersion, $identityOnly);
         $decoded = self::decode($token, $context);
         $cursor = $decoded["cursor"];
         $previous = $cursor?->pointsToPreviousItems() ?? false;
         $direction = ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc";
-        if($previous) $direction = $direction === "asc" ? "desc" : "asc";
+        if($previous) {
+            $direction = $direction === "asc" ? "desc" : "asc";
+        }
         $operator = $direction === "asc" ? ">" : "<";
         $query = (clone $query)->reorder()->orderBy("customers.name", $direction)->orderBy("customers.id", $direction);
 
@@ -35,7 +37,10 @@ final class CustomerCursorPagination {
 
         }
 
-        return new CustomerCursorPaginator($query->limit($perPage + 1)->get(), $perPage, $cursor, [
+        $boundary = $cursor === null ? null : ["name" => $cursor->parameter("name"), "id" => $cursor->parameter("id")];
+        $items = $fetch === null ? $query->limit($perPage + 1)->get() : $fetch($direction, $perPage + 1, $boundary);
+
+        return new CustomerCursorPaginator($items, $perPage, $cursor, [
             "path" => Paginator::resolveCurrentPath(), "parameters" => ["name", "id"], "cursorName" => "cursor",
             "query" => array_filter($filters, fn($value) => $value !== null && $value !== "") + ["pagination" => "cursor", "per_page" => $perPage],
         ], $context, $decoded["expires"]);
@@ -51,14 +56,17 @@ final class CustomerCursorPagination {
 
     }
 
-    private static function context(array $filters, int $perPage, int $actorId, int $sessionVersion): string {
+    private static function context(array $filters, int $perPage, int $actorId, int $sessionVersion, bool $identityOnly = false): string {
 
-        return hash("sha256", json_encode([
+        $context = [
             "tenant" => app(TenantContext::class)->cacheNamespace(), "actor" => $actorId, "session" => $sessionVersion,
             "filter_by" => $filters["filter_by"] ?? null, "word" => trim((string) ($filters["word"] ?? "")), "status" => $filters["status"] ?? "",
             "sort_by" => "name", "sort_direction" => ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc",
             "per_page" => $perPage,
-        ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        ];
+        if($identityOnly) $context["visibility"] = "identity";
+
+        return hash("sha256", json_encode($context, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 
     }
 

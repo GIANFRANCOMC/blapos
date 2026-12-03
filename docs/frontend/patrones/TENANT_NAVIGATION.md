@@ -26,7 +26,7 @@ El isotipo abre **Inicio** directamente en `/home` cuando el rol tiene acceso. P
 
 Los tooltips del riel se muestran desde 768 px. En móvil se retiran al abrir o cambiar el ancho para dejar visible el panel de submódulos. El nombre accesible de cada control permanece disponible.
 
-**Operaciones y clientes** abre el riel en el catálogo estándar. **Servicios y asistencias** reúne Servicios en curso y Asistencias de clientes. **Gestión de clientes** reúne Clientes, Membresías de clientes e Historial. **Atención al cliente** contiene Notificaciones y Libro de reclamaciones.
+**Operaciones y clientes** abre el riel en el catálogo estándar. **Servicios y asistencias** reúne Servicios en curso y Asistencias de clientes. **Gestión de clientes** reúne Clientes y Membresías de clientes; **Ver historial** vive dentro de Clientes y requiere su acción independiente `history`. **Atención al cliente** contiene Notificaciones y Libro de reclamaciones. La migración de consolidación retira el ID41, une favoritos/visibilidad con OR y suma sus métricas al ID40 sin duplicar accesos. [Contrato del historial](../../backend/system/modules/06_customers_history.md).
 
 **Equipo y activos** sigue a Catálogo comercial y contiene Personal, Activos y Control de acceso. **Analítica** reúne **Resumen del negocio**, **Rendimiento comercial**, **Rotación y reposición** y **Reportes**. El engranaje identifica **Configuración**, donde se gestionan los perfiles en Seguridad y acceso y se encuentran Mi cuenta y Favoritos en Preferencias. [Mapa de mundos, grupos y páginas](00_menu_order.md).
 

@@ -335,6 +335,7 @@
                                 <AddCustomer
                                     triggerLabel="Agregar"
                                     :options="customerQuickCreateOptions"
+                                    :load-validation="loadCustomerValidation"
                                     @postAction="addCustomerPostAction"/>
                             </span>
                             <FgSelect
@@ -525,6 +526,7 @@ import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
 import {createOptionSearch} from "@/Shared/Options.js";
 import AddCustomer from "@System/Components/Customers/AddCustomer.vue";
+import {requestCustomerValidation} from "@System/Components/Customers/customerValidation.js";
 import Breadcrumb from "@System/Components/Breadcrumb.vue";
 import InputNumber from "@System/Components/InputNumber.vue";
 import Loader from "@System/Components/Loader.vue";
@@ -613,7 +615,9 @@ export default {
             return {
                 identityDocumentTypes: this.customerConfig?.identityDocumentTypes || [],
                 genders: this.customerConfig?.genders || [],
-                statuses: this.customerConfig?.statuses || []
+                statuses: this.customerConfig?.statuses || [],
+                customerBirthdatePolicy: this.customerConfig?.customerBirthdatePolicy,
+                validation: this.customerConfig?.validation
             };
         },
         paymentMethodOptions() {
@@ -758,6 +762,9 @@ export default {
         await this.initializePage();
     },
     methods: {
+        loadCustomerValidation() {
+            return requestCustomerValidation(Requests, this.config.routes.initParams, "pos");
+        },
         async initializePage() {
             this.initialLoading = true;
             const ready = await this.loadInitialParams(async () => {

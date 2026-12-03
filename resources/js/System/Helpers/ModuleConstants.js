@@ -187,7 +187,6 @@ export const ENTITY_ROUTES = {
     ASSETS: "assets",
     ASSETS_MANAGEMENT: "assets_management",
     TRACKING_ATTENDANCES: "tracking_attendances",
-    TRACKING_CUSTOMERS: "tracking_customers",
     TRACKING_SUBSCRIPTIONS: "tracking_subscriptions",
     TRACKING_NOTIFICATIONS: "tracking_notifications",
     STOCKS_MANAGEMENT: "stocks_management",

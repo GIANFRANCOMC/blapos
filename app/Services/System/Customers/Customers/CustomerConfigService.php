@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\System\Customers\Customers;
 
+use App\Http\Requests\System\Customers\Customers\{CustomerValidationDefinition};
+
 use App\Models\System\Customers\{Customer};
 use App\Services\System\Base\{BaseConfigService, CompanyReferenceDataService, MasterReferenceDataService};
 use stdClass;
@@ -11,6 +13,18 @@ use stdClass;
 final class CustomerConfigService extends BaseConfigService {
 
     protected const USER_SCOPED_CACHE = true;
+
+    /** Calendar limits are live; the cached catalogs must not freeze yesterday's cutoff. */
+    public static function getInitParams(string $page, int $userId): stdClass {
+
+        $params = clone parent::getInitParams($page, $userId);
+        $params->config = clone $params->config;
+        $params->config->customerBirthdatePolicy = CustomerBirthdatePolicy::current();
+        $params->config->validation = CustomerValidationDefinition::forClient($params->config->customerBirthdatePolicy);
+
+        return $params;
+
+    }
 
     protected static function getCachePrefix(): string {
 

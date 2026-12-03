@@ -7,6 +7,9 @@ import {positionSelectDropdown} from '../../resources/js/System/Helpers/SelectOv
 import {renderToString} from 'vue/server-renderer';
 import {parse, compileScript} from '@vue/compiler-sfc';
 import * as Numbers from '../../resources/js/Shared/Numbers.js';
+import {formatValidationDetail} from '../../resources/js/Shared/ValidationFeedback.js';
+import {countTextLength} from '../../resources/js/Shared/TextLength.js';
+import {textInputLengthMixin, limitTextEdit, writeTextInputValue} from '../../resources/js/Shared/TextInputLength.js';
 
 const root = new URL('../../resources/js/System/Components/', import.meta.url);
 const generalConfig = {forms: {inputs: {required: '*', maxlength: 999}, errors: {styles: {default: 'text-danger'}}}};
@@ -36,13 +39,14 @@ function options(file, dependencies = {}) {
     if(!loaded.descriptor.scriptSetup) loaded.result.render = new Function('Vue', compile(loaded.descriptor.template.content, {mode: 'function', prefixIdentifiers: true}).code)(Vue);
     return loaded.result;
 }
-const FgField = options('Figma/FgField.vue');
-const InputBase = options('InputBase.vue', {generalConfig, FgField});
-const InputText = options('InputText.vue', {InputBase});
+const FgField = options('Figma/FgField.vue', {formatValidationDetail});
+const lengthDependencies = {textInputLengthMixin, limitTextEdit, writeTextInputValue};
+const InputBase = options('InputBase.vue', {generalConfig, FgField, ...lengthDependencies});
+const InputText = options('InputText.vue', {InputBase, countTextLength});
 const InputNumber = options('InputNumber.vue', {generalConfig, FgField, ...Numbers});
 const FgSelect = options('Figma/FgSelect.vue', {VueSelect, positionSelectDropdown});
 const InputDate = options('InputDate.vue', {InputBase});
-const InputTextArea = options('InputTextArea.vue', {generalConfig, FgField});
+const InputTextArea = options('InputTextArea.vue', {generalConfig, FgField, countTextLength, ...lengthDependencies});
 const InputSelect = options('InputSelect.vue', {generalConfig, FgField});
 const InputSlot = options('InputSlot.vue', {generalConfig, FgField});
 const FgListLoading = options('Figma/FgListLoading.vue', {loadingIcon: 'loading.svg'});
@@ -51,6 +55,30 @@ async function render(component, props = {}, slots = {}) {
     const app = Vue.createSSRApp({render: () => Vue.h(component, props, slots)});
     return renderToString(app);
 }
+
+test('el error de un campo con etiqueta conserva el detalle y sus asociaciones sin repetir el nombre', async () => {
+    const errors = ['Ingresa al menos 15 caracteres en «Número de documento».', 'Otro error posterior.'];
+    const before = [...errors];
+    const html = await render(FgField, {label: 'Número de documento', inputId: 'customer-document', error: errors}, {
+        default: ({id, invalid, describedBy}) => Vue.h('input', {id, 'aria-invalid': invalid, 'aria-describedby': describedBy})
+    });
+    assert.equal((html.match(/Número de documento/g) || []).length, 1);
+    assert.match(html, /Ingresa al menos 15 caracteres\.<\/small>/);
+    assert.match(html, /id="customer-document-error"/);
+    assert.match(html, /aria-invalid="true"/);
+    assert.match(html, /aria-describedby="customer-document-error"/);
+    assert.doesNotMatch(html, /Otro error posterior/);
+    assert.deepEqual(errors, before);
+});
+
+test('los campos conservan las referencias cruzadas y escapan el contenido del error', async () => {
+    const relation = 'Ingresa el contacto de emergencia o borra su celular.';
+    const html = await render(FgField, {label: 'Contacto de emergencia', error: relation});
+    assert.match(html, /Ingresa el contacto de emergencia o borra su celular\./);
+    const unsafe = await render(FgField, {label: 'Nombre', error: 'No uses <img src=x onerror="alert(1)">.'});
+    assert.match(unsafe, /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
+    assert.doesNotMatch(unsafe, /<img/);
+});
 
 test('table loading has a visible 32px indicator and one polite status label', async () => {
     const html = await render(FgListLoading, {label: 'Buscando productos…'});

@@ -1,6 +1,6 @@
 <template>
 
-<FormModal :modal-id="modalId" :title="'Importar ' + resource" modal-class="fg-modal--import" :close-disabled="busy">
+<FormModal :modal-id="modalId" :title="resolvedActionLabel" modal-class="fg-modal--import" :close-disabled="busy">
         <template #body><form :id="modalId + '-form'" class="fg-import" :aria-busy="busy" @submit.prevent="importRecords">
             <section class="fg-import__section" :aria-labelledby="fileId + '-template'"><h3 :id="fileId + '-template'" class="fg-section-title">1. Prepara el archivo</h3><p class="fg-help">{{ instructions }}</p>
                 <button type="button" class="fg-button fg-button--template" :disabled="busy" @click="downloadTemplate"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"/>{{ downloadingTemplate ? 'Preparando plantilla…' : 'Plantilla Excel' }}</button>
@@ -17,7 +17,7 @@
             </section>
         </form></template>
         <template #footerClose><button type="button" class="fg-button fg-button--secondary" data-bs-dismiss="modal" :disabled="busy">Cerrar</button></template>
-        <template #footer><button type="submit" :form="modalId + '-form'" class="fg-button" :disabled="busy">{{ importing ? 'Importando ' + resource + '…' : 'Importar ' + resource }}</button></template>
+        <template #footer><button type="submit" :form="modalId + '-form'" class="fg-button" :disabled="busy">{{ importing ? 'Importando ' + resource + '…' : resolvedActionLabel }}</button></template>
     </FormModal>
 
 
@@ -41,6 +41,7 @@ export default {
         modalId: {type: String, required: true},
         modalSize: {type: String, default: "modal-lg"},
         resource: {type: String, required: true},
+        actionLabel: {type: String, default: ""},
         instructions: {type: String, required: true},
         uploadTitle: {type: String, default: "2. Selecciona el archivo y su almacén"},
         importRoute: {type: String, required: true},
@@ -53,6 +54,9 @@ export default {
         return {file: null, errors: {}, importing: false, downloadingTemplate: false};
     },
     computed: {
+        resolvedActionLabel() {
+            return this.actionLabel || `Importar ${this.resource}`;
+        },
         busy() {
             return this.importing || this.downloadingTemplate;
         },

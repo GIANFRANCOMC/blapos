@@ -3,7 +3,11 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {parse} from "@babel/parser";
 import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
-import {CUSTOMER_FORM_TABS} from "../../resources/js/System/Pages/Customers/customers/customerForm.js";
+import {MODULE, CUSTOMER_FORM_TABS} from "../../resources/js/System/Pages/Customers/customers/customerForm.js";
+import {CUSTOMER_ERROR_ALIASES, CUSTOMER_ERROR_LABELS, customerValidationProjection} from "../../resources/js/System/Components/Customers/customerValidation.js";
+import {getValidationIssues, normalizeValidationErrors} from "../../resources/js/Shared/ValidationFeedback.js";
+
+const validationContract = JSON.parse(readFileSync(new URL("../Fixtures/Customers/validation-contract.json", import.meta.url), "utf8"));
 
 const source = readFileSync(new URL("../../resources/js/System/Pages/Customers/customers/main.vue", import.meta.url), "utf8");
 const script = source.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
@@ -188,6 +192,225 @@ test("los otros errores seleccionan su pestaña sin desplegar datos personales i
         assert.equal(vm.activeFormTab, tab);
         assert.equal(vm.detailsOpen, false);
     }
+});
+
+function optionalGenderHarness() {
+    const submissions = [];
+    const genders = [{code: "male", label: "Masculino"}, {code: "female", label: "Femenino"}, {code: "other", label: "Otro"}];
+    const data = {id: null, ...structuredClone(MODULE.formFields)};
+    const form = {data, errors: {}, extras: {modals: {default: {id: "customer-editor"}}}};
+    const Utils = {cloneJson: structuredClone, normalizeOptional: value => value === "" || value === undefined ? null : value};
+    // Execute the shared serializer instead of replacing its null/getCode behavior.
+    const formsSource = readFileSync(new URL("../../resources/js/System/Helpers/Forms.js", import.meta.url), "utf8");
+    const prepare = parse(formsSource, {sourceType: "module"}).program.body.find(node => node.type === "ExportNamedDeclaration" && node.declaration?.id?.name === "prepareFormData").declaration;
+    const prepareFormData = new Function("Utils", `return ${formsSource.slice(prepare.start, prepare.end)}`)(Utils);
+    const Forms = {
+        prepareFormData,
+        validateFormData(_data, rules) {assert.equal(rules.gender.required, false); return {bool: true};},
+        clearFormData: () => {}
+    };
+    const Requests = {valid: () => true};
+    for(const verb of ["post", "patch"]) Requests[verb] = async request => {submissions.push({verb, ...request}); return {data: {msg: "Guardado"}};};
+    const Alerts = {swals: () => {}, modals: () => {}, generateAlert: () => {}};
+    const vm = {
+        entity: "customers", forms: {customers: {createUpdate: form}}, genders,
+        identityDocumentTypes: [{code: 1}, {code: 2}], statuses: [{code: "active"}],
+        MODULE, customerValidation: customerValidationProjection(validationContract, data), validationRules: customerValidationProjection(validationContract, data).rules, customerActions: {create: true, update: true},
+        config: {messages: {catchError: "No se pudo guardar"}}, routeActions: {store: "/customers", update: "/customers/{id}"},
+        isDefined: value => value !== undefined && value !== null && value !== "",
+        listEntity: async () => {}, focusCustomerDirectory: () => {}
+    };
+    for(const name of ["fillCustomerForm", "saveEntity"]) vm[name] = method(name, {Utils, Forms, Requests, Alerts}).bind(vm);
+    return {vm, data, genders, submissions, dependencies: {Utils, Forms, Requests, Alerts}};
+}
+
+test("agregar cliente inicia género nulo incluso después de editar una selección anterior", () => {
+    const {vm, data, genders} = optionalGenderHarness();
+    data.gender = genders[1];
+    vm.fillCustomerForm();
+    assert.equal(data.gender, null);
+    assert.equal(data.id, null);
+    assert.equal(data.status.code, "active");
+});
+
+test("editar cliente conserva cada género explícito y la ausencia de selección", () => {
+    const {vm, data, genders} = optionalGenderHarness();
+    for(const gender of ["male", "female", "other", null]) {
+        vm.fillCustomerForm({id: 31, identity_document_type_id: 2, gender, status: "active", name: "Cliente de prueba"});
+        assert.equal(data.gender, genders.find(option => option.code === gender) || null);
+        assert.equal(data.name, "Cliente de prueba");
+        assert.equal(data.id, 31);
+    }
+});
+
+test("guardar un alta sin seleccionar género envía null y no la primera opción del catálogo", async () => {
+    const {vm, data, submissions} = optionalGenderHarness();
+    vm.fillCustomerForm();
+    Object.assign(data, {document_number: "12345678", name: "Cliente de prueba"});
+    await vm.saveEntity();
+    assert.equal(submissions.length, 1);
+    assert.equal(submissions[0].verb, "post");
+    assert.equal(submissions[0].data.gender, null);
+    assert.equal(submissions[0].data.identity_document_type_id, 2);
+    assert.equal(vm.isSaving, false);
+});
+
+test("guardar una edición envía el código seleccionado o null cuando se limpia género", async () => {
+    for(const gender of ["male", "female", "other", null]) {
+        const {vm, data, submissions} = optionalGenderHarness();
+        vm.fillCustomerForm({id: 31, identity_document_type_id: 2, gender: "female", status: "active", document_number: "12345678", name: "Cliente de prueba"});
+        data.gender = vm.genders.find(option => option.code === gender) || null;
+        vm.isUpdate = true;
+        await vm.saveEntity();
+        assert.equal(submissions.length, 1);
+        assert.equal(submissions[0].verb, "patch");
+        assert.equal(submissions[0].id, 31);
+        assert.equal(submissions[0].data.gender, gender);
+    }
+});
+
+function quickCustomerHarness() {
+    const state = optionalGenderHarness();
+    const source = readFileSync(new URL("../../resources/js/System/Components/Customers/AddCustomer.vue", import.meta.url), "utf8").match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
+    const program = parse(source, {sourceType: "module"}).program;
+    const constants = program.body.filter(node => node.type === "VariableDeclaration").map(node => source.slice(node.start, node.end)).join("\n");
+    const importedConstants = {CUSTOMER_ERROR_ALIASES, CUSTOMER_ERROR_LABELS};
+    const module = new Function(...Object.keys(importedConstants), `${constants}\nreturn MODULE;`)(...Object.values(importedConstants));
+    const component = program.body.find(node => node.type === "ExportDefaultDeclaration").declaration;
+    const methods = component.properties.find(node => node.key?.name === "methods").value.properties;
+    const feedback = [], postActions = [], focusEvents = [], responseHandlers = [];
+    state.vm.MODULE = module;
+    state.vm.$refs = {
+        trigger: {closest: () => null},
+        editorForm: {}
+    };
+    state.vm.$nextTick = async () => {focusEvents.push({type: "tick", isSaving: state.vm.isSaving});};
+    state.vm.validateFormData = () => ({bool: true});
+    state.vm.handlePostAction = action => postActions.push(action);
+    state.dependencies.Alerts.generateAlert = options => feedback.push({type: "alert", ...options});
+    state.dependencies.Alerts.swals = options => feedback.push({type: "loading", ...options});
+    state.dependencies.Alerts.tooltips = () => {};
+    state.dependencies.getValidationIssues = getValidationIssues;
+    state.dependencies.showFormValidationDialog = async options => {
+        focusEvents.push({type: "dialog", isSaving: state.vm.isSaving});
+        const issues = getValidationIssues(options.errors, options.labels, options.aliases);
+        return {field: state.vm.validationDialogTarget ?? issues[0]?.field ?? null};
+    };
+    state.dependencies.focusValidationField = (root, field) => focusEvents.push({type: "field", root, field, isSaving: state.vm.isSaving});
+    // Exercise the response mapper itself, including API aliases and the default operational alert.
+    const formsSource = readFileSync(new URL("../../resources/js/System/Helpers/Forms.js", import.meta.url), "utf8");
+    const declarations = parse(formsSource, {sourceType: "module"}).program.body.filter(node => node.type === "ExportNamedDeclaration").map(node => node.declaration).filter(Boolean);
+    const formFunction = (name, dependencies) => {
+        const node = declarations.find(node => node.id?.name === name);
+        return new Function(...Object.keys(dependencies), `return ${formsSource.slice(node.start, node.end)}`)(...Object.values(dependencies));
+    };
+    const handleFormErrors = formFunction("handleFormErrors", {normalizeValidationErrors});
+    const responseHandler = formFunction("handleFormResponseErrors", {handleFormErrors, getValidationIssues, Alerts: state.dependencies.Alerts});
+    state.dependencies.Forms.handleFormResponseErrors = options => {responseHandlers.push(options); return responseHandler(options);};
+    for(const name of ["openModal", "closeModal", "saveEntity", "focusCustomerValidationField", "revealCustomerValidationErrors"]) {
+        const node = methods.find(node => node.key?.name === name);
+        const params = node.params.map(param => source.slice(param.start, param.end)).join(",");
+        state.vm[name] = new Function(...Object.keys(state.dependencies), `return ${node.async ? "async " : ""}function(${params}) ${source.slice(node.body.start, node.body.end)}`)(...Object.values(state.dependencies)).bind(state.vm);
+    }
+    return {...state, feedback, postActions, focusEvents, responseHandlers};
+}
+
+test("el alta rápida de cliente tampoco preselecciona género al abrir desde otro módulo", () => {
+    const {vm, data, genders} = quickCustomerHarness();
+    data.gender = genders[0];
+    vm.openModal();
+    assert.equal(data.gender, null);
+    assert.equal(data.status.code, "active");
+    assert.equal(data.identity_document_type.code, 2);
+});
+
+test("el alta rápida conserva null y las selecciones explícitas en el envío real del formulario", async () => {
+    for(const gender of [null, "male", "female", "other"]) {
+        const {vm, data, submissions} = quickCustomerHarness();
+        vm.openModal();
+        data.gender = vm.genders.find(option => option.code === gender) || null;
+        Object.assign(data, {document_number: "12345678", name: "Cliente de prueba"});
+        await vm.saveEntity();
+        assert.equal(submissions.length, 1);
+        assert.equal(submissions[0].verb, "post");
+        assert.equal(submissions[0].data.gender, gender);
+        assert.equal(submissions[0].data.identity_document_type_id, 2);
+        assert.equal(vm.isSaving, false);
+    }
+});
+
+test("el alta rápida muestra el detalle en el diálogo y conserva datos y postAction", async () => {
+    const {vm, data, submissions, feedback, postActions, focusEvents} = quickCustomerHarness();
+    const errors = {document_number: ["Ingresa el número de documento."], name: ["Ingresa el nombre del cliente."]};
+    const validation = {bool: false, errors};
+    vm.validateFormData = () => validation;
+    data.email = "sin alterar";
+    const before = structuredClone(data);
+    await vm.saveEntity();
+    assert.deepEqual(vm.forms.customers.createUpdate.errors, errors);
+    assert.deepEqual(data, before);
+    assert.equal(submissions.length, 0);
+    assert.deepEqual(feedback, [], "la validación local no usa la alerta genérica ni inicia la carga");
+    assert.deepEqual(postActions, [{response: validation}]);
+    assert.deepEqual(focusEvents, [{type: "dialog", isSaving: false}, {type: "tick", isSaving: false}, {type: "field", root: vm.$refs.editorForm, field: "document_number", isSaving: false}]);
+});
+
+test("un 422 del alta rápida conserva los alias y enfoca el campo seleccionado al cerrar el diálogo", async () => {
+    const {vm, data, dependencies, feedback, postActions, focusEvents, responseHandlers} = quickCustomerHarness();
+    const result = {bool: false, code: 422, errors: {identity_document_type_id: ["Selecciona un tipo de documento disponible."], emergency_contact_phone: ["Ingresa el celular del contacto de emergencia o borra su nombre."]}};
+    dependencies.Requests.post = async () => result;
+    dependencies.Requests.valid = () => false;
+    vm.validationDialogTarget = "emergency_contact_phone";
+    const before = structuredClone(data);
+    await vm.saveEntity();
+    assert.deepEqual(data, before);
+    assert.deepEqual(vm.forms.customers.createUpdate.errors.identity_document_type, ["Selecciona un tipo de documento disponible."]);
+    assert.equal(responseHandlers[0].showAlert, false);
+    assert.equal(responseHandlers[0].errorAliases, CUSTOMER_ERROR_ALIASES);
+    assert.equal(feedback.filter(event => event.type === "alert").length, 0);
+    assert.deepEqual(feedback, [{type: "loading", returnFocus: false}, {type: "loading", show: false}]);
+    assert.deepEqual(postActions, [{response: result}]);
+    assert.deepEqual(focusEvents, [{type: "dialog", isSaving: false}, {type: "tick", isSaving: false}, {type: "field", root: vm.$refs.editorForm, field: "emergency_contact_phone", isSaving: false}]);
+    await vm.focusCustomerValidationField("identity_document_type_id");
+    assert.deepEqual(focusEvents.at(-1), {type: "field", root: vm.$refs.editorForm, field: "identity_document_type", isSaving: false});
+});
+
+test("el alta rápida conserva las alertas de permisos, red y 422 sin errores de campo", async () => {
+    for(const result of [
+        {bool: false, code: 403, data: {msg: "No tienes permiso para agregar clientes."}},
+        {bool: false, code: undefined, data: {msg: "Sin conexión"}},
+        {bool: false, code: 422, errors: {}, data: {msg: "No fue posible validar esta operación."}}
+    ]) {
+        const {vm, data, dependencies, feedback, postActions, focusEvents, responseHandlers} = quickCustomerHarness();
+        dependencies.Requests.post = async () => result;
+        dependencies.Requests.valid = () => false;
+        const before = structuredClone(data);
+        await vm.saveEntity();
+        assert.deepEqual(data, before);
+        assert.equal(responseHandlers[0].showAlert, true);
+        assert.equal(feedback.filter(event => event.type === "error").length, 1);
+        assert.deepEqual(postActions, [{response: result}]);
+        assert.deepEqual(focusEvents, []);
+        assert.equal(vm.isSaving, false);
+    }
+});
+
+test("el alta rápida mantiene el bloqueo de guardado duplicado y libera el estado tras una excepción", async () => {
+    const {vm, data, dependencies, feedback, postActions} = quickCustomerHarness();
+    const pending = deferred();
+    let calls = 0;
+    dependencies.Requests.post = async () => {calls++; return pending.promise;};
+    const before = structuredClone(data);
+    const first = vm.saveEntity();
+    await vm.saveEntity();
+    assert.equal(calls, 1);
+    assert.equal(vm.isSaving, true);
+    pending.reject(new Error("Transport unavailable"));
+    await first;
+    assert.equal(vm.isSaving, false);
+    assert.deepEqual(data, before);
+    assert.equal(feedback.filter(event => event.type === "error").length, 1);
+    assert.deepEqual(postActions, []);
 });
 
 function focusHarness() {

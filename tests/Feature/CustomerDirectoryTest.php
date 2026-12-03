@@ -29,6 +29,14 @@ final class CustomerDirectoryTest extends TestCase {
     private int $documentType;
     private int $sequence = 0;
 
+    protected function beforeRefreshingDatabase(): void {
+
+        $this->assertSame("testing", app()->environment());
+        $this->assertSame("blapos_testing", DB::connection()->getDatabaseName());
+        $this->assertSame("blapos_testing", DB::connection()->selectOne("select database() as current_database")->current_database);
+
+    }
+
     protected function setUp(): void {
 
         parent::setUp();
@@ -178,6 +186,50 @@ final class CustomerDirectoryTest extends TestCase {
         $fresh = $customer->fresh();
         foreach(["email", "phone_number", "birthdate", "emergency_contact_name", "emergency_contact_phone", "medical_notes"] as $field) $this->assertNull($fresh->$field, $field);
         $this->assertSame($this->actor->id, $fresh->updated_by);
+
+    }
+
+    public function test_create_keeps_gender_unselected_until_explicitly_chosen(): void {
+
+        foreach([[], ["gender" => null], ["gender" => ""], ["gender" => "male"], ["gender" => "female"], ["gender" => "other"]] as $selection) {
+
+            $document = (string) (81000000 + ++$this->sequence);
+            $payload = ["identity_document_type_id" => $this->documentType, "document_number" => $document, "name" => "Optional gender ".$this->sequence, "status" => "active"] + $selection;
+            $expected = ($selection["gender"] ?? null) ?: null;
+            $response = $this->postJson(route("customers.store"), $payload)->assertOk()->assertJsonPath("bool", true);
+            $customer = Customer::query()->where("document_number", $document)->firstOrFail();
+            $this->assertSame($expected, $customer->gender);
+            $this->assertSame($this->actor->id, $customer->created_by);
+            $this->assertSame($customer->id, $response->json("customer.id"));
+            $this->assertSame($expected, $response->json("customer.gender"));
+            $this->getJson(route("customers.show", $customer->id))->assertOk()->assertJsonPath("data.customer.gender", $expected);
+
+        }
+
+    }
+
+    public function test_update_can_preserve_select_or_clear_gender_without_a_fallback(): void {
+
+        $customer = $this->customer(["gender" => "female"]);
+        $payload = ["identity_document_type_id" => $this->documentType, "document_number" => $customer->document_number, "name" => $customer->name, "status" => "active"];
+        $this->patchJson(route("customers.update", $customer->id), $payload)->assertOk();
+        $this->assertSame("female", $customer->fresh()->gender);
+        foreach(["male", "other", null] as $gender) {
+
+            $this->patchJson(route("customers.update", $customer->id), $payload + ["gender" => $gender])->assertOk();
+            $this->assertSame($gender, $customer->fresh()->gender);
+
+        }
+        $this->getJson(route("customers.show", $customer->id))->assertOk()->assertJsonPath("data.customer.gender", null)->assertJsonPath("data.customer.formatted_gender", "");
+
+    }
+
+    public function test_invalid_gender_is_rejected_without_creating_a_customer(): void {
+
+        $document = "81999999";
+        $this->postJson(route("customers.store"), ["identity_document_type_id" => $this->documentType, "document_number" => $document, "name" => "Invalid gender", "gender" => "unknown", "status" => "active"])
+            ->assertUnprocessable()->assertJsonValidationErrors("gender");
+        $this->assertFalse(Customer::query()->where("document_number", $document)->exists());
 
     }
 

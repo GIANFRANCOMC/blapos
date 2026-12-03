@@ -62,7 +62,6 @@ Route::middleware(["auth", "verified", "module.permission", "resource.scope", "n
     // Customers
     Route::prefix("/customers")->group($systemRoute."/Customers/Customer.php");
     Route::prefix("/tracking_attendances")->group($systemRoute."/Customers/TrackingAttendance.php");
-    Route::prefix("/tracking_customers")->group($systemRoute."/Customers/TrackingCustomer.php");
     Route::prefix("/tracking_subscriptions")->group($systemRoute."/Customers/TrackingSubscription.php");
 
     // Devices

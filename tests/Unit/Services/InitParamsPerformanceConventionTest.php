@@ -51,7 +51,6 @@ final class InitParamsPerformanceConventionTest extends TestCase {
             "Assets/AssetManagementConfigService.php:assets",
             "Catalogs/Recipes/RecipeConfigService.php:saleItems",
             "Customers/Tracking/TrackingAttendanceConfigService.php:activeCustomers",
-            "Customers/Tracking/TrackingCustomerConfigService.php:customers",
             "Customers/Tracking/TrackingSubscriptionConfigService.php:activeCustomers",
             "Customers/Tracking/TrackingSubscriptionConfigService.php:subscriptionItems",
             "Sales/SaleConfigService.php:users",

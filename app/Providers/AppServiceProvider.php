@@ -7,10 +7,11 @@ use App\Models\System\Finance\{CashRegister, PaymentMethod, PaymentMethodVariant
 use App\Models\System\Organizations\{Branch, CompanySetting, CompanySubSection, Role, RoleSubSection, User};
 use App\Observers\System\Organizations\{BusinessAuditObserver, CompanySubSectionObserver, RoleObserver, RoleSubSectionObserver};
 use App\Services\Security\{ErrorReferenceService};
-use App\Services\System\Tenancy\{BranchContext, TenantCompanyContext, TenantContext};
+use App\Services\System\Tenancy\{BranchContext, TenantCompanyContext, TenantContext, TenantExcelTransactionHandler};
 use App\View\Components\System\{SystemGuestLayout};
 use Illuminate\Support\Facades\{Blade, View};
 use Illuminate\Support\{ServiceProvider};
+use Maatwebsite\Excel\Transactions\{TransactionManager};
 
 class AppServiceProvider extends ServiceProvider {
 
@@ -22,6 +23,9 @@ class AppServiceProvider extends ServiceProvider {
         $this->app->singleton(TenantContext::class);
         $this->app->scoped(TenantCompanyContext::class);
         $this->app->scoped(BranchContext::class);
+        $this->callAfterResolving(TransactionManager::class, static function(TransactionManager $manager): void {
+            $manager->extend('db', static fn() => new TenantExcelTransactionHandler);
+        });
 
     }
 

@@ -4,17 +4,37 @@ declare(strict_types=1);
 
 namespace App\Services\System\Sales;
 
+use App\Http\Requests\System\Customers\Customers\{CustomerValidationDefinition};
+
 use App\Models\System\Catalogs\{Category, Item};
 use App\Models\System\Customers\{Customer};
 use App\Models\System\Finance\{CashSession};
 use App\Models\System\Sales\{QuotationHeader, SaleHeader};
 use App\Services\System\Base\{BaseConfigService, CompanyReferenceDataService, MasterReferenceDataService};
+use App\Services\System\Customers\Customers\{CustomerBirthdatePolicy};
 use App\Services\System\Organizations\Companies\{CompanySettingService};
 use stdClass;
 
 final class SaleConfigService extends BaseConfigService {
 
     protected const USER_SCOPED_CACHE = true;
+
+    /** Refresh the quick customer's calendar policy outside the catalog cache. */
+    public static function getInitParams(string $page, int $userId): stdClass {
+
+        $params = clone parent::getInitParams($page, $userId);
+        if(isset($params->config->customers)) {
+
+            $params->config = clone $params->config;
+            $params->config->customers = clone $params->config->customers;
+            $params->config->customers->customerBirthdatePolicy = CustomerBirthdatePolicy::current();
+            $params->config->customers->validation = CustomerValidationDefinition::forClient($params->config->customers->customerBirthdatePolicy);
+
+        }
+
+        return $params;
+
+    }
 
     protected static function getCachePrefix(): string {
 
@@ -30,6 +50,7 @@ final class SaleConfigService extends BaseConfigService {
 
     public static function cacheKey(string $page = "main", ?int $userId = null): string {
         $key = parent::cacheKey($page, $userId);
+
         return strtolower(trim($page)) === "pos" ? $key.":paged-catalog" : $key;
     }
 

@@ -49,6 +49,7 @@ class CustomerService {
     ];
 
     private const DIRECTORY_COLUMNS = ["id", "identity_document_type_id", "document_number", "name", "email", "phone_number", "status"];
+    private const IDENTITY_COLUMNS = ["id", "identity_document_type_id", "document_number", "name", "status"];
 
     private const DOCUMENT_COLUMNS = "identityDocumentType:id,code,name,min_length,max_length,is_searchable";
 
@@ -214,12 +215,16 @@ class CustomerService {
 
     }
 
-    public static function getCursorList(array $filters, int $perPage, int $actorId, int $sessionVersion, ?string $cursor = null): CustomerCursorPaginator {
+    public static function getCursorList(array $filters, int $perPage, int $actorId, int $sessionVersion, ?string $cursor = null, bool $identityOnly = false): CustomerCursorPaginator {
 
-        $query = self::getFilteredListQuery($filters)
-            ->select(array_map(fn($column) => "customers.".$column, self::DIRECTORY_COLUMNS))
+        $columns = array_map(fn($column) => "customers.".$column, $identityOnly ? self::IDENTITY_COLUMNS : self::DIRECTORY_COLUMNS);
+        $query = self::getFilteredListQuery($filters, $identityOnly)
+            ->select($columns)
             ->with("identityDocumentType:id,code,name");
-        $page = CustomerCursorPagination::paginate($query, $filters, $perPage, $actorId, $sessionVersion, $cursor);
+        $fetch = CustomerDirectorySearch::hasSearch($filters) ? fn(string $direction, int $limit, ?array $boundary) => CustomerDirectorySearch::fetch(
+            $filters, $columns, $limit, $direction, $boundary, null, ["identityDocumentType:id,code,name"], $identityOnly
+        ) : null;
+        $page = CustomerCursorPagination::paginate($query, $filters, $perPage, $actorId, $sessionVersion, $cursor, $fetch, $identityOnly);
         $page->getCollection()->each(function(Customer $customer): void {
 
             $customer->setAppends(["formatted_status"]);
@@ -241,7 +246,7 @@ class CustomerService {
 
     }
 
-    public static function getFilteredListQuery(array $filters = []): Builder {
+    public static function getFilteredListQuery(array $filters = [], bool $identityOnly = false): Builder {
 
         $query = Customer::query()
             ->with(["identityDocumentType"]);
@@ -265,9 +270,9 @@ class CustomerService {
             if($filterBy === "all") {
 
                 // Search across all searchable fields
-                $query->where(function(Builder $q) use ($searchTerm) {
+                $query->where(function(Builder $q) use ($searchTerm, $identityOnly) {
 
-                    $searchableFields = self::SEARCHABLE_FIELDS;
+                    $searchableFields = $identityOnly ? ["document_number", "name"] : self::SEARCHABLE_FIELDS;
                     $firstField = array_shift($searchableFields);
 
                     if($firstField) {
@@ -284,7 +289,7 @@ class CustomerService {
 
                 });
 
-            }elseif(in_array($filterBy, self::SEARCHABLE_FIELDS, true)) {
+            }elseif(in_array($filterBy, $identityOnly ? ["document_number", "name"] : self::SEARCHABLE_FIELDS, true)) {
 
                 // Search in specific field
                 $query->where($filterBy, "like", $searchTerm);

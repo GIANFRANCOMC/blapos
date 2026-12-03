@@ -4,40 +4,47 @@
  */
 
 import * as Utils from "./Utils.js";
-import { VALIDATION } from "./ModuleConstants.js";
+import {countTextLength} from "../../Shared/TextLength.js";
+
+function validationMessage(rules, rule, fallback) {
+    const message = rules.messages?.[rule];
+    return typeof message === "string" && message.trim() ? message.trim() : fallback;
+}
 
 /**
  * Valida un campo según reglas
  */
 export function validateField(value, rules, fieldName = "") {
     const errors = [];
+    const label = typeof fieldName === "string" ? fieldName.trim() : "";
+    const context = label ? ` en «${label}»` : "";
 
     if (rules.required && !Utils.isDefined({ value })) {
-        errors.push("Campo obligatorio.");
+        errors.push(validationMessage(rules, "required", label ? `Completa «${label}».` : "Completa este campo."));
     }
 
     if (rules.email && Utils.isDefined({ value }) && !Utils.isValidEmail(value)) {
-        errors.push("Ingrese un correo válido.");
+        errors.push(validationMessage(rules, "email", `Ingresa un correo electrónico válido${context}.`));
     }
 
     if (rules.url && Utils.isDefined({ value }) && !Utils.isValidUrl(value)) {
-        errors.push("Ingrese una URL válida.");
+        errors.push(validationMessage(rules, "url", `Ingresa una dirección web válida${context}.`));
     }
 
     if (rules.ip && Utils.isDefined({ value }) && !Utils.isValidIp(value)) {
-        errors.push("Ingrese una dirección IP válida.");
+        errors.push(validationMessage(rules, "ip", `Ingresa una dirección IP válida${context}.`));
     }
 
     if (rules.number && Utils.isDefined({ value }) && !Utils.isNumber({ value, minValue: rules.min ?? 0 })) {
-        errors.push("Ingrese un número válido.");
+        errors.push(validationMessage(rules, "number", `Ingresa un número válido${context}.`));
     }
 
     if (rules.min !== undefined && rules.min !== null && Utils.isDefined({ value }) && Number(value) < rules.min) {
-        errors.push(`El valor mínimo permitido es ${rules.min}.`);
+        errors.push(validationMessage(rules, "min", `Ingresa ${rules.min} o más${context}.`));
     }
 
     if (rules.max !== undefined && rules.max !== null && Utils.isDefined({ value }) && Number(value) > rules.max) {
-        errors.push(`El valor máximo permitido es ${rules.max}.`);
+        errors.push(validationMessage(rules, "max", `Ingresa ${rules.max} o menos${context}.`));
     }
 
     // Ejecutar validación custom primero, ya que si falla el formato básico,
@@ -45,19 +52,19 @@ export function validateField(value, rules, fieldName = "") {
     if (rules.custom && typeof rules.custom === "function") {
         const customError = rules.custom(value);
         if (customError) {
-            errors.push(customError);
-            // Si hay error custom, retornar solo ese error (es el más importante)
+            errors.push(validationMessage(rules, "custom", customError));
+            // Conservar la prioridad actual antes de comprobar la longitud.
             return errors;
         }
     }
 
     // Solo validar longitud si no hay error custom (formato básico correcto)
-    if (rules.minLength && Utils.isDefined({ value }) && String(value).length < rules.minLength) {
-        errors.push(`Debe tener al menos ${rules.minLength} caracteres.`);
+    if (rules.minLength && Utils.isDefined({ value }) && countTextLength(value, rules.lengthUnit) < rules.minLength) {
+        errors.push(validationMessage(rules, "minLength", `Ingresa al menos ${rules.minLength} caracteres${context}.`));
     }
 
-    if (rules.maxLength && Utils.isDefined({ value }) && String(value).length > rules.maxLength) {
-        errors.push(`Debe tener como máximo ${rules.maxLength} caracteres.`);
+    if (rules.maxLength && Utils.isDefined({ value }) && countTextLength(value, rules.lengthUnit) > rules.maxLength) {
+        errors.push(validationMessage(rules, "maxLength", `Usa ${rules.maxLength} caracteres o menos${context}.`));
     }
 
     // Retornar solo el primer error si hay múltiples
@@ -79,7 +86,7 @@ export function validateForm(formData, validationRules, config = {}) {
     Object.keys(validationRules).forEach(field => {
         const rules = validationRules[field];
         const value = formData[field];
-        const fieldName = isDescriptive ? (errorLabels[field] || field) : "";
+        const fieldName = isDescriptive ? (errorLabels[field] || "") : "";
         const fieldErrors = validateField(value, rules, fieldName);
 
         if (fieldErrors.length > 0) {

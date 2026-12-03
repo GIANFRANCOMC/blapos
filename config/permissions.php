@@ -11,6 +11,17 @@ return [
         ["code" => "export", "label" => "Exportar", "description" => "Descargar reportes o archivos."],
         ["code" => "import", "label" => "Importar", "description" => "Realizar cargas masivas."],
         ["code" => "operate", "label" => "Operar", "description" => "Ejecutar procesos como ventas, movimientos, cierres o traslados."],
+        ["code" => "history", "label" => "Ver historial", "description" => "Consultar ventas, membresías y asistencias desde Clientes."],
+    ],
+
+    "module_actions" => [
+        "history" => ["customers.index"],
+    ],
+
+    "route_any_actions" => [
+        "customers.index" => ["view", "history"],
+        "customers.initParams" => ["view", "history"],
+        "customers.list" => ["view", "history"],
     ],
 
     "route_tokens" => [
@@ -27,6 +38,8 @@ return [
     ],
 
     "route_actions" => [
+        "customers.history" => "history",
+        "customers.historySummary" => "history",
         "stocks_management.levels.update" => "operate",
         "stocks_management.transfers.print" => "view",
         "stocks_management.transfers.advance" => "operate",
@@ -98,6 +111,8 @@ return [
 
     /* Endpoints compartidos por varias pantallas del mismo módulo técnico. */
     "route_modules" => [
+        "customers.history" => ["customers.index"],
+        "customers.historySummary" => ["customers.index"],
         "favorites.initParams" => ["favorites.index"],
         "analytics.commercial_performance.index" => ["analytics.commercial_performance.index"],
         "analytics.commercial_performance.initParams" => ["analytics.commercial_performance.index"],

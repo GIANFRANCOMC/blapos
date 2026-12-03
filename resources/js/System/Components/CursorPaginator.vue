@@ -55,6 +55,7 @@ export default {
                 const target = navigation?.querySelector(`[data-cursor-action="${this.pendingFocus}"]:not(:disabled)`)
                     || navigation?.querySelector("button:not(:disabled)");
                 target?.focus({preventScroll: true});
+                target?.scrollIntoView?.({block: "nearest", inline: "nearest", behavior: "auto"});
                 this.pendingFocus = null;
             });
         }

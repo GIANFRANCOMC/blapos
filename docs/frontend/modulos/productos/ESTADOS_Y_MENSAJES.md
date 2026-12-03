@@ -14,6 +14,14 @@ El patrón transversal y las plantillas reutilizables viven en [Componentes: men
 
 Agregar abre directamente el formulario. El Swal de operación empieza cuando se envían datos; no agregar una confirmación redundante para cada guardado.
 
+## Correcciones dentro del editor
+
+Productos comparte con Clientes `System/Helpers/FormValidationDialog.js` y el contrato `Shared/ValidationFeedback.js`. Los errores locales y los 422 con campos abren un diálogo de error con acento e indicador rojos, nombre visible del dato y una corrección concreta sobre blanco. El editor permanece visible detrás con sus valores, sección y desplazamiento; queda temporalmente `inert`/`aria-hidden` y con la trampa de foco suspendida. No se agrega un bloque de resumen dentro del formulario. Al cerrar el diálogo se restituye su interacción, se activa la pestaña del campo elegido y, si corresponde, se despliega **Descripción y límites de precio** antes de enfocar el control. Corregir datos mantiene la acción primaria azul.
+
+Cada fila del diálogo dirige al campo exacto. Inventario conserva el índice de la fila y diferencia **Stock inicial**, **Stock mínimo** y **Almacén**. Las claves del servidor `currency_id`, `brand_id` y las categorías indexadas se vinculan al selector correspondiente. Corregir datos, X y Escape llevan al primer campo pendiente sin borrar valores; sólo este aviso recuperable permite ese cierre. Los mensajes opcionales de IGV y publicación se asocian al checkbox mediante `aria-describedby`. Las respuestas sin errores de campo y los fallos de red o permisos conservan el feedback global vigente.
+
+La corrección posterior del 2 de diciembre de 2026 actualiza `tests/Frontend/ProductValidationFeedback.test.mjs`: comprueba que el editor espera al cierre del diálogo antes de revelar y enfocar la fila exacta, además de rechazo local sin petición, 422 con controles habilitados y borrador conservado, fallos globales y compilación de las cuatro plantillas afectadas. Las reglas de precios, stock, permisos, rutas y persistencia se mantienen. La comprobación vigente de la superposición y su alcance se registran en la [revisión conjunta](../../calidad/CUSTOMERS_VALIDATION_OVERLAY_REVIEW.md); la [revisión del primer diálogo](../../calidad/CUSTOMERS_VALIDATION_DIALOG_REVIEW.md) conserva su evidencia. Las mediciones a escala continúan pendientes según el [registro de rendimiento](../../../backend/proyecto/PENDIENTES_RENDIMIENTO.md).
+
 ## Diseño compartido
 
 - Popup blanco de 420 px de referencia, 358 px en móvil, radio de 12 px y fondo oscurecido. Adaptar a contenido y viewport.

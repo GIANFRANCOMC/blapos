@@ -124,7 +124,7 @@ final class RoleService {
             ])->values()->all()
             : $source->roleSubSections->map(fn(RoleSubSection $permission) => [
                 "sub_section_id" => (int) $permission->sub_section_id,
-                "actions" => $permission->actions,
+                "actions" => $permission->actions ?: RolePermissionService::legacyActionCodes(),
             ])->values()->all();
 
         return self::create($userId, [
@@ -149,21 +149,23 @@ final class RoleService {
     ): void {
 
         $enabledIds = self::enabledSubSectionIds();
-        $allActions = RolePermissionService::actionCodes();
-        $permissions = collect($data["permissions"] ?? [])->map(function($permission) use ($allActions) {
+        $moduleRoutes = DB::table("sub_sections")->whereIn("id", $enabledIds->all())->pluck("dom_route", "id");
+        $permissions = collect($data["permissions"] ?? [])->map(function($permission) use ($moduleRoutes) {
 
-            $actions = collect($permission["actions"] ?? $allActions)
-                ->intersect($allActions)
+            $subSectionId = (int) ($permission["sub_section_id"] ?? 0);
+            $moduleActions = RolePermissionService::actionCodesForModule((string) ($moduleRoutes[$subSectionId] ?? ""));
+            $actions = collect($permission["actions"] ?? $moduleActions)
+                ->intersect($moduleActions)
                 ->unique();
 
-            if($actions->isNotEmpty() && !$actions->contains("view")) {
+            if($actions->diff(["history"])->isNotEmpty() && !$actions->contains("view")) {
 
                 $actions->prepend("view");
 
             }
 
             return [
-                "sub_section_id" => (int) ($permission["sub_section_id"] ?? 0),
+                "sub_section_id" => $subSectionId,
                 "actions" => $actions->values()->all(),
             ];
 
@@ -173,7 +175,7 @@ final class RoleService {
 
             $permissions = collect($data["sub_section_ids"] ?? [])->map(fn($id) => [
                 "sub_section_id" => (int) $id,
-                "actions" => $allActions,
+                "actions" => RolePermissionService::actionCodesForModule((string) ($moduleRoutes[(int) $id] ?? "")),
             ]);
 
         }
@@ -393,16 +395,17 @@ final class RoleService {
         $allActions = RolePermissionService::actionCodes();
 
         $actorPermissions = $actor->role->roleSubSections->mapWithKeys(fn($permission) => [
-            (int) $permission->sub_section_id => collect($permission->actions ?: $allActions)->values()->all(),
+            (int) $permission->sub_section_id => collect($permission->actions ?: RolePermissionService::legacyActionCodes())->values()->all(),
         ]);
 
         $requestedPermissions = collect($data["permissions"] ?? []);
 
         if($requestedPermissions->isEmpty()) {
 
+            $moduleRoutes = DB::table("sub_sections")->whereIn("id", $data["sub_section_ids"] ?? [])->pluck("dom_route", "id");
             $requestedPermissions = collect($data["sub_section_ids"] ?? [])->map(fn($id) => [
                 "sub_section_id" => (int) $id,
-                "actions" => $allActions,
+                "actions" => RolePermissionService::actionCodesForModule((string) ($moduleRoutes[(int) $id] ?? "")),
             ]);
 
         }

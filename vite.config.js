@@ -45,7 +45,6 @@ export default defineConfig({
                 // System Pages - Customers
                 'resources/js/System/Pages/Customers/customers/main.js',
                 'resources/js/System/Pages/Customers/tracking_attendances/main.js',
-                'resources/js/System/Pages/Customers/tracking_customers/main.js',
                 'resources/js/System/Pages/Customers/tracking_subscriptions/main.js',
 
                 // System Pages - Essentials

@@ -334,9 +334,6 @@ const ENTITY_SPECIAL_ROUTES = {
         qrCamera: "qrCamera",
         qrScanner: "qrScanner"
     },
-    tracking_customers: {
-        getTracking: "getTracking"
-    },
     customers: {
         import: "import",
         getSubscriptions: "getSubscriptions",

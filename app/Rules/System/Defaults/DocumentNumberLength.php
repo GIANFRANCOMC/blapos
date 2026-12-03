@@ -24,6 +24,8 @@ class DocumentNumberLength implements ValidationRule {
      */
     private ?string $attributeName;
 
+    private ?IdentityDocumentType $preloadedType = null;
+
     /**
      * Constructor
      *
@@ -34,6 +36,16 @@ class DocumentNumberLength implements ValidationRule {
 
         $this->identityDocumentTypeId = $identityDocumentTypeId;
         $this->attributeName = $attributeName;
+
+    }
+
+    /** Reuse the tenant-local master already locked and read by a bounded import. */
+    public static function forPreloadedType(IdentityDocumentType $type, ?string $attributeName = null): self {
+
+        $rule = new self((int) $type->getKey(), $attributeName);
+        $rule->preloadedType = clone $type;
+
+        return $rule;
 
     }
 
@@ -53,7 +65,7 @@ class DocumentNumberLength implements ValidationRule {
 
         }
 
-        $identityDocumentType = IdentityDocumentType::query()
+        $identityDocumentType = $this->preloadedType ?? IdentityDocumentType::query()
             ->whereKey($identityDocumentTypeId)
 
             ->first();

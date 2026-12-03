@@ -67,7 +67,7 @@
 .fg-sale-credit-mode__option { display: flex; align-items: center; gap: var(--fg-space-2); border: 1px solid var(--fg-border); border-radius: var(--fg-radius); padding: var(--fg-space-2) var(--fg-space-3); }
 .fg-sale-credit-mode__option:has(:checked) { border-color: var(--fg-primary); background: var(--fg-primary-soft); }
 .fg-sale-section-edit { border: 0; background: transparent; color: var(--fg-primary); }
-.fg-sale-customer-history__header, .fg-sale-customer-history__summary, .fg-receivable-detail__identity, .fg-receivable-detail__amounts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fg-space-3) var(--fg-space-5); }
+.fg-receivable-detail__identity, .fg-receivable-detail__amounts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fg-space-3) var(--fg-space-5); }
 .fg-table-detail-empty { display: grid; justify-items: center; gap: var(--fg-space-2); text-align: center; padding: var(--fg-space-6); }
 .fg-table-detail-empty__img { max-width: min(112px, 100%); }
 .fg-table-detail-empty__link { color: var(--fg-primary); }

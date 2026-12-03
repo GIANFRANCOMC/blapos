@@ -3,6 +3,17 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {rankNavigationItems} from "../../resources/js/System/Layout/Menu.js";
 
+test("buscar historial descubre Clientes desde la descripción real del catálogo", () => {
+    const seed = readFileSync(new URL("../../database/seeders/SystemNavigationSeeder.php", import.meta.url), "utf8");
+    const customerLine = seed.split("\n").find(line => /\["id" => 40,/.test(line));
+    const description = customerLine.match(/"description" => "([^"]+)"/)[1];
+    const customers = {id: 40, label: "Clientes", world: "Operaciones y clientes", description};
+    const items = [customers, {id: 42, label: "Membresías de clientes", world: "Operaciones y clientes", description: "Controla vigencias"}];
+    assert.deepEqual(rankNavigationItems(items, "historial").map(item => item.id), [40]);
+    assert.deepEqual(rankNavigationItems(items, "historial ventas").map(item => item.id), [40]);
+    assert.equal(seed.split("\n").some(line => /\["id" => 41,/.test(line)), false);
+});
+
 test("el buscador prioriza nombres y reconoce acentos, mundos y descripciones", () => {
     const items = [
         {label: "Control de stock", world: "Inventario", description: "Consultar existencias"},

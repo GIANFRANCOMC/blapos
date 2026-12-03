@@ -41,7 +41,7 @@ Criterios prácticos:
 - Las tablas deben reutilizar la superficie global de encabezado y estados compactos.
 - Servicios, Membresías, Categorías, Marcas y Recetas y platillos usan `InternalCodeValue` para mostrar el código interno centrado como texto. Productos muestra los códigos en su columna Identificación. Consulta el [patrón de Catálogo comercial](../patrones/CATALOGO_COMERCIAL.md).
 - Encerrar cada tabla ancha en `table-responsive`. El contenedor toma el ancho disponible y la tabla desplaza sus columnas dentro de él. Menú lateral, filtros, acciones superiores y paginación quedan fuera del scroll. Los estados de carga y vacío se centran en el área visible. Los menús de fila usan posicionamiento fijo de Popper para abrir sin liberar el overflow de la tabla.
-- Debajo de toda tabla paginada, incluidas las modales, usa `Paginator` con el objeto `pagination` del servidor, `links` y `loading`. El pie reúne la navegación y el total filtrado en `ListResultCount`. Mantén el pie fuera del scroll de la tabla. La carga lo oculta y al terminar vuelve a mostrar el total, incluso si es cero o hay una sola página.
+- En contratos de páginas numeradas, incluidas las modales, usa `Paginator` con el objeto `pagination` del servidor, `links` y `loading`; el pie reúne navegación y total filtrado en `ListResultCount`. Los contratos por cursor usan `CursorPaginator`, sin inventar un total global. Mantén el pie fuera del scroll de la tabla y oculto durante la carga. Los [CRUD sencillos](../patrones/CRUD_SIMPLE.md), con Clientes como referencia, muestran el pie sólo tras una consulta correcta con filas: sin registros, sin coincidencias o ante un fallo, omiten recuento y navegación sin reservar espacio. Los consumidores heredados conservan su contrato de pie para respuestas correctas, incluido un total de cero o una sola página; esta adopción no cambia en bloque sus componentes ni los flujos transaccionales.
 - El pie usa el espaciado compartido de `fg-pagination`. En móvil permite que la navegación y el contador se acomoden al espacio disponible.
 - El paginador compartido muestra `Primera`, `Anterior`, páginas próximas, `Siguiente` y `Última`. Sus botones son compactos y usan peso tipográfico normal; la página activa se distingue por el fondo, no por negrita. Los extremos no disponibles usan botones nativos deshabilitados. Cada módulo conserva sus propios colores y estilos de botones deshabilitados; no aplicar una neutralización global.
 - Los estados vacíos y loaders usan `WithoutData` y `Loader`. En la tabla, el loader muestra únicamente el icono giratorio centrado. El texto de progreso se anuncia a lectores de pantalla. Sus filas llevan `fg-table__state` y quedan excluidas de fondos, bordes, sombras, cursor y transiciones de hover de los registros. Neutralizar las variables de tabla Bootstrap sin bloquear botones de reintento. El skeleton reserva la estructura del listado durante la carga inicial.
@@ -61,7 +61,7 @@ Criterios prácticos:
 - En los CRUD que siguen Productos, mantener esa diferencia entre campos pendientes y consulta aplicada en el estado interno, sin añadir el mensaje «Hay cambios en los filtros. Pulsa Buscar para aplicarlos» ni una fila de aviso equivalente. La cabecera de resultados describe la búsqueda aplicada; paginar, ordenar y exportar conservan ese contexto. Véase [CRUD sencillos](../patrones/CRUD_SIMPLE.md).
 - Los campos de una barra comparten una fila flexible de Bootstrap. Los componentes que agrupan filtros aportan sus columnas directamente a esa fila para que los campos mantengan su orden y pasen a la línea siguiente según el ancho disponible. El skeleton usa la misma cuadrícula.
 - Paginar, reintentar, refrescar o exportar reutiliza los filtros aplicados. `Requests.get` elimina de la URL los filtros enviados en `data` mediante `currentQueryRoute`, incluso vacíos o nulos. En URLs construidas manualmente, sobrescribir o eliminar cada parámetro. Cuando se reabre una modal de búsqueda que inicia su propia consulta, preparar primero sus filtros iniciales.
-- Durante la consulta mostrar el indicador habitual del listado y ocultar conjuntamente paginador y cantidad de resultados. Al finalizar, mostrar el total de la respuesta actual o cero si falló.
+- Durante la consulta mostrar el indicador habitual del listado y ocultar conjuntamente paginador y cantidad de resultados. Al finalizar correctamente, mostrar los datos de la respuesta actual según el contrato del listado. En CRUD sencillos, ocultar el pie si no hay filas; la recuperación de una página con cursor vacía se ofrece dentro de su estado vacío. Si la consulta falla, mostrar el error y su recuperación, **sin presentar el fallo como cero resultados** ni recuperar filas, totales o enlaces anteriores.
 
 ### Carga inicial con skeleton
 
@@ -89,6 +89,8 @@ Los menús usan `ActionsDropdown.vue`, que reutiliza ese control y recibe las op
 
 Durante un resultado se ocultan las modales y sus backdrops para presentar un único mensaje. En error se conserva el formulario y se restaura con sus datos, validaciones y foco al cerrar el aviso. En modales apiladas, un éxito cierra el formulario activo y conserva el formulario padre. La clase compartida `fg-modal-result-hidden` está definida en `Shared/modal-results.css`. Confirmaciones, loaders y Swal con campos de entrada conservan su flujo habitual. Los callbacks existentes de SweetAlert y la limpieza global de tooltips deben respetarse.
 
+El diálogo recuperable de validación tiene una modalidad explícita distinta: conserva visible el editor detrás del aviso, sin cerrar/abrir Bootstrap ni cambiar sus valores, pestaña o desplazamiento. Mientras está abierto, el editor queda `inert` y `aria-hidden` y su trampa de foco se suspende de forma acotada. El ciclo compartido restituye los atributos y la gestión de foco anteriores al destruir el diálogo; después se enfoca la corrección seleccionada. Esta opción de validación no cambia el comportamiento predeterminado de los resultados de éxito/error de otros flujos. El acento rojo del borde superior, título e indicador sobre blanco y el texto comunican el error; Corregir datos mantiene el azul primario de una acción.
+
 Las búsquedas remotas de selectores usan `Options.js` y `GET /options/{origin}/{entity}`. `entity` identifica el catálogo y `origin` identifica la pantalla que decide qué registros y campos devuelve. Registrar la combinación en `OptionController` y asignar el módulo en `config/permissions.php`. El controlador delega la consulta al servicio de dominio dentro del tenant activo y devuelve `records`, `page` y `has_more`. Usar el mismo cliente para Vue Select y Select2. Las listas fijas y las referencias que ya forman parte de `initParams` pueden resolverse localmente.
 
 Todos los formularios deben reutilizar componentes y patrones existentes:
@@ -112,8 +114,8 @@ En Vue Select y Select2, cada opción elegida que aparece al reabrir el desplega
 
 Errores de campo:
 
-- Bajo el campo, mostrar sólo el error: `Campo obligatorio.`.
-- En resúmenes o modales, incluir el campo: `Nombre: Campo obligatorio.`.
+- Bajo el campo, explicar la corrección sin repetir su etiqueta: **Nombre del cliente** · `Completa este dato.`; **Número de documento** · `Ingresa 15 dígitos.` cuando el tipo confirme esa longitud exacta.
+- En el diálogo de validación, mostrar una vez la etiqueta y debajo la corrección. Reutilizar el formateador contextual de `FgField` y el [estándar de validación](../patrones/FORM_VALIDATION.md); conservar cantidades, ejemplos y referencias necesarias a otros campos.
 - Los errores deben ser pequeños, legibles y no competir con el label.
 - El borde rojo debe envolver todo el control compuesto.
 
@@ -121,7 +123,7 @@ Errores de campo:
 
 - Los `FormRequest` deben parsear y normalizar IDs, montos, fechas opcionales y arrays antes de llegar al controlador.
 - Las validaciones transversales viven en `CompanyFormRequest`; cuando una entidad requiera texto propio, debe mantener el mismo estilo corto y accionable.
-- Bajo el campo se muestra solo el error, por ejemplo `Campo obligatorio.`. En resumen o modal se incluye el campo, por ejemplo `Nombre: Campo obligatorio.`.
+- Bajo el campo se muestra una corrección concreta sin repetir el label, por ejemplo `Completa este dato.` o `Ingresa 15 dígitos.` con límites confirmados. El diálogo aplica la misma copia contextual y permite enfocar el control después del cierre completo. No añadir un resumen dentro del formulario ni una tabla numerada de errores genéricos. X/Escape cierran este aviso recuperable sin perder datos; las modales de edición y confirmaciones conservan sus propias reglas. Véase el [estándar de validación](../patrones/FORM_VALIDATION.md).
 - En el catálogo, `CommissionValueInput` muestra el asterisco cuando se selecciona porcentaje o monto fijo. El valor debe ser mayor que cero. Un porcentaje admite hasta 100 %. Servicios y Membresías también exigen una cantidad entera positiva cuando se activa el control de cupos.
 - Pendiente controlado: revisar `resources/lang/es/validation.php` entidad por entidad para reemplazar textos residuales de Laravel/librerías y mantener errores visibles y consistentes en código.
 
@@ -131,7 +133,7 @@ Las modales de System deben usar el patrón global:
 
 - Backdrop estático.
 - No cerrar al hacer clic fuera.
-- No cerrar con Escape.
+- No cerrar con Escape. El aviso recuperable de validación tiene la excepción específica descrita debajo; no cambia esta regla del formulario.
 - Header, body y footer con espaciado estándar.
 - El botón secundario que descarta una modal se llama **Cerrar** en toda la plataforma, incluidas las confirmaciones de SweetAlert. La X del encabezado lleva un nombre accesible que empieza por «Cerrar».
 - Footer con superficie neutral cuando aplique.
@@ -141,7 +143,7 @@ Las modales de System deben usar el patrón global:
 
 SweetAlert debe usarse para confirmaciones, errores, success y procesos globales. No introducir delays artificiales con `setTimeout`; si hay trabajo asíncrono, mostrar loader inmediatamente.
 
-Todos los SweetAlert de System y Guest llevan `allowEscapeKey: false`. El cierre se realiza con `Cerrar`, la X o la acción de reconocimiento `Entendido`, según corresponda. Los loaders se cierran desde el flujo que los inició. Estas reglas también aplican a llamadas directas a `Swal.fire`.
+Los SweetAlert de System y Guest llevan `allowEscapeKey: false` como regla general. El cierre se realiza con `Cerrar`, la X o la acción de reconocimiento `Entendido`, según corresponda. Los loaders se cierran desde el flujo que los inició. Estas reglas también aplican a llamadas directas a `Swal.fire`. La única excepción de este cambio es `showFormValidationDialog`: permite Escape para cerrar el detalle de errores y enfocar el primer control pendiente, sin guardar ni descartar el formulario. Conserva `allowOutsideClick: false`; las confirmaciones destructivas y los demás avisos mantienen sus reglas.
 
 ### Confirmaciones SweetAlert
 

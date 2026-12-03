@@ -57,6 +57,21 @@ test('custom feedback widths and lifecycle hooks remain available', () => {
     assert.match(options.customClass.popup, /fg-swal--loading/);
 });
 
+test('validation keeps its final class and width before the vendor renders without mutating layout in willOpen', () => {
+    let opened = false;
+    const options = feedbackOptions({
+        icon: 'error', formValidation: true, width: 520,
+        customClass: {popup: 'fg-validation-dialog'},
+        willOpen() {opened = true;}
+    });
+    assert.match(options.customClass.popup, /\bfg-validation-dialog\b/);
+    assert.equal(options.width, 'min(520px, calc(100vw - 32px))');
+    options.willOpen({style: {setProperty() {assert.fail('validation width must exist before willOpen');}}});
+    assert.equal(opened, true);
+    assert.doesNotMatch(feedbackOptions({icon: 'error', customClass: {popup: 'unrelated-theme'}}).customClass.popup, /unrelated-theme/);
+    assert.doesNotMatch(feedbackOptions({icon: 'warning', customClass: {popup: 'fg-validation-dialog'}}).customClass.popup, /fg-validation-dialog/);
+});
+
 test('FG owns feedback and select focus without competing global theme rules', () => {
     const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
     assert.match(read('resources/css/Shared/ui.css'), /sweetalert2\.css" layer\(fg-vendor\)/);

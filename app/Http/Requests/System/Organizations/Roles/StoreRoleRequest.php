@@ -6,6 +6,8 @@ namespace App\Http\Requests\System\Organizations\Roles;
 
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 use App\Rules\System\Defaults\{ExistsInTenant};
+use App\Services\System\Organizations\Roles\{RolePermissionService};
+use Illuminate\Support\Facades\{DB};
 use Illuminate\Validation\{Rule};
 
 class StoreRoleRequest extends CompanyFormRequest {
@@ -51,6 +53,25 @@ class StoreRoleRequest extends CompanyFormRequest {
             "warehouse_ids.*" => ["integer", "distinct", new ExistsInTenant("warehouses")],
             "status" => ["required", Rule::in(["active", "inactive"])],
         ];
+
+    }
+
+    public function withValidator($validator): void {
+
+        $validator->after(function($validator): void {
+            if($validator->errors()->isNotEmpty()) return;
+            $permissions = $this->input("permissions", []) ?? [];
+            $scopedActions = array_keys(config("permissions.module_actions", []));
+            $scoped = array_filter($permissions, fn(array $permission): bool => array_intersect($permission["actions"] ?? [], $scopedActions) !== []);
+            if($scoped === []) return;
+            $routes = DB::table("sub_sections")->whereIn("id", array_column($scoped, "sub_section_id"))->pluck("dom_route", "id");
+            foreach($scoped as $index => $permission) {
+                $allowed = RolePermissionService::actionCodesForModule((string) ($routes[(int) $permission["sub_section_id"]] ?? ""));
+                if(array_diff($permission["actions"], $allowed) !== []) {
+                    $validator->errors()->add("permissions.{$index}.actions", "La acción seleccionada no está disponible en este apartado.");
+                }
+            }
+        });
 
     }
 

@@ -37,15 +37,19 @@
                     </button>
                 </div>
                 <div class="modal-body fg-modal__body">
-                    <form @submit.prevent="saveEntity">
+                    <form ref="editorForm" novalidate @submit.prevent="saveEntity">
+                        <div v-if="!customerValidation.ready" class="fg-notice fg-notice--danger mb-3" role="alert">
+                            <p class="mb-2">{{ validationConfigError || customerValidation.error }}</p>
+                            <button type="button" class="fg-button fg-button--secondary" :disabled="isRefreshingValidation || !loadValidation" @click="refreshCustomerValidation">{{ isRefreshingValidation ? 'Actualizando…' : 'Actualizar configuración' }}</button>
+                        </div>
                         <div class="row g-3">
                             <InputSlot
+                                data-validation-field="identity_document_type" :is-required="customerFields.identity_document_type.required"
                                 hasDiv
                                 :title="MODULE.texts.form.identityDocumentType"
                                 :titleClass="[config.forms.classes.title]"
-                                isRequired
                                 hasTextBottom
-                                :textBottomInfo="forms[entity].createUpdate.errors?.identity_document_type_id"
+                                :textBottomInfo="forms[entity].createUpdate.errors?.identity_document_type || forms[entity].createUpdate.errors?.identity_document_type_id"
                                 xl="6"
                                 lg="6">
                                 <template v-slot:input>
@@ -54,17 +58,15 @@
                                         :options="identityDocumentTypes"
                                         @close="tooltips({show: true, time: 500})"
                                         :clearable="false"
-                                        :searchable="false"/>
+                                        :searchable="false" :disabled="isSaving || !customerValidation.ready"/>
                                 </template>
                             </InputSlot>
                             <InputText
+                                data-validation-field="document_number" v-bind="customerFields.document_number.attrs"
                                 v-model="forms[entity].createUpdate.data.document_number"
                                 hasDiv
                                 :title="MODULE.texts.form.documentNumber"
                                 :titleClass="[config.forms.classes.title]"
-                                isRequired
-                                :maxlength="documentNumberMaxLength"
-                                showCharCounter
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.document_number"
                                 xl="6"
@@ -76,41 +78,38 @@
                                 </template>
                             </InputText>
                             <InputText
+                                data-validation-field="name" v-bind="customerFields.name.attrs"
                                 v-model="forms[entity].createUpdate.data.name"
                                 hasDiv
                                 :title="MODULE.texts.form.name"
                                 :titleClass="[config.forms.classes.title]"
-                                isRequired
-                                maxlength="100"
-                                showCharCounter
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.name"
                                 xl="6"
                                 lg="6"/>
                             <InputText
+                                data-validation-field="email" v-bind="customerFields.email.attrs"
                                 v-model="forms[entity].createUpdate.data.email"
                                 @input="onEmailInput"
                                 hasDiv
                                 :title="MODULE.texts.form.email"
                                 :titleClass="[config.forms.classes.title]"
-                                maxlength="100"
-                                showCharCounter
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.email"
                                 xl="6"
                                 lg="6"/>
                             <InputText
+                                data-validation-field="phone_number" v-bind="customerFields.phone_number.attrs"
                                 v-model="forms[entity].createUpdate.data.phone_number"
                                 hasDiv
                                 :title="MODULE.texts.form.phoneNumber"
                                 :titleClass="[config.forms.classes.title]"
-                                maxlength="15"
-                                showCharCounter
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.phone_number"
                                 xl="4"
                                 lg="4"/>
                             <InputSlot
+                                data-validation-field="gender" :is-required="customerFields.gender.required"
                                 hasDiv
                                 :title="MODULE.texts.form.gender"
                                 :titleClass="[config.forms.classes.title]"
@@ -122,24 +121,27 @@
                                     <FgSelect
                                         v-model="forms[entity].createUpdate.data.gender"
                                         :options="genders"
-                                        :clearable="false"
-                                        :searchable="false"/>
+                                        placeholder="Selecciona género"
+                                        :clearable="true"
+                                        :searchable="false" :disabled="isSaving || !customerValidation.ready"/>
                                 </template>
                             </InputSlot>
                             <InputDate
+                                data-validation-field="birthdate" v-bind="customerFields.birthdate.attrs"
                                 v-model="forms[entity].createUpdate.data.birthdate"
                                 hasDiv
                                 :title="MODULE.texts.form.birthdate"
+                                :help="birthdateHelp"
                                 :titleClass="[config.forms.classes.title]"
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.birthdate"
                                 xl="4"
                                 lg="4"/>
                             <InputSlot
+                                data-validation-field="status" :is-required="customerFields.status.required"
                                 hasDiv
                                 :title="MODULE.texts.form.status"
                                 :titleClass="[config.forms.classes.title]"
-                                isRequired
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.status"
                                 xl="4"
@@ -149,7 +151,7 @@
                                         v-model="forms[entity].createUpdate.data.status"
                                         :options="statuses"
                                         :clearable="false"
-                                        :searchable="false"/>
+                                        :searchable="false" :disabled="isSaving || !customerValidation.ready"/>
                                 </template>
                             </InputSlot>
                             <div class="col-12">
@@ -165,33 +167,31 @@
                                     </div>
                                     <div class="row g-3">
                                         <InputText
+                                            data-validation-field="emergency_contact_name" v-bind="customerFields.emergency_contact_name.attrs"
                                             v-model="forms[entity].createUpdate.data.emergency_contact_name"
                                             hasDiv
                                             :title="MODULE.texts.form.emergencyContactName"
                                             :titleClass="[config.forms.classes.title]"
-                                            maxlength="255"
-                                            showCharCounter
                                             hasTextBottom
                                             :textBottomInfo="forms[entity].createUpdate.errors?.emergency_contact_name"
                                             xl="6"
                                             lg="6"/>
                                         <InputText
+                                            data-validation-field="emergency_contact_phone" v-bind="customerFields.emergency_contact_phone.attrs"
                                             v-model="forms[entity].createUpdate.data.emergency_contact_phone"
                                             hasDiv
                                             :title="MODULE.texts.form.emergencyContactPhone"
                                             :titleClass="[config.forms.classes.title]"
-                                            maxlength="50"
-                                            showCharCounter
                                             hasTextBottom
                                             :textBottomInfo="forms[entity].createUpdate.errors?.emergency_contact_phone"
                                             xl="6"
                                             lg="6"/>
                                         <InputTextArea
+                                            data-validation-field="medical_notes" v-bind="customerFields.medical_notes.attrs"
                                             v-model="forms[entity].createUpdate.data.medical_notes"
                                             hasDiv
                                             :title="MODULE.texts.form.medicalNotes"
                                             :titleClass="[config.forms.classes.title]"
-                                            maxlength="5000"
                                             rows="3"
                                             hasTextBottom
                                             :textBottomInfo="forms[entity].createUpdate.errors?.medical_notes"
@@ -214,7 +214,7 @@
                         type="button"
                         class="fg-button"
                         @click="saveEntity"
-                        :disabled="isSaving">
+                        :disabled="isSaving || !customerValidation.ready || isRefreshingValidation">
                         <span v-text="isSaving ? 'Agregando' : MODULE.texts.modal.save"></span>
                     </button>
                 </div>
@@ -227,13 +227,16 @@
 
 <script>
 import SearchButton from "@/Shared/SearchButton.vue";
+import {showFormValidationDialog} from "@System/Helpers/FormValidationDialog.js";
+import {getValidationIssues, focusValidationField} from "@/Shared/ValidationFeedback.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
+import {CUSTOMER_ERROR_ALIASES, CUSTOMER_ERROR_LABELS, customerValidationProjection} from "./customerValidation.js";
+import {CUSTOMER_BIRTHDATE_HELP} from "./customerBirthdate.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import { initCrudModule } from "@System/Helpers/ModuleFactory.js";
 import * as Forms from "@System/Helpers/Forms.js";
 import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
-import { validateOnlyDigits } from "@System/Helpers/ValidationHelpers.js";
 import InputDate from "@System/Components/InputDate.vue";
 import InputSlot from "@System/Components/InputSlot.vue";
 import InputText from "@System/Components/InputText.vue";
@@ -266,7 +269,7 @@ const FORM_FIELD_CONFIG = {
     name: {trim: true},
     email: {trim: true},
     phone_number: {trim: true, normalize: true},
-    gender: {getCode: true, removeIfEmpty: true},
+    gender: {getCode: true},
     birthdate: {normalize: true},
     emergency_contact_name: {trim: true},
     emergency_contact_phone: {trim: true},
@@ -274,40 +277,11 @@ const FORM_FIELD_CONFIG = {
     status: {getCode: true}
 };
 
-const VALIDATION_RULES = {
-    identity_document_type: {required: true},
-    document_number: {required: true},
-    name: {required: true},
-    email: {required: false, email: true},
-    phone_number: {required: false},
-    gender: {required: false},
-    birthdate: {required: false},
-    emergency_contact_name: {required: false},
-    emergency_contact_phone: {required: false},
-    medical_notes: {required: false},
-    status: {required: true}
-};
-
-const ERROR_LABELS = {
-    identity_document_type: "Tipo de documento",
-    identity_document_type_id: "Tipo de documento",
-    document_number: "Número de documento",
-    name: "Nombre",
-    email: "Correo electrónico",
-    phone_number: "Celular",
-    gender: "Género",
-    birthdate: "Fecha de nacimiento",
-    emergency_contact_name: "Contacto de emergencia",
-    emergency_contact_phone: "Celular de emergencia",
-    medical_notes: "Observaciones médicas",
-    status: "Estado"
-};
-
 const TEXTS = {
     form: {
         identityDocumentType: "Tipo de documento",
         documentNumber: "Número de documento",
-        name: "Nombre",
+        name: "Nombre del cliente",
         email: "Correo electrónico",
         phoneNumber: "Celular",
         gender: "Género",
@@ -329,8 +303,8 @@ const MODULE = {
     config: MODULE_CONFIG,
     formFields: FORM_FIELDS,
     formFieldConfig: FORM_FIELD_CONFIG,
-    validationRules: VALIDATION_RULES,
-    errorLabels: ERROR_LABELS,
+    errorLabels: CUSTOMER_ERROR_LABELS,
+    errorAliases: CUSTOMER_ERROR_ALIASES,
     texts: TEXTS
 };
 
@@ -351,6 +325,7 @@ export default {
             required: false,
             default: () => ({})
         },
+        loadValidation: {type: Function, default: null},
         triggerLabel: {
             type: String,
             required: false,
@@ -373,8 +348,13 @@ export default {
         return {
             ...restCrudModule,
             MODULE: MODULE,
+            birthdateHelp: CUSTOMER_BIRTHDATE_HELP,
             isInitialized: false,
-            isSaving: false
+            isSaving: false,
+            isRefreshingValidation: false,
+            validationOverride: null,
+            validationConfigError: "",
+            validationRefreshEpoch: 0
         };
 
     },
@@ -385,9 +365,19 @@ export default {
 
     },
     beforeUnmount() {
+        this.validationRefreshEpoch++;
         this.$refs.modal?.removeEventListener("hidden.bs.modal", this.restoreTriggerFocus);
     },
     computed: {
+        customerValidation() {
+            return customerValidationProjection(this.validationOverride ?? this.options?.validation, this.forms[this.entity].createUpdate.data);
+        },
+        customerFields() {
+            return this.customerValidation.fields;
+        },
+        birthdateMaxDate() {
+            return this.customerFields.birthdate.attrs.max || "";
+        },
         entity() {
 
             return this.MODULE.config.entity;
@@ -434,47 +424,39 @@ export default {
 
         },
         documentNumberMinLength() {
-
-            const documentType = this.forms[this.entity].createUpdate.data.identity_document_type?.data;
-
-            if(documentType?.min_length) {
-
-                return parseInt(documentType.min_length);
-
-            }
-
-            return 1;
-
+            return this.customerValidation.rules.document_number?.minLength;
         },
         documentNumberMaxLength() {
-
-            const documentType = this.forms[this.entity].createUpdate.data.identity_document_type?.data;
-
-            if(documentType?.max_length) {
-
-                return parseInt(documentType.max_length);
-
-            }
-
-            return 1;
-
+            return this.customerFields.document_number.attrs.maxlength;
         },
         validationRules() {
-
-            const rules = Utils.cloneJson(this.MODULE.validationRules);
-
-            rules.document_number = {
-                ...rules.document_number,
-                minLength: this.documentNumberMinLength,
-                maxLength: this.documentNumberMaxLength,
-                custom: (value) => validateOnlyDigits(value, this.MODULE.errorLabels.document_number)
-            };
-
-            return rules;
-
+            return this.customerValidation.rules;
         }
     },
     methods: {
+        invalidateValidationOverride() {
+            this.validationRefreshEpoch++;
+            this.validationOverride = null;
+            this.validationConfigError = "";
+            this.isRefreshingValidation = false;
+        },
+        async refreshCustomerValidation() {
+            if(this.isSaving || this.isRefreshingValidation || typeof this.loadValidation !== "function") return;
+            const epoch = ++this.validationRefreshEpoch;
+            this.isRefreshingValidation = true;
+            this.validationConfigError = "";
+            try {
+                const contract = await this.loadValidation();
+                if(epoch !== this.validationRefreshEpoch) return;
+                const projection = customerValidationProjection(contract, this.forms[this.entity].createUpdate.data);
+                if(projection.ready) this.validationOverride = contract;
+                else this.validationConfigError = "No se pudo actualizar la configuración. Vuelve a intentarlo.";
+            } catch {
+                if(epoch === this.validationRefreshEpoch) this.validationConfigError = "No se pudo actualizar la configuración. Vuelve a intentarlo.";
+            } finally {
+                if(epoch === this.validationRefreshEpoch) this.isRefreshingValidation = false;
+            }
+        },
         onEmailInput(value) {
 
             this.forms[this.entity].createUpdate.data.email = (value ?? "").toString().toLowerCase();
@@ -490,7 +472,7 @@ export default {
 
             // Set defaults for new record
             entityForms.data.identity_document_type = this.identityDocumentTypes.length > 1 ? this.identityDocumentTypes[1] : null;
-            entityForms.data.gender                 = this.genders.length > 0 ? this.genders[0] : null;
+            entityForms.data.gender                 = null;
             entityForms.data.status                 = this.statuses.length > 0 ? this.statuses[0] : null;
 
             const id = entityForms.extras.modals.default.id;
@@ -512,26 +494,38 @@ export default {
             this.$nextTick(() => this.$refs.trigger?.focus());
 
         },
+        async focusCustomerValidationField(field) {
+
+            const resolved = this.MODULE.errorAliases?.[field] || field;
+            await this.$nextTick();
+            focusValidationField(this.$refs.editorForm, resolved);
+
+        },
+        async revealCustomerValidationErrors() {
+
+            const {field} = await showFormValidationDialog({errors: this.forms[this.entity].createUpdate.errors, labels: this.MODULE.errorLabels, aliases: this.MODULE.errorAliases});
+            if(field) await this.focusCustomerValidationField(field);
+
+        },
         async saveEntity() {
 
-            if(this.isSaving) return;
+            if(this.isSaving || !this.customerValidation.ready || this.isRefreshingValidation) return;
 
             const entityForms = this.forms[this.entity].createUpdate;
 
-            Alerts.swals({});
-
             entityForms.errors = {};
             this.isSaving = true;
+            let revealValidation = false;
 
             try {
 
-                const formData   = Utils.cloneJson(entityForms.data);
+                const formData   = this.customerValidation.normalize(Utils.cloneJson(entityForms.data));
                 const validation = this.validateFormData(formData);
 
                 if(!validation.bool) {
 
-                    Alerts.generateAlert({messages: Utils.getErrors({errors: validation.errors}), msgContent: this.config.messages.errorValidate});
-                    this.isSaving = false;
+                    entityForms.errors = validation.errors;
+                    revealValidation = true;
                     this.handlePostAction({response: validation});
                     return;
 
@@ -542,6 +536,7 @@ export default {
                 const isUpdate      = this.isDefined(id);
                 const requestMethod = isUpdate ? "patch" : "post";
                 const route         = this.routeActions[isUpdate ? "update" : "store"];
+                Alerts.swals({returnFocus: false});
                 const result        = await Requests[requestMethod]({route, data: preparedData, id});
 
                 if(Requests.valid({result})) {
@@ -554,7 +549,10 @@ export default {
 
                 }else {
 
-                    Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config});
+                    revealValidation = result?.code === 422 && getValidationIssues(result?.errors ?? result?.data?.errors, this.MODULE.errorLabels, this.MODULE.errorAliases).length > 0;
+                    Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config,
+                        errorLabels: this.MODULE.errorLabels, errorAliases: this.MODULE.errorAliases, showAlert: !revealValidation});
+                    if(revealValidation) Alerts.swals({show: false});
                     this.handlePostAction({response: result});
 
                 }
@@ -566,6 +564,7 @@ export default {
             }finally {
 
                 this.isSaving = false;
+                if(revealValidation) await this.revealCustomerValidationErrors();
 
             }
 
@@ -648,13 +647,19 @@ export default {
         }
     },
     watch: {
+        "options.validation"() {
+            this.invalidateValidationOverride();
+        },
+        loadValidation() {
+            this.invalidateValidationOverride();
+        },
         "forms.customers.createUpdate.data.identity_document_type": {
             handler() {
 
                 const maxLength    = this.documentNumberMaxLength;
                 const currentValue = this.forms[this.entity].createUpdate.data.document_number?.toString() || "";
 
-                if(currentValue.length > maxLength) {
+                if(maxLength && currentValue.length > maxLength) {
 
                     this.forms[this.entity].createUpdate.data.document_number = currentValue.substring(0, maxLength);
 

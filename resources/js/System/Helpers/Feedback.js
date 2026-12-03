@@ -22,17 +22,21 @@ export function feedbackOptions(options = {}) {
     const custom = options.customClass || {};
     const confirmation = Boolean(options.showCancelButton || options.showDenyButton);
     const loading = String(custom.popup || '').includes('fg-swal--loading');
+    const validation = !confirmation && !loading && options.icon === 'error'
+        && String(custom.popup || '').split(/\s+/).includes('fg-validation-dialog');
     const variant = loading ? 'loading' : confirmation ? 'confirm' : 'result';
     const width = typeof options.width === 'number' && options.width > 0 ? options.width : null;
     const willOpen = options.willOpen;
     return {
         ...options,
-        width: `min(var(--fg-swal-width, ${confirmation ? 480 : 420}px), calc(100vw - 32px))`,
+        width: validation
+            ? `min(${width || 520}px, calc(100vw - 32px))`
+            : `min(var(--fg-swal-width, ${confirmation ? 480 : 420}px), calc(100vw - 32px))`,
         buttonsStyling: false,
         ...(options.icon && !String(options.iconHtml || "").includes("fg-feedback-icon") ? {iconHtml: feedbackIconHtml(options.icon)} : {}),
         customClass: {
             container: 'fg-swal-layer',
-            popup: `fg-swal fg-swal--${variant}`,
+            popup: `fg-swal fg-swal--${variant}${validation ? ' fg-validation-dialog' : ''}`,
             title: 'fg-swal__title',
             htmlContainer: 'fg-swal__html',
             icon: 'fg-swal__icon',
@@ -42,7 +46,7 @@ export function feedbackOptions(options = {}) {
             input: 'fg-swal__input'
         },
         willOpen(popup) {
-            if(width) popup.style.setProperty('--fg-swal-width', width + 'px');
+            if(width && !validation) popup.style.setProperty('--fg-swal-width', width + 'px');
             willOpen?.call(this, popup);
         }
     };

@@ -5,6 +5,7 @@
         v-bind="$attrs"
         :model-value="modelValue"
         :maxlength="effectiveMaxlength"
+        :length-unit="lengthUnit"
         @update:modelValue="handleUpdate"
         @enterKeyPressed="$emit('enterKeyPressed')"
         @input="$emit('input', $event)"
@@ -33,6 +34,7 @@
 
 <script>
 import InputBase from "./InputBase.vue";
+import {countTextLength} from "../../Shared/TextLength.js";
 
 export default {
     name: "InputText",
@@ -41,13 +43,14 @@ export default {
     emits: ["enterKeyPressed", "update:modelValue", "input", "change"],
     props: {
         counterOffset: {type: Number, default: 0},
+        lengthUnit: {type: String, default: "utf16", validator: value => ["utf16", "codePoint"].includes(value)},
         modelValue: {
             type: [String, Number],
             default: ""
         },
         maxlength: {
             type: [String, Number],
-            default: null
+            default: undefined
         },
         showCharCounter: {
             type: Boolean,
@@ -64,7 +67,7 @@ export default {
     computed: {
         currentLength() {
 
-            return (this.modelValue?.toString() || "").length;
+            return countTextLength(this.modelValue, this.lengthUnit);
 
         },
         maxlengthValue() {
@@ -76,6 +79,7 @@ export default {
         },
         effectiveMaxlength() {
 
+            if(this.maxlength === null || this.$attrs.maxlength === null) return null;
             return this.maxlengthValue || this.$attrs.maxlength || undefined;
 
         },
@@ -123,7 +127,7 @@ export default {
         },
         handleUpdate(value) {
 
-            if(this.hasMaxlength && value.length > this.maxlengthValue) {
+            if(this.lengthUnit !== "codePoint" && this.hasMaxlength && value.length > this.maxlengthValue) {
 
                 value = value.substring(0, this.maxlengthValue);
 

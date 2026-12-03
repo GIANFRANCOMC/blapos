@@ -66,6 +66,8 @@ Todo job tenant que implemente `ShouldQueue` debe implementar `TenantAwareJob`, 
 
 Las claves de caché comienzan con el namespace del UUID público del tenant. Las configuraciones por usuario agregan únicamente el ID del usuario.
 
+El driver `db` de transacciones de Laravel Excel usa `TenantExcelTransactionHandler`, registrado en `AppServiceProvider`. Resuelve `DB::connection(config('excel.transactions.db.connection'))` al iniciar cada importación, en lugar de conservar la conexión que existía al construir un lector reutilizado. Así, una plantilla o importación anterior no retiene un PDO de otro tenant ni uno purgado al volver a conectar. Se mantiene la transacción de la importación, la conexión explícita si está configurada y los otros drivers de la biblioteca. `TenantExcelTransactionHandlerTest` cubre el cambio de conexión entre operaciones; `CustomerTransferTenantIsolationTest` recorre resolución de host, autenticación, archivos y permisos en bases de prueba independientes.
+
 ## Archivos
 
 Todos los archivos se almacenan debajo de:

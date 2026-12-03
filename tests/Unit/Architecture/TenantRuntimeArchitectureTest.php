@@ -43,6 +43,12 @@ final class TenantRuntimeArchitectureTest extends TestCase {
 
             $this->assertStringNotContainsString("input(\"company_id\"", $content, $file->getPathname());
             $this->assertStringNotContainsString("input(\"companyId\"", $content, $file->getPathname());
+            if($file->getRealPath() === realpath(app_path("Http/Requests/System/Customers/Customers/CustomerHistoryRequest.php"))) {
+                // Rejecting a selector is the opposite of accepting one; permit only this exact defensive rule.
+                $prohibition = '"company_id" => ["prohibited"]';
+                $this->assertSame(1, substr_count($content, $prohibition));
+                $content = str_replace($prohibition, "", $content);
+            }
             $this->assertStringNotContainsString("\"company_id\" => [", $content, $file->getPathname());
 
         }

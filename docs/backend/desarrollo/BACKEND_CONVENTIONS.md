@@ -22,8 +22,10 @@ Este archivo concentra reglas backend aplicables a controladores, requests y ser
 - Toda mutación tenant debe usar el FormRequest correspondiente; puede extender `CompanyFormRequest` para compartir normalización y configuración.
 - `CompanyFormRequest` autoriza usuarios autenticados en un tenant válido, normaliza strings declarados en `normalizedStringFields()` y devuelve errores JSON homogéneos.
 - Validar IDs directos con `ExistsInTenant`.
+- Cuando una entidad adopte el [contrato de validación de campos](../../frontend/patrones/FORM_VALIDATION_CONTRACT.md), definir sus restricciones básicas una sola vez en PHP y derivar reglas Laravel y metadatos públicos mediante una lista explícita. Clientes es el primer consumidor. No exportar reglas privadas de BD, permisos ni objetos ejecutables; los límites dinámicos se resuelven en el contexto tenant y se revalidan al escribir. El contador y la entrada usan la misma unidad de longitud que el servidor.
 - Si el scope depende de una relacion, validar pertenencia en el servicio dentro de la transaccion o antes de escribir.
-- Los mensajes bajo campos deben ser cortos: `Campo obligatorio.`, `Ingrese un numero valido.`, `Seleccione una opcion valida.`
+- Los mensajes de validación identifican el dato y cómo corregirlo: `Ingresa el nombre del cliente.`, `Selecciona un tipo de documento disponible.` o `El celular debe tener como máximo 15 caracteres.`. Un resumen de errores debe conservar la clave del campo y su etiqueta de negocio; «Campo obligatorio» por sí solo no es el estándar. Para formatos incluye un ejemplo breve si ayuda; para campos relacionados explica qué completar o retirar. Reutiliza mensajes y atributos de la entidad en alta/edición sin cambiar reglas, permisos ni el formato del objeto `errors`.
+- La interfaz puede presentar una corrección compacta junto a la etiqueta mediante el [formateador contextual compartido](../../frontend/patrones/FORM_VALIDATION.md#copia-compartida-y-adopción-en-otros-módulos). La respuesta original de API conserva su contexto. Retirar sólo repeticiones reconocidas del mismo campo; preservar límites y referencias a otros datos. Una longitud exacta se deriva de las restricciones confirmadas del tipo enviado, nunca sólo de una frase de mínimo o máximo.
 
 ## Seguridad De Datos
 

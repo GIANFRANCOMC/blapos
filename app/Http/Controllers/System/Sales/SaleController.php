@@ -8,6 +8,7 @@ use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Sales\{CancelSaleRequest, StoreSaleDeliveryRequest, StoreSaleRequest};
 use App\Models\System\Sales\{SaleDelivery};
+use App\Services\System\Organizations\Roles\{RolePermissionService};
 use App\Services\System\Organizations\{AccessScopeService};
 use App\Services\System\Sales\{SaleConfigService, SaleDeliveryService, SaleService};
 use Illuminate\Http\{JsonResponse, Request};
@@ -28,7 +29,13 @@ class SaleController extends BaseController {
 
         $page = $this->getPage($request);
 
-        return SaleConfigService::getInitParams($page, $this->getUserId());
+        $params = clone SaleConfigService::getInitParams($page, $this->getUserId());
+        $params->config = clone $params->config;
+        $params->config->customerHistory = (object) [
+            "allowed" => RolePermissionService::canAccessRoute($this->getAuthUser(), "customers.history", "GET"),
+        ];
+
+        return $params;
 
     }
 

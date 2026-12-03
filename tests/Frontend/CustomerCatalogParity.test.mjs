@@ -25,8 +25,8 @@ test("clientes comparte tabla, acciones y modales del catálogo sin perder carne
     assert.match(table, /record\.email/);
     assert.match(table, /record\.phone_number/);
     assert.match(source, /<ActionsDropdown v-if="customerActions\.import \|\| customerActions\.export" type="button" text="Acciones"/);
-    assert.match(source, /<li v-if="customerActions\.import"><button[^>]*class="fg-menu__item"[^>]*@click="openImportModal">Importar clientes<\/button>/);
-    assert.match(source, /<li v-if="customerActions\.export"><button[^>]*class="fg-menu__item"[^>]*@click="downloadRecords">Descargar Excel<\/button>/);
+    assert.match(source, /<li v-if="customerActions\.import"><button[^>]*class="fg-menu__item"[^>]*@click="openImportModal">Importar cliente<\/button>/);
+    assert.match(source, /<li v-if="customerActions\.export"><button[^>]*class="fg-menu__item"[^>]*@click="downloadRecords">Exportar clientes<\/button>/);
     assert.match(profile, /record\.emergency_contact_name/);
     assert.match(profile, /record\.medical_notes/);
     assert.match(source, /@carnet="openCarnetModal"/);
@@ -35,12 +35,12 @@ test("clientes comparte tabla, acciones y modales del catálogo sin perder carne
     assert.match(source, /<AppTabs/);
     assert.match(source, /modal-class="fg-modal--editor fg-customer-editor"/);
     assert.match(source, /<div v-else class="fg-editor">\s*<AppTabs/);
-    assert.match(source, /<form class="fg-editor__panel"/);
+    assert.match(source, /<form\b[^>]*class="fg-editor__panel"/);
     assert.match(source, /variant="compact"/);
     assert.match(source, /v-show="activeFormTab === 'client'"/);
     assert.doesNotMatch(source, /v-show="activeFormTab === 'contact'"/);
     assert.match(source, /v-show="activeFormTab === 'emergency'"/);
-    assert.match(source, /focusFirstTabWithErrors\(entityForms.errors\)/);
+    assert.match(source, /await this\.revealCustomerValidationErrors\(\)/);
     assert.match(source, /<FileImportModal/);
     assert.doesNotMatch(source, /CatalogReferenceImportModal|internalCodeImportHelp/);
     assert.match(source, /instructions="Usa dni o ruc y conserva el documento como texto\./);
@@ -48,7 +48,7 @@ test("clientes comparte tabla, acciones y modales del catálogo sin perder carne
     assert.match(source, /:import-route="routeActions\.import" @imported="listEntity\(\)"/);
     assert.match(source, /@click="downloadRecords"/);
     assert.match(source, /@click="openImportModal"/);
-    assert.match(source, /#footer>[\s\S]*?<CursorPaginator/);
+    assert.match(source, /<template v-if="showCustomerPagination" #footer>[\s\S]*?<CursorPaginator/);
     assert.match(source, /<RecordListSection :title="customerListTitle" class="fg-customer-directory__list">/);
     assert.match(source, /class="fg-list-order" label="Ordenado por"/);
     assert.doesNotMatch(source, /Directorio de clientes|singular="cliente en esta página"|:count="entityList/);

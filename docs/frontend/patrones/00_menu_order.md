@@ -31,7 +31,7 @@ La distribución base tiene diez destinos, con Inicio en el isotipo del navbar y
 | --- | --- | --- |
 | Inicio | — | Inicio |
 | Operaciones y clientes | Servicios y asistencias | Servicios en curso, Asistencias de clientes |
-| | Gestión de clientes | Clientes, Membresías de clientes, Historial |
+| | Gestión de clientes | Clientes, Membresías de clientes |
 | | Atención al cliente | Notificaciones, Libro de reclamaciones |
 | Ventas | Registro de ventas | Nueva venta, Listado de ventas |
 | | Punto de venta | POS venta, POS restaurante |
@@ -57,7 +57,9 @@ La distribución base tiene diez destinos, con Inicio en el isotipo del navbar y
 | | Seguridad y acceso | Perfiles de acceso |
 | | Configuración del negocio | Maestros internos |
 
-**Operaciones y clientes** pone primero las tareas del día en **Servicios y asistencias**. **Gestión de clientes** reúne las fichas, las membresías y el historial. Las notificaciones y el Libro de reclamaciones siguen en **Atención al cliente**. **Equipo y activos** agrupa el trabajo con personal, bienes y dispositivos biométricos. Los perfiles y permisos se consultan en **Configuración → Seguridad y acceso**.
+**Operaciones y clientes** pone primero las tareas del día en **Servicios y asistencias**. **Gestión de clientes** reúne Clientes y Membresías de clientes. El historial se abre con **Ver historial** desde las acciones de cada cliente, con permiso propio; no tiene otro acceso en el menú, buscador o favoritos. Las notificaciones y el Libro de reclamaciones siguen en **Atención al cliente**. **Equipo y activos** agrupa el trabajo con personal, bienes y dispositivos biométricos. Los perfiles y permisos se consultan en **Configuración → Seguridad y acceso**.
+
+El 2026-12-02 se retiró el antiguo ID **41** (`sc_customers-history`) y se mantuvo Clientes en el **40**. El ID retirado queda reservado en `removed_items`; no se recicla ni se crea otra opción con la misma ruta. Una migración normal traslada el permiso efectivo a `customers.history`, fusiona favoritos/visibilidad con OR y suma métricas antes de borrar las proyecciones anteriores. Un perfil de historial sólo conserva acceso al directorio mínimo y al historial, sin heredar CRUD. [Contrato del historial integrado](../../backend/system/modules/06_customers_history.md).
 
 Se aplicó el cambio de grupos de Operaciones y clientes en la demo local. Se comprobó el orden del menú en escritorio y a 320 px y se abrieron Asistencias de clientes y Membresías de clientes. La comparación del catálogo y su proyección confirmó que los IDs, rutas, permisos y estados de habilitación de estas opciones se conservaron.
 
@@ -143,7 +145,7 @@ Pasaron 75 pruebas dirigidas de Laravel con 6411 aserciones y 298 pruebas de fro
 
 Se aplicó `php artisan tenant:navigation-sync demo --apply-layout` al tenant local `demo`. La base resultante tiene diez mundos activos, 28 grupos y 51 submódulos. La comparación antes y después confirmó que se conservaron los IDs y rutas de los submódulos, la habilitación por empresa, los permisos de perfiles y las preferencias, incluidos los favoritos.
 
-En la sesión autenticada a 1280 px se verificaron el orden de los diez accesos y los grupos de ambos mundos fusionados. El panel conservó su ancho al cambiar de mundo. Gestión de activos abrió su ruta original y quedó como opción activa en Equipo y activos. El buscador encontró Historial bajo Operaciones y clientes.
+En la sesión autenticada a 1280 px se verificaron el orden de los diez accesos y los grupos de ambos mundos fusionados. El panel conservó su ancho al cambiar de mundo. Gestión de activos abrió su ruta original y quedó como opción activa en Equipo y activos. En aquella revisión histórica el buscador encontró el apartado Historial bajo Operaciones y clientes; desde el 2026-12-02 su funcionalidad está integrada en Clientes.
 
 A 320 × 568 px se verificaron las filas táctiles de 44 px, la cabecera de 64 px y el desplazamiento propio del panel y el riel. El menú se mantuvo dentro del ancho disponible. Escape cerró el panel y devolvió el foco a su disparador. Libro de reclamaciones abrió dentro de Atención al cliente e Inicio llevó directamente a `/home`.
 

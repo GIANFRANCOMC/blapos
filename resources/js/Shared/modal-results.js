@@ -1,5 +1,6 @@
 const SUSPENDED_CLASS = "fg-modal-result-hidden";
 const suspendedCounts = new WeakMap();
+const validationStates = new WeakMap();
 
 function isResult(options) {
     return ["success", "error"].includes(options.icon)
@@ -32,6 +33,63 @@ function closeModal(element, instance) {
     });
 }
 
+function restoreAttribute(element, name, value) {
+    if(value === null) element.removeAttribute(name);
+    else element.setAttribute(name, value);
+}
+
+/** Validation covers the editor without changing its visible or mounted state. */
+function prepareValidationOverlay({modals, instances, focus}) {
+    focus?.blur?.();
+    modals.forEach(element => {
+        let state = validationStates.get(element);
+        if(!state) {
+            const trap = instances.get(element)?._focustrap;
+            state = {
+                count: 0, trap, trapWasActive: trap?._isActive === true,
+                inert: element.inert,
+                inertAttribute: element.getAttribute("inert"),
+                ariaHidden: element.getAttribute("aria-hidden"),
+                ariaModal: element.getAttribute("aria-modal"),
+                focus: element.contains(focus) ? focus : null
+            };
+            validationStates.set(element, state);
+            if(state.trapWasActive) trap.deactivate();
+        }
+        state.count++;
+        element.inert = true;
+        element.setAttribute("aria-hidden", "true");
+        element.setAttribute("aria-modal", "false");
+    });
+
+    let restored = false;
+    return {
+        ready: Promise.resolve(),
+        restore() {
+            if(restored) return;
+            restored = true;
+            const available = [];
+            modals.forEach(element => {
+                const state = validationStates.get(element);
+                if(!state || --state.count > 0) return;
+                validationStates.delete(element);
+                element.inert = state.inert;
+                restoreAttribute(element, "inert", state.inertAttribute);
+                restoreAttribute(element, "aria-hidden", state.ariaHidden);
+                restoreAttribute(element, "aria-modal", state.ariaModal);
+                if(element.isConnected !== false && element.classList.contains("show") && !element.inert && !suspendedCounts.has(element) && state.trapWasActive) {
+                    available.push({element, state});
+                }
+            });
+            const remaining = available.at(-1);
+            if(!remaining) return;
+            remaining.state.trap.activate();
+            const target = remaining.state.focus;
+            if(target?.isConnected && remaining.element.contains(target)) target.focus({preventScroll: true});
+        }
+    };
+}
+
 /** One lifecycle for final results; confirmations, inputs and loaders keep their context. */
 export function prepareModalResult({options, document, bootstrap}) {
     const Modal = bootstrap?.Modal;
@@ -43,6 +101,9 @@ export function prepareModalResult({options, document, bootstrap}) {
 
     const instances = new Map(modals.map(element => [element, Modal.getInstance(element)]));
     const focus = document.activeElement;
+    if(options.formValidation === true && options.icon === "error") {
+        return prepareValidationOverlay({modals, instances, focus});
+    }
     const suspended = [...modals, ...document.querySelectorAll(".modal-backdrop")];
     suspended.forEach(element => {
         suspendedCounts.set(element, (suspendedCounts.get(element) || 0) + 1);
@@ -80,7 +141,7 @@ export function prepareModalResult({options, document, bootstrap}) {
                 }
             });
             const remaining = modals.filter(element => element.classList.contains("show") && !element.inert).at(-1);
-            if(!remaining || suspendedCounts.has(remaining)) return;
+            if(!remaining || suspendedCounts.has(remaining) || validationStates.has(remaining)) return;
             instances.get(remaining)?._focustrap?.activate();
             if(focus?.isConnected && remaining.contains(focus)) focus.focus({preventScroll: true});
         }

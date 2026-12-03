@@ -11,7 +11,7 @@ use App\Http\Requests\System\Customers\Customers\{ImportCustomersRequest, ListCu
 use App\Imports\System\Customers\{CustomerImport};
 use App\Models\System\Customers\{Subscription};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
-use App\Services\System\Customers\Customers\{CustomerConfigService, CustomerService};
+use App\Services\System\Customers\Customers\{CustomerConfigService, CustomerDirectorySearch, CustomerService};
 use App\Services\System\Devices\BiometricDevices\{BiometricDeviceService};
 use App\Services\System\General\{AutomaticMasterDataService};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
@@ -47,6 +47,7 @@ class CustomerController extends BaseController {
         $actor = $this->getAuthUser();
         $params->config->actions = [
             "view" => RolePermissionService::canAccessRoute($actor, "customers.show", "GET"),
+            "history" => RolePermissionService::canAccessRoute($actor, "customers.history", "GET"),
             "create" => RolePermissionService::canAccessRoute($actor, "customers.store", "POST"),
             "update" => RolePermissionService::canAccessRoute($actor, "customers.update", "PATCH"),
             "import" => RolePermissionService::canAccessRoute($actor, "customers.import", "POST"),
@@ -71,10 +72,11 @@ class CustomerController extends BaseController {
         $data = $request->validated();
         $filters = array_intersect_key($data, array_flip(["filter_by", "word", "status", "sort_by", "sort_direction"]));
         $perPage = (int) ($data["per_page"] ?? Utilities::$per_page_default);
+        $identityOnly = !RolePermissionService::canAccessRoute($this->getAuthUser(), "customers.show", "GET");
 
-        if(($data["pagination"] ?? null) === "cursor") {
+        if($identityOnly || ($data["pagination"] ?? null) === "cursor") {
 
-            return CustomerService::getCursorList($filters, $perPage, $this->getUserId(), (int) $this->getAuthUser()->session_version, $data["cursor"] ?? null);
+            return CustomerService::getCursorList($filters, $perPage, $this->getUserId(), (int) $this->getAuthUser()->session_version, $data["cursor"] ?? null, $identityOnly);
 
         }
 
@@ -84,8 +86,15 @@ class CustomerController extends BaseController {
 
     public function export(ListCustomersRequest $request): BinaryFileResponse {
 
+        $filters = array_intersect_key($request->validated(), array_flip(["filter_by", "word", "status", "sort_by", "sort_direction"]));
+        $limit = max(1, min(10000, (int) config("customer-exports.sync_max_rows", 10000)));
+        $probe = CustomerDirectorySearch::hasSearch($filters)
+            ? CustomerDirectorySearch::fetch($filters, ["customers.id"], $limit + 1, ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc")
+            : CustomerService::getFilteredListQuery($filters)->setEagerLoads([])->reorder()->select("customers.id")->limit($limit + 1)->toBase()->get();
+        abort_if($probe->count() > $limit, 409, "Este listado requiere preparación por lotes. Usa Exportar clientes desde el listado para preparar el Excel completo.");
+
         return Excel::download(
-            new CustomerListExport(array_intersect_key($request->validated(), array_flip(["filter_by", "word", "status", "sort_by", "sort_direction"]))),
+            new CustomerListExport($filters, $probe->pluck("id")->all()),
             "clientes_".now()->format("Y-m-d_His").".xlsx"
         );
 
@@ -103,7 +112,18 @@ class CustomerController extends BaseController {
 
             $import = new CustomerImport($this->getUserId());
 
-            Excel::import($import, $request->file("file"));
+            $readOnly = config("excel.imports.read_only", true);
+            try {
+
+                // The birthdate normalizer needs the source cell's date format.
+                config(["excel.imports.read_only" => false]);
+                Excel::import($import, $request->file("file"));
+
+            }finally {
+
+                config(["excel.imports.read_only" => $readOnly]);
+
+            }
             InitParamsCacheInvalidationService::invalidate(InitParamsCacheInvalidationService::CUSTOMERS);
 
             return response()->json([
@@ -223,8 +243,6 @@ class CustomerController extends BaseController {
     private function prepareCustomerData($request): array {
 
         $data = $request->validated();
-
-        if($request instanceof StoreCustomerRequest) $data["gender"] ??= "other";
 
         return $data;
 

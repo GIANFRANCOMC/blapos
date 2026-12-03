@@ -8,7 +8,10 @@
                 :title="failed ? errorTitle : emptyTitle"
                 :description="failed ? errorDescription : emptyDescription">
                 <div v-if="failed || $slots.default" class="fg-empty__actions">
-                    <FgButton v-if="failed" tone="secondary" @click="$emit('retry')">Volver a intentar</FgButton>
+                    <template v-if="failed">
+                        <FgButton tone="secondary" @click="$emit('retry')">Volver a intentar</FgButton>
+                        <slot name="error-actions"/>
+                    </template>
                     <slot v-else/>
                 </div>
             </FgEmptyState>

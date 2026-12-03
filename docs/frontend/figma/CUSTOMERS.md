@@ -2,6 +2,8 @@
 
 Actualización del 2 de diciembre de 2026 en [Clientes](https://www.figma.com/design/8mD18Oa7ob2Mp2oh9w5FqY), sección [Experiencia y consultas](https://www.figma.com/design/8mD18Oa7ob2Mp2oh9w5FqY?node-id=7-283). El marco `1:315` se conserva como histórico. Esta revisión sustituye el formulario anterior de 640 px y tres pestañas por el patrón real de Productos, adaptado a la menor cantidad de información de Clientes.
 
+El ajuste posterior de código/documentación unifica **Importar cliente**, **Exportar clientes**, **Limpiar filtros**, género inicial nulo y pie de tabla sólo con filas. En esta entrega no se editaron los nodos de Figma; los marcos conservan las etiquetas o selecciones de la revisión anterior en esos puntos. El comportamiento vigente es el descrito aquí y en la [guía del módulo](../modulos/clientes/README.md). Las capturas históricas de un alta con Masculino no representan el valor inicial actual.
+
 ## Vistas editables
 
 | Vista | Nodo | Tamaño |
@@ -24,9 +26,9 @@ Actualización del 2 de diciembre de 2026 en [Clientes](https://www.figma.com/de
 
 ## Directorio
 
-La cabecera tiene título, descripción breve, **Agregar cliente** como acción principal y **Acciones** como menú para Importar y Descargar Excel. El disparador reutiliza el botón y el chevron de Productos; las opciones conservan sus permisos efectivos. No hay breadcrumb, botones para copiar datos ni tarjetas de contadores. Los botones conservan su ancho según contenido.
+La cabecera tiene título, descripción breve, **Agregar cliente** como acción principal y **Acciones** como menú para **Importar cliente** y **Exportar clientes**. El disparador reutiliza el botón y el chevron de Productos; las opciones conservan sus permisos efectivos. No hay breadcrumb, botones para copiar datos ni tarjetas de contadores. Los botones conservan su ancho según contenido.
 
-Buscar por, Búsqueda y Estado se mantienen junto con Buscar/Limpiar. Los inputs de filtro no tienen contador de caracteres. La cabecera de resultados sigue el patrón de Productos: **Clientes registrados** cuando no hay texto aplicado y **Resultados de «texto aplicado»** después de buscar. A su lado aparece **Ordenado por**, con solo **Nombre A–Z** y **Nombre Z–A**. El contador superior de clientes se elimina. El título, el orden y el pie con Anterior/Siguiente quedan fuera del contenedor de la tabla. Se mantienen **10 registros por página**, sin selector de tamaño ni total global inventado para un cursor.
+Buscar por, Búsqueda y Estado se mantienen junto con **Buscar** y **Limpiar filtros**; limpiar usa la variante secundaria FG. Los inputs de filtro no tienen contador de caracteres. La cabecera de resultados sigue el patrón de Productos: **Clientes registrados** cuando no hay texto aplicado y **Resultados de «texto aplicado»** después de buscar. A su lado aparece **Ordenado por**, con solo **Nombre A–Z** y **Nombre Z–A**. El contador superior de clientes se elimina. El título, el orden y el pie con Anterior/Siguiente quedan fuera del contenedor de la tabla. El pie aparece sólo cuando hay filas: sin registros o coincidencias se omiten el recuento cero y ambos controles. Se mantienen **10 registros por página**, sin selector de tamaño ni total global inventado para un cursor.
 
 El selector reutiliza el componente compartido de Productos `Blapos / Ordenar listado`; sus instancias son `28:1089` en escritorio y `28:1096` en móvil. En escritorio comparte fila con el título; en móvil pasa debajo sin desbordar. Los registros de ejemplo están ordenados A–Z. El contrato de consulta fija `sort_by=name` y admite `sort_direction=asc|desc`; al cambiar el orden se reinicia el cursor y se conservan los filtros aplicados, permisos y contexto del tenant. No se ofrecen otros criterios de orden.
 
@@ -35,6 +37,8 @@ Editar filtros no muestra el aviso «Hay cambios en los filtros. Pulsa Buscar pa
 La tabla agrupa Identificación, Cliente, Contacto, Estado y Acciones. Los nombres usan peso **500**. Identificación presenta el tipo con tamaño de ayuda y tono secundario y el número con tamaño y peso regular. Ambos van en el stack común de Productos, correspondientes a hijos `<small>` y `<span>` sin clases específicas. El espacio entre ellos es de 3 px. Este patrón se mantiene en las tarjetas móviles, con tipo y número en líneas separadas. La opción del menú se llama **Visualizar carnet** y mantiene el permiso de consulta del cliente.
 
 Las filas de escritorio miden 66 px y mantienen correo/celular en dos líneas. Ver ficha es la acción visible; el menú conserva las acciones vigentes sujetas a permisos. La implementación mantiene el contenedor responsive. En el marco móvil hay diez registros nativos dentro de contenido desplazable; la captura inicial muestra los primeros y el cursor está después del décimo.
+
+Importar y exportar reutilizan los diálogos efectivos de Productos: `FileImportModal` para preparar plantilla y seleccionar un archivo, y `downloadCatalogList` para confirmar el alcance del Excel y mostrar su preparación. En Clientes la importación no pide almacén, usa **Importar cliente** en menú/título/botón y conserva sus mensajes de carga en plural. Exportar muestra los filtros aplicados y el orden; la instantánea se conserva durante la confirmación y no incluye cursor ni página. No se introduce otro estilo de diálogo por tratarse de una acción diferente.
 
 ## Agregar y editar
 
@@ -47,7 +51,7 @@ Las etiquetas de las pestañas son **Cliente** y **Adicional**, sin subtítulos 
 
 **Buscar** es una acción de texto al lado derecho del label Número de documento, con el mismo patrón de Generar junto a Código interno en Productos. No ocupa una fila ni un botón junto al input. Su disponibilidad y respuesta conservan las validaciones y permisos de la consulta de documento.
 
-El desplegable reutiliza `Blapos / Desplegable` de Productos, el mismo componente de Descripción y límites de precio. Su resumen ocupa el ancho del panel, con título y texto secundario apilados y chevron a la derecha. Empieza cerrado al abrir un alta o una edición. El texto secundario muestra los valores presentes separados por ** · **: **Masculino** en el ejemplo de alta y **Femenino · 15/04/1994** en edición. Cuando ambos son nulos muestra **Opcional · Sin configurar**. Se conserva el género Masculino predeterminado del alta.
+El desplegable reutiliza `Blapos / Desplegable` de Productos, el mismo componente de Descripción y límites de precio. Su resumen ocupa el ancho del panel, con título y texto secundario apilados y chevron a la derecha. Empieza cerrado al abrir un alta o una edición. El texto secundario muestra los valores presentes separados por ** · **, como **Femenino · 15/04/1994** en edición. Cuando ambos son nulos muestra **Opcional · Sin configurar**. En el alta, género inicia en `null` y muestra **Selecciona género** al abrir el bloque; no se preselecciona Masculino. La edición conserva su valor o `null` y permite limpiar la selección.
 
 Al abrirlo, género y nacimiento aparecen en pareja en escritorio y en una columna en móvil. Cerrar el desplegable no limpia valores ni convierte datos nulos en otros valores. Un error en cualquiera de esos campos abre el desplegable y muestra la pestaña Cliente antes de enfocar el primer campo inválido. El cuerpo mantiene scroll vertical cuando el contenido se expande; cabecera y pie conservan su posición.
 
@@ -56,6 +60,20 @@ No se eliminan campos ni cambian sus reglas. En edición se precargan los datos 
 **Guardar cliente** y **Guardar cambios** usan el mismo botón primario azul de Productos y el patrón de `FormModal`, también al editar. No se usa el tono naranja de edición para guardar. Mientras se envía el formulario, la etiqueta cambia a **Guardando…**, el botón queda deshabilitado y no permite un segundo envío. Los marcos de Figma representan el estado disponible; el estado de envío se verifica en la implementación.
 
 La ficha conserva Identificación, Contacto e Información adicional y se consulta bajo demanda. No añade controles para copiar documentos o contactos. Los detalles complementarios no se repiten en el payload del directorio.
+
+## Diálogo de errores de validación
+
+La propuesta vigente está en [Validación clara · Diálogo de corrección](https://www.figma.com/design/8mD18Oa7ob2Mp2oh9w5FqY?node-id=54-1141): escritorio `54:1144` y móvil `54:1167`. Reemplaza el resumen que se había colocado dentro del editor. El formulario conserva sus mensajes junto al control.
+
+El diálogo usa una superficie blanca, borde FG, radio de panel de 12 px y ancho de 520 px en escritorio. En un viewport de 390 px ocupa 358 px, con márgenes de 16 px. Source Sans 3, título de 16 px mediante el token vigente de feedback, etiquetas de 14 px/peso 500 y correcciones de 14 px. Las filas se ajustan al texto y tienen separadores finos; no hay numeración ni contador. El estado de error se distingue con el SVG real `resources/assets/fg/feedback/error.svg`, título rojo y borde superior rojo de 4 px; la acción Corregir datos conserva el azul primario.
+
+Se reutilizan el botón primario publicado de Blapos y sus propiedades, variables de color/espacio existentes y estilos de texto vinculados. Las correcciones son instancias del componente local `54:1136`; el icono vectorial es `54:1135`. Se añadió únicamente la variable de radio de panel que faltaba en este archivo. La composición es editable: frames, textos, instancias, vectores y dos rectángulos de acento; no contiene una captura plana de la interfaz.
+
+El diálogo se superpone a la modal del formulario, que permanece abierta y visible: no se oculta, cierra ni vuelve a abrir. Mientras el aviso está activo, el editor queda temporalmente `inert` y fuera del árbol accesible, sin alterar sus datos, pestaña ni scroll. Elegir una fila cierra sólo el aviso y lleva al control afectado, abriendo su sección cuando corresponde. **Corregir datos**, X y Escape regresan al primer campo pendiente. El detalle largo tiene scroll interno; el pie permanece disponible. La implementación espera a `didDestroy` para recuperar la interacción y el foco del formulario visible. La excepción de Escape corresponde sólo a este aviso recuperable y no modifica confirmaciones de operaciones.
+
+La [revisión de la superposición](../calidad/CUSTOMERS_VALIDATION_OVERLAY_REVIEW.md) registra el comportamiento vigente. La [revisión anterior del diálogo](../calidad/CUSTOMERS_VALIDATION_DIALOG_REVIEW.md) conserva la evidencia histórica. El [estándar de validación](../patrones/FORM_VALIDATION.md) registra su adopción en Clientes, alta rápida y Productos.
+
+La copia vigente nombra el campo una sola vez: el ejemplo de documento usa **Número de documento** · **Ingresa 15 dígitos.**, con un tipo sintético de mínimo/máximo 15; Nombre del cliente usa **Completa este dato.**. En código, las longitudes se derivan del maestro seleccionado y las otras correcciones se presentan mediante `formatValidationDetail`, compartido por diálogo y campo. No se cambian las reglas ni las respuestas originales de backend. La [revisión de mensajes](../calidad/CUSTOMERS_VALIDATION_COPY_REVIEW.md) registra comprobaciones y límites.
 
 ## Visualizar carnet
 
@@ -95,7 +113,7 @@ Los cuatro formularios (`9:653`, `23:1115`, `23:1143` y `24:1082`) conservan la 
 
 Se revisaron las capturas de la tarjeta, modal de 640 px, pantalla móvil de 390 px y menú Visualizar carnet. Las cuatro vistas nuevas usan texto, vectores y componentes editables. La tarjeta contiene diez capas de texto, dos vectores y ninguna imagen rasterizada; el QR es un SVG real importado, sin superposiciones. La vista móvil conserva tarjeta de 326 px y QR de 288 px, sin desbordar el diálogo. La comprobación de fuentes no detectó familias ajenas a Source Sans 3.
 
-Los ejemplos son sintéticos. Las capturas acreditan composición y legibilidad; teclado, errores, permisos y aislamiento se registran con las pruebas del código. El benchmarking y las cargas masivas siguen pendientes.
+Los ejemplos son sintéticos. Las capturas acreditan composición y legibilidad; teclado, errores, permisos y aislamiento se registran con las pruebas del código. Esta revisión de Figma es histórica: el nuevo diálogo compacto y la preparación por lotes del 2026-12-02 se registran en la [campaña de Clientes](../calidad/CUSTOMERS_SCALE_REVIEW.md), junto con las mediciones de millones exigidas por el [estándar vigente](../../backend/desarrollo/PERFORMANCE_VALIDATION.md). No se atribuyen esos ajustes de código a nodos de Figma que no se actualizaron.
 
 La [revisión del carnet](../calidad/CUSTOMERS_CARNET_REVIEW.md) registra la lectura del PNG completo con el lector existente y los anchos comprobados. En la implementación móvil de 390 px el diálogo mide 374 × 685 px por los controles y métricas móviles compartidos; la tarjeta conserva 326 px y el QR 288 px. En 320 px el QR se adapta a 238 px sin desbordamiento. Al exportar se restablece la transformación del lienzo y se dibuja la matriz sobre píxeles enteros, sin suavizado ni superposiciones.
 

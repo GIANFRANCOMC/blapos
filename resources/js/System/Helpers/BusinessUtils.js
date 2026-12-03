@@ -13,13 +13,6 @@ export function getSubscriptions({customer}) {
 
 }
 
-export function getTrackingCustomers({customer, period_type = null, start_date = null, end_date = null, options = {}}) {
-
-    const route = Requests.config({entity: "tracking_customers", type: "getTracking"});
-    return Requests.get({route: `${route}/${customer?.id}`, data: {period_type, start_date, end_date, options}});
-
-}
-
 export function findOverlaps(sale, subscriptions) {
 
     const parseDate = (date) => new Date(date.replace(" ", "T"));

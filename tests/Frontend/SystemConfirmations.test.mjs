@@ -14,7 +14,7 @@ function systemScripts(directory) {
     });
 }
 
-test("Escape no cierra ningún SweetAlert de System ni Guest", () => {
+test("Escape conserva las decisiones y sólo cierra el diálogo recuperable de validación", () => {
     const scripts = [
         ...systemScripts("resources/js/System"),
         ...systemScripts("resources/js/Guest"),
@@ -25,7 +25,13 @@ test("Escape no cierra ningún SweetAlert de System ni Guest", () => {
     for(const path of scripts) {
         const source = read(path);
         for(const block of source.split(/(?:window\.)?Swal\.fire\(\{/).slice(1)) {
-            assert.match(block.slice(0, 10000), /\ballowEscapeKey\s*:\s*false\b/, path);
+            const validationDialog = path.replaceAll("\\", "/") === "resources/js/System/Helpers/FormValidationDialog.js";
+            assert.match(block.slice(0, 10000), validationDialog ? /\ballowEscapeKey\s*:\s*true\b/ : /\ballowEscapeKey\s*:\s*false\b/, path);
+            if(validationDialog) {
+                assert.match(block, /allowOutsideClick:\s*false/);
+                assert.match(block, /returnFocus:\s*false/);
+                assert.doesNotMatch(block, /showCancelButton:\s*true/);
+            }
             dialogs++;
         }
     }

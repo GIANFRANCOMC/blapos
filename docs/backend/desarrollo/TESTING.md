@@ -72,7 +72,7 @@ Las pruebas HTTP de autenticación deshabilitan únicamente la resolución de te
 
 ## Criterio de entrega
 
-La prioridad es que el flujo funcione correctamente. Las pruebas funcionales pertinentes, los permisos y el aislamiento de tenant forman parte de la implementación. El benchmarking, las siembras masivas y las campañas de afinamiento se mantienen en [Pendientes de rendimiento](../proyecto/PENDIENTES_RENDIMIENTO.md) hasta que el usuario pida retomarlas. No son un requisito adicional de cada entrega ni sustituyen las pruebas funcionales.
+La prioridad vigente es que el flujo funcione correctamente, con permisos y aislamiento de tenant. El benchmarking, las cargas de millones y el afinamiento de rendimiento quedan pendientes hasta que el usuario pida retomar esa etapa; no son un requisito automático de cada entrega. El [registro de rendimiento](../proyecto/PENDIENTES_RENDIMIENTO.md) conserva las campañas y evidencias históricas, además del estado y motivo de las mediciones pendientes. Al retomar la etapa se aplica el [protocolo de rendimiento](PERFORMANCE_VALIDATION.md).
 
 Antes de cerrar un cambio transversal:
 
@@ -81,6 +81,7 @@ Antes de cerrar un cambio transversal:
 3. Ejecutar la suite general.
 4. Ejecutar `git diff --check`.
 5. Si cambió el frontend, compilar Blade y CSS/Vite según corresponda.
+6. Registrar por separado la funcionalidad comprobada, la evidencia de rendimiento existente y las mediciones pendientes. Sólo cuando el usuario pida retomar rendimiento, ejecutar y registrar la matriz de escala aplicable según el protocolo, con al menos dos millones de registros en la entidad principal, conservando límites de negocio y verificando los archivos reales.
 
 `php artisan view:cache` genera los archivos compilados, pero no garantiza por sí solo que el PHP resultante sea sintácticamente válido. Cuando se modifican directivas Blade anidadas, también debe ejecutarse `php -l` sobre los archivos de `storage/framework/views` o abrir la pantalla afectada durante la validación.
 

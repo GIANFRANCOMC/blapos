@@ -6,6 +6,7 @@ import {emptyPagination, currentQueryRoute} from "../../resources/js/System/Help
 import {emptyCursorPagination, cursorRequest} from "../../resources/js/System/Helpers/CursorPagination.js";
 import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
 import {customerQueryError} from "../../resources/js/System/Pages/Customers/customers/customerDirectory.js";
+import {customerHistoryError, customerHistoryIdentity} from "../../resources/js/System/Pages/Customers/customers/customerHistory.js";
 
 const root = "resources/js/System/Pages/";
 const read = file => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
@@ -287,32 +288,24 @@ test("Platform vacía clientes y metadatos antes de consultar y también ante un
 });
 
 test("el expediente de clientes elimina el resultado anterior al buscar y refrescar, incluso ante errores", async () => {
-    for(const name of ["fetchTrackingData", "refreshTrackingData"]) {
-        for(const rejected of [false, true]) {
-            const request = deferred();
-            const run = method(root + "Customers/tracking_customers/main.vue", name, {
-                Utils: {getTrackingCustomers: () => request.promise},
-                Requests: {valid: ({result}) => Boolean(result?.bool && result?.data?.bool)},
-                Alerts: {swals: noop, modals: noop}
-            });
-            const history = {customers: {1: {customer: {id: 1}, sales: [{id: 7}]}}, customerCurrent: {code: 1}, periodTypeCurrent: {code: "last_7_days"}};
-            const context = {
-                forms: {entity: {createUpdate: {
-                    history, data: {customer: {code: 1}, periodType: {code: "last_7_days"}}, extras: {modals: {default: {id: "filterModal"}}}
-                }}},
-                validateForm: () => ({bool: true})
-            };
-            const pending = run.call(context, "getTrackingCustomers");
-            assert.deepEqual(history.customers, {});
-            if(rejected) {
-                request.reject(new Error("fallo de red"));
-                await assert.rejects(pending, /fallo de red/);
-            } else {
-                request.resolve({bool: false});
-                await pending;
-            }
-            assert.deepEqual(history.customers[history.customerCurrent.code] || {}, {});
-        }
+    for(const rejected of [false, true]) {
+        const request = deferred();
+        const run = method(root + "Customers/customers/CustomerHistoryPanel.vue", "loadPage", {
+            fetchCustomerHistory: () => request.promise, emptyCursorPagination, customerHistoryError, customerHistoryIdentity
+        });
+        const context = {
+            active: true, customerId: 1, baseRoute: "/customers", applied: {type: "all", period_type: "last_3_months"},
+            page: {data: [{id: 7, type: "sales"}]}, pageRequest: createLatestRequest(), handleAccessError: () => false, resetSummary: noop
+        };
+        const pending = run.call(context);
+        assert.deepEqual(context.page.data, []);
+        assert.equal(context.loading, true);
+        if(rejected) request.reject(new Error("fallo de red"));
+        else request.resolve({customer: {id: 1, name: "Ana"}, page: {...emptyCursorPagination(), data: [{id: 8, type: "attendances"}]}, range: {}});
+        await pending;
+        assert.deepEqual(context.page.data.map(record => record.id), rejected ? [] : [8]);
+        assert.equal(context.loading, false);
+        if(rejected) assert.match(context.error, /No pudimos consultar/);
     }
 });
 

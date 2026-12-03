@@ -1,3 +1,5 @@
+import {CUSTOMER_ERROR_ALIASES, CUSTOMER_ERROR_LABELS} from "../../../Components/Customers/customerValidation.js";
+
 const MODULE_CONFIG = {
     entity: "customers",
     menuId: "menu-customers",
@@ -37,34 +39,6 @@ const FORM_FIELD_CONFIG = {
     emergency_contact_phone: {trim: true},
     medical_notes: {trim: true},
     status: {getCode: true}
-};
-
-const VALIDATION_RULES = {
-    identity_document_type: {required: true},
-    document_number: {required: true},
-    name: {required: true},
-    email: {required: false, email: true},
-    phone_number: {required: false},
-    gender: {required: false},
-    birthdate: {required: false},
-    emergency_contact_name: {required: false},
-    emergency_contact_phone: {required: false},
-    medical_notes: {required: false},
-    status: {required: true}
-};
-
-const ERROR_LABELS = {
-    identity_document_type: "Tipo de documento",
-    document_number: "Número de documento",
-    name: "Nombre del cliente",
-    email: "Correo electrónico",
-    phone_number: "Celular",
-    gender: "Género",
-    birthdate: "Fecha de nacimiento",
-    emergency_contact_name: "Contacto de emergencia",
-    emergency_contact_phone: "Celular de emergencia",
-    medical_notes: "Observaciones médicas",
-    status: "Estado"
 };
 
 const FORM_FIELDS_REGISTER_BIOMETRIC = {
@@ -137,8 +111,8 @@ const MODULE = {
     config: MODULE_CONFIG,
     formFields: FORM_FIELDS,
     formFieldConfig: FORM_FIELD_CONFIG,
-    validationRules: VALIDATION_RULES,
-    errorLabels: ERROR_LABELS,
+    errorLabels: CUSTOMER_ERROR_LABELS,
+    errorAliases: CUSTOMER_ERROR_ALIASES,
     texts: TEXTS,
     filterOptions: FILTER_OPTIONS
 };
