@@ -3,9 +3,12 @@
 namespace App\Models\Guest;
 
 use App\Helpers\System\{Utilities};
+use App\Models\Concerns\{LinksComplaintCustomer};
 use Illuminate\Database\Eloquent\{Model};
 
 class BookComplaint extends Model {
+
+    use LinksComplaintCustomer;
 
     protected $table = "book_complaints";
 
@@ -23,6 +26,7 @@ class BookComplaint extends Model {
     ];
 
     protected $fillable = [
+        "customer_id",
         "branch_id",
         "identity_document_type_id",
         "document_number",

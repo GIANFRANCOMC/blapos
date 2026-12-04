@@ -23,8 +23,8 @@ const FORM_FIELDS = {
 };
 
 const CUSTOMER_FORM_TABS = [
-    {id: "client", label: "Cliente", icon: "fa-solid fa-user", fields: ["identity_document_type", "identity_document_type_id", "document_number", "name", "email", "phone_number", "status", "gender", "birthdate"]},
-    {id: "emergency", label: "Adicional", icon: "fa-solid fa-address-card", fields: ["emergency_contact_name", "emergency_contact_phone", "medical_notes"]}
+    {id: "client", label: "Cliente", fields: ["identity_document_type", "identity_document_type_id", "document_number", "name", "email", "phone_number", "status", "gender", "birthdate"]},
+    {id: "emergency", label: "Adicional", fields: ["emergency_contact_name", "emergency_contact_phone", "medical_notes"]}
 ];
 
 const FORM_FIELD_CONFIG = {

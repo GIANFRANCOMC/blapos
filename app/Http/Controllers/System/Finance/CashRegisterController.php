@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\System\Finance;
 
 use App\Http\Controllers\System\Base\{BaseController};
-use App\Http\Requests\System\Finance\{StoreCashRegisterRequest};
-use App\Services\System\Finance\{CashRegisterConfigService, CashRegisterService};
-use Illuminate\Http\{JsonResponse, Request};
+use App\Http\Requests\System\Finance\{CashRegisterContextRequest, CashRegisterSessionsRequest, StoreCashRegisterRequest};
+use App\Services\System\Base\{CompanyReferenceDataService};
+use App\Services\System\Finance\{CashPageActions, CashRegisterAccess, CashRegisterConfigService, CashRegisterOptionsService, CashRegisterService, CashSessionService};
+use Illuminate\Http\{JsonResponse};
 
 final class CashRegisterController extends BaseController {
 
@@ -27,14 +28,17 @@ final class CashRegisterController extends BaseController {
 
     }
 
-    public function initParams(Request $request): JsonResponse {
+    public function initParams(): JsonResponse {
 
-        return response()->json(
-            CashRegisterConfigService::getInitParams(
-                (string) $request->get("page", "main"),
-                $this->getUserId()
-            )
-        );
+        $actions = CashPageActions::forActor($this->getAuthUser(), "registers");
+        $page = $actions["create"] || $actions["operate"] ? "main" : "directory";
+        $params = clone CashRegisterConfigService::getInitParams($page, $this->getUserId());
+        $params->config = clone $params->config;
+        $params->config->actions = $actions;
+        $params->config->tabs = CashPageActions::tabsForActor($this->getAuthUser());
+        $params->config->statuses = CashRegisterOptionsService::statuses();
+
+        return response()->json($params);
 
     }
 
@@ -42,8 +46,28 @@ final class CashRegisterController extends BaseController {
 
         return response()->json([
             "bool" => true,
-            "data" => $this->service->listRegisters($this->getUserId()),
+            "data" => $this->service->listRegisters($this->getUserId(), CashPageActions::forActor($this->getAuthUser(), "registers")),
         ]);
+
+    }
+
+    public function sessions(int $id, CashRegisterSessionsRequest $request, CashSessionService $sessions): JsonResponse {
+
+        return response()->json([
+            "bool" => true,
+            "data" => $sessions->listRegisterSessions($id, $request->filters(), $this->getUserId(), $request->validated("cursor")),
+        ]);
+
+    }
+
+    public function sessionParams(int $id, CashRegisterContextRequest $request): JsonResponse {
+
+        CashRegisterAccess::findVisible($this->getUserId(), $id);
+
+        return response()->json(["bool" => true, "data" => [
+            "paymentMethods" => CompanyReferenceDataService::forUser($this->getUserId())->paymentMethodOptionsFor("sale"),
+            "statuses" => CashRegisterOptionsService::statuses(),
+        ]]);
 
     }
 

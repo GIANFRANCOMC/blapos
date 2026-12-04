@@ -29,7 +29,7 @@ class UpdateHomePreferenceRequest extends FormRequest {
 
         }
 
-        $module = CompanySectionService::getSections((int) $user->role_id)
+        $module = CompanySectionService::getNavigationSections((int) $user->role_id)
             ->pluck("subSections")
             ->flatten(1)
             ->firstWhere("id", $subSectionId);

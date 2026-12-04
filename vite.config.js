@@ -60,7 +60,6 @@ export default defineConfig({
                 'resources/js/System/Pages/General/master_data/main.js',
 
                 // System Pages - Customers (Tracking Notifications)
-                'resources/js/System/Pages/Customers/tracking_notifications/main.js',
 
                 // System Pages - Organizations
                 'resources/js/System/Pages/Organizations/book_complaints/main.js',
@@ -81,9 +80,6 @@ export default defineConfig({
                 'resources/js/System/Pages/Finance/accounts_receivable/main.js',
                 'resources/js/System/Pages/Finance/accounts_payable/main.js',
                 'resources/js/System/Pages/Finance/cash_registers/main.js',
-                'resources/js/System/Pages/Finance/cash_sessions/main.js',
-                'resources/js/System/Pages/Finance/cash_movements/main.js',
-                'resources/js/System/Pages/Finance/cash_summary/main.js',
                 'resources/js/System/Pages/Finance/misc_expenses/main.js',
 
                 // System Pages - Sales

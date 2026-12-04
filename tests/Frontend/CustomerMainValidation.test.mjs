@@ -13,12 +13,32 @@ const script = source.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
 const component = parse(script, {sourceType: "module"}).program.body.find(node => node.type === "ExportDefaultDeclaration").declaration;
 const methods = component.properties.find(node => node.key?.name === "methods").value.properties;
 
-function harness({validation = {bool: true}, response = {code: 422, errors: {identity_document_type_id: ["Selecciona un tipo de documento disponible."]}}, selectedField} = {}) {
+function harness({validation = {bool: true}, response = {code: 422, errors: {identity_document_type_id: ["Selecciona un tipo de documento disponible."]}}, selectedField, loadingReady = Promise.resolve(), transport} = {}) {
     const events = [], requests = [];
     const data = {document_number: "12345678", name: "Nombre conservado", email: "nombre@ejemplo.com", identity_document_type: {code: 2}, status: {code: "active"}};
     const form = {data, errors: {}, extras: {modals: {default: {id: "editor"}}}};
     const dependencies = {
         MODULE, CUSTOMER_FORM_TABS, getValidationIssues,
+        beginFormValidation: async options => {
+            assert.equal(vm.isSaving, true);
+            events.push({kind: "loading", options});
+            await loadingReady;
+            const feedback = {
+                active: !options.signal.aborted,
+                async close() {
+                    if(!this.active) return;
+                    this.active = false;
+                    events.push({kind: "loading-closed"});
+                },
+                showErrors: async options => {
+                    const result = await dependencies.showFormValidationDialog(options);
+                    await feedback.close();
+                    return result;
+                }
+            };
+            options.signal.addEventListener("abort", () => {feedback.active = false;}, {once: true});
+            return feedback;
+        },
         showFormValidationDialog: async options => {
             assert.equal(vm.isSaving, false);
             events.push({kind: "validation-dialog", options});
@@ -26,7 +46,7 @@ function harness({validation = {bool: true}, response = {code: 422, errors: {ide
         },
         Utils: {cloneJson: structuredClone},
         Forms: {
-            validateFormData: () => validation,
+            validateFormData: () => {events.push({kind: "validated"}); return validation;},
             prepareFormData: value => ({...value, identity_document_type: value.identity_document_type.code}),
             handleFormResponseErrors: options => {
                 events.push({kind: "server-errors", options});
@@ -35,7 +55,7 @@ function harness({validation = {bool: true}, response = {code: 422, errors: {ide
             }
         },
         Alerts: {swals: options => events.push({kind: "loading", options}), generateAlert: options => events.push({kind: "alert", options})},
-        Requests: {valid: () => false, post: async options => {requests.push(options); return response;}},
+        Requests: {valid: () => false, post: async options => {requests.push(options); return transport ? transport(options) : response;}},
         focusValidationField: (root, field) => events.push({kind: "control-focus", root, field})
     };
     const vm = {
@@ -62,7 +82,9 @@ test("el editor presenta un diálogo con campo y corrección sin petición y con
     assert.deepEqual(form.errors, errors);
     assert.deepEqual(data, before);
     assert.equal(requests.length, 0);
-    assert.equal(events.filter(event => event.kind === "alert" || event.kind === "loading").length, 0);
+    assert.equal(events.filter(event => event.kind === "alert").length, 0);
+    assert.ok(events.findIndex(event => event.kind === "loading") < events.findIndex(event => event.kind === "validated"));
+    assert.ok(events.findIndex(event => event.kind === "validated") < events.findIndex(event => event.kind === "validation-dialog"));
     assert.deepEqual(events.find(event => event.kind === "validation-dialog").options.errors, errors);
     assert.equal(events.find(event => event.kind === "control-focus").field, "document_number");
     assert.equal(vm.activeFormTab, "client");
@@ -79,8 +101,8 @@ test("un 422 del contrato Requests mapea el tipo de documento y abre un único d
     assert.equal(events.find(event => event.kind === "server-errors").options.showAlert, false);
     assert.equal(events.filter(event => event.kind === "validation-dialog").length, 1);
     assert.equal(events.find(event => event.kind === "control-focus").field, "identity_document_type");
-    assert.ok(events.some(event => event.kind === "loading" && event.options.returnFocus === false));
-    assert.ok(events.some(event => event.kind === "loading" && event.options.show === false));
+    assert.ok(events.some(event => event.kind === "loading" && event.options.title === "Validando cliente…"));
+    assert.ok(events.some(event => event.kind === "loading-closed"));
     assert.equal(vm.isSaving, false);
 });
 
@@ -112,8 +134,52 @@ test("el campo elegido en el diálogo se revela y enfoca después de cerrar", as
     await vm.saveEntity();
     assert.equal(vm.detailsOpen, true);
     assert.equal(vm.activeFormTab, "client");
-    assert.deepEqual(events.map(event => event.kind), ["validation-dialog", "render", "control-focus"]);
-    assert.equal(events[2].field, "birthdate");
+    assert.deepEqual(events.filter(event => ["validation-dialog", "render", "control-focus"].includes(event.kind)).map(event => event.kind), ["validation-dialog", "render", "control-focus"]);
+    assert.equal(events.find(event => event.kind === "control-focus").field, "birthdate");
+});
+
+test("el loader queda listo antes de borrar errores anteriores o calcular los nuevos", async () => {
+    let release;
+    const loadingReady = new Promise(resolve => {release = resolve;});
+    const {vm, form, events} = harness({loadingReady, validation: {bool: false, errors: {name: ["Ingresa el nombre del cliente."]}}});
+    form.errors = {email: ["Error anterior"]};
+    const pending = vm.saveEntity();
+    await vm.saveEntity();
+    assert.deepEqual(form.errors, {email: ["Error anterior"]});
+    assert.deepEqual(events.map(event => event.kind), ["loading"]);
+    release();
+    await pending;
+    assert.deepEqual(form.errors, {name: ["Ingresa el nombre del cliente."]});
+    assert.equal(events.filter(event => event.kind === "loading").length, 1);
+    assert.equal(vm.customerSaveAbort, null);
+});
+
+test("un guardado cancelado mientras prepara el loader no valida ni envía datos", async () => {
+    let release;
+    const loadingReady = new Promise(resolve => {release = resolve;});
+    const {vm, events, requests} = harness({loadingReady});
+    const pending = vm.saveEntity();
+    vm.customerSaveAbort.abort();
+    release();
+    await pending;
+    assert.equal(events.some(event => event.kind === "validated" || event.kind === "validation-dialog"), false);
+    assert.deepEqual(requests, []);
+    assert.equal(vm.isSaving, false);
+});
+
+test("una respuesta tardía no reabre un diálogo después de abandonar el editor", async () => {
+    let deliver;
+    const response = new Promise(resolve => {deliver = resolve;});
+    const {vm, events, requests} = harness({transport: () => response});
+    const pending = vm.saveEntity();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(requests.length, 1);
+    vm.customerSaveAbort.abort();
+    deliver({code: 422, errors: {name: ["Nombre rechazado"]}});
+    await pending;
+    assert.equal(events.some(event => event.kind === "validation-dialog" || event.kind === "operational-alert"), false);
+    assert.equal(vm.isSaving, false);
 });
 
 test("validación respeta guardas de permiso y evita envíos mientras ya se guarda", async () => {

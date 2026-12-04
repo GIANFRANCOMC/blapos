@@ -36,6 +36,7 @@ class StoreRoleRequest extends CompanyFormRequest {
                     ->ignore($roleId),
             ],
             "is_full_access" => ["required", "boolean"],
+            "module_action_limits" => ["prohibited"],
             "sub_section_ids" => ["array"],
             "sub_section_ids.*" => ["integer", "distinct"],
             "permissions" => ["nullable", "array"],

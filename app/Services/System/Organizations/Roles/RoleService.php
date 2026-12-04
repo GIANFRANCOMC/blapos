@@ -117,10 +117,17 @@ final class RoleService {
 
         $source = self::find($roleId);
 
+        $sourceActions = RolePermissionService::allowedActionsBySubSection(new User(["role_id" => $source->id]));
+        $sourceModules = RolePermissionService::isFullAccess((int) $source->id)
+            ? self::enabledSubSectionIds()
+            : collect(RolePermissionService::allowedSubSectionIds((int) $source->id));
+        $moduleRoutes = DB::table("sub_sections")->whereIn("id", $sourceModules->all())->pluck("dom_route", "id");
+
         $permissions = $source->is_full_access
-            ? self::enabledSubSectionIds()->map(fn($subSectionId) => [
+            ? $sourceModules->map(fn($subSectionId) => [
                 "sub_section_id" => (int) $subSectionId,
-                "actions" => RolePermissionService::actionCodes(),
+                "actions" => $sourceActions[(int) $subSectionId]
+                    ?? RolePermissionService::actionCodesForModule((string) ($moduleRoutes[(int) $subSectionId] ?? "")),
             ])->values()->all()
             : $source->roleSubSections->map(fn(RoleSubSection $permission) => [
                 "sub_section_id" => (int) $permission->sub_section_id,
@@ -158,7 +165,9 @@ final class RoleService {
                 ->intersect($moduleActions)
                 ->unique();
 
-            if($actions->diff(["history"])->isNotEmpty() && !$actions->contains("view")) {
+            $independentActions = ["history", "notifications", "retryNotification"];
+            if(($moduleRoutes[$subSectionId] ?? null) === "cash_registers.index") $independentActions[] = "operate";
+            if($actions->diff($independentActions)->isNotEmpty() && !$actions->contains("view")) {
 
                 $actions->prepend("view");
 
@@ -302,6 +311,7 @@ final class RoleService {
         return [
             "name" => $role->name,
             "is_full_access" => (bool) $role->is_full_access,
+            "module_action_limits" => $role->module_action_limits,
             "status" => $role->status,
             "branch_scope_mode" => $role->branch_scope_mode,
             "cash_register_scope_mode" => $role->cash_register_scope_mode,
@@ -371,13 +381,18 @@ final class RoleService {
             ->with("role.roleSubSections")
             ->findOrFail($actorId);
 
-        if($actor->role?->is_full_access) {
+        if($actor->role && RolePermissionService::isFullAccess((int) $actor->role_id)) {
 
             return;
 
         }
 
         if((bool) ($data["is_full_access"] ?? false)) {
+
+            if($targetRoleId !== null) {
+                $target = Role::query()->findOrFail($targetRoleId);
+                if($target->is_full_access && RolePermissionService::canAssignRole($actor, $target)) return;
+            }
 
             throw new AuthorizationException("No puedes conceder acceso total.");
 
@@ -394,9 +409,7 @@ final class RoleService {
 
         $allActions = RolePermissionService::actionCodes();
 
-        $actorPermissions = $actor->role->roleSubSections->mapWithKeys(fn($permission) => [
-            (int) $permission->sub_section_id => collect($permission->actions ?: RolePermissionService::legacyActionCodes())->values()->all(),
-        ]);
+        $actorPermissions = collect(RolePermissionService::allowedActionsBySubSection($actor));
 
         $requestedPermissions = collect($data["permissions"] ?? []);
 

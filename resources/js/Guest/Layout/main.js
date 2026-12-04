@@ -1,3 +1,7 @@
+import {initializeFeedback} from "../../Shared/feedback.js";
+
+initializeFeedback(window.Swal);
+
 const waves = window.Waves;
 if(waves) {
     waves.init();

@@ -2,11 +2,11 @@
     <main class="fg-products">
         <header class="fg-page-header">
             <div><h1 class="fg-title">Productos</h1><p class="fg-help">Administra tu catálogo y consulta el stock por almacén.</p></div>
-            <div class="fg-page-header__actions">
-                <FgButton icon="fa-solid fa-plus" :disabled="initialLoading" @click="openModal()">Agregar producto</FgButton>
-                <ActionsDropdown type="button" text="Acciones" label="Acciones de productos" :disabled="initialLoading">
-                    <li><button type="button" class="fg-menu__item" @click="openImportModal">Importar productos</button></li>
-                    <li><button type="button" class="fg-menu__item" :disabled="isExporting" @click="downloadRecords">Exportar productos</button></li>
+            <div v-if="productActions.create || productActions.import || productActions.export" class="fg-page-header__actions">
+                <FgButton v-if="productActions.create" icon="fa-solid fa-plus" :disabled="initialLoading" @click="openModal()">Agregar producto</FgButton>
+                <ActionsDropdown v-if="productActions.import || productActions.export" type="button" text="Acciones" label="Acciones de productos" :disabled="initialLoading">
+                    <li v-if="productActions.import"><button type="button" class="fg-menu__item" @click="openImportModal">Importar productos</button></li>
+                    <li v-if="productActions.export"><button type="button" class="fg-menu__item" :disabled="isExporting" @click="downloadRecords">Exportar productos</button></li>
                 </ActionsDropdown>
             </div>
         </header>
@@ -37,19 +37,19 @@
                                     <tr role="row" v-for="record in entityList.records.data" :key="record.id">
                                         <td role="cell"><span class="fg-record-table__label" aria-hidden="true">Identificación</span><div class="fg-record-table__value"><div class="fg-product-codes"><span>{{ record.internal_code }}</span><small v-if="record.barcode">{{ record.barcode }}</small></div></div></td>
                                         <td role="cell" class="fg-record-table__identity"><div class="fg-product-cell">
-                                            <button type="button" :class="['fg-stock-trigger', {'fg-stock-trigger--warning': stockByProduct[record.id].code !== 'healthy'}]" :title="stockInventoryActionText(record)" :aria-label="stockInventoryActionText(record)" @click="openInventoryModal(record)"><i class="fa-solid fa-box" aria-hidden="true"/></button>
+                                            <button v-if="productActions.view" type="button" :class="['fg-stock-trigger', {'fg-stock-trigger--warning': stockByProduct[record.id].code !== 'healthy'}]" :title="stockInventoryActionText(record)" :aria-label="stockInventoryActionText(record)" @click="openInventoryModal(record)"><i class="fa-solid fa-box" aria-hidden="true"/></button>
                                             <div class="fg-product-cell__copy"><span class="fg-product-name">{{ record.name }}</span><ExpandableText v-if="record.description" :text="record.description"/></div>
                                         </div></td>
                                         <td role="cell" class="fg-align-end"><span class="fg-record-table__label" aria-hidden="true">Precio</span><div class="fg-record-table__value"><CatalogPriceCell :record="record"/></div></td>
                                         <td role="cell" class="fg-record-table__state fg-align-center"><StatusBadge :status="record.status" :formatted-status="record.formatted_status"/></td>
-                                        <td role="cell" class="fg-record-table__actions fg-align-center"><TableActionsDropdown :label="'Acciones de ' + record.name">
-                                            <li><button type="button" class="fg-menu__item" @click="openModal(record)">Editar producto</button></li>
-                                            <li v-if="record.barcode"><BarcodeDownloadButton menu-item tooltip="Descargar código de barras" :value="record.barcode" :file-name="record.internal_code"/></li>
+                                        <td role="cell" class="fg-record-table__actions fg-align-center"><TableActionsDropdown v-if="productActions.update || (productActions.view && record.barcode)" :label="'Acciones de ' + record.name">
+                                            <li v-if="productActions.update"><button type="button" class="fg-menu__item" @click="openModal(record)">Editar producto</button></li>
+                                            <li v-if="productActions.view && record.barcode"><BarcodeDownloadButton menu-item tooltip="Descargar código de barras" :value="record.barcode" :file-name="record.internal_code"/></li>
                                         </TableActionsDropdown></td>
                                     </tr>
                                 </template>
-                                <tr role="row" v-else class="fg-table__state"><td role="cell" colspan="5"><FgEmptyState :title="listFailed ? 'No se pudo cargar el listado' : entityList.appliedFilters?.word?.trim() ? 'No encontramos productos con esta búsqueda' : 'Aún no hay productos registrados'" :description="listFailed ? 'Vuelve a intentar la consulta.' : entityList.appliedFilters?.word?.trim() ? 'Prueba con otro término o limpia los filtros.' : 'Agrega un producto o importa un archivo para empezar.'">
-                                    <div class="fg-empty__actions"><FgButton v-if="listFailed" @click="listEntity({})">Volver a intentar</FgButton><FgButton v-else-if="entityList.appliedFilters?.word?.trim()" tone="secondary" @click="clearProductFilters">Limpiar filtros</FgButton><template v-else><FgButton icon="fa-solid fa-plus" @click="openModal()">Agregar producto</FgButton><FgButton tone="secondary" @click="openImportModal">Importar productos</FgButton></template></div>
+                                <tr role="row" v-else class="fg-table__state"><td role="cell" colspan="5"><FgEmptyState :title="listFailed ? 'No se pudo cargar el listado' : entityList.appliedFilters?.word?.trim() ? 'No encontramos productos con esta búsqueda' : 'Aún no hay productos registrados'" :description="listFailed ? 'Vuelve a intentar la consulta.' : entityList.appliedFilters?.word?.trim() ? 'Prueba con otro término o limpia los filtros.' : productActions.create || productActions.import ? 'Agrega un producto o importa un archivo para empezar.' : 'Los productos aparecerán aquí cuando estén registrados.'">
+                                    <div v-if="listFailed || entityList.appliedFilters?.word?.trim() || productActions.create || productActions.import" class="fg-empty__actions"><FgButton v-if="listFailed" @click="listEntity({})">Volver a intentar</FgButton><FgButton v-else-if="entityList.appliedFilters?.word?.trim()" tone="secondary" @click="clearProductFilters">Limpiar filtros</FgButton><template v-else><FgButton v-if="productActions.create" icon="fa-solid fa-plus" @click="openModal()">Agregar producto</FgButton><FgButton v-if="productActions.import" tone="secondary" @click="openImportModal">Importar productos</FgButton></template></div>
                                 </FgEmptyState></td></tr>
                             </tbody>
                         </table>
@@ -58,9 +58,9 @@
                 <Paginator singular="producto" plural="productos" aria-label="Paginación de productos" :links="entityList.records.links" :pagination="entityList.records" :loading="entityList.extras.loading" @clickPage="listEntity"/>
             </div>
         </InitialLoadTransition>
-        <ProductImportModal ref="productImportModal" :import-route="routeActions.import" :internal-code-prefix="options.internal_code_prefixes?.product" :warehouses="warehouses" @imported="handleProductsImported"/>
-        <ProductInventoryModal ref="productInventoryModal"/>
-        <AddProduct ref="productEditor" :show-trigger="false" :initial-options="options" @saved="listEntity({})"/>
+        <ProductImportModal v-if="productActions.import" ref="productImportModal" :import-route="routeActions.import" :internal-code-prefix="options.internal_code_prefixes?.product" :warehouses="warehouses" @imported="handleProductsImported"/>
+        <ProductInventoryModal v-if="productActions.view" ref="productInventoryModal"/>
+        <AddProduct v-if="productActions.create || productActions.update" ref="productEditor" :show-trigger="false" :initial-options="options" @saved="listEntity({})"/>
     </main>
 </template>
 <script>
@@ -181,14 +181,17 @@ export default {
     methods: {
         async initParams() {
 
+            this.options.actions = {};
             const response = await Requests.get({
                 route: this.routeActions.initParams,
                 data: {page: "main"},
                 showAlert: true
             });
 
-            if(response?.data?.config) {
+            const valid = Requests.valid({result: response});
+            if(valid && response?.data?.config) {
 
+                this.options.actions = response.data.config.actions ?? {};
                 this.options.brands     = response.data.config.brands;
                 this.options.categories = response.data.config.categories;
                 this.options.currencies = response.data.config.currencies;
@@ -199,7 +202,7 @@ export default {
 
             }
 
-            return Requests.valid({result: response});
+            return valid;
 
         },
         async listEntity(params = null) {
@@ -291,7 +294,7 @@ export default {
 
         },
         async downloadRecords() {
-            if(this.isExporting) return;
+            if(this.initialLoading || !this.productActions.export || this.isExporting) return;
             this.isExporting = true;
             try {
                 await downloadCatalogList({
@@ -307,6 +310,7 @@ export default {
         },
         openImportModal() {
 
+            if(this.initialLoading || !this.productActions.import) return;
             Alerts.tooltips({show: false});
             this.$refs.productImportModal?.open();
 
@@ -318,11 +322,13 @@ export default {
         },
         openModal(record = null) {
 
+            if(this.initialLoading || !(record?.id ? this.productActions.update : this.productActions.create)) return;
             this.$refs.productEditor?.open(record);
 
         },
         openInventoryModal(record) {
 
+            if(this.initialLoading || !this.productActions.view) return;
             this.$refs.productInventoryModal?.open(record);
 
         },
@@ -348,6 +354,10 @@ export default {
         }
     },
     computed: {
+        productActions() {
+            const actions = this.options.actions ?? {};
+            return Object.fromEntries(["view", "create", "update", "import", "export"].map(action => [action, actions[action] === true]));
+        },
         entity() {
 
             return this.MODULE.config.entity;

@@ -322,7 +322,7 @@ Lista de módulos autorizados, con el icono, el nombre de 12 px y el mundo de 11
 
 ## Navegación / Riel de mundos
 
-Riel azul pizarra de 60 px debajo de la barra superior, con los nueve mundos centrados cuando la altura lo permite. Mantiene accesos de 40 × 40 px con 6 px de separación. Ajustar el estado activo en la instancia del mundo correspondiente. Conservar rutas, permisos y reacciones del consumidor. En móvil el riel forma parte del menú lateral y los tooltips se ocultan. [Maestro del riel](https://www.figma.com/design/1Iq6LBNSmds7kztfOdiDSD/Componentes?node-id=80-85).
+Riel azul pizarra de 60 px debajo de la barra superior, con los mundos autorizados centrados cuando la altura lo permite. Mantiene accesos de 40 × 40 px con 6 px de separación. Ajustar el estado activo en la instancia del mundo correspondiente. Conservar rutas, permisos y reacciones del consumidor. En móvil el riel forma parte del menú lateral y los tooltips se ocultan. El [mapa vigente](../patrones/00_menu_order.md) define la composición de la implementación; los ejemplos publicados del maestro conservan su revisión histórica. [Maestro del riel](https://www.figma.com/design/1Iq6LBNSmds7kztfOdiDSD/Componentes?node-id=80-85).
 
 ## Archivo / Seleccionar
 

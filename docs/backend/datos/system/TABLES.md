@@ -69,7 +69,7 @@ La migración landlord `2026_12_01_000002_create_http_error_exports_table.php` c
 | `company_socials_media` | Enlaces públicos del perfil empresarial. |
 | `companies_sub_sections` | Módulos habilitados y ordenados para la empresa. |
 | `menu_categories`, `sections`, `menu_groups`, `sub_sections` | Catálogo de navegación. |
-| `roles`, `role_sub_sections` | Perfiles y permisos por módulo. |
+| `roles`, `role_sub_sections` | Perfiles y permisos por módulo. `roles.module_action_limits` conserva límites internos por ruta/acción de perfiles totales legados al consolidar módulos; es JSON nullable, oculto y no modificable desde payloads de roles. La migración normal `2026_12_03_000005` agrega la columna y protege su rollback cuando contiene restricciones. |
 | `role_branches`, `role_cash_registers`, `role_warehouses` | Alcances operativos de perfiles. |
 | `users` | Colaboradores autenticables del tenant. |
 | `user_branches`, `user_cash_registers`, `user_warehouses` | Restricciones adicionales del usuario. |
@@ -237,6 +237,8 @@ La pertenencia se deriva de usuario, sucursal o dispositivo. Los servicios deben
 
 - `authentication_events`, `business_audit_logs`, `external_api_request_logs`;
 - `book_complaints`, `book_complaint_attachments`, `book_complaint_status_histories`;
+
+`book_complaints.customer_id` es nullable y referencia `customers` con `ON DELETE SET NULL`. Conserva un vínculo estable calculado por tipo y documento exactos al crear o al ejecutar el backfill normal; no sustituye el snapshot declarado ni se recalcula al editar al cliente. Los índices `(customer_id,id)` y `(customer_id,branch_id,id)` sirven a la consulta por cursor desde Clientes. `subscriptions` conserva su `customer_id` obligatorio y añade esos mismos índices de consulta por cliente.
 - tablas estándar Laravel: `password_reset_tokens`, `personal_access_tokens`, `failed_jobs`.
 
 Las bitácoras operativas ya están físicamente aisladas por tenant. No almacenan un `company_id` redundante.

@@ -21,18 +21,18 @@ Para una instalación ya poblada, `php artisan tenant:navigation-sync demo --app
 2. habilitadas en `companies_sub_sections`;
 3. permitidas para el rol cuando no tiene acceso total.
 
-El servicio carga categoría y grupo, aplica el orden empresarial y genera la URL únicamente si la ruta existe. El layout Blade agrupa el resultado; no reconstruye el catálogo y no muestra encabezados vacíos cuando las preferencias ocultan todas sus opciones.
+`getNavigationSections()` carga categoría y grupo, aplica el orden empresarial y excluye módulos internos y rutas inexistentes. `getSections()` conserva el catálogo de autorización y configuración, incluidos los módulos internos. El layout Blade agrupa la proyección navegable; no reconstruye el catálogo y no muestra encabezados vacíos cuando las preferencias ocultan todas sus opciones.
 
 ## Mapa de mundos
 
-La distribución base tiene diez destinos, con Inicio en el isotipo del navbar y nueve mundos en el riel lateral. El isotipo lleva a `/home`, donde se muestran los accesos frecuentes y la ficha de la empresa. Los mundos agrupan las tareas por propósito. [Ubicación de Inicio y controles del panel](TENANT_NAVIGATION.md#modelo-visual).
+La distribución base tiene nueve destinos, con Inicio en el isotipo del navbar y ocho mundos en el riel lateral. **Operaciones y clientes** es el primer mundo e incorpora Cajas y Gastos varios en un único grupo **Caja y gastos**. El isotipo lleva a `/home`, donde se muestran los accesos frecuentes y la ficha de la empresa. Los mundos agrupan las tareas por propósito. [Ubicación de Inicio y controles del panel](TENANT_NAVIGATION.md#modelo-visual).
 
 | Mundo | Grupo | Páginas |
 | --- | --- | --- |
 | Inicio | — | Inicio |
 | Operaciones y clientes | Servicios y asistencias | Servicios en curso, Asistencias de clientes |
-| | Gestión de clientes | Clientes, Membresías de clientes |
-| | Atención al cliente | Notificaciones, Libro de reclamaciones |
+| | Gestión de clientes | Clientes, Membresías de clientes, Libro de reclamaciones |
+| | Caja y gastos | Cajas, Gastos varios |
 | Ventas | Registro de ventas | Nueva venta, Listado de ventas |
 | | Punto de venta | POS venta, POS restaurante |
 | | Cotizaciones | Nueva cotización, Listado de cotizaciones |
@@ -40,8 +40,6 @@ La distribución base tiene diez destinos, con Inicio en el isotipo del navbar y
 | Compras | Registro de compras | Nueva compra, Compras registradas |
 | | Recepción y pagos | Ingresos pendientes, Cuentas por pagar |
 | | Proveedores | Proveedores |
-| Caja | Operación de caja | Cajas, Aperturas y cierres, Movimientos |
-| | Resumen y gastos | Resumen de caja, Gastos varios |
 | Inventario | Existencias | Control de stock |
 | | Traslados y guías | Traslados, Guías |
 | | Movimientos y costos | Kardex, Kardex valorizado |
@@ -57,7 +55,7 @@ La distribución base tiene diez destinos, con Inicio en el isotipo del navbar y
 | | Seguridad y acceso | Perfiles de acceso |
 | | Configuración del negocio | Maestros internos |
 
-**Operaciones y clientes** pone primero las tareas del día en **Servicios y asistencias**. **Gestión de clientes** reúne Clientes y Membresías de clientes. El historial se abre con **Ver historial** desde las acciones de cada cliente, con permiso propio; no tiene otro acceso en el menú, buscador o favoritos. Las notificaciones y el Libro de reclamaciones siguen en **Atención al cliente**. **Equipo y activos** agrupa el trabajo con personal, bienes y dispositivos biométricos. Los perfiles y permisos se consultan en **Configuración → Seguridad y acceso**.
+**Operaciones y clientes** pone primero las tareas del día en **Servicios y asistencias**. **Gestión de clientes** reúne Clientes, Membresías de clientes y Libro de reclamaciones. Dentro de **Clientes → Ver ficha**, Actividad y Notificaciones conservan sus permisos propios, sin accesos independientes en el menú, buscador o favoritos. A continuación, **Caja y gastos** reúne únicamente Cajas y Gastos varios. Resumen, Aperturas y cierres y Movimientos se consultan dentro de **Cajas → Ver ficha**. Caja deja de ser un mundo independiente. **Equipo y activos** agrupa el trabajo con personal, bienes y dispositivos biométricos. Los perfiles y permisos se consultan en **Configuración → Seguridad y acceso**.
 
 El 2026-12-02 se retiró el antiguo ID **41** (`sc_customers-history`) y se mantuvo Clientes en el **40**. El ID retirado queda reservado en `removed_items`; no se recicla ni se crea otra opción con la misma ruta. Una migración normal traslada el permiso efectivo a `customers.history`, fusiona favoritos/visibilidad con OR y suma métricas antes de borrar las proyecciones anteriores. Un perfil de historial sólo conserva acceso al directorio mínimo y al historial, sin heredar CRUD. [Contrato del historial integrado](../../backend/system/modules/06_customers_history.md).
 
@@ -87,6 +85,16 @@ El grupo **Indicadores** ubica **Rendimiento comercial** en el orden 2 y **Rotac
 
 ## Permisos y preferencias
 
+Las notificaciones de membresías se consultan desde **Clientes → Ver ficha → Notificaciones**. El apartado independiente y su ruta `tracking_notifications` se retiraron. La consolidación traslada sus permisos efectivos, favoritos y métricas a Clientes sin conceder acceso a su CRUD. Libro de reclamaciones conserva el ID45, sus rutas y permisos al cambiar al grupo Gestión de clientes. La migración normal del catálogo y el seeder aplican esta composición; no hay un comando nuevo de activación.
+
+La composición vigente de **Operaciones y clientes**, sección **2**, usa el grupo **7 · Caja y gastos**, orden **3**: **Cajas (100)** y **Gastos varios (109)**. Sus activadores abren `menu-parent-operations`. La migración normal del catálogo reúne los dos grupos anteriores, conservando las extensiones locales; no necesita un comando nuevo.
+
+**Cajas → Ver ficha** reúne **Resumen → Aperturas y cierres → Movimientos → Gastos**. Se abre la primera pestaña autorizada y cada sección consulta sólo la caja elegida, bajo demanda. Resumen conserva el agregado completo del periodo; los otros tres listados conservan filtros y cursores. El ID101 queda reservado como retirado en el catálogo; su migración anterior preservó los permisos efectivos del historial.
+
+Los IDs **102 y 103** permanecen como identidades internas de permisos de Movimientos y Resumen, sin páginas independientes ni accesos en sidebar, buscador, Inicio o Favoritos. No se convierten en grants de Cajas. Gastos varios conserva su consulta global y los gastos sin sesión. Las operaciones financieras de apertura, previsualización del arqueo y cierre conservan sus APIs. No se eliminan cajas, turnos, movimientos, gastos ni sus tablas. [Revisión de la consolidación](../calidad/CASH_REGISTER_SUMMARY_REVIEW.md).
+
+No existen archivos `.sql` de Caja en el repositorio ni en sus archivos ignorados. La retirada solicitada corresponde al antiguo mundo de navegación persistido; no elimina el respaldo y restauración genéricos de tenants ni las migraciones y consultas financieras.
+
 - `companies_sub_sections` habilita una opción para una organización.
 - `role_sub_sections` restringe opciones y acciones para perfiles sin acceso total.
 - `user_preferences`, mediante `config_companies_sub_sections`, conserva favoritos y visibilidad individual.
@@ -105,7 +113,7 @@ El grupo **Indicadores** ubica **Rendimiento comercial** en el orden 2 y **Rotac
 
 ## Caché
 
-La clave general usa el namespace físico del tenant y el rol `tenant:{namespace}:company_sections:v2:role:{roleId|all}`. La versión renueva el menú y el mapa de permisos tras el cambio de rutas. La sincronización invalida las claves del tenant al confirmar la transacción.
+La clave de menú usa el namespace del tenant, una revisión compartida y el rol: `tenant:{namespace}:company_sections:v5:revision:{nonce}:role:{roleId|all}`. La versión incorpora entradas de navegación compartidas, como Cajas para consultar las pestañas autorizadas de Movimientos o Gastos; no transforma esos accesos en grants del CRUD de Cajas. `NavigationCacheRevision` identifica la conexión física sin incluir credenciales en la clave; una invalidación desde CLI renueva la misma revisión que leen HTTP y los alias de esa base. Los permisos también incorporan esa revisión. Al confirmar la sincronización se rota el nonce y se limpian las claves conocidas del contexto anterior. Una revisión ausente o expulsada de caché recibe un nonce nuevo y no reutiliza un valor fijo que pudiera recuperar un menú obsoleto. Las capacidades de acciones de cada página se calculan para el actor actual fuera del catálogo cacheado.
 
 ## Verificación del riel y la barra móvil
 
@@ -142,6 +150,8 @@ Antes de publicar Rendimiento comercial se verificó que los IDs 110 y 111 estab
 Pasaron 75 pruebas dirigidas de Laravel con 6411 aserciones y 298 pruebas de frontend. Se comprobaron la compilación de Vite y Blade, el movimiento reducido, la reapertura durante el cierre y el cambio de ancho entre móvil y escritorio. En Figma se verificó el prototipo y se publicó el maestro Submódulo. [Prototipo en Componentes](https://www.figma.com/design/1Iq6LBNSmds7kztfOdiDSD/Componentes?node-id=152-118).
 
 ## Verificación de la distribución de diez accesos
+
+Esta evidencia precede al traslado de Caja a Operaciones y clientes. Sus cantidades describen la revisión histórica, no la composición vigente de ocho mundos en el riel.
 
 Se aplicó `php artisan tenant:navigation-sync demo --apply-layout` al tenant local `demo`. La base resultante tiene diez mundos activos, 28 grupos y 51 submódulos. La comparación antes y después confirmó que se conservaron los IDs y rutas de los submódulos, la habilitación por empresa, los permisos de perfiles y las preferencias, incluidos los favoritos.
 

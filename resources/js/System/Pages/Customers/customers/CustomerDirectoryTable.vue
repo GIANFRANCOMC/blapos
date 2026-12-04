@@ -11,8 +11,7 @@
                     error-title="No se pudieron consultar los clientes" :error-description="error"
                     :empty-title="hasCursor ? 'No hay clientes en esta página' : hasFilters ? 'No encontramos clientes con estos filtros' : 'Aún no hay clientes registrados'"
                     :empty-description="hasCursor ? 'Los registros pueden haber cambiado. Vuelve al inicio para continuar.' : hasFilters ? 'Prueba con otro dato o limpia los filtros.' : actions.create || actions.import ? 'Agrega un cliente o importa tu directorio para comenzar.' : 'Los clientes registrados estarán disponibles aquí para consultar su información.'" @retry="$emit('retry')">
-                    <FgButton v-if="hasCursor" tone="secondary" @click="$emit('reset')">Volver al inicio</FgButton>
-                    <FgButton v-else-if="hasFilters" tone="secondary" @click="$emit('clear')">Limpiar filtros</FgButton>
+                    <template v-if="hasCursor" #default><FgButton tone="secondary" @click="$emit('reset')">Volver al inicio</FgButton></template>
                     <template #error-actions><FgButton v-if="hasCursor" tone="secondary" @click="$emit('reset')">Volver al inicio</FgButton></template>
                 </RecordListStateRow>
                 <tr v-else v-for="record in records" :key="record.id" role="row">
@@ -36,13 +35,10 @@
                     <td class="fg-record-table__state" role="cell"><StatusBadge :status="record.status" :formatted-status="record.formatted_status"/></td>
                     <td class="fg-record-table__actions" role="cell">
                         <div class="fg-customer-directory__actions">
-                        <FgButton v-if="actions.view" tone="link" class="fg-button--small" :aria-label="`Ver ficha de ${record.name}`" @click="$emit('view', record)">Ver ficha</FgButton>
-                        <FgButton v-else-if="actions.history" tone="link" class="fg-button--small" :aria-label="`Ver historial de ${record.name}`" @click="$emit('history', record)">Ver historial</FgButton>
-                        <TableActionsDropdown v-if="actions.view || actions.update || canRegisterFingerprint" :label="`Acciones de ${record.name}`">
-                            <li v-if="actions.history && actions.view"><button type="button" class="fg-menu__item" @click="$emit('history', record)">Ver historial</button></li>
-                            <li v-if="actions.update"><button type="button" class="fg-menu__item" @click="$emit('edit', record)">Editar cliente</button></li>
-                            <li v-if="actions.view"><button type="button" class="fg-menu__item" @click="$emit('carnet', record)">Visualizar carnet</button></li>
-                            <li v-if="canRegisterFingerprint"><button type="button" class="fg-menu__item" @click="$emit('fingerprint', record)">Registrar huella</button></li>
+                        <FgButton v-if="canViewWorkspace" tone="link" class="fg-button--small" :aria-label="`Ver ficha de ${record.name}`" @click="$emit('view', record)">Ver ficha</FgButton>
+                        <TableActionsDropdown v-if="actions.update || canRegisterFingerprint" :label="`Acciones de ${record.name}`">
+                            <li v-if="actions.update"><button type="button" class="dropdown-item fg-menu__item" @click="$emit('edit', record)">Editar cliente</button></li>
+                            <li v-if="canRegisterFingerprint"><button type="button" class="dropdown-item fg-menu__item" @click="$emit('fingerprint', record)">Registrar huella</button></li>
                         </TableActionsDropdown>
                         </div>
                     </td>
@@ -52,11 +48,14 @@
     </ResponsiveTable>
 </template>
 <script setup>
+import {computed} from "vue";
+import {canOpenCustomerWorkspace} from "./customerWorkspace.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import RecordListStateRow from "@System/Components/Generics/RecordListStateRow.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import StatusBadge from "@System/Components/Generics/StatusBadge.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
-defineProps({records: {type: Array, default: () => []}, loading: Boolean, failed: Boolean, error: String, hasFilters: Boolean, hasCursor: Boolean, actions: {type: Object, required: true}, canRegisterFingerprint: Boolean});
-defineEmits(["view", "history", "edit", "carnet", "fingerprint", "retry", "clear", "reset"]);
+const props = defineProps({records: {type: Array, default: () => []}, loading: Boolean, failed: Boolean, error: String, hasFilters: Boolean, hasCursor: Boolean, actions: {type: Object, required: true}, canRegisterFingerprint: Boolean});
+const canViewWorkspace = computed(() => canOpenCustomerWorkspace(props.actions));
+defineEmits(["view", "edit", "fingerprint", "retry", "reset"]);
 </script>

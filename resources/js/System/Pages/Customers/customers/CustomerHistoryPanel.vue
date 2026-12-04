@@ -1,11 +1,11 @@
 <template>
-    <section class="fg-customer-history" aria-label="Historial del cliente">
-        <header class="fg-customer-history__identity">
+    <section class="fg-customer-history" :class="{'fg-customer-history--embedded': embedded}" aria-label="Historial del cliente">
+        <header v-if="!embedded" class="fg-customer-history__identity">
             <div><h3>{{ identity?.name || 'Cliente seleccionado' }}</h3><p v-if="identity?.document_number" class="fg-help">{{ identity.identity_document_type?.code?.toUpperCase() || identity.identity_document_type?.name || 'Documento' }} · {{ identity.document_number }}</p></div>
             <FgButton tone="secondary" class="fg-customer-history__refresh" icon="fa-solid fa-rotate-right" aria-label="Actualizar historial" :disabled="loading" @click="refreshHistory"><span class="fg-customer-history__refresh-label">Actualizar historial</span></FgButton>
         </header>
 
-        <form class="fg-filter-bar fg-customer-history__filters" :class="{'fg-customer-history__filters--custom': draft.period_type === 'custom'}" @submit.prevent="applyFilters">
+        <form class="fg-filter-bar fg-customer-history__filters" :class="{'fg-customer-history__filters--custom': draft.period_type === 'custom', 'fg-filter-bar--compact': embedded}" @submit.prevent="applyFilters">
             <FgField label="Periodo" :input-id="idPrefix + '-period'">
                 <FgSelect :input-id="idPrefix + '-period'" :model-value="draft.period_type" :options="periods" :reduce="option => option.code" :clearable="false" :searchable="false" @update:modelValue="changePeriod"/>
             </FgField>
@@ -13,10 +13,10 @@
                 <FgSelect :input-id="idPrefix + '-type'" v-model="draft.type" :options="types" :reduce="option => option.code" :clearable="false" :searchable="false"/>
             </FgField>
             <template v-if="draft.period_type === 'custom'">
-                <FgField label="Desde" :input-id="idPrefix + '-from'" :error="filterErrors.start_date" required>
+                <FgField class="fg-customer-history__date-filter" label="Desde" :input-id="idPrefix + '-from'" :error="filterErrors.start_date" required>
                     <template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.start_date" type="date" class="fg-input" aria-required="true" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template>
                 </FgField>
-                <FgField label="Hasta" :input-id="idPrefix + '-to'" :error="filterErrors.end_date" required>
+                <FgField class="fg-customer-history__date-filter" label="Hasta" :input-id="idPrefix + '-to'" :error="filterErrors.end_date" required>
                     <template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.end_date" type="date" class="fg-input" aria-required="true" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template>
                 </FgField>
             </template>
@@ -26,11 +26,11 @@
             </div>
         </form>
 
-        <div class="fg-customer-history__summary-heading">
+        <div v-if="!embedded" class="fg-customer-history__summary-heading">
             <p class="fg-help" aria-live="polite">{{ rangeLabel }}</p>
             <FgButton tone="link" :disabled="loading || Boolean(error)" :aria-expanded="summaryVisible" :aria-controls="idPrefix + '-summary'" @click="toggleSummary">{{ summaryVisible ? 'Ocultar resumen' : 'Ver resumen del periodo' }}</FgButton>
         </div>
-        <section v-if="summaryVisible" :id="idPrefix + '-summary'" class="fg-customer-history__summary" aria-label="Resumen del periodo" :aria-busy="summaryLoading">
+        <section v-if="!embedded && summaryVisible" :id="idPrefix + '-summary'" class="fg-customer-history__summary" aria-label="Resumen del periodo" :aria-busy="summaryLoading">
             <FgListLoading v-if="summaryLoading" label="Consultando el resumen del periodo…"/>
             <div v-else-if="summaryError" class="fg-notice fg-notice--danger" role="alert"><span>{{ summaryError }}</span><FgButton tone="secondary" @click="loadSummary">Volver a intentar</FgButton></div>
             <template v-else-if="summary">
@@ -70,7 +70,7 @@
             <FgEmptyState state="error" title="Historial no disponible" :description="error"><a v-if="sessionExpired" class="fg-button fg-button--secondary" href="/login">Volver a ingresar</a></FgEmptyState>
         </div>
         <RecordListSection v-else title="Actividad del cliente">
-            <template #table><CustomerHistoryTable :records="page.data" :loading="loading" :failed="Boolean(error)" :error="error" :has-cursor="hasCursor" @retry="loadPage(lastLink)" @reset="loadPage()" @clear="clearFilters"/></template>
+            <template #table><CustomerHistoryTable :records="page.data" :loading="loading" :failed="Boolean(error)" :error="error" :has-cursor="hasCursor" :compact="embedded" @retry="loadPage(lastLink)" @reset="loadPage()"/></template>
             <template v-if="showPagination" #footer>
                 <CursorPaginator aria-label="Paginación del historial del cliente" :pagination="page" :loading="loading" :failed="Boolean(error)" :has-cursor="hasCursor" singular="actividad" plural="actividades" @navigate="loadPage" @reset="loadPage()"/>
             </template>
@@ -98,10 +98,10 @@ let historySequence = 0;
 export default {
     name: "CustomerHistoryPanel",
     components: {FgButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, ExpandableText, CustomerHistoryTable},
-    props: {customerId: {type: [Number, String], required: true}, customer: {type: Object, default: null}, baseRoute: {type: String, default: "/customers"}, active: {type: Boolean, default: true}, initialPeriod: {type: String, default: "last_3_months"}},
+    props: {customerId: {type: [Number, String], required: true}, customer: {type: Object, default: null}, baseRoute: {type: String, default: "/customers"}, active: {type: Boolean, default: true}, initialPeriod: {type: String, default: "last_3_months"}, embedded: Boolean},
     data() {
         return {
-            idPrefix: `customer-history-${++historySequence}`, identity: null,
+            idPrefix: `customer-history-${++historySequence}`, identity: null, initialized: false, pageInterrupted: false, summaryInterrupted: false,
             draft: defaultCustomerHistoryFilters(this.initialPeriod), applied: defaultCustomerHistoryFilters(this.initialPeriod), filterErrors: {},
             page: emptyCursorPagination(), range: null, lastLink: null, loading: false, hadPagination: false, error: "", errorStatus: null, sessionExpired: false,
             pageRequest: createLatestRequest(), summaryRequest: createLatestRequest(), summary: null, summaryVisible: false, summaryLoading: false, summaryError: ""
@@ -111,7 +111,7 @@ export default {
         customerId: {immediate: true, handler() {this.initialize();}},
         initialPeriod() {this.initialize();},
         baseRoute() {this.initialize();},
-        active(value) {if(value) this.initialize(); else this.cancelRequests();}
+        active(value) {if(value) this.resume(); else this.cancelRequests();}
     },
     beforeUnmount() {this.cancelRequests();},
     computed: {
@@ -128,6 +128,7 @@ export default {
     methods: {
         initialize() {
             this.cancelRequests();
+            this.initialized = false; this.pageInterrupted = false; this.summaryInterrupted = false;
             this.identity = this.customer && String(this.customer.id) === String(this.customerId) ? customerHistoryIdentity(this.customer) : null;
             this.draft = defaultCustomerHistoryFilters(this.initialPeriod);
             this.applied = defaultCustomerHistoryFilters(this.initialPeriod);
@@ -140,13 +141,22 @@ export default {
             this.errorStatus = null;
             this.sessionExpired = false;
             this.resetSummary();
-            if(this.active && this.customerId) return this.loadPage();
+            if(this.active && this.customerId) {this.initialized = true; return this.loadPage();}
         },
         cancelRequests() {
+            this.pageInterrupted ||= this.loading;
+            this.summaryInterrupted ||= this.summaryLoading;
             this.pageRequest.cancel();
             this.summaryRequest.cancel();
             this.loading = false;
             this.summaryLoading = false;
+        },
+        resume() {
+            if(!this.initialized) return this.initialize();
+            const pending = [];
+            if(this.pageInterrupted) pending.push(this.loadPage(this.lastLink));
+            if(!this.embedded && this.summaryInterrupted && this.summaryVisible) pending.push(this.loadSummary());
+            return Promise.all(pending);
         },
         changePeriod(value) {
             this.draft.period_type = value;
@@ -179,6 +189,7 @@ export default {
         async loadPage(link = null) {
             if(!this.active || !this.customerId) return;
             const ticket = this.pageRequest.start();
+            this.pageInterrupted = false;
             const id = this.customerId;
             this.hadPagination = Boolean(this.page.data?.length) || (this.loading && this.hadPagination);
             this.page = emptyCursorPagination();
@@ -206,18 +217,21 @@ export default {
         },
         resetSummary() {
             this.summaryRequest.cancel();
+            this.summaryInterrupted = false;
             this.summary = null;
             this.summaryVisible = false;
             this.summaryLoading = false;
             this.summaryError = "";
         },
         toggleSummary() {
+            if(this.embedded) return;
             this.summaryVisible = !this.summaryVisible;
             if(this.summaryVisible && !this.summary && !this.summaryLoading) return this.loadSummary();
         },
         async loadSummary() {
-            if(!this.active || !this.customerId) return;
+            if(this.embedded || !this.active || !this.customerId) return;
             const ticket = this.summaryRequest.start();
+            this.summaryInterrupted = false;
             const id = this.customerId;
             this.summaryLoading = true;
             this.summaryError = "";
@@ -241,6 +255,7 @@ export default {
             this.error = customerHistoryError(error);
             this.page = emptyCursorPagination();
             this.resetSummary();
+            this.pageInterrupted = false;
             return true;
         },
         includesType(type) {return this.applied.type === "all" || this.applied.type === type;},

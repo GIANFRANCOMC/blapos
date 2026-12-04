@@ -6,6 +6,8 @@ La interfaz mantiene separados los filtros editables y los aplicados. **Buscar**
 
 Al empezar una consulta, limpia las filas y totales anteriores. Conserva el resultado vigente ante ediciones de filtros que aún no se hayan aplicado. Si la consulta falla, ofrece recuperación desde el contexto aplicado. En una acción masiva indica cuántos registros se seleccionaron y si el alcance es la página o el conjunto filtrado. La selección se actualiza de manera explícita al cambiar el conjunto.
 
+En una tabla sin registros o sin coincidencias, **no mostrar Limpiar filtros dentro del estado vacío**. La limpieza permanece en la barra junto a Buscar, con su comportamiento habitual; no ocultarla por el resultado de la consulta. El mensaje explica la ausencia y puede orientar a cambiar los filtros, sin repetir ese botón. Mantener **Volver al inicio** cuando una página con cursor queda vacía y **Volver a intentar** ante un fallo: son recuperaciones distintas. No reservar una botonera vacía si no hay acciones. Aplicar este estándar al crear o revisar listados; Clientes, Historial y Notificaciones lo adoptan en sus tablas.
+
 ## Alta, edición, detalle y confirmación
 
 - Identifica la entidad y el contexto operativo. Agrupa campos por tarea y muestra los obligatorios y sus errores cerca del control. Usa valores predeterminados respaldados por el negocio y una acción principal con verbo específico.

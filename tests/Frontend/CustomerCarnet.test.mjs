@@ -180,6 +180,21 @@ test("compartir conserva PNG y payload, ofrece Descargar sin soporte e ignora la
     assert.equal(cancelled.downloads.length, 0);
 });
 
+test("compartir entrega el File PNG intacto, bloquea doble activación y termina sin descarga ni envío de prueba externo", async () => {
+    const sharing = deferred(), started = deferred(); let calls = 0, payload;
+    const result = fixture({navigator: {canShare: ({files}) => files.length === 1 && files[0] instanceof File && files[0].type === "image/png", share: value => {calls++; payload = value; started.resolve(); return sharing.promise;}}});
+    const pending = result.state.compartirCarnet(); await started.promise;
+    assert.equal(result.state.captureLoading, true);
+    await result.state.compartirCarnet(); assert.equal(calls, 1);
+    assert.equal(payload.title, "Carnet Digital"); assert.equal(payload.text, "Ana");
+    assert.equal(payload.files[0].name, "carnet.png");
+    assert.deepEqual(new Uint8Array(await payload.files[0].arrayBuffer()), new Uint8Array(await png.arrayBuffer()));
+    sharing.resolve(); await pending;
+    assert.equal(result.state.captureLoading, false); assert.equal(result.state.captureError, "");
+    assert.equal(result.connected.size, 0); assert.equal(result.downloads.length, 0);
+    assert.equal(result.clones.length, 1);
+});
+
 test("el resultado de una captura anterior no descarga el carnet de otro cliente", async () => {
     const started = deferred();
     const rendering = deferred();

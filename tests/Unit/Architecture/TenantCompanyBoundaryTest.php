@@ -13,6 +13,9 @@ final class TenantCompanyBoundaryTest extends TestCase {
 
     private const BACKEND_COMPANY_ID_USAGE = [
         "app/Http/Requests/System/Customers/Customers/CustomerHistoryRequest.php" => 1,
+        "app/Http/Requests/System/Customers/Customers/CustomerNotificationRequest.php" => 1,
+        "app/Http/Requests/System/Customers/Customers/CustomerRelatedRequest.php" => 1,
+        "app/Http/Requests/System/Finance/CashRegisterContextRequest.php" => 1,
         "app/Models/Guest/Branch.php" => 2,
         "app/Models/Guest/Company.php" => 1,
         "app/Models/Guest/CompanySocialMedia.php" => 2,
@@ -175,15 +178,86 @@ final class TenantCompanyBoundaryTest extends TestCase {
 
             $content = file_get_contents($file->getPathname());
 
-            if($file->getFilename() === "2026_12_02_000005_merge_customer_history_navigation.php") {
-                // User-authorized catalog consolidation; operational tables remain outside this one exception.
+            if($file->getFilename() === "2026_12_03_000005_add_role_module_action_limits.php") {
+                // Read-only guard before dropping security constraints; never seed or rewrite roles.
+                $this->assertSame(1, substr_count($content, 'DB::table("roles")'));
+                $this->assertStringContainsString('DB::table("roles")->useWritePdo()->whereNotNull("module_action_limits")->whereRaw("JSON_LENGTH(module_action_limits) > 0")->exists()', $content);
+                $this->assertLessThan(strpos($content, '$table->dropColumn("module_action_limits")'), strpos($content, 'DB::table("roles")'));
+                $this->assertSame(2, substr_count($content, 'Schema::table("roles"'));
+                $this->assertDoesNotMatchRegularExpression('/\bDB::(?:statement|unprepared|insert|update|delete|affectingStatement)\s*\(|->(?:insert|update|delete|upsert|insertOrIgnore)\s*\(/', $content);
+
+                continue;
+            }
+
+            if($file->getFilename() === "2026_12_03_000003_link_customer_complaints.php") {
+                // Authorized stable historical association, limited to this exact backfill.
+                preg_match_all("/DB::statement\\(<<<'SQL'\\R(.*?)\\RSQL\\);/s", $content, $backfill);
+                $this->assertCount(1, $backfill[1]);
+                $expected = "UPDATE book_complaints AS complaint INNER JOIN ( SELECT customer.identity_document_type_id, BINARY customer.document_number AS document_key, MIN(customer.id) AS customer_id FROM customers AS customer INNER JOIN identity_document_types AS document_type ON document_type.id = customer.identity_document_type_id WHERE TRIM(customer.document_number) <> '' AND NOT (document_type.code = 'doc.trib.no.dom.sin.ruc' AND BINARY customer.document_number = BINARY '999999999') GROUP BY customer.identity_document_type_id, BINARY customer.document_number HAVING COUNT(*) = 1 ) AS matched ON matched.identity_document_type_id = complaint.identity_document_type_id AND matched.document_key = BINARY complaint.document_number SET complaint.customer_id = matched.customer_id WHERE complaint.customer_id IS NULL";
+                $this->assertSame($expected, preg_replace('/\s+/', ' ', trim($backfill[1][0])));
+                $this->assertSame(1, substr_count($content, "DB::statement("));
+                $this->assertDoesNotMatchRegularExpression('/\bDB::(?:table|insert|update|delete|unprepared|affectingStatement)\s*\(/', $content);
+
+                continue;
+            }
+
+            if($file->getFilename() === "2026_12_03_000004_merge_cash_navigation.php") {
+                // Explicitly requested relocation of menu metadata; never cash transactions or grants.
+                preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
+                $this->assertNotEmpty($tables[1]);
+                $this->assertSame([], array_values(array_diff($tables[1], ["sections", "menu_groups", "sub_sections", "menu_categories", "companies_sub_sections"])));
+                $this->assertStringContainsString("private const OPERATIONS = 2", $content);
+                $this->assertStringContainsString("private const CASH = 10", $content);
+                $this->assertStringContainsString('->where("slug", "sc_cash")->delete()', $content);
+                $this->assertDoesNotMatchRegularExpression('/\b(?:DB::(?:statement|insert|update|delete|unprepared|affectingStatement)|Schema::)/', $content);
+
+                continue;
+            }
+
+            $catalogConsolidations = [
+                "2026_12_02_000005_merge_customer_history_navigation.php" => ["RETIRED_HISTORY", 41],
+                "2026_12_03_000002_merge_customer_notifications_navigation.php" => ["RETIRED_NOTIFICATIONS", 44],
+            ];
+            if($file->getFilename() === "2026_12_03_000007_consolidate_cash_and_expenses_navigation.php") {
+                preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
+                $this->assertNotEmpty($tables[1]);
+                $this->assertSame([], array_values(array_diff($tables[1], ["menu_groups", "sub_sections", "companies_sub_sections"])));
+                $this->assertStringContainsString("private const TARGET_GROUP = 7", $content);
+                $this->assertStringContainsString("private const SOURCE_GROUP = 8", $content);
+                $this->assertStringContainsString('->where("slug", "financial_control")->delete()', $content);
+                $this->assertDoesNotMatchRegularExpression('/\b(?:DB::(?:statement|insert|update|delete|unprepared|affectingStatement|raw)|Schema::)/', $content);
+
+                continue;
+            }
+            if($file->getFilename() === "2026_12_03_000006_merge_cash_session_history_navigation.php") {
+                // Only the requested menu/permission consolidation; no financial DML or schema changes.
+                preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
+                $this->assertNotEmpty($tables[1]);
+                $this->assertSame([], array_values(array_diff($tables[1], ["sub_sections", "menu_groups", "companies_sub_sections", "role_sub_sections", "roles", "user_preferences", "user_navigation_metrics"])));
+                $this->assertStringContainsString("private const REGISTERS = 100", $content);
+                $this->assertStringContainsString("private const RETIRED_HISTORY = 101", $content);
+                $this->assertStringContainsString('->where("slug", "sc_cash-sessions")->delete()', $content);
+                $this->assertStringContainsString('"module_action_limits"', $content);
+                preg_match_all('/DB::statement\("([^"]+)"/s', $content, $statements);
+                $this->assertCount(1, $statements[1]);
+                $this->assertSame("INSERT INTO user_navigation_metrics (user_id, sub_section_id, visit_count) SELECT legacy.user_id, ?, legacy.visit_count FROM user_navigation_metrics AS legacy WHERE legacy.sub_section_id = ? ON DUPLICATE KEY UPDATE visit_count = user_navigation_metrics.visit_count + VALUES(visit_count)", preg_replace('/\s+/', ' ', trim($statements[1][0])));
+                $this->assertDoesNotMatchRegularExpression('/\b(?:DB::(?:insert|update|delete|unprepared|affectingStatement)|Schema::)/', $content);
+
+                continue;
+            }
+            if(isset($catalogConsolidations[$file->getFilename()])) {
+                // Explicitly authorized catalog consolidations, never an allowance for operational DML.
                 preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
                 $allowed = ["sub_sections", "menu_groups", "companies_sub_sections", "role_sub_sections", "user_preferences", "user_navigation_metrics"];
+                if($file->getFilename() === "2026_12_03_000002_merge_customer_notifications_navigation.php") {
+                    $allowed = [...$allowed, "sections", "menu_categories"];
+                }
                 $this->assertNotEmpty($tables[1]);
                 $this->assertSame([], array_values(array_diff($tables[1], $allowed)));
                 $this->assertStringContainsString("INSERT INTO user_navigation_metrics", $content);
                 $this->assertStringContainsString("private const CUSTOMERS = 40", $content);
-                $this->assertStringContainsString("private const RETIRED_HISTORY = 41", $content);
+                [$constant, $identifier] = $catalogConsolidations[$file->getFilename()];
+                $this->assertStringContainsString("private const {$constant} = {$identifier}", $content);
                 preg_match_all('/DB::statement\("([^"]+)"/s', $content, $statements);
                 $this->assertCount(1, $statements[1]);
                 $this->assertSame("INSERT INTO user_navigation_metrics (user_id, sub_section_id, visit_count) SELECT legacy.user_id, ?, legacy.visit_count FROM user_navigation_metrics AS legacy WHERE legacy.sub_section_id = ? ON DUPLICATE KEY UPDATE visit_count = user_navigation_metrics.visit_count + VALUES(visit_count)", preg_replace('/\s+/', ' ', trim($statements[1][0])));
@@ -290,6 +364,8 @@ final class TenantCompanyBoundaryTest extends TestCase {
 
         $this->assertSame(self::BACKEND_COMPANY_ID_USAGE, $usage);
         $this->assertStringContainsString('"company_id" => ["prohibited"]', file_get_contents(app_path("Http/Requests/System/Customers/Customers/CustomerHistoryRequest.php")));
+        $this->assertStringContainsString('"company_id" => ["prohibited"]', file_get_contents(app_path("Http/Requests/System/Customers/Customers/CustomerNotificationRequest.php")));
+        $this->assertStringContainsString('"company_id" => ["prohibited"]', file_get_contents(app_path("Http/Requests/System/Customers/Customers/CustomerRelatedRequest.php")));
 
     }
 

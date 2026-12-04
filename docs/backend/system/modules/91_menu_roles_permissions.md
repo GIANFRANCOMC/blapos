@@ -5,6 +5,7 @@
 - `sections` y `sub_sections` definen catálogo y rutas.
 - `companies_sub_sections` habilita y ordena módulos por empresa.
 - `role_sub_sections` concede acciones por perfil.
+- `roles.module_action_limits` conserva restricciones efectivas por módulo en perfiles totales legados cuando se consolida una entrada de navegación. Se aplica a autorización, menú, asignación y delegación; una edición o sincronización incidental no lo elimina. [Reglas de Perfiles](26_roles_profiles.md).
 - Los alcances operativos restringen sucursales, cajas y almacenes.
 - El orden del menú y el árbol de perfiles provienen de `CompanySectionService`, por lo que conservan la misma estructura.
 - `config/permissions.php` mapea endpoints compartidos con el módulo visible correcto.

@@ -18,6 +18,12 @@ Agregar abre el formulario directamente. No confirmar cada guardado otra vez. No
 
 Swal base de 420 px; móvil de 358 px o el ancho disponible con margen. Confirmación con alcance: 480 px en escritorio. Fondo blanco, radio 12 px, título 16 px y cuerpo 13 px. La altura se adapta al contenido.
 
+Todos los cuadros de diálogo y modales con acciones —formularios, importación, exportación, confirmaciones y avisos— usan una separación moderada de **24 px de aire**. La fuente es `--fg-dialog-actions-gap`, basado en `--fg-space-6`. En Swal, la separación de contenido y botonera es directa. En modales con cuerpo, pie y divisor se reparten **12 px al final del cuerpo y 12 px al inicio del pie**, más la línea divisoria de 1 px. No son 24 px por cada lado ni una medida de 24 px que incluya el borde.
+
+Cuando la modal tiene altura fija, la referencia es el final de su región de contenido desplazable, no el último campo; la altura libre de esa región puede ser intencional. El pie o área de acciones de la composición compartida controla el espacio una sola vez, mediante `Shared/modals.css` y `Shared/feedback.css`. Párrafos, listas y paneles de alcance no añaden márgenes para empujar los botones, y no se modifica el padding interno de cada panel para completar la separación. El pie no incorpora una altura mínima que añada aire: su contenido y controles determinan su altura. La regla conserva la densidad propia de títulos, campos y controles.
+
+Los loaders sin acciones y las modales sin pie no reservan ese hueco. Si el contenido se desplaza, mantener el scroll en su panel y las acciones del pie fijo disponibles. Revisar contenido corto y largo en escritorio y móvil. La [verificación del espaciado](../calidad/FEEDBACK_SPACING_REVIEW.md) registra los casos comprobados y sus límites.
+
 Carga: Font Awesome circle-notch y texto “Espera un momento, por favor.”. Reutilizar Alerts y su animación actual, sin dos giros superpuestos. Bloquear envíos duplicados. Cerrar el loader en éxito y error. Sin porcentaje ficticio ni cierre accidental.
 
 Éxito se muestra solo tras respuesta válida. En error, conservar datos y contexto. Si la comunicación no confirma una escritura, pedir revisar el listado antes de repetir. Restaurar foco al contexto apropiado. Respetar movimiento reducido y anunciar estados con role=status, aria-live y aria-busy al implementar.
@@ -57,6 +63,8 @@ Usar placeholders con datos reales de respuesta y pluralización apropiada. No a
 - Botones: “Cerrar” y “Exportar productos”.
 
 El alcance incluye todas las páginas del conjunto aplicado, no los filtros que aún no se han buscado.
+
+La confirmación aplica la separación común descrita en Anatomía y comportamiento, con o sin icono. Si existe un panel de alcance, éste constituye el último bloque de contenido antes de la botonera; cada módulo aporta su contenido, sin separadores vacíos ni márgenes adicionales. El espacio entre título y descripción conserva su densidad.
 
 Cerrar sesión: “¿Cerrar sesión?” / “Tendrás que iniciar sesión nuevamente para continuar.” / “Seguir en Blapos” y “Cerrar sesión” rojo.
 

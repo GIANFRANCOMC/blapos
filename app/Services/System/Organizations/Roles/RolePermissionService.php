@@ -8,16 +8,25 @@ use App\Models\System\General\{SubSection};
 use App\Models\System\Organizations\{Role, User};
 use App\Services\System\Organizations\{AccessScopeService};
 use App\Services\System\Tenancy\{TenantCompanyContext, TenantContext};
+use App\Support\System\{NavigationCacheRevision};
 use Illuminate\Support\Facades\{Cache};
 
 final class RolePermissionService {
 
     private const CACHE_TTL = 1800;
 
-    private const CACHE_PREFIX = "role_permissions:v3";
+    private const CACHE_PREFIX = "role_permissions:v5";
 
     private const AUTHENTICATED_ROUTE_PREFIXES = ["account", "workspace", "helpers", "logout"];
     private const START_ROUTES = ["home.index", "home.data"];
+
+    public static function canPerformAction(User $user, string $moduleRoute, string $action): bool {
+
+        if(!$user->role_id || !in_array($action, self::actionCodesForModule($moduleRoute), true)) return false;
+
+        return in_array($action, self::getPermissions((int) $user->role_id)["modules"][$moduleRoute] ?? [], true);
+
+    }
 
     public static function canAccessRoute(
         User $user,
@@ -52,6 +61,8 @@ final class RolePermissionService {
         $action = self::actionForRoute($routeName, $httpMethod);
         $routeAnyActions = config("permissions.route_any_actions", []);
         $acceptedActions = in_array(strtoupper($httpMethod), ["GET", "HEAD"], true) ? ($routeAnyActions[$routeName] ?? [$action]) : [$action];
+        $moduleActions = config("permissions.route_module_any_actions", [])[$routeName] ?? [];
+        if($moduleActions !== [] && !in_array(strtoupper($httpMethod), ["GET", "HEAD"], true)) return false;
         $routeModules = config("permissions.route_modules", []);
         $candidates = $routeModules[$routeName] ?? null;
 
@@ -74,11 +85,11 @@ final class RolePermissionService {
 
         }
 
-        return collect($candidates)->contains(function($moduleRoute) use ($permissions, $acceptedActions) {
+        return collect($candidates)->contains(function($moduleRoute) use ($permissions, $acceptedActions, $moduleActions) {
 
             $allowedActions = $permissions["modules"][$moduleRoute] ?? null;
 
-            return is_array($allowedActions) && array_intersect($acceptedActions, $allowedActions) !== [];
+            return is_array($allowedActions) && array_intersect($moduleActions[$moduleRoute] ?? $acceptedActions, $allowedActions) !== [];
 
         });
 
@@ -173,7 +184,7 @@ final class RolePermissionService {
     /** NULL permissions predate the separate history grant and must not acquire it implicitly. */
     public static function legacyActionCodes(): array {
 
-        return array_values(array_diff(self::actionCodes(), ["history"]));
+        return array_values(array_diff(self::actionCodes(), ["history", "notifications", "retryNotification"]));
 
     }
 
@@ -183,10 +194,18 @@ final class RolePermissionService {
             ->with("roleSubSections.subSection:id,dom_route")
             ->find($user->role_id);
 
-        if(!$role || $role->is_full_access) {
+        if(!$role) {
 
             return [];
 
+        }
+
+        if($role->is_full_access) {
+            $permissions = self::getPermissions((int) $role->id);
+            if($permissions["is_unrestricted"]) return [];
+
+            return SubSection::query()->whereIn("id", $permissions["sub_section_ids"])->get(["id", "dom_route"])
+                ->mapWithKeys(fn($module) => [(int) $module->id => $permissions["modules"][$module->dom_route] ?? []])->all();
         }
 
         $allActions = self::legacyActionCodes();
@@ -204,13 +223,13 @@ final class RolePermissionService {
 
         $permissions = self::getPermissions($roleId);
 
-        return $permissions["is_full_access"] ? [] : $permissions["sub_section_ids"];
+        return $permissions["is_unrestricted"] ? [] : $permissions["sub_section_ids"];
 
     }
 
     public static function isFullAccess(int $roleId): bool {
 
-        return self::getPermissions($roleId)["is_full_access"];
+        return self::getPermissions($roleId)["is_unrestricted"];
 
     }
 
@@ -218,15 +237,19 @@ final class RolePermissionService {
 
         $actorPermissions = self::getPermissions((int) $actor->role_id);
 
-        if($actorPermissions["is_full_access"]) {
+        if($actorPermissions["is_unrestricted"]) {
 
             return true;
 
         }
 
-        $targetPermissions = self::getPermissions((int) $targetRole->id);
+        // An inactive target must be compared as it would be after reactivation.
+        // Keep the actor's current active permissions and never cache this prospective read.
+        $targetPermissions = $targetRole->status === "active"
+            ? self::getPermissions((int) $targetRole->id)
+            : self::queryPermissions((int) $targetRole->id, true);
 
-        if($targetPermissions["is_full_access"]) {
+        if($targetPermissions["is_unrestricted"] || ($targetPermissions["is_full_access"] && !$actorPermissions["is_full_access"])) {
 
             return false;
 
@@ -286,16 +309,17 @@ final class RolePermissionService {
 
     }
 
-    public static function clearRoleCache(int $roleId): void {
+    public static function clearRoleCache(int $roleId, ?string $previousRevision = null): void {
 
+        if($previousRevision !== null) Cache::forget(self::cacheKey($roleId, $previousRevision));
         Cache::forget(self::cacheKey($roleId));
         AccessScopeService::clearRoleCache($roleId);
 
     }
 
-    public static function cacheKey(int $roleId): string {
+    public static function cacheKey(int $roleId, ?string $revision = null): string {
 
-        return app(TenantContext::class)->cacheNamespace().":".self::CACHE_PREFIX.":role:{$roleId}";
+        return app(TenantContext::class)->cacheNamespace().":".self::CACHE_PREFIX.":revision:".($revision ?? app(NavigationCacheRevision::class)->current()).":role:{$roleId}";
 
     }
 
@@ -309,11 +333,11 @@ final class RolePermissionService {
 
     }
 
-    private static function queryPermissions(int $roleId): array {
+    private static function queryPermissions(int $roleId, bool $allowInactiveRole = false): array {
 
         $companyId = app(TenantCompanyContext::class)->id();
         $role = Role::query()
-            ->where("status", "active")
+            ->when(!$allowInactiveRole, fn($query) => $query->where("status", "active"))
             ->with(["roleSubSections.subSection" => function($query) use ($companyId) {
 
                 $query->where("status", "active")->whereHas("companiesSubSections", function($companyQuery) use ($companyId) {
@@ -346,8 +370,9 @@ final class RolePermissionService {
                 ->filter(fn($permission) => $permission->subSection)
                 ->pluck("subSection");
 
+        $limits = $role->module_action_limits ?? [];
         $modulePermissions = $enabledSubSections
-            ->mapWithKeys(function($subSection) use ($allActions, $role) {
+            ->mapWithKeys(function($subSection) use ($allActions, $role, $limits) {
 
                 $moduleRoute = (string) $subSection->dom_route;
                 $permission = $role->is_full_access
@@ -360,13 +385,19 @@ final class RolePermissionService {
                     ->values()
                     ->all();
 
+                if($role->is_full_access && array_key_exists($moduleRoute, $limits)) {
+                    $actions = array_values(array_intersect($actions, is_array($limits[$moduleRoute]) ? $limits[$moduleRoute] : []));
+                }
+
                 return $moduleRoute !== "" ? [$moduleRoute => $actions] : [];
 
             })
+            ->filter(fn($actions) => $actions !== [])
             ->all();
 
         return [
             "is_full_access" => (bool) $role->is_full_access,
+            "is_unrestricted" => (bool) $role->is_full_access && $limits === [],
             "catalog_routes" => SubSection::query()
                 ->where("status", "active")
                 ->where("dom_route", "!=", "")
@@ -374,6 +405,7 @@ final class RolePermissionService {
                 ->values()
                 ->all(),
             "sub_section_ids" => $enabledSubSections
+                ->filter(fn($module) => isset($modulePermissions[$module->dom_route]))
                 ->pluck("id")
                 ->map(fn($id) => (int) $id)
                 ->values()
@@ -385,7 +417,7 @@ final class RolePermissionService {
 
     private static function deniedPermissions(): array {
 
-        return ["is_full_access" => false, "catalog_routes" => [], "sub_section_ids" => [], "modules" => []];
+        return ["is_full_access" => false, "is_unrestricted" => false, "catalog_routes" => [], "sub_section_ids" => [], "modules" => []];
 
     }
 

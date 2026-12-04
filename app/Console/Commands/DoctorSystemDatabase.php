@@ -48,6 +48,8 @@ final class DoctorSystemDatabase extends Command {
 
         foreach($navigationItems as $item) {
 
+            if(in_array($item->dom_route, config("permissions.internal_modules", []), true)) continue;
+
             if(!Route::has($item->dom_route)) {
 
                 $errors[] = "La opción {$item->dom_label} apunta a la ruta inexistente {$item->dom_route}.";

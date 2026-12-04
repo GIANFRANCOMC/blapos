@@ -80,7 +80,7 @@ La revisión editable añade una tarjeta de Cuenta con degradado FG, iconos de m
 
 ## Publicación de Navegación FG · Gris neutro
 
-Los maestros de **Barra superior**, **Riel de mundos**, **Mundo** y **Submódulo** se actualizaron en Componentes. Se agregó la barra compacta de móvil y se completaron los iconos reutilizables del riel y del control de panel. El navbar de 48 px y el riel de 64 px usan `color/chrome`. El panel contextual usa blanco, con iconos grises en reposo y azul para el destino seleccionado. El riel representa los nueve mundos vigentes, con botones de 40 × 40 px y una separación de 6 px.
+Los maestros de **Barra superior**, **Riel de mundos**, **Mundo** y **Submódulo** se actualizaron en Componentes. Se agregó la barra compacta de móvil y se completaron los iconos reutilizables del riel y del control de panel. El navbar de 48 px y el riel de 64 px usan `color/chrome`. El panel contextual usa blanco, con iconos grises en reposo y azul para el destino seleccionado. Aquella publicación del riel representaba nueve mundos, con botones de 40 × 40 px y una separación de 6 px. La composición actual de System se obtiene del [mapa del menú](../patrones/00_menu_order.md): Caja se integra en Operaciones y clientes y deja ocho mundos en el riel. Esta actualización de documentación no publica ni acepta otra versión de la biblioteca.
 
 Figma confirmó la publicación de los 14 cambios autorizados. La aceptación de esta versión en los archivos consumidores sigue pendiente. La demo del repositorio se verificó a 1280 y 320 px en Analítica y Catálogo comercial.
 

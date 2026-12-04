@@ -72,6 +72,7 @@
     --fg-space-4: 16px;
     --fg-space-5: 20px;
     --fg-space-6: 24px;
+    --fg-dialog-actions-gap: var(--fg-space-6);
     --fg-space-7: 28px;
     --fg-shadow: 0 8px 24px rgb(26 26 53 / 14%);
     --fg-focus: 0 0 0 3px rgb(23 111 174 / 16%);

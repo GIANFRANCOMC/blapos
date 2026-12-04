@@ -249,6 +249,25 @@ test("un fallo al mostrar la validación restaura inmediatamente el editor sin d
     assert.equal(env.modals[0].classList.contains(hiddenClass), false);
 });
 
+test("el lease del detalle se adquiere antes de destruir el loader sin reactivar el editor entre ambos", async () => {
+    let previous, env;
+    env = environment(1, options => {
+        previous?.didDestroy();
+        assert.equal(env.modals[0].inert, true);
+        assert.equal(env.instances.get(env.modals[0])._focustrap._isActive, false);
+        assert.equal(env.modals[0].classList.contains("show"), true);
+        assert.equal(env.modals[0].classList.contains(hiddenClass), false);
+        previous = options;
+        return options;
+    });
+    await env.Swal.fire({formValidation: true, showConfirmButton: false});
+    const details = await env.Swal.fire({icon: "error", formValidation: true});
+    assert.deepEqual(env.log, ["alert", "alert"]);
+    details.didDestroy();
+    assert.equal(env.modals[0].inert, false);
+    assert.deepEqual(env.log, ["alert", "alert", "focus:0", "focus:input"]);
+});
+
 test("el formato reutilizado para traslados incluye ceros iniciales y no agrega coma", () => {
     assert.equal(legibleFormatDate({dateString: "2026-11-02 09:03:00"}), "02/11/2026 09:03 AM");
     assert.equal(legibleFormatDate({dateString: "2026-11-02 13:04:00"}), "02/11/2026 01:04 PM");

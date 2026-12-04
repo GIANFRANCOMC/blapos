@@ -1,5 +1,5 @@
 <template>
-    <FgPageHeader title="Clientes" :description="customerActions.view ? 'Administra los datos y el estado de tus clientes.' : 'Selecciona un cliente para consultar su historial.'">
+    <FgPageHeader title="Clientes" :description="customerActions.view ? 'Administra los datos y el estado de tus clientes.' : 'Selecciona un cliente para consultar su actividad.'">
         <template #actions>
             <FgButton v-if="customerActions.create" icon="fa-solid fa-plus" :disabled="initialLoading || initError" @click="openModal()">Agregar cliente</FgButton>
             <ActionsDropdown v-if="customerActions.import || customerActions.export" type="button" text="Acciones" label="Acciones de clientes" :disabled="initialLoading || initError">
@@ -26,7 +26,7 @@
                     </template>
                     <template #table>
                         <CustomerDirectoryTable :records="entityList.records.data || []" :loading="entityList.extras.loading" :failed="listFailed" :error="listError" :has-filters="hasAppliedFilters" :has-cursor="hasCustomerCursor" :actions="customerActions" :can-register-fingerprint="canRegisterCustomerFingerprint"
-                            @view="openCustomerProfile" @history="openCustomerHistory" @edit="openModal" @carnet="openCarnetModal" @fingerprint="openRegisterBiometricModal" @retry="listEntity(listRequestLink)" @clear="clearCustomerFilters" @reset="resetCustomerCursor"/>
+                            @view="openCustomerProfile" @edit="openModal" @fingerprint="openRegisterBiometricModal" @retry="listEntity(listRequestLink)" @reset="resetCustomerCursor"/>
                     </template>
                     <template v-if="showCustomerPagination" #footer>
                         <CursorPaginator aria-label="Paginación de clientes" :pagination="entityList.records" :loading="entityList.extras.loading" :failed="listFailed" :has-cursor="hasCustomerCursor" singular="cliente" plural="clientes" @navigate="listEntity" @reset="resetCustomerCursor"/>
@@ -40,29 +40,18 @@
                 :import-route="routeActions.import" @imported="listEntity()"/>
         </div>
     </InitialLoadTransition>
-    <FormModal :modal-id="customerProfileModalId" title="Ficha del cliente" modal-size="modal-lg" modal-class="fg-customer-modal" :show-submit="false" @hidden="closeCustomerDetail('view')">
-        <template #body>
-            <FgListLoading v-if="detailLoading && detailAction === 'view'" label="Consultando la ficha del cliente…"/>
-            <FgEmptyState v-else-if="detailError && detailAction === 'view'" state="error" title="No se pudo consultar el cliente" :description="detailError"><FgButton tone="secondary" @click="retryCustomerDetail">Volver a intentar</FgButton></FgEmptyState>
-            <CustomerProfile v-else-if="detailRecord && detailAction === 'view'" :record="detailRecord"/>
-        </template>
-        <template #footer>
-            <FgButton v-if="detailRecord && customerActions.history && !detailLoading && !detailError" tone="secondary" @click="openProfileHistory">Ver historial</FgButton>
-            <FgButton v-if="detailRecord && customerActions.update && !detailLoading && !detailError" @click="editProfileCustomer">Editar cliente</FgButton>
-        </template>
-    </FormModal>
-    <CustomerHistoryModal v-if="customerActions.history" ref="customerHistoryModal" :base-route="routeActions.consult" @fallback-focus="focusCustomerDirectory"/>
+    <CustomerDetailModal v-if="customerActions.view || customerActions.history || customerActions.notifications" ref="customerDetailModal" :modal-id="customerDetailModalId" :base-route="routeActions.consult" :actions="customerActions" @edit="editDetailCustomer" @fallback-focus="focusCustomerDirectory"/>
     <FormModal :modal-id="customerFormModalId" :title="isUpdate ? 'Editar cliente' : 'Agregar cliente'"
         modal-size="modal-lg" modal-class="fg-modal--editor fg-customer-editor"
         :submit-button-text="submitButtonText"
         :submit-disabled="isSaving || isSearchingDocument || detailLoading || Boolean(detailError) || !customerValidation.ready || isRefreshingValidation" :close-disabled="isSaving"
-        @hidden="closeCustomerDetail('edit')" @submit="saveEntity">
+        @hide="$refs.customerFormNavigation?.closeSectionNavigation(false)" @hidden="closeCustomerDetail('edit')" @submit="saveEntity">
         <template #body>
             <FgListLoading v-if="detailLoading && detailAction === 'edit'" label="Consultando los datos del cliente…"/>
             <FgEmptyState v-else-if="detailError && detailAction === 'edit'" state="error" title="No se pudo consultar el cliente" :description="detailError"><FgButton tone="secondary" @click="retryCustomerDetail">Volver a intentar</FgButton></FgEmptyState>
             <div v-else class="fg-editor">
-                <AppTabs v-model="activeFormTab" :tabs="customerFormTabs" :has-errors="tabHasErrors"
-                    :id-prefix="customerFormModalId" :controls-prefix="customerFormModalId" variant="compact" layout="content" label="Secciones del cliente"/>
+                <CustomerSectionNavigation ref="customerFormNavigation" v-model="activeFormTab" :tabs="customerFormTabs" :has-errors="tabHasErrors"
+                    :id-prefix="customerFormModalId" :controls-prefix="customerFormModalId" label="Secciones del cliente"/>
                 <form ref="customerEditor" class="fg-editor__panel" novalidate @submit.prevent="saveEntity">
                     <div v-if="!customerValidation.ready" class="fg-notice fg-notice--danger mb-3" role="alert">
                         <p class="mb-2">{{ validationConfigError || customerValidation.error }}</p>
@@ -108,15 +97,6 @@
                     </section>
                 </form>
             </div>
-        </template>
-    </FormModal>
-    <FormModal :modal-id="forms[entity].carnet.extras.modals.default.id" title="Carnet del cliente" modal-class="fg-customer-modal" :show-footer="false" :show-submit="false" @hidden="closeCustomerDetail('carnet')">
-        <template #body>
-            <FgListLoading v-if="detailLoading && detailAction === 'carnet'" label="Preparando los datos del carnet…"/>
-            <FgEmptyState v-else-if="detailError && detailAction === 'carnet'" state="error" title="No se pudo preparar el carnet" :description="detailError"><FgButton tone="secondary" @click="retryCustomerDetail">Volver a intentar</FgButton></FgEmptyState>
-            <template v-else-if="detailAction === 'carnet' && forms[entity].carnet.data.id">
-                <CarnetCustomer :customer="forms[entity].carnet.data"/>
-            </template>
         </template>
     </FormModal>
     <FormModal
@@ -205,8 +185,8 @@ import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
 import {customerValidationProjection} from "@System/Components/Customers/customerValidation.js";
 import {CUSTOMER_BIRTHDATE_HELP} from "@System/Components/Customers/customerBirthdate.js";
-import AppTabs from "@/Shared/AppTabs.vue";
-import {showFormValidationDialog} from "@System/Helpers/FormValidationDialog.js";
+import CustomerSectionNavigation from "./CustomerSectionNavigation.vue";
+import {beginFormValidation, showFormValidationDialog} from "@System/Helpers/FormValidationDialog.js";
 import {getValidationIssues, focusValidationField} from "@/Shared/ValidationFeedback.js";
 import FileImportModal from "@System/Components/Generics/FileImportModal.vue";
 import FileExportStatus from "@System/Components/Generics/FileExportStatus.vue";
@@ -224,16 +204,16 @@ import {emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import {createLatestRequest} from "@System/Helpers/LatestRequest.js";
 import CustomerFilters from "./CustomerFilters.vue";
 import CustomerDirectoryTable from "./CustomerDirectoryTable.vue";
-import CustomerProfile from "./CustomerProfile.vue";
-import CustomerHistoryModal from "./CustomerHistoryModal.vue";
+import CustomerDetailModal from "./CustomerDetailModal.vue";
 import {customerFilters, customerSort, customerQueryError, fetchCustomerPage, fetchCustomerDetail} from "./customerDirectory.js";
+import {canOpenCustomerWorkspace} from "./customerWorkspace.js";
 import {MODULE, CUSTOMER_FORM_TABS, FORM_FIELDS_REGISTER_BIOMETRIC, FORM_FIELD_CONFIG_REGISTER_BIOMETRIC, VALIDATION_RULES_REGISTER_BIOMETRIC, ERROR_LABELS_REGISTER_BIOMETRIC} from "./customerForm.js";
 import "../../../../../css/System/fg/modules/customer-directory.css";
 
 export default {
     mixins: [InitialPageMixin],
     name: "CustomersMain",
-    components: {FgEmptyState, FgPageHeader, AppTabs, FileImportModal, FileExportStatus, FormModal, FgButton, FgSelect, FgListLoading, RecordListSection, CursorPaginator, CustomerFilters, CustomerDirectoryTable, CustomerProfile, CustomerHistoryModal, FgField, ActionsDropdown},
+    components: {FgEmptyState, FgPageHeader, CustomerSectionNavigation, FileImportModal, FileExportStatus, FormModal, FgButton, FgSelect, FgListLoading, RecordListSection, CursorPaginator, CustomerFilters, CustomerDirectoryTable, CustomerDetailModal, FgField, ActionsDropdown},
     data() {
 
         const crudModule = initCrudModule({
@@ -247,22 +227,6 @@ export default {
         crudModule.lists[MODULE.config.entity].filters.status = {code: "", label: "Todos los estados"};
         crudModule.lists[MODULE.config.entity].records = emptyCursorPagination();
         crudModule.forms[MODULE.config.entity].createUpdate.data = Forms.initFormData(MODULE.formFields);
-
-        // Add carnet form
-        crudModule.forms[MODULE.config.entity].carnet = {
-            extras: {
-                modals: {
-                    default: {
-                        id: Utils.uuid(),
-                        titles: {
-                            default: "Carnet del cliente"
-                        }
-                    }
-                }
-            },
-            data: {},
-            errors: {}
-        };
 
         // Add registerBiometric form
         crudModule.forms[MODULE.config.entity].registerBiometric = {
@@ -292,6 +256,7 @@ export default {
             birthdateHelp: CUSTOMER_BIRTHDATE_HELP,
             isInitialized: false,
             isSaving: false,
+            customerSaveAbort: null,
             isRefreshingValidation: false,
             validationConfigError: "",
             isSearchingDocument: false,
@@ -308,7 +273,7 @@ export default {
             hadCustomerPagination: false,
             sortDirection: "asc",
             sortOptions: [{code: "asc", label: "Nombre A–Z"}, {code: "desc", label: "Nombre Z–A"}],
-            customerProfileModalId: Utils.uuid(),
+            customerDetailModalId: Utils.uuid(),
             detailLoading: false,
             detailError: "",
             detailAction: null,
@@ -333,6 +298,7 @@ export default {
 
     },
     beforeUnmount() {
+        this.customerSaveAbort?.abort();
         this.exportDisposed = true;
         this.exportWorkflow?.dispose();
         this.listRequest.cancel();
@@ -369,7 +335,7 @@ export default {
                 this.options.validation = response.data.config.validation ?? null;
                 this.automaticSettings              = response.data.config.automatic || {};
                 this.actionPermissions              = response.data.config.actions || {};
-                if(!this.customerActions.view && this.customerActions.history && this.entityList?.filters) this.entityList.filters.filter_by = this.filterByOptions[0];
+                if(!this.customerActions.view && (this.customerActions.history || this.customerActions.notifications) && this.entityList?.filters) this.entityList.filters.filter_by = this.filterByOptions[0];
 
             }
 
@@ -530,19 +496,8 @@ export default {
             }
         },
         openCustomerProfile(record) {
-            if(!this.customerActions.view) return;
-            return this.loadCustomerDetail(record.id, "view", this.customerProfileModalId);
-        },
-        openCustomerHistory(record) {
-            if(!this.customerActions.history) return;
-            return this.$refs.customerHistoryModal?.open(record);
-        },
-        openProfileHistory() {
-            if(!this.detailRecord || !this.customerActions.history) return;
-            const record = this.detailRecord;
-            const opener = this.customerDetailOpener;
-            document.getElementById(this.customerProfileModalId)?.addEventListener("hidden.bs.modal", () => this.$refs.customerHistoryModal?.open(record, opener), {once: true});
-            Alerts.modals({type: "hide", id: this.customerProfileModalId});
+            if(!canOpenCustomerWorkspace(this.customerActions)) return;
+            return this.$refs.customerDetailModal?.open(record, "profile");
         },
         closeCustomerDetail(action) {
             if(this.detailAction !== action) return;
@@ -574,15 +529,11 @@ export default {
         retryCustomerDetail() {
             const record = {id: this.detailId};
             if(this.detailAction === "edit") return this.openModal(record);
-            if(this.detailAction === "carnet") return this.openCarnetModal(record);
-            if(this.detailAction === "view") return this.openCustomerProfile(record);
         },
-        editProfileCustomer() {
-            if(!this.detailRecord || !this.customerActions.update) return;
-            const record = this.detailRecord;
-            const opener = this.customerDetailOpener;
-            document.getElementById(this.customerProfileModalId)?.addEventListener("hidden.bs.modal", () => {this.customerDetailOpener = opener; this.openModal(record);}, {once: true});
-            Alerts.modals({type: "hide", id: this.customerProfileModalId});
+        editDetailCustomer(record, opener) {
+            if(!record?.id || !this.customerActions.update) return;
+            this.customerDetailOpener = opener;
+            return this.openModal(record);
         },
         async saveEntity() {
 
@@ -590,11 +541,16 @@ export default {
 
             const entityForms = this.forms[this.entity].createUpdate;
 
-            entityForms.errors = {};
             this.isSaving = true;
+            const saveAbort = new AbortController();
+            this.customerSaveAbort = saveAbort;
+            let feedback;
 
             try {
 
+                feedback = await beginFormValidation({title: "Validando cliente…", signal: saveAbort.signal});
+                if(!feedback.active) return;
+                entityForms.errors = {};
                 const formData   = this.customerValidation.normalize(Utils.cloneJson(entityForms.data));
                 const validation = Forms.validateFormData(formData, this.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
 
@@ -602,7 +558,7 @@ export default {
 
                     entityForms.errors = validation.errors;
                     this.isSaving = false;
-                    await this.revealCustomerValidationErrors();
+                    await this.revealCustomerValidationErrors(feedback);
                     return;
 
                 }
@@ -617,55 +573,46 @@ export default {
                 const isUpdate      = this.isDefined(id);
                 const requestMethod = isUpdate ? "patch" : "post";
                 const route         = this.routeActions[isUpdate ? "update" : "store"];
-                Alerts.swals({returnFocus: false});
                 const result        = await Requests[requestMethod]({route, data: preparedData, id});
+                if(!feedback.active) return;
 
                 if(Requests.valid({result})) {
 
+                    await feedback.close();
                     Alerts.modals({type: "hide", id: entityForms.extras.modals.default.id});
                     const feedback = Alerts.generateAlert({type: "success", msgContent: result.data.msg});
 
                     Forms.clearFormData(entityForms.data, this.MODULE.formFields);
 
                     await Promise.all([feedback, this.listEntity()]);
-                    this.focusCustomerDirectory();
+                    if(!saveAbort.signal.aborted) this.focusCustomerDirectory();
 
                 }else {
 
                     const hasValidationErrors = result?.code === 422 && getValidationIssues(result?.errors ?? result?.data?.errors, this.MODULE.errorLabels, this.MODULE.errorAliases).length > 0;
+                    if(!hasValidationErrors) await feedback.close();
                     Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config,
                         errorLabels: this.MODULE.errorLabels, errorAliases: this.MODULE.errorAliases, showAlert: !hasValidationErrors});
                     if(hasValidationErrors) {
-                        Alerts.swals({show: false});
                         this.isSaving = false;
-                        await this.revealCustomerValidationErrors();
+                        await this.revealCustomerValidationErrors(feedback);
                     }
 
                 }
 
             }catch(error) {
 
-                Alerts.generateAlert({type: "error", messages: [error], msgContent: this.config.messages.catchError});
+                await feedback?.close();
+                if(!saveAbort.signal.aborted) Alerts.generateAlert({type: "error", messages: [error], msgContent: this.config.messages.catchError});
 
             }finally {
 
+                await feedback?.close();
                 this.isSaving = false;
+                if(this.customerSaveAbort === saveAbort) this.customerSaveAbort = null;
 
             }
 
-        },
-        // Carnet
-        openCarnetModal(record = null) {
-            if(!record || !this.customerActions.view) return;
-            const form = this.forms[this.entity].carnet;
-            form.data = {};
-            return this.loadCustomerDetail(record.id, "carnet", form.extras.modals.default.id, customer => {
-                form.data = {...customer,
-                    identity_document_type: this.identityDocumentTypes.find(option => option.code === customer.identity_document_type_id),
-                    gender: this.genders.find(option => option.code === customer.gender),
-                    status: this.statuses.find(option => option.code === customer.status)
-                };
-            });
         },
         // Register Biometric
         openRegisterBiometricModal(record = null) {
@@ -786,13 +733,14 @@ export default {
             await this.$nextTick();
             focusValidationField(this.$refs.customerEditor, resolved);
         },
-        async revealCustomerValidationErrors() {
-            const {field} = await showFormValidationDialog({
+        async revealCustomerValidationErrors(feedback = null) {
+            const options = {
                 errors: this.forms[this.entity].createUpdate.errors,
                 labels: this.MODULE.errorLabels,
                 aliases: this.MODULE.errorAliases
-            });
-            if(field) await this.focusCustomerValidationField(field);
+            };
+            const {field} = await (feedback ? feedback.showErrors(options) : showFormValidationDialog(options));
+            if(field && !this.customerSaveAbort?.signal.aborted) await this.focusCustomerValidationField(field);
         },
         cancelDocumentSearch() {
             this.documentRequest.cancel();
@@ -930,7 +878,7 @@ export default {
             };
         },
         customerActions() {
-            return Object.fromEntries(["view", "history", "create", "update", "import", "export", "registerBiometricFingerprint"].map(action => [action, this.actionPermissions[action] === true]));
+            return Object.fromEntries(["view", "subscriptions", "history", "notifications", "complaints", "retryNotification", "create", "update", "import", "export", "registerBiometricFingerprint"].map(action => [action, this.actionPermissions[action] === true]));
         },
         statusFilterOptions() {
             return [{code: "", label: "Todos los estados"}, ...this.statuses];

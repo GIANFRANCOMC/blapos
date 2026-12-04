@@ -361,7 +361,7 @@ import {STATUS_BADGE_CUSTOM_BOOK_COMPLAINTS} from "@System/Helpers/ModuleConstan
 
 const MODULE_CONFIG = {
     entity: "book_complaints",
-    menuId: "menu-customers-book_complaints",
+    menuId: "menu-customers-book-complaints",
     pageTitle: "Libro de reclamaciones y sugerencias",
     breadcrumbParent: "Operaciones y clientes",
     perPage: 6

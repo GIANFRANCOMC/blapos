@@ -15,9 +15,7 @@
                     <strong>{{ title }}</strong>
                     <span class="carnet-card__document"><span>{{ documentTypeLabel }}</span><span aria-hidden="true">·</span><span>{{ customer?.document_number || 'Sin documento' }}</span></span>
                 </div>
-                <p v-if="qrImage && !isLoading" class="carnet-card__instruction">Presenta este código para identificar al cliente.</p>
             </div>
-            <div class="carnet-card__footer"><span class="carnet-card__brand">Blapos<span aria-hidden="true">.</span></span><span>Identificación de clientes</span></div>
         </div>
         <div class="fg-customer-carnet__actions">
             <FgButton v-if="!isLoading && !qrImage" tone="secondary" @click="generarQR">Volver a generar QR</FgButton>
@@ -50,6 +48,7 @@ export default {
     name: "CarnetCustomer",
     components: {FgButton, FgListLoading},
     props: {
+        active: {type: Boolean, default: true},
         customer: {
             type: Object,
             required: false
@@ -87,7 +86,7 @@ export default {
     },
     mounted() {
 
-        this.generarQR();
+        if(this.active) this.generarQR();
 
     },
     beforeUnmount() {
@@ -95,6 +94,7 @@ export default {
         if(this.qrImage) URL.revokeObjectURL(this.qrImage);
     },
     methods: {
+        suspend() {this.qrVersion += 1; this.isLoading = false;},
         onQrImageError(event) {
             if(event.target?.src !== this.qrImage) return;
             this.qrVersion += 1;
@@ -105,7 +105,7 @@ export default {
             this.qrError = "No se pudo mostrar el código. Vuelve a generarlo.";
         },
         async generarQR() {
-
+            if(this.active === false) return;
             const version = ++this.qrVersion;
             if(this.qrImage) URL.revokeObjectURL(this.qrImage);
             this.qrImage = "";
@@ -189,7 +189,7 @@ export default {
             }
         },
         async runCarnetAction(action) {
-            if(this.captureLoading || this.isLoading || !this.qrImage) return;
+            if(this.active === false || this.captureLoading || this.isLoading || !this.qrImage) return;
             this.captureLoading = true;
             this.captureError = "";
             const version = this.qrVersion;
@@ -197,7 +197,7 @@ export default {
             const customer = {...this.customer};
             try {
                 const blob = await this.captureCarnetImage();
-                if(version !== this.qrVersion || contentKey !== this.qrContentKey || customer.id !== this.customer?.id) return;
+                if(this.active === false || version !== this.qrVersion || contentKey !== this.qrContentKey || customer.id !== this.customer?.id) return;
                 if(action === "download") {
                     this.downloadCarnetBlob(blob, customer.document_number);
                     return;
@@ -226,10 +226,18 @@ export default {
         }
     },
     watch: {
+        active(value) {
+            if(!value) this.suspend();
+            else if(!this.qrImage) this.generarQR();
+        },
         qrContentKey: {
             handler() {
-
-                this.generarQR();
+                if(this.active) this.generarQR();
+                else {
+                    this.qrVersion += 1;
+                    if(this.qrImage) URL.revokeObjectURL(this.qrImage);
+                    this.qrImage = ""; this.qrRaster = null;
+                }
 
             }
         }
@@ -251,12 +259,8 @@ export default {
 .carnet-card__qr-stage { display: grid; place-items: center; inline-size: 100%; min-inline-size: 0; min-block-size: 288px; background: #fff; }
 .carnet-qr-entity { inline-size: min(100%, 288px); min-inline-size: 0; background: #fff; }
 .carnet-qr-entity img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 1; image-rendering: pixelated; }
-.carnet-card__instruction { max-inline-size: 280px; margin: 0; color: var(--fg-muted); font-size: var(--fg-help-size); line-height: 1.35; text-align: center; }
 .carnet-card__error { display: grid; gap: var(--fg-space-2); max-inline-size: 260px; color: var(--fg-heading); font-size: var(--fg-body-size); text-align: center; }
 .carnet-card__error > p { margin: 0; color: var(--fg-muted); }
-.carnet-card__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--fg-space-2); padding: var(--fg-space-2) var(--fg-space-6); border-block-start: 1px solid var(--fg-border); color: var(--fg-muted); font-size: var(--fg-small-size); line-height: 1.35; }
-.carnet-card__brand { color: var(--fg-primary); font-size: var(--fg-section-size); font-weight: var(--fg-title-weight); }
-.carnet-card__brand > span { color: var(--fg-orange); }
 .fg-customer-carnet__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--fg-space-2); margin-block-start: var(--fg-space-4); }
 .fg-customer-carnet__actions .fg-button { flex: 0 0 auto; }
 @media (max-width: 460px) {
@@ -264,6 +268,5 @@ export default {
     .carnet-header-entity::after { inset-inline-start: var(--fg-space-3); }
     .carnet-content-entity { padding-inline: var(--fg-space-2); }
     .carnet-card__qr-stage { min-block-size: 240px; }
-    .carnet-card__footer { padding-inline: var(--fg-space-3); }
 }
 </style>

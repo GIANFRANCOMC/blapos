@@ -18,7 +18,8 @@ function prepareModal(modalElement) {
 
     if(!(modalElement instanceof HTMLElement)) return;
 
-    modalElement.setAttribute("data-bs-backdrop", "static");
+    const backdrop = modalElement.classList.contains("fg-modal--stacked") ? false : "static";
+    modalElement.setAttribute("data-bs-backdrop", String(backdrop));
     modalElement.setAttribute("data-bs-keyboard", "false");
     modalElement.classList.add("fg-modal");
 
@@ -26,8 +27,10 @@ function prepareModal(modalElement) {
 
     if(instance?._config) {
 
-        instance._config.backdrop = "static";
+        instance._config.backdrop = backdrop;
         instance._config.keyboard = false;
+
+        if(instance._backdrop?._config) instance._backdrop._config.isVisible = backdrop !== false;
 
     }
 
@@ -110,7 +113,11 @@ export function swals({
     timeout = 0,
     title = null,
     entity = null,
-    returnFocus = true
+    returnFocus = true,
+    formValidation = false,
+    willOpen = null,
+    didOpen = null,
+    didDestroy = null
 }) {
 
     if(show) {
@@ -130,7 +137,7 @@ export function swals({
 
         message = resolveSwalLoadingTitle({type, title, entity});
 
-        Swal.fire({
+        return Swal.fire({
             ...SWAL_INSTANT_TRANSITION,
             target: document.body,
             html: buildSwalLoadingHtml({message}),
@@ -140,6 +147,10 @@ export function swals({
             returnFocus,
             stopKeydownPropagation: true,
             showConfirmButton: false,
+            ...(formValidation ? {formValidation: true} : {}),
+            ...(typeof willOpen === "function" ? {willOpen} : {}),
+            ...(typeof didOpen === "function" ? {didOpen} : {}),
+            ...(typeof didDestroy === "function" ? {didDestroy} : {}),
             customClass: {
                 container: "fg-swal-layer",
                 popup: "fg-swal fg-swal--loading",
@@ -480,32 +491,50 @@ export function showStackedModal({id, parent, onHidden}) {
     const element = document.getElementById(id);
     const Modal = window.bootstrap?.Modal;
     const parentModal = parent && Modal?.getInstance(parent);
-    if(!element || !parentModal || parent.inert || !parent.classList.contains("show")) return;
+    if(!element || element === parent || !parentModal || parent.inert || !parent.classList.contains("show")) return;
 
     prepareModal(element);
+    const modal = Modal.getOrCreateInstance(element, {backdrop: false});
+    if(modal._isShown || modal._isTransitioning) return;
+
     // La segunda modal oscurece el fondo desde su propia capa para dejar el contenido por encima.
     element.classList.add("fg-modal--stacked");
-    const modal = Modal.getOrCreateInstance(element, {backdrop: false});
+    const backdrop = modal._backdrop;
+    const backdropVisible = backdrop?._config?.isVisible;
+    // getOrCreateInstance can reuse a modal previously opened with its own backdrop.
+    if(backdrop?._config) backdrop._config.isVisible = false;
     const scrollbar = modal._scrollBar;
     const {hide, reset} = scrollbar;
+    const parentTrapWasActive = parentModal._focustrap?._isActive === true;
 
     // El modal padre conserva el bloqueo de desplazamiento mientras se muestra el segundo.
     scrollbar.hide = scrollbar.reset = () => {};
-    parentModal._focustrap.deactivate();
+    parentModal._focustrap?.deactivate();
     parent.inert = true;
 
+    let restored = false;
     const restoreParent = () => {
+        if(restored) return;
+        restored = true;
+        element.classList.remove("fg-modal--stacked");
+        if(backdrop?._config) backdrop._config.isVisible = backdropVisible;
         Object.assign(scrollbar, {hide, reset});
         parent.inert = false;
         if(!parent.classList.contains("show")) return;
 
         document.body.classList.add("modal-open");
-        parentModal._focustrap.activate();
+        if(parentTrapWasActive) parentModal._focustrap.activate();
         onHidden?.();
     };
 
     element.addEventListener("hidden.bs.modal", restoreParent, {once: true});
-    modal.show();
+    try {
+        modal.show();
+    } catch(error) {
+        element.removeEventListener("hidden.bs.modal", restoreParent);
+        restoreParent();
+        throw error;
+    }
 
     if(!modal._isShown) {
         element.removeEventListener("hidden.bs.modal", restoreParent);

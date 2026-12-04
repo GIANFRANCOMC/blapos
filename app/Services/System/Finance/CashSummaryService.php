@@ -10,6 +10,14 @@ use Illuminate\Support\Facades\{DB};
 
 final class CashSummaryService {
 
+    public function registerSummary(int $registerId, array $filters, int $userId): array {
+        CashRegisterAccess::findVisible($userId, $registerId);
+        $filters = array_intersect_key($filters, array_flip(["search", "status", "user_id", "payment_method_id", "date_from", "date_to"]));
+        $filters["cash_register_id"] = $registerId;
+
+        return $this->summary($filters, $userId);
+    }
+
     public function summary(array $filters, ?int $userId = null): array {
 
         // Keep the selection in SQL: no materialized history or unbounded ID lists.

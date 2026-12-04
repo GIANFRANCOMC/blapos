@@ -31,7 +31,7 @@ Cuando el archivo necesita preparación por lotes, reutilizar `FileExportTask` y
 - Mostrar texto seleccionable para nombre, documento, correo y teléfono. **No añadir botones de copiar a los datos de Clientes ni por defecto a todos los campos de un CRUD**. Reservar copia explícita para un valor que tenga una operación concreta que la necesite, como un identificador técnico o código del catálogo; no extenderla por similitud visual.
 - Elegir una jerarquía de acceso al detalle: una acción visible o el nombre interactivo, sin duplicar varias llamadas equivalentes. El menú de fila conserva las otras acciones permitidas y usa sólo etiquetas.
 
-Carga, ausencia inicial, filtros sin coincidencias, fallo de consulta y sesión terminada tienen estados distintos. Reutilizar `FgListLoading`, `FgEmptyState` y la ilustración FG. Una consulta fallida no se presenta como un directorio vacío correcto.
+Carga, ausencia inicial, filtros sin coincidencias, fallo de consulta y sesión terminada tienen estados distintos. Reutilizar `FgListLoading`, `FgEmptyState` y la ilustración FG. Una consulta fallida no se presenta como un directorio vacío correcto. **No añadir Limpiar filtros dentro de la tabla vacía**, tampoco cuando la búsqueda no tiene coincidencias: la acción permanece junto a Buscar. Conservar Volver al inicio para un cursor sin filas y el reintento de errores, sin una botonera vacía. Clientes aplica esta regla en el directorio y en los listados de su ficha.
 
 ## Alta y edición
 

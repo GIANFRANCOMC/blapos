@@ -13,17 +13,26 @@ Registra egresos operativos que no corresponden a compras de inventario. Cada ga
 - Al anular el gasto de una sesión abierta se anula también el movimiento asociado; no se elimina información histórica. Si el turno ya cerró, la anulación se rechaza para conservar el arqueo confirmado.
 - Sucursales, cajas, monedas, responsables, categorías y medios de pago se validan dentro de la empresa autenticada.
 - Los alcances del colaborador restringen sucursales y cajas visibles y utilizables.
+- El historial de aperturas/cierres de esa caja se consulta dentro de Cajas. La consolidación del catálogo ID101→100 conserva el permiso de consulta `history` y la operación; no cambia el vínculo del gasto, sus movimientos ni la regla de anulación. [Permisos e historial por caja](25_cash_registers.md).
 - Las cinco categorías iniciales se crean de forma idempotente desde `CompanyProvisioningService::enable()`; no dependen de que ya existan empresas al ejecutar la migración.
 
 ## Interfaz y rutas
 
 - Página: `misc_expenses.index` (`/cashRegisters/miscExpenses`).
+- Consulta por caja dentro de **Ver ficha → Gastos**: GET `/cashRegisters/{id}/miscExpenses` e `/initParams`, POST sobre esa base y PATCH `/{expenseId}/cancel`. Conserva los permisos `view/create/operate` del ID109, independientes de Cajas. La lista de la ficha usa `filter.search/status/date_from/date_to`, diez filas por cursor y envoltura `bool/data`; el listado global conserva su contrato. [Rutas y alcance de la ficha](25_cash_registers.md).
+- Ubicación: **Operaciones y clientes → Caja y gastos → Gastos varios**, junto a Cajas. La migración normal000007 reúne los grupos anteriores sin alterar ID109, sus permisos, gastos o movimientos. La ficha de caja añade Resumen con permiso103 independiente; Gastos global mantiene los registros sin sesión. [Consolidación y validación vigentes](../../../frontend/calidad/CASH_REGISTER_SUMMARY_REVIEW.md).
 - Inicialización: `misc_expenses.initParams`.
 - Listado paginado: `misc_expenses.list`.
 - Registro: `misc_expenses.store`.
 - Anulación: `misc_expenses.cancel`.
 
+La ficha atribuye los gastos únicamente por su sesión y caja. Los gastos sin sesión permanecen en esta sección global, aunque compartan sucursal con la caja abierta. Un gasto legado con sucursal nula y sesión relacionada sigue visible bajo los alcances existentes. Registrar desde la ficha exige sesión abierta de esa caja; la sucursal se deriva y el servicio vuelve a autorizar el vínculo bajo bloqueo. Anular un ID ajeno o sin sesión desde la ficha devuelve 404; un turno ya cerrado mantiene el error de negocio 422 y los importes no cambian.
+
+La ampliación de la ficha se validó en `CashRegisterProfileAccessTest` y `CashRegisterProfileQueriesTest` (14 casos / 321 aserciones), más dos casos de `CashRegisterDetailTenantTest` (653 aserciones) que incluyen el ciclo financiero completo, no sólo Gastos. La prueba conserva un gasto histórico con sucursal nula y sesión válida, excluye los gastos sin sesión del panel y confirma que siguen disponibles en la consulta global. [Evidencia consolidada y límites](25_cash_registers.md).
+
 La pantalla permite filtrar, registrar y anular gastos desde `resources/js/System/Pages/Finance/misc_expenses/main.vue`.
+
+Inicialización devuelve `bool/data`, con `data.actions.create` derivado del permiso real de `misc_expenses.store` POST y `data.actions.operate` del permiso de `misc_expenses.cancel` PATCH. La proyección se calcula para el actor actual fuera de la caché de referencias. Un perfil de consulta puede buscar y navegar, pero no ve ni abre Registrar/Anular; la autorización del servidor permanece obligatoria y no depende del flag.
 
 Su controlador, servicio, configuración, FormRequests, Blade y entrada Vue/JS son propios. `MiscExpenseConfigService` usa el contrato BaseConfigService; las sesiones abiertas se consultan fuera de la caché. Los filtros por fecha comparan directamente expense_date y el listado admite hasta 100 filas, con relaciones mínimas y sin preferencias ni auditoría de usuarios. El listado conserva el JSON directo, ahora con navegación por cursor.
 
@@ -40,6 +49,8 @@ Vue conserva los filtros aplicados al navegar y el enlace solicitado al reintent
 La página no devuelve descripción, observación ni fecha de anulación; la búsqueda sigue consultando esos textos en SQL. El selector de sesiones abiertas entrega solo ID, sucursal e identidad de caja mediante una consulta fresca. Crear/anular devuelve `id/status` sin recargar relaciones. La migración base crea directamente los índices por fecha/ID, estado y sucursal, las ocho virtuales y los dos índices de búsqueda al instalar desde cero; no existe un paso adicional de activación. [Mediciones históricas](../benchmarks/2026_11_30_cash_queries.md).
 
 Registro y anulación reciben al actor explícitamente, verifican sucursal/caja y bloquean la sesión dentro de la transacción. Una caja seleccionada debe pertenecer a la sucursal del gasto. La referencia del movimiento se acota a 100 caracteres y el concepto completo permanece en el gasto.
+
+La validación funcional del 3 de diciembre en `CashFinancialCycleTenantTest` acreditó el gasto de 12,50 y su anulación dentro de un turno abierto: el saldo pasa de 115,50 a 103,00 y vuelve a 115,50; al cerrar, nuevas escrituras y anulaciones del turno son rechazadas. Se comprobó en dos tenants con saldos exactos, permisos de consulta/operación y alcance de sucursal/caja. Los dos casos finales suman 229 aserciones e incluyen el resto del ciclo de caja, no son 229 pruebas exclusivas de Gastos. [Evidencia y límites de la validación](25_cash_registers.md).
 
 [Diseño, rutas y validación de las cinco secciones de Caja](../../../frontend/modulos/caja/README.md).
 

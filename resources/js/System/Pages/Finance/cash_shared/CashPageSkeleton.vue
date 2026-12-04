@@ -73,6 +73,6 @@ import RecordListSection from "@System/Components/Generics/RecordListSection.vue
 import RecordListStateRow from "@System/Components/Generics/RecordListStateRow.vue";
 import CashOverviewSkeleton from "./CashOverviewSkeleton.vue";
 const props = defineProps({view: String});
-const fieldCount = computed(() => props.view === "registers" ? 1 : ["summary", "expenses"].includes(props.view) ? 5 : 6);
-const columnCount = computed(() => props.view === "summary" ? 2 : ["sessions", "expenses"].includes(props.view) ? 7 : 6);
+const fieldCount = computed(() => props.view === "registers" ? 1 : 5);
+const columnCount = computed(() => props.view === "expenses" ? 7 : 6);
 </script>

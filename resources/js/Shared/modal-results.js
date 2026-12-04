@@ -93,7 +93,9 @@ function prepareValidationOverlay({modals, instances, focus}) {
 /** One lifecycle for final results; confirmations, inputs and loaders keep their context. */
 export function prepareModalResult({options, document, bootstrap}) {
     const Modal = bootstrap?.Modal;
-    if(!isResult(options) || !Modal || !document.querySelectorAll) return null;
+    const validationLoader = options.formValidation === true && options.showConfirmButton === false
+        && !options.showCancelButton && !options.showDenyButton && !options.input;
+    if((!isResult(options) && !validationLoader) || !Modal || !document.querySelectorAll) return null;
 
     const modals = [...document.querySelectorAll(".modal")]
         .filter(element => element.classList.contains("show") || element.style.display === "block");
@@ -101,7 +103,7 @@ export function prepareModalResult({options, document, bootstrap}) {
 
     const instances = new Map(modals.map(element => [element, Modal.getInstance(element)]));
     const focus = document.activeElement;
-    if(options.formValidation === true && options.icon === "error") {
+    if(options.formValidation === true && (options.icon === "error" || validationLoader)) {
         return prepareValidationOverlay({modals, instances, focus});
     }
     const suspended = [...modals, ...document.querySelectorAll(".modal-backdrop")];

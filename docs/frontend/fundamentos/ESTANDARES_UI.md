@@ -135,6 +135,7 @@ Las modales de System deben usar el patrón global:
 - No cerrar al hacer clic fuera.
 - No cerrar con Escape. El aviso recuperable de validación tiene la excepción específica descrita debajo; no cambia esta regla del formulario.
 - Header, body y footer con espaciado estándar.
+- Separar contenido y acciones con **24 px de aire** mediante `--fg-dialog-actions-gap`: directo en SweetAlert; en modales con divisor, 12 px al final del cuerpo y 12 px al inicio del pie, contando la línea aparte. La composición compartida controla el espacio, sin sumar márgenes por módulo ni reservar una botonera vacía. En regiones de altura fija, medir desde el borde de contenido desplazable; conservar el pie visible y el scroll interno. Consultar la [regla de componentes](../patrones/COMPONENTS.md) y su [validación](../calidad/FEEDBACK_SPACING_REVIEW.md).
 - El botón secundario que descarta una modal se llama **Cerrar** en toda la plataforma, incluidas las confirmaciones de SweetAlert. La X del encabezado lleva un nombre accesible que empieza por «Cerrar».
 - Footer con superficie neutral cuando aplique.
 - Nuevas pantallas deben reutilizar `@System/Components/Generics/FormModal.vue` como base. El componente aplica `fg-modal` y sus elementos de cabecera, cuerpo y pie, bloquea backdrop/teclado y expone slots `header`, `body`, `footerClose` y `footer`.

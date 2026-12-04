@@ -109,7 +109,7 @@ test("las confirmaciones tienen presentación común sin icono y guía UX docume
 test("todos los mensajes de estado usan iconos completos y ancho ampliable sin afectar confirmaciones", () => {
 
  const alerts=read("resources/js/System/Helpers/Alerts.js"),css=read("resources/css/Shared/feedback.css");
- const feedback=read("resources/js/System/Helpers/Feedback.js");
+ const feedback=read("resources/js/Shared/feedback.js");
  assert.match(feedback,/--fg-swal-width/);
  assert.match(alerts,/Number.isFinite\(width\)[\s\S]*?--fg-swal-width/);
  assert.match(alerts,/icon: type/);

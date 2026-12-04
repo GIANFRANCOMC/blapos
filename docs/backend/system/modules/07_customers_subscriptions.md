@@ -51,7 +51,9 @@ Membresías de clientes se encuentra en **Operaciones y clientes → Gestión de
 - La renovación respeta empresa, sucursal, alcance, fechas y política de solapamiento.
 - El modelo expone `remaining_days` y `remaining_time_label` para mostrar cuántos días faltan hasta el vencimiento o cuántos días pasaron desde que venció.
 - El comando `subscriptions:cancel-expired` inactiva membresías vencidas por tenant, registra motivo y dispara `SubscriptionExpired` para conservar el flujo de notificaciones.
-- Las pruebas se añadirán cuando sean solicitadas expresamente.
+- La consulta integrada en Clientes usa `GET /customers/{id}/subscriptions` con diez filas por cursor y detalle bajo demanda en `GET /customers/{id}/subscriptions/{subscription}`. Requiere acceso actual al directorio de Clientes y permiso `view` de este módulo; aplica las sucursales efectivas del actor antes de paginar o resolver un detalle. No concede renovación, alta ni anulación.
+- Los filtros de la ficha usan estado, tipo, sucursal y fecha de creación. Lista y detalle publican `data.as_of_date` como fecha civil vigente en la zona de la empresa. La interfaz puede distinguir una membresía futura o con fin ya superado sin modificar el estado persistido, y conserva las etiquetas de duración y tiempo restante del modelo.
+- `CustomerRelatedRecordsTest` verifica cursores, proyecciones mínimas, detalles, permisos combinados, sedes y estados activos con fin pasado o inicio futuro; `CustomerRelatedTenantIsolationTest` comprueba las sesiones y cursores con dos tenants reales. Las nuevas mediciones de escala continúan pendientes.
 
 ## Estado UI Implementado
 

@@ -1,9 +1,21 @@
 # Componentes
 
+## Navegación con teclado en menús
+
+Al implementar opciones de `ActionsDropdown` o `TableActionsDropdown` sobre Bootstrap, usa botones con `dropdown-item fg-menu__item`: la primera clase permite que su controlador encuentre las opciones al pulsar flechas; la segunda conserva los estilos FG. Comprueba Abajo/Arriba entre opciones y Escape con devolución del foco al disparador, además de Tab y la selección por puntero. No corrijas este comportamiento editando el código vendor. La [validación visual de Clientes](../calidad/CUSTOMERS_DETAIL_TABS_REVIEW.md#validación-visual-posterior-del-menú-y-ver-ficha--2026-12-03) registra un caso comprobado.
+
+## Secciones de consulta bajo demanda
+
+Una ficha que reúne consultas independientes monta cada sección al seleccionarla, sin precargar listados, resúmenes o recursos de pestañas no visitadas. Durante una apertura puede conservar datos y filtros ya consultados; debe cancelar lecturas al salir de la sección, descartar respuestas de otro contexto y limpiar el estado al cerrar o cambiar de entidad. La primera pestaña y cada acceso se limitan a los permisos efectivos del servidor. Clientes aplica este patrón en [su ficha integral](../calidad/CUSTOMERS_DETAIL_TABS_REVIEW.md).
+
+`Shared/AppTabs.vue` admite `orientation="horizontal"` con semántica ARIA y flechas izquierda/derecha, Inicio y Fin. La orientación predeterminada sigue siendo vertical, con flechas arriba/abajo. Cuando se use una barra horizontal móvil, desplazar sólo esa barra para revelar una pestaña, sin mover la página. La ficha de Clientes usa navegación vertical lateral y un selector móvil que abre esa misma lista como superposición, con devolución de foco al seleccionar o cerrar; no reserva altura ni desplaza el panel. La descarga del código de una sección también necesita un estado de carga, un mensaje de fallo claro y una acción para reintentar.
+
 > Estándar vigente de System: [FG global](../figma/IMPLEMENTACION_FG.md). Sus tokens, componentes y layout sustituyen la apariencia anterior. Las reglas funcionales de esta guía siguen vigentes. Guest y Platform conservan sus límites.
 
 
 Los nombres describen la implementación de System. Para Guest y Platform, consulta primero sus entradas y reutiliza la base compartida cuando el contrato coincida. Los props y las variantes disponibles se consultan en el código enlazado.
+
+La presentación de SweetAlert vive en `Shared/feedback.js`; System conserva la fachada de importación anterior y Guest inicializa el mismo adaptador desde su layout. No copiar su tema ni sus iconos a cada área. Para abrir un alta rápida sobre una modal existente, reutilizar `Alerts.showStackedModal`: conserva el padre visible pero inerte y restituye su foco/scroll al cerrar. Nunca buscar «el último backdrop» global ni eliminar fondos de otra modal; `Shared/modal-backdrop.js` sólo marca el fondo propiedad de la instancia y Bootstrap mantiene su ciclo de vida. La [validación de módulos reales](../calidad/REAL_DIALOG_SPACING_REVIEW.md) registra la comprobación de capas y reapertura.
 
 | Necesidad | Implementación y criterio de uso |
 | --- | --- |
@@ -33,6 +45,12 @@ Para foco, error, contador, prefijos y sufijos, conserva las métricas y estados
 
 En editores CRUD, `FormModal` conserva su botón primario `fg-button` tanto al crear como al editar. Proporcionar **Guardar {entidad singular}**, **Guardar cambios** o **Guardando…** según modo y petición, como [ProductEditor](../../../resources/js/System/Components/Catalogs/Products/ProductEditor.vue). No pasar `fg-button--edit` para Guardar cambios ni duplicar sus estilos por módulo. El modo de edición no cambia las métricas, el color ni la posición de la acción principal.
 
+La separación de contenido y acciones usa **24 px de aire** mediante el token compartido `--fg-dialog-actions-gap`, basado en `--fg-space-6`. La regla incluye formularios, importación, exportación, confirmaciones y avisos con acciones. En Swal son 24 px directos. En modales con cuerpo, pie y divisor se reparten **12 px al final del cuerpo y 12 px al inicio del pie**; la línea divisoria de 1 px se cuenta aparte. No exigir 24 px en cada lado ni 24 px totales incluyendo el borde.
+
+En una modal de altura fija, medir desde el final de la región de contenido desplazable, no desde el último campo: el espacio restante dentro de esa región puede ser intencional. La composición del pie o del área de acciones en [modals.css](../../../resources/css/Shared/modals.css) y [feedback.css](../../../resources/css/Shared/feedback.css) controla la separación una sola vez. No acumular márgenes en párrafos, listas u otros hijos, ni modificar el padding interno de cada panel para completarla. El pie no añade una altura mínima que aumente ese aire; su contenido y controles determinan su altura.
+
+Un loader sin acciones o una modal sin pie no reserva ese espacio. Cuando el contenido es desplazable, conservar el scroll del panel y el pie fijo con sus acciones disponibles. Verificar la composición con contenido corto y largo, en escritorio y móvil; la separación no cambia el espaciado propio de campos, títulos o controles.
+
 Los CRUD con búsqueda aplicada mantienen internamente filtros pendientes y aplicados. Como en Productos, no añaden un aviso de «cambios en los filtros» al escribir. Buscar aplica los campos; paginar, ordenar y descargar usan la consulta aplicada. El [patrón de CRUD sencillo](CRUD_SIMPLE.md) registra el comportamiento completo.
 
 En tablas, centra verticalmente el contenido y alinea por tipo de dato. Usa encabezados con alcance de columna y menús de fila al final. El ordenamiento, la selección múltiple, las acciones masivas, la exportación y las columnas configurables se habilitan por necesidad del flujo y contrato del servidor. Conserva el orden y los filtros aplicados. Para la presentación de carga, vacío y pie consulta [Interacciones](INTERACTION_PATTERNS.md).
@@ -40,6 +58,8 @@ En tablas, centra verticalmente el contenido y alinea por tipo de dato. Usa enca
 En listados por cursor, presenta el contador como filas de esa página o visibles. No inventes total, rango absoluto, número de página ni enlaces de primera/última. `CursorPaginator` oculta su contenido durante carga y bloquea extremos. El consumidor conserva su instancia si había resultados antes de cargar: desmontarlo al sustituir filas por el loader pierde la acción pendiente de foco. Después de actualizar el DOM, devuelve el foco a una acción disponible y la revela con desplazamiento `nearest`, también si cambió la altura de la página o el botón solicitado quedó deshabilitado.
 
 Ante un fallo conserva el reintento de la consulta solicitada, sin describirlo como cero resultados. Si una página con cursor queda vacía tras cambios del historial, ofrece «Volver al inicio»; el reinicio debe ser explícito. En los [CRUD sencillos](CRUD_SIMPLE.md), como Clientes, el pie visible sólo aparece con filas. La instancia se conserva durante la carga y se retira al confirmar vacío o error. La recuperación pasa a la tabla: reintento en el error y regreso al inicio en el vacío o error con cursor, sin mostrar Anterior/Siguiente ni «Mostrando 0». `RecordListStateRow` ofrece el slot `error-actions` para añadir esa recuperación junto al reintento. Al desaparecer el botón de recuperación, Clientes devuelve el foco al buscador.
+
+Los estados vacíos no duplican **Limpiar filtros** dentro de la tabla; esa acción permanece en la barra junto a Buscar, también sin coincidencias. En `RecordListStateRow`, definir `#default` de forma condicional sólo cuando existe una recuperación propia, como Volver al inicio con cursor. Evitar un slot con sólo comentarios o hijos ocultos que deje una botonera sin contenido. Los errores conservan su reintento y el slot `error-actions`. Este criterio ya se aplica a las tres tablas de Clientes y rige al crear o revisar otros listados.
 
 Los consumidores heredados, como [Caja](../modulos/caja/README.md#navegación-del-historial-por-cursor), mantienen su contrato de presentación y recuperación. Cambiar filtros o completar una mutación inicia una consulta nueva sin cursor; exportar usa los filtros aplicados completos. Conserva el descarte de respuestas antiguas y al desmontar. La validez del token, los permisos y el alcance se resuelven en backend.
 

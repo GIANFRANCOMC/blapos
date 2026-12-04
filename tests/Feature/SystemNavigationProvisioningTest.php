@@ -36,7 +36,6 @@ final class SystemNavigationProvisioningTest extends TestCase {
             "sc_operations" => "Operaciones y clientes",
             "sc_sales" => "Ventas",
             "sc_purchases" => "Compras",
-            "sc_cash" => "Caja",
             "sc_inventory" => "Inventario",
             "sc_items" => "Catálogo comercial",
             "sc_people" => "Equipo y activos",
@@ -62,10 +61,10 @@ final class SystemNavigationProvisioningTest extends TestCase {
             \App\Http\Middleware\ShareTenantAnnouncements::class,
         ]);
         $admin = \App\Models\System\Organizations\User::query()->where("email", "admin@example.test")->firstOrFail();
-        $routes = DB::table("sub_sections")->where("status", "active")->orderBy("id")->pluck("dom_route");
+        $routes = DB::table("sub_sections")->where("status", "active")->whereNotIn("dom_route", config("permissions.internal_modules", []))->orderBy("id")->pluck("dom_route");
 
         $this->actingAs($admin);
-        $this->assertCount(51, $routes);
+        $this->assertCount(47, $routes);
         foreach ($routes as $routeName) {
             $screen = $this->get(route($routeName));
             $this->assertSame(200, $screen->getStatusCode(), $routeName);
@@ -96,8 +95,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertSame([
             1 => "Registro de ventas",
             5 => "Registro de compras",
-            7 => "Operación de caja",
-            8 => "Resumen y gastos",
+            7 => "Caja y gastos",
             9 => "Servicios y asistencias",
             11 => "Gestión de clientes",
             13 => "Oferta comercial",
@@ -115,7 +113,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertDatabaseMissing("menu_groups", ["section_id" => 1]);
 
         $this->assertSame(
-            ["Servicios y asistencias", "Gestión de clientes", "Atención al cliente"],
+            ["Servicios y asistencias", "Gestión de clientes", "Caja y gastos"],
             DB::table("menu_groups")
                 ->where("section_id", 2)
                 ->orderBy("order")
@@ -129,8 +127,11 @@ final class SystemNavigationProvisioningTest extends TestCase {
                 "tracking_attendances.index",
                 "customers.index",
                 "tracking_subscriptions.index",
-                "tracking_notifications.index",
                 "book_complaints.index",
+                "cash_registers.index",
+                "misc_expenses.index",
+                "cash_movements.index",
+                "cash_summary.index",
             ],
             DB::table("companies_sub_sections as company_modules")
                 ->join("sub_sections as modules", "modules.id", "=", "company_modules.sub_section_id")
@@ -166,19 +167,24 @@ final class SystemNavigationProvisioningTest extends TestCase {
             ->where("status", "active")
             ->count());
 
-        $this->assertSame(51, $catalogCount);
+        $this->assertSame(49, $catalogCount);
         $this->assertSame($catalogCount, $companyCount);
         $this->assertSame($catalogCount, $adminCount);
 
     }
 
-    public function test_every_catalog_module_is_enabled_by_default_with_a_registered_route(): void {
+    public function test_every_catalog_module_is_enabled_with_a_public_route_or_an_explicit_internal_identity(): void {
 
         $modules = DB::table("sub_sections")->where("status", "active")->get();
         $this->assertNotEmpty($modules);
         $this->assertDatabaseHas("sub_sections", ["dom_route" => "sales.pos", "dom_label" => "POS venta"]);
         foreach($modules as $module) {
-            $this->assertTrue(Route::has($module->dom_route), $module->dom_route);
+            if(in_array($module->dom_route, config("permissions.internal_modules", []), true)) {
+                $this->assertContains((int) $module->id, [102, 103]);
+                $this->assertFalse(Route::has($module->dom_route), $module->dom_route);
+            }else {
+                $this->assertTrue(Route::has($module->dom_route), $module->dom_route);
+            }
             $this->assertTrue((bool) $module->is_enabled_by_default, $module->dom_route);
         }
 
@@ -581,7 +587,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertDatabaseHas("sub_sections", ["id" => 10, "dom_route" => "favorites.index"]);
         $this->assertDatabaseHas("sections", ["id" => 4, "status" => "inactive"]);
         $this->assertDatabaseHas("sections", ["id" => 12, "status" => "inactive"]);
-        $this->assertSame(10, DB::table("sections")->where("status", "active")->count());
+        $this->assertSame(9, DB::table("sections")->where("status", "active")->count());
         $this->assertDatabaseHas("menu_groups", ["id" => 12, "status" => "inactive"]);
         $this->assertDatabaseHas("menu_groups", ["id" => 31, "status" => "active"]);
         $this->assertDatabaseHas("sub_sections", ["id" => 40, "section_id" => 2, "menu_group_id" => 11, "dom_route" => "customers.index"]);
@@ -1094,7 +1100,8 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $response->assertSee("id=\"menu-parent-items\"", false);
         $response->assertSee("id=\"menu-parent-sales\"", false);
         $response->assertSee("id=\"menu-parent-purchases\"", false);
-        $response->assertSee("id=\"menu-parent-cash\"", false);
+        $response->assertDontSee("id=\"menu-parent-cash\"", false);
+        $response->assertSee("id=\"menu-parent-operations\"", false);
         $response->assertDontSee("id=\"brNavigationPreview\"", false);
         $response->assertSee('data-navigation-world="Analítica"', false);
         $response->assertDontSee("br-menu-category__full", false);
@@ -1241,9 +1248,6 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
         $expectedPaths = [
             "cash_registers.index" => "/cashRegisters",
-            "cash_sessions.index" => "/cashRegisters/sessions",
-            "cash_movements.index" => "/cashRegisters/movements",
-            "cash_summary.index" => "/cashRegisters/summary",
             "misc_expenses.index" => "/cashRegisters/miscExpenses",
         ];
 
@@ -1259,22 +1263,22 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertFalse(Route::has("cash_registers.sessions.index"));
         $this->assertFalse(Route::has("cash_registers.movements.index"));
         $this->assertFalse(Route::has("cash_registers.summary.index"));
-        $this->assertTrue(Route::has("cash_sessions.list"));
+        $this->assertFalse(Route::has("cash_sessions.index"));
+        $this->assertFalse(Route::has("cash_sessions.list"));
         $this->assertSame("/cashRegisters/initParams", parse_url(route("cash_registers.initParams"), PHP_URL_PATH));
-        $this->assertSame("/cashRegisters/sessions/initParams", parse_url(route("cash_sessions.initParams"), PHP_URL_PATH));
-        $this->assertSame("/cashRegisters/movements/initParams", parse_url(route("cash_movements.initParams"), PHP_URL_PATH));
-        $this->assertSame("/cashRegisters/summary/initParams", parse_url(route("cash_summary.initParams"), PHP_URL_PATH));
+        $this->assertFalse(Route::has("cash_sessions.initParams"));
+        $this->assertSame("/cashRegisters/42/sessions/initParams", parse_url(route("cash_registers.sessions.initParams", ["id" => 42]), PHP_URL_PATH));
+        $this->assertSame("/cashRegisters/42/movements/initParams", parse_url(route("cash_registers.movements.initParams", ["id" => 42]), PHP_URL_PATH));
+        $this->assertSame("/cashRegisters/42/summary/initParams", parse_url(route("cash_registers.summary.initParams", ["id" => 42]), PHP_URL_PATH));
         $this->assertSame("/cashRegisters/miscExpenses/initParams", parse_url(route("misc_expenses.initParams"), PHP_URL_PATH));
         $this->assertSame("/cashRegisters/sessions/42/closePreview", parse_url(route("cash_sessions.preview", ["id" => 42]), PHP_URL_PATH));
         $this->assertTrue(Route::has("cash_sessions.open"));
         $this->assertTrue(Route::has("cash_sessions.close"));
-        $this->assertTrue(Route::has("cash_movements.list"));
-        $this->assertTrue(Route::has("cash_movements.store"));
-        $this->assertTrue(Route::has("cash_movements.export"));
-        $this->assertTrue(Route::has("cash_summary.data"));
-        $this->assertFalse(Route::has("cash_registers.sessions"));
-        $this->assertFalse(Route::has("cash_registers.movements"));
-        $this->assertFalse(Route::has("cash_registers.summary"));
+        foreach(["cash_movements.index", "cash_movements.list", "cash_movements.store", "cash_movements.export", "cash_summary.index", "cash_summary.data"] as $removed) $this->assertFalse(Route::has($removed));
+        $this->assertSame("/cashRegisters/42/sessions", parse_url(route("cash_registers.sessions", ["id" => 42]), PHP_URL_PATH));
+        $this->assertSame("/cashRegisters/42/movements", parse_url(route("cash_registers.movements", ["id" => 42]), PHP_URL_PATH));
+        $this->assertSame("/cashRegisters/42/miscExpenses", parse_url(route("cash_registers.miscExpenses", ["id" => 42]), PHP_URL_PATH));
+        $this->assertSame("/cashRegisters/42/summary", parse_url(route("cash_registers.summary", ["id" => 42]), PHP_URL_PATH));
 
         $legacyPaths = array_filter(
             array_map(fn($route) => $route->uri(), Route::getRoutes()->getRoutes()),
@@ -1314,7 +1318,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $customerSections = DB::table("sub_sections")
             ->join("sections", "sections.id", "=", "sub_sections.section_id")
             ->whereIn("sub_sections.dom_route", [
-                "tracking_notifications.index",
+                "customers.index",
                 "book_complaints.index",
             ])
             ->pluck("sections.dom_label")
@@ -1323,6 +1327,9 @@ final class SystemNavigationProvisioningTest extends TestCase {
             ->all();
 
         $this->assertSame(["Operaciones y clientes"], $customerSections);
+        $this->assertDatabaseHas("sub_sections", ["id" => 45, "menu_group_id" => 11, "order" => 3, "dom_route" => "book_complaints.index"]);
+        $this->assertDatabaseMissing("sub_sections", ["id" => 44]);
+        $this->assertDatabaseMissing("menu_groups", ["id" => 10]);
         $this->assertFalse(DB::table("sections")->where("dom_label", "Atención al cliente")->exists());
         $this->assertFalse(DB::table("sections")->where("dom_label", "Colaboradores")->exists());
 

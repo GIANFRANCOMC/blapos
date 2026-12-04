@@ -13,14 +13,16 @@ use RuntimeException;
 
 final class CashRegisterService {
 
-    public function listRegisters(?int $userId = null) {
+    public function listRegisters(?int $userId = null, ?array $actions = null) {
 
         $query = CashRegister::query()
             ->select(["id", "branch_id", "code", "name", "is_main", "status"])
-            ->with([
-                "branch:id,name",
-                "openSession:id,cash_register_id,expected_amount,status",
-            ]);
+            ->with(["branch:id,name"]);
+
+        $view = $actions === null || ($actions["view"] ?? false) === true;
+        $operate = $actions !== null && ($actions["operate"] ?? false) === true;
+        if($view) $query->with("openSession:id,cash_register_id,expected_amount,status");
+        elseif($operate) $query->with("openSession:id,cash_register_id,status");
 
         $cashRegisterIds = $userId !== null
             ? CompanyReferenceDataService::forUser($userId)->allowedCashRegisterIds()
@@ -33,9 +35,19 @@ final class CashRegisterService {
         }
 
         $registers = $query->orderBy("name")->orderBy("id")->get();
-        CashSessionProjection::loadMovementTotals($registers->pluck("openSession")->filter()->values());
+        if($view) CashSessionProjection::loadMovementTotals($registers->pluck("openSession")->filter()->values());
 
-        return $registers->map(fn(CashRegister $register) => $this->formatRegister($register));
+        return $registers->map(function(CashRegister $register) use ($view, $operate): array {
+            if($view) return $this->formatRegister($register);
+            $data = $register->only(["id", "code", "name", "is_main", "status"]);
+            $data["branch"] = $register->branch?->setAppends([]);
+            if($operate) {
+                $data["is_open"] = $register->openSession !== null;
+                $data["open_session"] = $register->openSession?->only(["id", "cash_register_id", "status"]);
+            }
+
+            return $data;
+        });
 
     }
 

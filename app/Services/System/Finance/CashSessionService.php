@@ -18,11 +18,20 @@ use RuntimeException;
 
 final class CashSessionService {
 
-    public function listSessions(array $filters, int $perPage, ?int $userId = null, ?string $cursor = null): CashCursorPaginator {
+    public function listRegisterSessions(int $registerId, array $filters, int $userId, ?string $cursor = null): CashCursorPaginator {
+
+        $filters = array_intersect_key($filters, array_flip(["search", "status", "date_from", "date_to", "user_id", "payment_method_id"]));
+        $filters = array_replace($filters, CashRegisterAccess::cursorContext($userId, $registerId));
+
+        return $this->listSessions($filters, 10, $userId, $cursor, "registerSessions");
+
+    }
+
+    public function listSessions(array $filters, int $perPage, ?int $userId = null, ?string $cursor = null, string $cursorEntity = "sessions"): CashCursorPaginator {
 
         if(empty($filters["search"]) || DB::transactionLevel() > 0) {
 
-            return $this->paginateSessions($filters, $perPage, $userId, $cursor, false);
+            return $this->paginateSessions($filters, $perPage, $userId, $cursor, false, $cursorEntity);
 
         }
 
@@ -30,19 +39,22 @@ final class CashSessionService {
         // SET TRANSACTION changes only the next transaction, preserving the session default.
         DB::statement("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
 
-        return DB::transaction(fn() => $this->paginateSessions($filters, $perPage, $userId, $cursor, true));
+        return DB::transaction(fn() => $this->paginateSessions($filters, $perPage, $userId, $cursor, true, $cursorEntity));
 
     }
 
-    private function paginateSessions(array $filters, int $perPage, ?int $userId, ?string $cursor, bool $snapshot): CashCursorPaginator {
+    private function paginateSessions(array $filters, int $perPage, ?int $userId, ?string $cursor, bool $snapshot, string $cursorEntity): CashCursorPaginator {
 
         $baseFilters = $filters;
         unset($baseFilters["search"]);
-        $query = CashSessionProjection::withListRelations($this->sessionsQuery($baseFilters, $userId, false));
+        $query = $this->sessionsQuery($baseFilters, $userId, false);
+        $query = $cursorEntity === "registerSessions"
+            ? CashSessionProjection::withHistoryRelations($query)
+            : CashSessionProjection::withListRelations($query);
         $search = !empty($filters["search"])
             ? new CashSessionSearch((string) $filters["search"], ($filters["status"] ?? null) ?: null, !empty($filters["cash_register_id"]))
             : null;
-        $page = CashCursorPagination::paginate($query, "sessions", $filters, $perPage, $userId, $cursor,
+        $page = CashCursorPagination::paginate($query, $cursorEntity, $filters, $perPage, $userId, $cursor,
             $search === null ? null : fn(Builder $bounded, string $direction, int $limit) => $snapshot
                 ? $search->pageInSnapshot($bounded, $direction, $limit)
                 : $search->page($bounded, $direction, $limit));

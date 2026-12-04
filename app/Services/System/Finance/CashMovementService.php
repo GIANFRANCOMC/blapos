@@ -8,6 +8,7 @@ use App\Helpers\System\{Numbers, Utilities};
 use App\Models\System\Finance\{CashMovement, CashSession};
 use App\Services\System\Organizations\Companies\{CompanySettingService};
 use Carbon\{Carbon};
+use DomainException;
 use Illuminate\Database\Eloquent\{Builder};
 use Illuminate\Support\Facades\{DB};
 use Illuminate\Support\{LazyCollection};
@@ -15,11 +16,27 @@ use Illuminate\Validation\{ValidationException};
 
 final class CashMovementService {
 
-    public function listMovements(array $filters, int $perPage, ?int $userId = null, ?string $cursor = null): CashCursorPaginator {
+    public function listRegisterMovements(int $registerId, array $filters, int $userId, ?string $cursor = null): CashCursorPaginator {
+
+        $filters = array_replace($filters, CashRegisterAccess::cursorContext($userId, $registerId));
+
+        return $this->listMovements($filters, 10, $userId, $cursor, "registerMovements");
+
+    }
+
+    public function listMovements(array $filters, int $perPage, ?int $userId = null, ?string $cursor = null, string $cursorEntity = "movements"): CashCursorPaginator {
 
         $search = $this->searchFor($filters);
 
-        return CashCursorPagination::paginate($this->movementsQuery($filters, $userId), "movements", $filters, $perPage, $userId, $cursor,
+        $queryFilters = $filters;
+        if($cursorEntity === "registerMovements") unset($queryFilters["branch_id"]);
+        $query = $this->movementsQuery($queryFilters, $userId);
+        if($cursorEntity === "registerMovements") {
+            $query->select(["id", "cash_session_id", "payment_method_id", "user_id", "movement_type", "reference", "note", "occurred_at", "amount"])
+                ->setEagerLoads([])->with(["paymentMethod:id,name", "user" => fn($users) => $users->select(["id", "name"])->setEagerLoads([])]);
+        }
+
+        return CashCursorPagination::paginate($query, $cursorEntity, $filters, $perPage, $userId, $cursor,
             $search === null ? null : fn(Builder $bounded, string $direction, int $limit) => $search->page($bounded, $direction, $limit))
             ->through($this->projectMovement(...));
 
@@ -57,14 +74,19 @@ final class CashMovementService {
 
     }
 
-    public function registerMovement(int $userId, array $data): CashMovement {
+    public function registerMovement(int $userId, array $data, ?int $registerId = null): CashMovement {
 
-        return DB::transaction(function() use ($userId, $data) {
+        return DB::transaction(function() use ($userId, $data, $registerId) {
 
             $session = CashSession::query()
-                ->where("status", "open")
+                ->when($registerId === null, fn($query) => $query->where("status", "open"))
+                ->when($registerId !== null, fn($query) => $query->where("cash_register_id", $registerId))
                 ->lockForUpdate()
                 ->findOrFail((int) $data["cash_session_id"]);
+
+            if($registerId !== null && $session->status !== "open") {
+                throw new DomainException("Este turno ya se cerró. Actualiza la ficha antes de registrar el movimiento.");
+            }
 
             CashRegisterAccess::assertAccess($userId, (int) $session->cash_register_id);
 
@@ -186,6 +208,15 @@ final class CashMovementService {
 
     }
 
+    public function registerMovementsForExport(int $registerId, array $filters, int $userId): LazyCollection {
+
+        $filters = array_replace($filters, CashRegisterAccess::cursorContext($userId, $registerId));
+        unset($filters["branch_id"]);
+
+        return $this->movementsForExport($filters, $userId);
+
+    }
+
     private function searchFor(array $filters): ?CashMovementSearch {
 
         $term = $filters["search"] ?? null;
@@ -212,7 +243,7 @@ final class CashMovementService {
     private function projectMovement(CashMovement $movement): CashMovement {
 
         $movement->user?->setAppends([]);
-        $movement->branch?->setAppends([]);
+        if($movement->relationLoaded("branch")) $movement->branch?->setAppends([]);
 
         return $movement;
 

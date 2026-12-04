@@ -81,9 +81,6 @@ Route::middleware(["auth", "verified", "module.permission", "resource.scope", "n
     Route::prefix("/favorites")->group($systemRoute."/Essentials/Home.php");
     Route::prefix("/reports")->group($systemRoute."/Essentials/Report.php");
 
-    // Customers (Tracking Notifications)
-    Route::prefix("/tracking_notifications")->group($systemRoute."/Customers/TrackingNotification.php");
-
     // Organizations
     Route::prefix("/book_complaints")->group($systemRoute."/Organizations/BookComplaint.php");
     Route::prefix("/branches")->group($systemRoute."/Organizations/Branch.php");
@@ -102,8 +99,6 @@ Route::middleware(["auth", "verified", "module.permission", "resource.scope", "n
     // Finance
     Route::prefix("/cashRegisters")->group($systemRoute."/Finance/CashRegister.php");
     Route::prefix("/cashRegisters/sessions")->group($systemRoute."/Finance/CashSession.php");
-    Route::prefix("/cashRegisters/movements")->group($systemRoute."/Finance/CashMovement.php");
-    Route::prefix("/cashRegisters/summary")->group($systemRoute."/Finance/CashSummary.php");
     Route::prefix("/accounts_receivable")->group($systemRoute."/Finance/AccountsReceivable.php");
     Route::prefix("/accounts_payable")->group($systemRoute."/Finance/AccountsPayable.php");
     Route::prefix("/cashRegisters/miscExpenses")->group($systemRoute."/Finance/MiscExpense.php");

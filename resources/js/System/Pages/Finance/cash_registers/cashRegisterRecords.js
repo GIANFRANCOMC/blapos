@@ -1,0 +1,53 @@
+import axios from 'axios';
+import {cursorRequest} from '../../../Helpers/CursorPagination.js';
+
+export function cashRecordRoute(baseRoute, id, resource, suffix = '') {
+    if(!/^[1-9]\d{0,19}$/.test(String(id)) || !['movements', 'miscExpenses'].includes(resource)) throw new TypeError('Invalid cash register resource');
+    return `${baseRoute.replace(/\/$/, '')}/${encodeURIComponent(id)}/${resource}${suffix}`;
+}
+export const emptyCashRecordFilters = () => ({search: '', status: '', movement_type: '', date_from: '', date_to: '', payment_method_id: null});
+export function cashRecordFilters(filters, resource) {
+    const result = {search: String(filters.search || '').trim(), date_from: filters.date_from || '', date_to: filters.date_to || ''};
+    return resource === 'movements' ? {...result, movement_type: filters.movement_type || '', payment_method_id: filters.payment_method_id || null} : {...result, status: filters.status || ''};
+}
+function json(response) {
+    const payload = response?.data;
+    if(typeof payload === 'string' && /<!doctype|<html/i.test(payload)) throw Object.assign(new Error('Expired session'), {code: 'SESSION_EXPIRED'});
+    if(!payload || typeof payload !== 'object' || payload.bool === false) throw new Error('Invalid cash record response');
+    return payload;
+}
+const config = signal => ({signal, timeout: 20000, headers: {Accept: 'application/json'}});
+export async function fetchCashRecordOptions({baseRoute, id, resource}, signal, transport = axios) {
+    const payload = json(await transport.get(cashRecordRoute(baseRoute, id, resource, '/initParams'), config(signal)));
+    if(!payload.data || typeof payload.data !== 'object' || !payload.data.actions) throw new Error('Invalid cash record options');
+    return payload.data;
+}
+export async function fetchCashRecordPage({baseRoute, id, resource, filters, link}, signal, transport = axios) {
+    const request = cursorRequest(cashRecordRoute(baseRoute, id, resource), link, {per_page: 10, filter: cashRecordFilters(filters, resource)});
+    const payload = json(await transport.get(request.route, {...config(signal), params: request.data}));
+    if(payload.data?.pagination_type !== 'cursor' || !Array.isArray(payload.data?.data)) throw new Error('Invalid cash record page');
+    return payload.data;
+}
+export async function storeCashRecord({baseRoute, id, resource, payload}, signal, transport = axios) {
+    return json(await transport.post(cashRecordRoute(baseRoute, id, resource), payload, config(signal)));
+}
+export async function cancelCashRecord({baseRoute, id, expenseId}, signal, transport = axios) {
+    if(!/^[1-9]\d{0,19}$/.test(String(expenseId))) throw new TypeError('Invalid expense');
+    return json(await transport.patch(cashRecordRoute(baseRoute, id, 'miscExpenses', `/${encodeURIComponent(expenseId)}/cancel`), {}, config(signal)));
+}
+export async function downloadCashRecords({baseRoute, id, filters}, signal, transport = axios) {
+    let response;
+    try {response = await transport.get(cashRecordRoute(baseRoute, id, 'movements', '/export'), {...config(signal), params: {filter: cashRecordFilters(filters, 'movements')}, responseType: 'blob'});}
+    catch(error) {
+        if(error?.response?.data instanceof Blob) {
+            try {const payload = JSON.parse(await error.response.data.text()); const message = payload.msg || payload.message || Object.values(payload.errors || {}).flat()[0]; if(typeof message === 'string') error.publicMessage = message;}
+            catch {/* Invalid/non-JSON error bodies keep the contextual fallback. */}
+        }
+        throw error;
+    }
+    if(signal?.aborted) throw new DOMException('Request cancelled', 'AbortError');
+    if(!(response.data instanceof Blob) || /application\/json|text\/html/i.test(response.data.type)) throw new Error('Invalid cash export');
+    const url = URL.createObjectURL(response.data), anchor = document.createElement('a');
+    try {anchor.href = url; anchor.download = 'caja_movimientos.csv'; document.body.appendChild(anchor); anchor.click();}
+    finally {anchor.remove(); URL.revokeObjectURL(url);}
+}

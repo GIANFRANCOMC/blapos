@@ -38,4 +38,9 @@ test("el loader conserva la devolución de foco por defecto y permite que el for
     swals({show: false});
     assert.equal(closed, 1);
     assert.equal(calls.length, 4);
+    const lifecycle = {willOpen() {}, didOpen() {}, didDestroy() {}};
+    swals({formValidation: true, returnFocus: false, ...lifecycle});
+    assert.equal(calls[4].formValidation, true);
+    for(const hook of Object.keys(lifecycle)) assert.equal(calls[4][hook], lifecycle[hook]);
+    assert.equal(Object.hasOwn(calls[0], "formValidation"), false, "los loaders heredados mantienen su contexto");
 });

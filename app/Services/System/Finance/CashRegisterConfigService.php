@@ -17,13 +17,19 @@ final class CashRegisterConfigService extends BaseConfigService {
 
     }
 
+    protected static function cachePages(): array {
+
+        return ["main", "directory"];
+
+    }
+
     protected static function buildConfig(string $page, ?int $userId = null): stdClass {
 
         $references = CompanyReferenceDataService::forUser($userId);
 
         return self::data([
             "branches" => $references->activeBranchOptions(),
-            "paymentMethods" => $references->paymentMethodOptionsFor("sale"),
+            "paymentMethods" => $page === "directory" ? [] : $references->paymentMethodOptionsFor("sale"),
         ]);
 
     }

@@ -11,10 +11,12 @@ use Illuminate\Support\Facades\{DB};
 final class AccessProfilesSeeder extends Seeder {
 
     private const PROFILE_PERMISSIONS = [
+        // Stable catalog identities include internal modules; they need no standalone HTTP page.
         "vendedor" => [
             ["routes" => ["home.index", "account.index", "products.index", "services.index", "subscriptions.index", "categories.index", "brands.index"], "actions" => ["view"]],
             ["routes" => ["customers.index", "sales.create", "sales.index", "sales.pos", "quotations.create", "quotations.index", "service_sessions.index"], "actions" => ["view", "create", "update", "operate"]],
-            ["routes" => ["cash_sessions.index", "cash_movements.index"], "actions" => ["view", "operate"]],
+            ["routes" => ["cash_movements.index"], "actions" => ["view", "operate"]],
+            ["routes" => ["cash_registers.index"], "actions" => ["history", "operate"]],
         ],
         "compras" => [
             ["routes" => ["home.index", "account.index", "products.index", "services.index", "subscriptions.index", "categories.index", "brands.index", "stocks_management.kardex.index", "stocks_management.valued.index"], "actions" => ["view"]],
@@ -28,7 +30,8 @@ final class AccessProfilesSeeder extends Seeder {
             ["routes" => ["home.index", "account.index", "reports.index", "companies.index", "branches.index", "users.index", "customers.index", "products.index", "services.index", "subscriptions.index", "sales.index", "purchases.index", "stocks_management.stock.index", "stocks_management.transfers.index", "stocks_management.guides.index", "stocks_management.kardex.index", "stocks_management.valued.index", "cash_summary.index", "cash_movements.index"], "actions" => ["view", "export"]],
         ],
         "contador" => [
-            ["routes" => ["home.index", "account.index", "reports.index", "companies.index", "sales.index", "purchases.index", "accounts_receivable.index", "accounts_payable.index", "cash_registers.index", "cash_sessions.index", "cash_movements.index", "cash_summary.index", "misc_expenses.index", "stocks_management.valued.index"], "actions" => ["view", "export"]],
+            ["routes" => ["home.index", "account.index", "reports.index", "companies.index", "sales.index", "purchases.index", "accounts_receivable.index", "accounts_payable.index", "cash_registers.index", "cash_movements.index", "cash_summary.index", "misc_expenses.index", "stocks_management.valued.index"], "actions" => ["view", "export"]],
+            ["routes" => ["cash_registers.index"], "actions" => ["history"]],
             ["routes" => ["accounts_receivable.index", "accounts_payable.index", "misc_expenses.index", "cash_movements.index"], "actions" => ["view", "create", "update", "operate", "export"]],
         ],
     ];

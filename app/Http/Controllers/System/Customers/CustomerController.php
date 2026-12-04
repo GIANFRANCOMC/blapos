@@ -11,7 +11,7 @@ use App\Http\Requests\System\Customers\Customers\{ImportCustomersRequest, ListCu
 use App\Imports\System\Customers\{CustomerImport};
 use App\Models\System\Customers\{Subscription};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
-use App\Services\System\Customers\Customers\{CustomerConfigService, CustomerDirectorySearch, CustomerService};
+use App\Services\System\Customers\Customers\{CustomerConfigService, CustomerDirectorySearch, CustomerRelatedAccess, CustomerService};
 use App\Services\System\Devices\BiometricDevices\{BiometricDeviceService};
 use App\Services\System\General\{AutomaticMasterDataService};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
@@ -48,6 +48,10 @@ class CustomerController extends BaseController {
         $params->config->actions = [
             "view" => RolePermissionService::canAccessRoute($actor, "customers.show", "GET"),
             "history" => RolePermissionService::canAccessRoute($actor, "customers.history", "GET"),
+            "notifications" => RolePermissionService::canAccessRoute($actor, "customers.notifications", "GET"),
+            "subscriptions" => CustomerRelatedAccess::allows($actor, "subscriptions"),
+            "complaints" => CustomerRelatedAccess::allows($actor, "complaints"),
+            "retryNotification" => RolePermissionService::canAccessRoute($actor, "customers.retryNotification", "PATCH"),
             "create" => RolePermissionService::canAccessRoute($actor, "customers.store", "POST"),
             "update" => RolePermissionService::canAccessRoute($actor, "customers.update", "PATCH"),
             "import" => RolePermissionService::canAccessRoute($actor, "customers.import", "POST"),

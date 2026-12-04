@@ -655,7 +655,7 @@
 .swal2-popup.fg-home-confirmation .swal2-actions {
     grid-column: 1 / 4 !important;
     justify-self: center;
-    margin: 1.25rem auto 0;
+    margin: calc(var(--fg-dialog-actions-gap) - var(--fg-swal-row-gap, 0px)) auto 0;
     gap: 0.5rem;
 }
 .swal2-popup.fg-home-confirmation .fg-button--secondary:hover,

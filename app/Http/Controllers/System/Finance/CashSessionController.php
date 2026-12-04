@@ -5,46 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\System\Finance;
 
 use App\Http\Controllers\System\Base\{BaseController};
-use App\Http\Requests\System\Finance\{CashFilterRequest, CloseCashSessionRequest, OpenCashSessionRequest};
-use App\Services\System\Finance\{CashRegisterOptionsService, CashSessionConfigService, CashSessionService};
-use Illuminate\Contracts\View\{View};
+use App\Http\Requests\System\Finance\{CloseCashSessionRequest, OpenCashSessionRequest};
+use App\Services\System\Finance\{CashSessionService};
 use Illuminate\Http\{JsonResponse};
 use RuntimeException;
 
 final class CashSessionController extends BaseController {
 
     public function __construct(private readonly CashSessionService $service) {
-
-    }
-
-    public function index(): View {
-
-        return view("System/general/Finance/cash_sessions/main");
-
-    }
-
-    public function initParams(): JsonResponse {
-
-        $params = clone CashSessionConfigService::getInitParams("main", $this->getUserId());
-        $params->config = clone $params->config;
-        // Open-session state is fresh for every request, outside reference-data cache.
-        $params->config->registers = CashRegisterOptionsService::registers($this->getUserId(), false);
-
-        return response()->json($params);
-
-    }
-
-    public function list(CashFilterRequest $request): JsonResponse {
-
-        return response()->json([
-            "bool" => true,
-            "data" => $this->service->listSessions(
-                $request->filters(),
-                $this->getPerPage($request),
-                $this->getUserId(),
-                $request->validated("cursor")
-            ),
-        ]);
 
     }
 

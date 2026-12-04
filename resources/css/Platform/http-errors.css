@@ -87,8 +87,8 @@
 .platform-error-modal .platform-modal__head .platform-error-modal__origin { margin: var(--fg-space-1) 0 0; color: var(--fg-muted); font-size: var(--fg-help-size); line-height: 1.45; overflow-wrap: anywhere; }
 .platform-error-modal__origin strong { color: var(--fg-text); font-weight: var(--fg-label-weight); }
 .platform-error-modal .platform-icon-button { flex: none; inline-size: var(--fg-control-height); block-size: var(--fg-control-height); border-radius: var(--fg-radius); }
-.platform-error-modal .platform-modal__body { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: var(--fg-space-5); }
-.platform-error-modal .platform-modal__footer { flex-direction: row; align-items: center; padding: var(--fg-space-3) var(--fg-space-5); }
+.platform-error-modal .platform-modal__body { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: var(--fg-space-5); padding-block-end: calc(var(--fg-dialog-actions-gap) / 2); }
+.platform-error-modal .platform-modal__footer { flex-direction: row; align-items: center; padding: var(--fg-space-3) var(--fg-space-5); padding-block-start: calc(var(--fg-dialog-actions-gap) / 2); }
 .platform-error-detail { display: grid; min-inline-size: 0; gap: var(--fg-space-5); }
 .platform-error-detail-reference { display: grid; min-inline-size: 0; gap: var(--fg-space-2); }
 .platform-error-detail-reference h3 { margin: 0; color: var(--fg-muted); font-size: var(--fg-help-size); font-weight: var(--fg-label-weight); line-height: 1.4; }
@@ -123,7 +123,10 @@
     .platform-error-filters .form-control[type="date"] { padding-inline: var(--fg-space-2); }
     .platform-error-modal.platform-modal { padding: var(--fg-space-2); }
     .platform-error-modal .platform-error-modal__dialog { max-block-size: calc(100svh - 2 * var(--fg-space-2)); }
-    .platform-error-modal .platform-modal__head, .platform-error-modal .platform-modal__body, .platform-error-modal .platform-modal__footer { padding: var(--fg-space-4); }
+    .platform-error-modal .platform-modal__head, .platform-error-modal .platform-modal__body, .platform-error-modal .platform-modal__footer { padding-inline: var(--fg-space-4); }
+    .platform-error-modal .platform-modal__head { padding-block: var(--fg-space-4); }
+    .platform-error-modal .platform-modal__body { padding-block-start: var(--fg-space-4); }
+    .platform-error-modal .platform-modal__footer { padding-block-end: var(--fg-space-4); }
     .platform-error-modal .platform-icon-button { min-inline-size: 44px; min-block-size: 44px; }
     .platform-error-detail-grid > div { grid-template-columns: minmax(0, 1fr); gap: var(--fg-space-1); }
 }

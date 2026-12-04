@@ -35,7 +35,7 @@ final class WorkspaceController extends BaseController {
         $overview = $this->overviewService->forUser($user);
         $firstName = Str::before(trim($user->name), " ");
         $supportContact = app(PlatformSupportService::class)->contact();
-        $breadcrumbSection = CompanySectionService::getSections($user->role?->id)
+        $breadcrumbSection = CompanySectionService::getNavigationSections($user->role?->id)
             ->first(fn($section) => $section->subSections->contains("dom_route", "home.index"));
         $breadcrumbPage = $breadcrumbSection?->subSections->firstWhere("dom_route", "home.index");
 

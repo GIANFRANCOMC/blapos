@@ -2,7 +2,7 @@
 
 ## Qué hace
 
-Permite administrar reclamos, quejas y sugerencias recibidas desde System o Guest. Se encuentra en **Operaciones y clientes → Atención al cliente**.
+Permite administrar reclamos, quejas y sugerencias recibidas desde System o Guest. Su entrada de System se encuentra en **Operaciones y clientes → Gestión de clientes**. El traslado conserva el ID 45, sus rutas y permisos; la atención pública de Guest mantiene su contrato.
 
 ## Archivos
 
@@ -15,6 +15,7 @@ Permite administrar reclamos, quejas y sugerencias recibidas desde System o Gues
 ## Campos necesarios
 
 - `branch_id`
+- `customer_id` nullable: vínculo histórico estable cuando existe una coincidencia documental inequívoca.
 - `identity_document_type_id`
 - `document_number`
 - `name`
@@ -35,6 +36,19 @@ Permite administrar reclamos, quejas y sugerencias recibidas desde System o Gues
 - Todo reclamo debe asociarse a una sucursal activa de la empresa.
 - `BookComplaintConfigService` contiene tipos, estados y documentos de identidad.
 - Actualizar un reclamo no invalida `initParams`, porque esos maestros no cambian.
+- El listado, la gestión de un caso y sus adjuntos del módulo autónomo reciben el actor explícito y aplican su alcance de sucursales antes de resolver datos. Un caso de otra sede no se puede gestionar o descargar usando las rutas antiguas para eludir el alcance de la ficha.
+
+## Vínculo estable con Clientes
+
+La migración normal `2026_12_03_000003_link_customer_complaints` añade `customer_id` nullable con FK a `customers`, `nullOnDelete` e índices `(customer_id,id)` y `(customer_id,branch_id,id)`. También indexa la consulta por cliente de `subscriptions`. Su backfill usa una única operación SQL y sólo vincula candidatos únicos con el mismo tipo y documento comparado byte a byte; conserva ceros iniciales y Unicode, no equipara variantes por la intercalación y no usa nombre o correo. Excluye documento vacío y el cliente genérico identificado por el tipo `doc.trib.no.dom.sin.ruc` y número `999999999`. No cambia snapshots, estados, fechas ni respuestas. Sin coincidencia o ante ambigüedad, el vínculo permanece `null`.
+
+Los modelos de Guest y System comparten `LinksComplaintCustomer` y `CustomerComplaintLink`: al crear fijan el vínculo con la misma regla y no aceptan un `customer_id` como autoridad de pertenencia. La edición del cliente o de la atención y las lecturas no recalculan este vínculo. Cambiar el documento del cliente no traslada sus reclamaciones a otra persona; crear después un cliente con el documento antiguo tampoco las reasigna. Un caso no vinculado no se atribuye automáticamente durante la consulta. La baja física del cliente pone el FK en `null` y conserva la declaración legal.
+
+El tipo, documento y nombre declarados siguen en `book_complaints`. El detalle integrado entrega `declared_customer` y `declared_identity_differs` para mostrar ese snapshot incluso cuando difiere de la ficha actual. La vinculación por documento autodeclarado no acredita identidad autenticada del remitente.
+
+`GET /customers/{id}/complaints` entrega diez filas por cursor sin descripción, petición, respuestas, adjuntos ni historial de estados. El detalle de `GET /customers/{id}/complaints/{complaint}` carga esos textos y los metadatos de adjuntos sólo al solicitarlo, sin blobs ni rutas físicas. El historial de estados continúa en la gestión autónoma. Las nuevas rutas de detalle y descarga requieren acceso vigente al directorio de Clientes y `view` de Libro, además del alcance efectivo por sucursal y la pertenencia real al cliente. La descarga exige también el prefijo físico `tenants/{tenantUuid}/complaints/{complaint}/`; un archivo fuera de él responde 404.
+
+Los filtros de estado, tipo, sucursal y fecha de creación conservan el contexto de cursor ligado a tenant, actor, sesión y cliente. [Clientes](05_customers.md) describe el contrato compartido. Las pruebas dirigidas cubren vínculos, edición del documento, snapshots, cursor, permisos y sucursales de rutas nuevas y antiguas; la integración real comprueba backfill de documentos ambiguos, Unicode, ceros iniciales y aislamiento entre dos bases. El benchmarking continúa pendiente.
 
 ## Estado de mejoras
 

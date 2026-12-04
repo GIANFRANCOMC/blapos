@@ -1,6 +1,6 @@
 <template>
     <nav  class="fg-tabs" :aria-label="label">
-        <div ref="tabList" class="fg-tabs__list" role="tablist" :aria-label="label" aria-orientation="vertical" @keydown="handleKeydown">
+        <div ref="tabList" class="fg-tabs__list" role="tablist" :aria-label="label" :aria-orientation="orientation" @keydown="handleKeydown">
             <button v-for="tab in tabs" :key="tab.id" :id="idPrefix + '-tab-trigger-' + tab.id" class="fg-tabs__item" type="button" role="tab"
                 :aria-selected="modelValue === tab.id" :aria-controls="sharedControlsId || (controlsPrefix ? controlsPrefix + '-tab-' + tab.id : idPrefix + '-panel')" :tabindex="modelValue === tab.id ? 0 : -1" @click="selectTab(tab.id)">
                 <i v-if="tab.icon" :class="tab.icon" aria-hidden="true"/><span>{{ tab.label }}</span>
@@ -22,6 +22,7 @@ export default {
         idPrefix: {type: String, required: true},
         controlsPrefix: {type: String, default: ""},
         sharedControlsId: {type: String, default: ""},
+        orientation: {type: String, default: "vertical", validator: value => ["vertical", "horizontal"].includes(value)},
         variant: {type: String, default: "compact", validator: value => ["compact", "descriptive"].includes(value)},
         layout: {type: String, default: "stretch", validator: value => ["stretch", "content"].includes(value)},
         hasErrors: {type: Function, default: () => false}
@@ -74,8 +75,10 @@ export default {
             if(!count) return;
 
             const indices = {
-                ArrowDown: (this.activeIndex + 1) % count,
-                ArrowUp: (this.activeIndex + count - 1) % count,
+                ...(this.orientation === "horizontal" ? {} : {
+                    ArrowDown: (this.activeIndex + 1) % count,
+                    ArrowUp: (this.activeIndex + count - 1) % count
+                }),
                 ArrowRight: (this.activeIndex + 1) % count,
                 ArrowLeft: (this.activeIndex + count - 1) % count,
                 Home: 0,

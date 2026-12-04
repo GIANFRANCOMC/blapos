@@ -7,7 +7,6 @@ namespace App\Http\Controllers\System\Organizations;
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Organizations\BookComplaints\{UpdateBookComplaintRequest};
-use App\Models\System\Organizations\{BookComplaintAttachment};
 use App\Services\System\Organizations\BookComplaints\{BookComplaintConfigService, BookComplaintService};
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\{Storage};
@@ -49,7 +48,7 @@ class BookComplaintController extends BaseController {
 
         $perPage = $this->getPerPage($request, Utilities::$per_page_default);
 
-        return BookComplaintService::getPaginatedList($filters, $perPage);
+        return BookComplaintService::getPaginatedList($filters, $perPage, $this->getAuthUser());
 
     }
 
@@ -73,7 +72,7 @@ class BookComplaintController extends BaseController {
 
         try {
 
-            $bookComplaint = BookComplaintService::findByIdInTenant($id, null);
+            $bookComplaint = BookComplaintService::findByIdInTenant($id, null, $this->getAuthUser());
 
             if(!Utilities::isDefined($bookComplaint)) {
 
@@ -103,10 +102,7 @@ class BookComplaintController extends BaseController {
 
     public function downloadAttachment(int $attachmentId): StreamedResponse {
 
-        $attachment = BookComplaintAttachment::query()
-            ->findOrFail($attachmentId);
-
-        abort_unless(Storage::disk("local")->exists($attachment->file_path), 404);
+        $attachment = BookComplaintService::attachment($attachmentId, $this->getAuthUser());
 
         return Storage::disk("local")->download(
             $attachment->file_path,

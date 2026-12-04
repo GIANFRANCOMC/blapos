@@ -1,22 +1,27 @@
 /* Presentation owned by Blapos; SweetAlert2 vendor files remain unchanged. */
-.fg-swal.swal2-popup { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; padding: 28px 28px 24px; border-radius: var(--fg-panel-radius); background: var(--fg-surface); color: var(--fg-heading); font-family: var(--fg-font); font-size: var(--fg-body-size); line-height: 1.35; box-shadow: var(--fg-shadow); }
+.fg-swal.swal2-popup { --fg-swal-row-gap: 14px; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--fg-swal-row-gap); padding: 28px 28px 24px; border-radius: var(--fg-panel-radius); background: var(--fg-surface); color: var(--fg-heading); font-family: var(--fg-font); font-size: var(--fg-body-size); line-height: 1.35; box-shadow: var(--fg-shadow); }
 .fg-swal > :is(.swal2-title, .swal2-html-container, .swal2-icon, .swal2-actions, .swal2-footer) { grid-area: auto; }
 .fg-swal.swal2-popup { width: min(var(--fg-swal-width, 32em), calc(100vw - 32px)); }
 .fg-swal .swal2-title { width: 100%; max-width: none; padding: 0; margin: 0; color: var(--fg-heading); font-size: var(--fg-feedback-title-size); font-weight: var(--fg-title-weight); line-height: 1.35; }
 .fg-swal .swal2-html-container { width: 100%; padding: 0; margin: 0; color: var(--fg-muted); font-size: var(--fg-body-size); line-height: 1.35; }
-.fg-swal .swal2-actions { display: flex; justify-content: center; width: 100%; gap: 10px; margin: 0; padding: 0; }
+/* Only the actions complete the existing row gap; hidden actions reserve no space. */
+.fg-swal .swal2-actions { display: flex; justify-content: center; width: 100%; gap: 10px; margin: 0; margin-block-start: calc(var(--fg-dialog-actions-gap) - var(--fg-swal-row-gap)); padding: 0; }
+/* Native Swal controls must not add their own trailing margin before the actions. */
+.fg-swal > :is(.swal2-input, .swal2-file, .swal2-textarea, .swal2-select, .swal2-radio, .swal2-checkbox, .swal2-range) { margin-block-end: 0; }
+/* Native fields and their feedback span both confirmation columns, including the icon rail. */
+.fg-swal > :is(.swal2-input, .swal2-file, .swal2-textarea, .swal2-select, .swal2-range, .swal2-input-label, .swal2-validation-message) { grid-column: 1 / -1; justify-self: stretch; box-sizing: border-box; width: 100%; min-inline-size: 0; max-inline-size: 100%; margin: 0; }
 .fg-swal .swal2-close { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; color: var(--fg-muted); font-size: var(--fg-close-icon-size); }
 .fg-swal .swal2-icon { width: 32px; height: 32px; padding: 0; margin: 0; border: 0; background: transparent; font-size: var(--fg-body-size); transform: none; }
 .fg-swal .swal2-icon-content { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
 .fg-feedback-icon { display: block; flex: none; }
-.fg-swal--confirm.swal2-popup { justify-items: start; gap: 20px; padding: 24px; text-align: left; }
+.fg-swal--confirm.swal2-popup { --fg-swal-row-gap: var(--fg-space-5); justify-items: start; gap: var(--fg-swal-row-gap) var(--fg-space-5); padding: var(--fg-space-6); text-align: left; }
 .fg-swal--confirm .swal2-title, .fg-swal--confirm .swal2-html-container { text-align: left; }
 .fg-swal--confirm .swal2-actions { grid-column: 1 / -1; justify-content: flex-end; order: 2; }
-.fg-swal--confirm:has(.swal2-icon .fg-feedback-icon) { grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; }
+.fg-swal--confirm:has(.swal2-icon .fg-feedback-icon) { --fg-swal-row-gap: var(--fg-space-2); grid-template-columns: 40px minmax(0, 1fr); column-gap: var(--fg-space-3); }
 .fg-swal--confirm .swal2-icon { grid-column: 1; grid-row: 1 / 3; width: 40px; height: 40px; border-radius: var(--fg-radius); background: var(--fg-primary-soft); }
 .fg-swal--confirm:has(.swal2-icon .fg-feedback-icon) .swal2-title { grid-column: 2; grid-row: 1; }
 .fg-swal--confirm:has(.swal2-icon .fg-feedback-icon) .swal2-html-container { grid-column: 2; grid-row: 2; }
-.fg-swal .swal2-footer { justify-content: flex-start; text-align: left; grid-column: 1 / -1; order: 1; width: 100%; margin: 12px 0; padding: 12px; border: 0; border-radius: var(--fg-radius); background: var(--fg-canvas); color: var(--fg-text); font-size: var(--fg-body-size); }
+.fg-swal .swal2-footer { justify-content: flex-start; text-align: left; grid-column: 1 / -1; order: 1; width: 100%; margin: 0; padding: 12px; border: 0; border-radius: var(--fg-radius); background: var(--fg-canvas); color: var(--fg-text); font-size: var(--fg-body-size); }
 .fg-swal__loading { display: grid; justify-items: center; gap: 14px; }
 .fg-swal__loading > h2 { margin: 0; color: var(--fg-heading); line-height: 1.35; font-size: var(--fg-feedback-title-size); font-weight: var(--fg-title-weight); }
 .fg-swal__loading > p { margin: 0; color: var(--fg-muted); font-size: var(--fg-body-size); }

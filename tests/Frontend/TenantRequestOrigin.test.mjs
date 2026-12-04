@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {execFileSync} from "node:child_process";
 import test from "node:test";
 import {parse} from "@babel/parser";
 
@@ -21,4 +22,41 @@ test("las solicitudes permanecen en el origen del tenant, incluido protocolo y p
         assert.equal(new URL("/customers/export", originFor({location})).origin, location.origin);
     }
     assert.notEqual(originFor({location: new URL("http://alpha.localhost:57751")}), originFor({location: new URL("http://beta.localhost:57751")}));
+});
+
+test("Guest importa su helper real y conserva origen, puerto y empresa en consultas públicas", () => {
+    const helperUrl = new URL("../../resources/js/Guest/Helpers/Requests.js", import.meta.url).href;
+    // Constants captures the page origin at module initialization, as in a new browser page.
+    const program = `
+        import assert from "node:assert/strict";
+        import axios from "axios";
+        globalThis.window = {location: new URL(process.argv[1])};
+        const Requests = await import(process.argv[2]);
+        const {location} = window;
+        const companyPath = location.pathname.split("/").slice(0, 2).join("/");
+        const expectedBase = location.origin + companyPath + "/book_complaints";
+        const {routes} = Requests.config({entity: "book_complaints"});
+        assert.equal(Requests.route(), location.origin);
+        assert.equal(Requests.config({entity: "book_complaints", onlyBase: true}), location.origin);
+        assert.equal(routes.initParams, expectedBase + "/initParams");
+        assert.equal(routes.status, expectedBase + "/status");
+        const seen = [];
+        axios.defaults.adapter = async config => {
+            seen.push({url: config.url, params: config.params});
+            return {data: {bool: true, data: {}}, status: 200, statusText: "OK", headers: {}, config};
+        };
+        assert.equal((await Requests.get({route: routes.initParams})).bool, true);
+        assert.equal((await Requests.get({route: routes.status + "/QANOEXISTE12"})).bool, true);
+        assert.deepEqual(seen.map(request => request.url), [expectedBase + "/initParams", expectedBase + "/status/QANOEXISTE12"]);
+        assert.ok(seen.every(request => new URL(request.url).origin === location.origin));
+    `;
+    for(const address of [
+        "http://alpha.localhost:57763/tests/book_complaints",
+        "http://beta.localhost:57763/empresa-beta/book_complaints",
+        "http://alpha.blapos.test/tests/book_complaints",
+        "https://alpha.blapos.test/tests/book_complaints",
+        "https://beta.blapos.test:8443/empresa-beta/book_complaints"
+    ]) {
+        assert.doesNotThrow(() => execFileSync(process.execPath, ["--input-type=module", "--eval", program, address, helperUrl], {encoding: "utf8"}), address);
+    }
 });

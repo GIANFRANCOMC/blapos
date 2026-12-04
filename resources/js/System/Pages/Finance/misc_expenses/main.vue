@@ -1,6 +1,6 @@
 <template>
     <FgPageHeader title="Gastos varios" description="Consulta los egresos operativos y su trazabilidad en caja.">
-        <template #actions>
+        <template v-if="hasCashAction('create')" #actions>
             <FgButton icon="fa-solid fa-plus" :disabled="initialLoading || initError" @click="openCreate">
                 Registrar gasto
             </FgButton>
@@ -68,7 +68,7 @@
                                         <th scope="col" role="columnheader">Responsable</th>
                                         <th scope="col" role="columnheader" class="text-end">Importe</th>
                                         <th scope="col" role="columnheader" class="text-center">Estado</th>
-                                        <th scope="col" role="columnheader" class="text-center fg-cash-table__actions">
+                                        <th v-if="hasCashAction('operate')" scope="col" role="columnheader" class="text-center fg-cash-table__actions">
                                             Acciones
                                         </th>
                                     </tr>
@@ -76,19 +76,16 @@
                                 <tbody role="rowgroup">
                                     <RecordListStateRow
                                         v-if="loading || listError || !(expenses.data?.length)"
-                                        :column-count="7"
+                                        :column-count="hasCashAction('operate') ? 7 : 6"
                                         :loading="loading"
                                         :failed="listError"
                                         loading-label="Buscando gastos…"
                                         error-title="No se pudieron consultar los gastos"
                                         :error-description="queryError || 'Revisa tu conexión y vuelve a intentar la consulta.'"
                                         :empty-title="expensesCursor ? 'No hay gastos en esta página' : hasAppliedFilters ? 'No encontramos gastos con estos filtros' : 'Aún no hay gastos registrados'"
-                                        :empty-description="expensesCursor ? 'Los registros pueden haber cambiado. Vuelve al inicio para continuar con estos filtros.' : hasAppliedFilters ? 'Prueba con otro concepto, periodo o sucursal, o limpia los filtros.' : 'Registra un gasto para controlar los egresos de tu operación.'"
+                                        :empty-description="expensesCursor ? 'Los registros pueden haber cambiado. Vuelve al inicio para continuar con estos filtros.' : hasAppliedFilters ? 'Prueba con otro concepto, periodo o sucursal, o limpia los filtros.' : hasCashAction('create') ? 'Registra un gasto para controlar los egresos de tu operación.' : 'Aquí aparecerán los gastos de las sucursales disponibles.'"
                                         @retry="loadExpenses(expensesRequestLink)">
-                                        <FgButton v-if="hasAppliedFilters" tone="secondary" @click="clearFilters">
-                                            Limpiar filtros
-                                        </FgButton>
-                                        <FgButton v-else icon="fa-solid fa-plus" @click="openCreate">
+                                        <FgButton v-if="!hasAppliedFilters && hasCashAction('create')" icon="fa-solid fa-plus" @click="openCreate">
                                             Registrar gasto
                                         </FgButton>
                                     </RecordListStateRow>
@@ -133,7 +130,7 @@
                                                     {{ expense.status === "active" ? "Activo" : "Anulado" }}
                                                 </span>
                                             </td>
-                                            <td role="cell" class="text-center fg-cash-table__actions">
+                                            <td v-if="hasCashAction('operate')" role="cell" class="text-center fg-cash-table__actions">
                                                 <FgButton
                                                     v-if="expense.status === 'active'"
                                                     class="fg-button--small"
@@ -183,7 +180,7 @@
         data-bs-backdrop="static"
         aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
+            <div v-if="hasCashAction('create')" class="modal-content">
                 <div class="modal-header fg-modal__header">
                     <h2 id="expense-modal-title" class="modal-title fg-modal__title">Registrar gasto</h2>
                     <button
@@ -195,103 +192,7 @@
                         <i class="fa-solid fa-xmark" aria-hidden="true"/>
                     </button>
                 </div>
-                <div class="modal-body fg-modal__body fg-stack">
-                    <p class="fg-cash__muted mb-0">
-                        Registra el concepto y el importe. Si eliges una caja abierta, el gasto descontará su saldo.
-                    </p>
-                    <div class="fg-cash-form-grid">
-                        <InputText
-                            class="fg-cash-form-grid__wide"
-                            v-model="form.concept"
-                            title="Concepto"
-                            isRequired
-                            maxlength="255"
-                            hasTextBottom
-                            :textBottomInfo="errors.concept"
-                            placeholder="Ej. Movilidad para reparto"/>
-                        <InputDate
-                            v-model="form.expense_date"
-                            title="Fecha del gasto"
-                            isRequired
-                            hasTextBottom
-                            :textBottomInfo="errors.expense_date"/>
-                        <InputNumber
-                            v-model="form.amount"
-                            title="Importe"
-                            isRequired
-                            :min-value="0"
-                            hasTextBottom
-                            :textBottomInfo="errors.amount"/>
-                        <FgField label="Moneda" required :error="errors.currency_id">
-                            <FgSelect
-                                v-model="form.currency_id"
-                                :options="currencyOptions"
-                                :reduce="option => option.id"
-                                :clearable="false"
-                                :searchable="false"
-                                placeholder="Selecciona una moneda"/>
-                        </FgField>
-                        <FgField label="Categoría" :error="errors.misc_expense_category_id">
-                            <FgSelect
-                                v-model="form.misc_expense_category_id"
-                                :options="categoryOptions"
-                                :reduce="option => option.id"
-                                placeholder="Sin categoría"/>
-                        </FgField>
-                    </div>
-                    <div class="fg-cash-form-section">
-                        <h3>Registro en caja</h3>
-                        <div class="fg-cash-form-grid">
-                            <FgField label="Sucursal" :error="errors.branch_id">
-                                <FgSelect
-                                    v-model="form.branch_id"
-                                    :options="branchOptions"
-                                    :reduce="option => option.id"
-                                    placeholder="Sin sucursal"/>
-                            </FgField>
-                            <FgField
-                                label="Caja abierta"
-                                :error="errors.cash_session_id"
-                                help="Déjalo vacío si este gasto no debe descontarse de una caja.">
-                                <FgSelect
-                                    v-model="form.cash_session_id"
-                                    :options="sessionOptions"
-                                    :reduce="option => option.id"
-                                    placeholder="No afectar caja"/>
-                            </FgField>
-                            <FgField label="Método de pago" :error="errors.payment_method_id">
-                                <FgSelect
-                                    v-model="form.payment_method_id"
-                                    :options="paymentMethodOptions"
-                                    :reduce="option => option.id"
-                                    placeholder="Efectivo / caja"/>
-                            </FgField>
-                            <FgField label="Responsable" :error="errors.responsible_user_id">
-                                <FgSelect
-                                    v-model="form.responsible_user_id"
-                                    :options="userOptions"
-                                    :reduce="option => option.id"
-                                    placeholder="Sin responsable asignado"/>
-                            </FgField>
-                        </div>
-                    </div>
-                    <div class="fg-cash-form-grid">
-                        <InputText
-                            v-model="form.reference"
-                            title="Referencia"
-                            maxlength="100"
-                            hasTextBottom
-                            :textBottomInfo="errors.reference"
-                            placeholder="Opcional"/>
-                        <InputText
-                            v-model="form.observation"
-                            title="Observación"
-                            maxlength="2000"
-                            hasTextBottom
-                            :textBottomInfo="errors.observation"
-                            placeholder="Opcional"/>
-                    </div>
-                </div>
+                <div class="modal-body fg-modal__body fg-stack"><p class="fg-cash__muted mb-0">Registra el concepto y el importe. Si eliges una caja abierta, el gasto descontará su saldo.</p><CashExpenseFields :form="form" :errors="errors" :options="options"/></div>
                 <div class="modal-footer fg-modal__footer">
                     <FgButton tone="secondary" data-bs-dismiss="modal" :disabled="saving">Cerrar</FgButton>
                     <FgButton :disabled="saving" :loading="saving" @click="submit">
@@ -317,19 +218,21 @@ import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
-import InputNumber from "@System/Components/InputNumber.vue";
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
-import InputText from "@System/Components/InputText.vue";
 import InputDate from "@System/Components/InputDate.vue";
 import CashPageSkeleton from "../cash_shared/CashPageSkeleton.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import RecordListSection from "@System/Components/Generics/RecordListSection.vue";
 import RecordListStateRow from "@System/Components/Generics/RecordListStateRow.vue";
+import CashActionsMixin from "../cash_shared/cashActions.js";
+import CashExpenseFields from "../cash_shared/CashExpenseFields.vue";
+import {newCashExpenseForm} from "../cash_shared/cashForms.js";
 
 export default {
-    mixins: [InitialPageMixin],
-    components: {CursorPaginator, FgPageHeader, FgResponsiveFilters, FgEmptyState, ResponsiveTable, FgField, InputNumber, SearchInput, FgSelect, InputText, InputDate, CashPageSkeleton, FgButton, RecordListSection, RecordListStateRow},
+    mixins: [InitialPageMixin, CashActionsMixin],
+    cashActionModals: {miscExpenseModal: "create"},
+    components: {CursorPaginator, FgPageHeader, FgResponsiveFilters, FgEmptyState, ResponsiveTable, FgField, SearchInput, FgSelect, InputDate, CashPageSkeleton, FgButton, RecordListSection, RecordListStateRow, CashExpenseFields},
     data() {
         return {
             routes: Requests.config({entity: "misc_expenses"}).routes,
@@ -365,7 +268,7 @@ export default {
         "form.branch_id"() { if(!this.sessionOptions.some(session => session.id === this.form.cash_session_id)) this.form.cash_session_id = null; }
     },
     async mounted() {
-        navbarItem("menu-parent-cash", {addClass: "open"});
+        navbarItem("menu-parent-operations", {addClass: "open"});
         navbarItem("menu-misc-expenses", {addClass: "active"});
         const initialized = await this.loadInitialParams(() => this.initialize());
         if(initialized) await this.loadExpenses();
@@ -385,10 +288,14 @@ export default {
         },
         async initialize() {
             const sequence = ++this.initRequestSequence;
+            this.applyCashActions();
             const params = await Requests.get({route: this.routes.initParams});
             if(this.pageDisposed || sequence !== this.initRequestSequence) return false;
             this.initError = !Requests.valid({result:params});
-            if(!this.initError) this.options = {...this.options, ...(params.data.data || {})};
+            if(!this.initError) {
+                this.options = {...this.options, ...(params.data.data || {})};
+                this.applyCashActions(params.data.data?.actions);
+            }
             else this.queryError = params.data?.msg || "Revisa tu conexión y vuelve a intentar.";
             return !this.initError;
         },
@@ -425,21 +332,13 @@ export default {
             }
         },
         openCreate() {
-            if(this.saving) return;
-            const now = new Date();
-            const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+            if(!this.hasCashAction("create") || this.saving) return;
             this.errors = {};
-            this.form = {
-                concept: "", expense_date: today, amount: "",
-                currency_id: this.options.currencies[0]?.id || null,
-                misc_expense_category_id: null, branch_id: this.options.branches[0]?.id || null,
-                cash_session_id: null, payment_method_id: null,
-                responsible_user_id: null, reference: "", observation: ""
-            };
+            this.form = newCashExpenseForm(this.options);
             showModalWithFocusReturn(document.getElementById("miscExpenseModal"));
         },
         async submit() {
-            if(this.saving) return;
+            if(!this.hasCashAction("create") || this.saving) return;
             this.saving = true;
             const result = await Requests.post({route: this.routes.store, data: this.form});
             this.saving = false;
@@ -456,14 +355,14 @@ export default {
             return Boolean(expense.cash_session && expense.cash_session.status !== "open");
         },
         async cancelExpense(expense) {
-            if(this.cancelingId || this.isExpenseLocked(expense)) return;
+            if(!this.hasCashAction("operate") || this.cancelingId || this.isExpenseLocked(expense)) return;
             const confirmed = await Alerts.confirmAction({
                 title: "¿Anular gasto?",
                 text: "Si el gasto está vinculado a caja, su salida también se anulará.",
                 icon: "warning",
                 confirmButtonText: "Anular gasto"
             });
-            if(!confirmed) return;
+            if(!confirmed || !this.hasCashAction("operate") || this.cancelingId || this.isExpenseLocked(expense)) return;
             this.cancelingId = expense.id;
             const result = await Requests.patch({route: `${this.routes.consult}/${expense.id}/cancel`});
             this.cancelingId = null;

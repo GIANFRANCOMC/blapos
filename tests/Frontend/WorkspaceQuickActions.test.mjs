@@ -54,3 +54,24 @@ test("Inicio y navbar comparten la selección de favoritos del catálogo autoriz
     assert.match(view, /v-if="favoritesSettingsUrl" class="fg-workspace__favorites"[\s\S]*?workspace-favorites-title[\s\S]*?fg-workspace__favorites-list[\s\S]*?aria-label="Configurar favoritos"/);
     assert.match(view, /getFavoriteGroups\(window\.sections, window\.preferences\)[\s\S]*?\.slice\(0, 3\)/);
 });
+
+test("los favoritos de caja conservan sus IDs dentro de Operaciones sin recuperar accesos no autorizados", () => {
+    const cash = {id: 100, dom_route: "cash_registers.index", dom_label: "Cajas", dom_route_url: "/cashRegisters", dom_icon: "fa-solid fa-cash-register"};
+    const movements = {id: 102, dom_route: "cash_movements.index", dom_label: "Movimientos", dom_route_url: "/cashRegisters/movements", dom_icon: "fa-solid fa-right-left"};
+    const preferences = {config_companies_sub_sections: {sub_sections: [
+        {sub_section_id: "100", is_favorite: true},
+        {sub_section_id: "102", is_favorite: true},
+        {sub_section_id: "109", is_favorite: false}
+    ]}};
+    const operations = pages => [{id: 2, dom_label: "Operaciones y clientes", sub_sections: pages}];
+
+    assert.deepEqual(getFavoriteGroups(operations([cash]), preferences), [
+        {section: "Operaciones y clientes", items: [{label: "Cajas", url: "/cashRegisters", icon: cash.dom_icon}]}
+    ], "un favorito de Movimientos no concede el módulo si el servidor lo excluyó");
+    assert.deepEqual(getFavoriteGroups(operations([cash, movements]), preferences), [
+        {section: "Operaciones y clientes", items: [
+            {label: "Cajas", url: "/cashRegisters", icon: cash.dom_icon},
+            {label: "Movimientos", url: "/cashRegisters/movements", icon: movements.dom_icon}
+        ]}
+    ], "el cambio de mundo conserva preferencias por ID y las URL originales");
+});

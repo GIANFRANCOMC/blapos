@@ -31,6 +31,15 @@ final class CashSessionProjection {
 
     }
 
+    public static function withHistoryRelations(Builder $sessions): Builder {
+
+        return $sessions->with([
+            "openedBy" => fn($users) => $users->select(["id", "name"])->setEagerLoads([]),
+            "closedBy" => fn($users) => $users->select(["id", "name"])->setEagerLoads([]),
+        ]);
+
+    }
+
     public static function loadMovementTotals(Collection $sessions): Collection {
 
         $openIds = $sessions->where("status", "open")->pluck("id")->all();

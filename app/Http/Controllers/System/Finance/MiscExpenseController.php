@@ -7,7 +7,7 @@ namespace App\Http\Controllers\System\Finance;
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Finance\{CancelMiscExpenseRequest, MiscExpenseFilterRequest, StoreMiscExpenseRequest};
-use App\Services\System\Finance\{MiscExpenseConfigService, MiscExpenseService};
+use App\Services\System\Finance\{CashPageActions, MiscExpenseConfigService, MiscExpenseService};
 use Illuminate\Http\{JsonResponse};
 
 final class MiscExpenseController extends BaseController {
@@ -22,7 +22,10 @@ final class MiscExpenseController extends BaseController {
 
     public function initParams(): JsonResponse {
 
-        return response()->json(["bool" => true, "data" => MiscExpenseConfigService::forUser($this->getUserId())]);
+        $config = MiscExpenseConfigService::forUser($this->getUserId());
+        $config["actions"] = CashPageActions::forActor($this->getAuthUser(), "expenses");
+
+        return response()->json(["bool" => true, "data" => $config]);
 
     }
 

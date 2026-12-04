@@ -1,7 +1,7 @@
 import * as Utils from "./Utils.js";
 import {numericInputConfig} from "../../Shared/Numbers.js";
 
-export const requestRoute = `${window.location.protocol}//${window.location.hostname}`;
+export const requestRoute = window.location.origin;
 
 export const generalConfig = {
     project: {

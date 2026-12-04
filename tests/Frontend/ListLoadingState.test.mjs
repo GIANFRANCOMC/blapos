@@ -36,16 +36,13 @@ const lists = [
     ...["Assets/assets", "Catalogs/brands", "Catalogs/categories", "Catalogs/products", "Catalogs/services", "Catalogs/subscriptions", "Devices/biometric_devices", "Organizations/book_complaints", "Organizations/branches", "Organizations/users"]
         .map(path => [path + "/main.vue", "listEntity", "entityList.records", "entityList.extras.loading", "object"]),
     ["Customers/customers/main.vue", "listEntity", "entityList.records", "entityList.extras.loading", "customerCursor"],
-    ...["Assets/assets_management", "Customers/tracking_attendances", "Customers/tracking_notifications", "Customers/tracking_subscriptions"]
+    ...["Assets/assets_management", "Customers/tracking_attendances", "Customers/tracking_subscriptions"]
         .map(path => [path + "/main.vue", "listEntity", "lists.entity.records", "lists.entity.extras.loading", "object"]),
     ["Sales/sales/list.vue", "listEntity", "lists.entity.records", "lists.entity.extras.loading", "object"],
     ["Catalogs/recipes/main.vue", "listRecipes", "records", "loading"],
     ["Devices/biometric_devices/main.vue", "listEvents", "eventsModal.records", "eventsModal.loading"],
     ...["accounts_payable", "accounts_receivable"].map(path => [`Finance/${path}/main.vue`, "loadAccounts", "accounts", "loading.list"]),
-    ["Finance/cash_sessions/main.vue", "getSessions", "sessions", "loading.sessions", "cursor"],
-    ["Finance/cash_movements/main.vue", "getMovements", "movements", "loading.movements", "cursor"],
     ["Finance/cash_registers/main.vue", "getRegisters", "registers", "loading.registers", "array"],
-    ["Finance/cash_summary/main.vue", "getSummary", "summary.payments", "loading.summary", "array"],
     ["Finance/misc_expenses/main.vue", "loadExpenses", "expenses", "loading", "cursor"],
     ["Operations/service_operations/main.vue", "getSessions", "sessions", "loading"],
     ["Operations/service_operations/main.vue", "getBoard", "stations", "loading", "array"],
@@ -197,7 +194,7 @@ for(const [path, name, recordsPath, loadingPath, argType] of lists) {
             assert.equal(context.listError, false, "Gastos acepta la página cursor HTTP sin envoltura bool/data");
             assert.deepEqual(context.expenses.data, [{id: 42}]);
         }
-        if(/^Finance\/(cash_registers|cash_sessions|cash_movements|cash_summary|misc_expenses)\//.test(path) || argType === "customerCursor") {
+        if(/^Finance\/(cash_registers|misc_expenses)\//.test(path) || argType === "customerCursor") {
             const context = contextFor(loadingPath);
             if(argType === "customerCursor") {
                 context.documentRequest = createLatestRequest();
@@ -212,9 +209,7 @@ for(const [path, name, recordsPath, loadingPath, argType] of lists) {
             const pending = run.call(context);
             await dispose.call(context);
             const page = isCursor ? {...emptyCursorPagination(), data: [{id: 42}], count: 1} : {...emptyPagination(), data: [{id: 42}], total: 1};
-            const payload = name === "getRegisters" ? [{id: 42}]
-                : name === "getSummary" ? {session_count: 1, payments: [{payment_method_id: 42}], totals: {}}
-                : page;
+            const payload = name === "getRegisters" ? [{id: 42}] : page;
             request.resolve({bool: true, data: name === "loadExpenses" || argType === "customerCursor" ? page : {bool: true, data: payload}});
             await pending;
             const result = valueAt(context, recordsPath);
@@ -235,17 +230,6 @@ for(const [path, name, recordsPath, loadingPath, argType] of lists) {
             first.resolve({bool: true, data: argType === "customerCursor" ? previousPage : {bool: true, data: previousPage}});
             await firstPending;
             assert.deepEqual(valueAt(context, recordsPath).data, [{id: 42}], "una navegación anterior no reemplaza la respuesta más reciente");
-        }
-        if(name === "getMovements" && path === "Finance/cash_movements/main.vue") {
-            const filters = {filter: {search: "referencia", cash_register_id: 7}};
-            let exported;
-            const download = method(root + path, "downloadMovements", {
-                Requests: {download: async options => { exported = options; return {bool: true}; }},
-                Alerts: {swals: noop, toastrs: noop}
-            });
-            await download.call({movementConfig: {routes: {export: "/export"}}, baseFilters: () => filters, movementsCursor: "cursor-de-la-pagina"});
-            assert.deepEqual(exported.data, filters, "la exportación conserva los filtros sin limitarse al cursor visible");
-            assert.equal("cursor" in exported.data, false);
         }
     });
 }

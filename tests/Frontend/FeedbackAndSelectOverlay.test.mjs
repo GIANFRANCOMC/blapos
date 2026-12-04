@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {feedbackOptions, feedbackIconHtml, initializeFeedback} from '../../resources/js/System/Helpers/Feedback.js';
+import * as sharedFeedback from '../../resources/js/Shared/feedback.js';
 import {positionSelectDropdown} from '../../resources/js/System/Helpers/SelectOverlay.js';
 
 test('feedback removes application theme classes without changing decisions, callbacks or input contracts', async () => {
@@ -28,6 +29,44 @@ test('feedback removes application theme classes without changing decisions, cal
     const popup = {style: {setProperty() {}}};
     options.willOpen(popup);
     assert.equal(opened, popup);
+});
+
+test('Guest initializes shared feedback from its real layout before opening its existing warning', async () => {
+    assert.equal(feedbackOptions, sharedFeedback.feedbackOptions);
+    assert.equal(feedbackIconHtml, sharedFeedback.feedbackIconHtml);
+    assert.equal(initializeFeedback, sharedFeedback.initializeFeedback);
+    await import('axios');
+    const previous = {window: globalThis.window, document: globalThis.document, Swal: globalThis.Swal};
+    const calls = [];
+    const Swal = {fire(options) {calls.push(options); return Promise.resolve({isConfirmed: true});}};
+    globalThis.window = {location: new URL('http://alpha.localhost:57763/tests/book_complaints'), Swal};
+    globalThis.Swal = Swal;
+    globalThis.document = {getElementById() {return null;}, querySelector() {return null;}};
+    try {
+        await import('../../resources/js/Guest/Layout/main.js');
+        const {generateAlert} = await import('../../resources/js/Guest/Helpers/Alerts.js');
+        const message = 'No encontramos una solicitud con ese código. Revisa que lo hayas escrito correctamente.';
+        generateAlert({type: 'warning', msgContent: message});
+        assert.equal(calls.length, 1);
+        const options = calls[0];
+        assert.equal(options.icon, 'warning');
+        assert.equal(options.html, `${message} <div></div>`);
+        assert.equal(options.confirmButtonText, 'Entendido');
+        assert.equal(options.allowOutsideClick, false);
+        assert.equal(options.allowEscapeKey, false);
+        assert.equal(options.buttonsStyling, false);
+        assert.equal(options.customClass.popup, 'fg-swal fg-swal--result');
+        assert.equal(options.customClass.htmlContainer, 'fg-swal__html');
+        assert.equal(options.customClass.confirmButton, 'fg-button');
+        assert.equal(options.iconHtml, sharedFeedback.feedbackIconHtml('warning'));
+        const styles = new Map();
+        options.willOpen({style: {setProperty: (name, value) => styles.set(name, value)}});
+        assert.equal(styles.get('--fg-swal-width'), '550px');
+    } finally {
+        globalThis.window = previous.window;
+        globalThis.document = previous.document;
+        globalThis.Swal = previous.Swal;
+    }
 });
 
 test('feedback uses the unmodified local Figma icons at their original dimensions', () => {

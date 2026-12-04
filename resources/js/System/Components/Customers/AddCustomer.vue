@@ -227,7 +227,7 @@
 
 <script>
 import SearchButton from "@/Shared/SearchButton.vue";
-import {showFormValidationDialog} from "@System/Helpers/FormValidationDialog.js";
+import {beginFormValidation, showFormValidationDialog} from "@System/Helpers/FormValidationDialog.js";
 import {getValidationIssues, focusValidationField} from "@/Shared/ValidationFeedback.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import {CUSTOMER_ERROR_ALIASES, CUSTOMER_ERROR_LABELS, customerValidationProjection} from "./customerValidation.js";
@@ -351,6 +351,7 @@ export default {
             birthdateHelp: CUSTOMER_BIRTHDATE_HELP,
             isInitialized: false,
             isSaving: false,
+            customerSaveAbort: null,
             isRefreshingValidation: false,
             validationOverride: null,
             validationConfigError: "",
@@ -365,6 +366,7 @@ export default {
 
     },
     beforeUnmount() {
+        this.customerSaveAbort?.abort();
         this.validationRefreshEpoch++;
         this.$refs.modal?.removeEventListener("hidden.bs.modal", this.restoreTriggerFocus);
     },
@@ -501,10 +503,11 @@ export default {
             focusValidationField(this.$refs.editorForm, resolved);
 
         },
-        async revealCustomerValidationErrors() {
+        async revealCustomerValidationErrors(feedback = null) {
 
-            const {field} = await showFormValidationDialog({errors: this.forms[this.entity].createUpdate.errors, labels: this.MODULE.errorLabels, aliases: this.MODULE.errorAliases});
-            if(field) await this.focusCustomerValidationField(field);
+            const options = {errors: this.forms[this.entity].createUpdate.errors, labels: this.MODULE.errorLabels, aliases: this.MODULE.errorAliases};
+            const {field} = await (feedback ? feedback.showErrors(options) : showFormValidationDialog(options));
+            if(field && !this.customerSaveAbort?.signal.aborted) await this.focusCustomerValidationField(field);
 
         },
         async saveEntity() {
@@ -513,20 +516,25 @@ export default {
 
             const entityForms = this.forms[this.entity].createUpdate;
 
-            entityForms.errors = {};
             this.isSaving = true;
-            let revealValidation = false;
+            const saveAbort = new AbortController();
+            this.customerSaveAbort = saveAbort;
+            let feedback;
 
             try {
 
+                feedback = await beginFormValidation({title: "Validando cliente…", signal: saveAbort.signal});
+                if(!feedback.active) return;
+                entityForms.errors = {};
                 const formData   = this.customerValidation.normalize(Utils.cloneJson(entityForms.data));
                 const validation = this.validateFormData(formData);
 
                 if(!validation.bool) {
 
                     entityForms.errors = validation.errors;
-                    revealValidation = true;
+                    this.isSaving = false;
                     this.handlePostAction({response: validation});
+                    await this.revealCustomerValidationErrors(feedback);
                     return;
 
                 }
@@ -536,11 +544,12 @@ export default {
                 const isUpdate      = this.isDefined(id);
                 const requestMethod = isUpdate ? "patch" : "post";
                 const route         = this.routeActions[isUpdate ? "update" : "store"];
-                Alerts.swals({returnFocus: false});
                 const result        = await Requests[requestMethod]({route, data: preparedData, id});
+                if(!feedback.active) return;
 
                 if(Requests.valid({result})) {
 
+                    await feedback.close();
                     this.closeModal(true);
                     Alerts.generateAlert({type: "success", msgContent: result.data.msg});
 
@@ -549,22 +558,28 @@ export default {
 
                 }else {
 
-                    revealValidation = result?.code === 422 && getValidationIssues(result?.errors ?? result?.data?.errors, this.MODULE.errorLabels, this.MODULE.errorAliases).length > 0;
+                    const revealValidation = result?.code === 422 && getValidationIssues(result?.errors ?? result?.data?.errors, this.MODULE.errorLabels, this.MODULE.errorAliases).length > 0;
+                    if(!revealValidation) await feedback.close();
                     Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config,
                         errorLabels: this.MODULE.errorLabels, errorAliases: this.MODULE.errorAliases, showAlert: !revealValidation});
-                    if(revealValidation) Alerts.swals({show: false});
                     this.handlePostAction({response: result});
+                    if(revealValidation) {
+                        this.isSaving = false;
+                        await this.revealCustomerValidationErrors(feedback);
+                    }
 
                 }
 
             }catch(error) {
 
-                Alerts.generateAlert({type: "error", messages: [error], msgContent: this.config.messages.catchError});
+                await feedback?.close();
+                if(!saveAbort.signal.aborted) Alerts.generateAlert({type: "error", messages: [error], msgContent: this.config.messages.catchError});
 
             }finally {
 
+                await feedback?.close();
                 this.isSaving = false;
-                if(revealValidation) await this.revealCustomerValidationErrors();
+                if(this.customerSaveAbort === saveAbort) this.customerSaveAbort = null;
 
             }
 

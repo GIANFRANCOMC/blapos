@@ -1,8 +1,9 @@
 .fg-swal.fg-validation-dialog.swal2-popup {
     --fg-swal-width: 520px;
+    --fg-swal-row-gap: var(--fg-space-2);
     grid-template-columns: 32px minmax(0, 1fr);
     justify-items: start;
-    gap: var(--fg-space-2) var(--fg-space-3);
+    gap: var(--fg-swal-row-gap) var(--fg-space-3);
     max-height: calc(100dvh - 32px);
     padding: var(--fg-space-6);
     border: 1px solid var(--fg-border);
@@ -104,7 +105,6 @@
 .fg-swal.fg-validation-dialog .swal2-actions {
     grid-column: 1 / -1;
     justify-content: flex-end;
-    margin-top: var(--fg-space-4);
 }
 
 @media (max-width: 575px) {

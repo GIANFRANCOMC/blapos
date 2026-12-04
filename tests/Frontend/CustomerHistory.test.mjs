@@ -3,13 +3,52 @@ import {readFileSync, existsSync} from "node:fs";
 import test from "node:test";
 import {parse as parseJs} from "@babel/parser";
 import {parse, compileScript, compileTemplate} from "@vue/compiler-sfc";
+import {compile} from "@vue/compiler-dom";
+import * as Vue from "vue";
+import {renderToString} from "@vue/server-renderer";
 import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
 import {emptyCursorPagination} from "../../resources/js/System/Helpers/CursorPagination.js";
+import {legibleFormatDate} from "../../resources/js/System/Helpers/DateUtils.js";
+import {separatorNumber, formatCurrencyAmount} from "../../resources/js/Shared/Numbers.js";
+import {getStatusLabelClasses, STATUS_BADGE_CUSTOM_SUBSCRIPTION, STATUS_BADGE_CUSTOM_ATTENDANCE_TIMELINE} from "../../resources/js/System/Helpers/ModuleConstants.js";
 import {CUSTOMER_HISTORY_PERIODS, defaultCustomerHistoryFilters, customerHistoryIdentity, customerHistoryFilters, customerHistoryFilterErrors, customerHistoryError, fetchCustomerHistory, fetchCustomerHistorySummary} from "../../resources/js/System/Pages/Customers/customers/customerHistory.js";
+import {canOpenCustomerWorkspace} from "../../resources/js/System/Pages/Customers/customers/customerWorkspace.js";
 
 const root = "resources/js/System/Pages/Customers/customers/";
 const read = file => readFileSync(new URL("../../" + file, import.meta.url), "utf8");
 const panelSource = read(root + "CustomerHistoryPanel.vue");
+
+function renderedComponent(file, dependencies = {}) {
+    const {descriptor, errors} = parse(read(file), {filename: file}); assert.deepEqual(errors, []);
+    let script = descriptor.scriptSetup ? compileScript(descriptor, {id: file, inlineTemplate: true}).content : descriptor.script.content;
+    const imports = parseJs(script, {sourceType: "module"}).program.body.filter(node => node.type === "ImportDeclaration");
+    const scope = {legibleFormatDate, separatorNumber, formatCurrencyAmount, getStatusLabelClasses, STATUS_BADGE_CUSTOM_SUBSCRIPTION, STATUS_BADGE_CUSTOM_ATTENDANCE_TIMELINE, ...dependencies};
+    for(const declaration of imports) for(const binding of declaration.specifiers) {
+        if(binding.local.name in scope) continue;
+        if(declaration.source.value === "vue") scope[binding.local.name] = Vue[binding.imported.name];
+        else throw new Error(`Missing real dependency ${binding.local.name} from ${file}`);
+    }
+    for(const declaration of imports.reverse()) script = script.slice(0, declaration.start) + script.slice(declaration.end);
+    const component = new Function(...Object.keys(scope), script.replace("export default", "return"))(...Object.values(scope));
+    if(!descriptor.scriptSetup) component.render = new Function("Vue", compile(descriptor.template.content, {mode: "function", prefixIdentifiers: true}).code)(Vue);
+    return component;
+}
+
+function historyTableRenderer() {
+    const generic = "resources/js/System/Components/Generics/";
+    const figma = "resources/js/System/Components/Figma/";
+    const FgButton = renderedComponent(figma + "FgButton.vue");
+    const FgListLoading = renderedComponent(figma + "FgListLoading.vue", {loadingIcon: "/loading.svg"});
+    const FgEmptyIllustration = renderedComponent(figma + "FgEmptyIllustration.vue");
+    const FgEmptyState = renderedComponent(figma + "FgEmptyState.vue", {FgEmptyIllustration});
+    const RecordListStateRow = renderedComponent(generic + "RecordListStateRow.vue", {FgButton, FgListLoading, FgEmptyState});
+    const StatusBadge = renderedComponent(generic + "StatusBadge.vue");
+    const ExpandableText = renderedComponent(generic + "ExpandableText.vue");
+    const ResponsiveTable = renderedComponent("resources/js/Shared/ResponsiveTable.vue");
+    const CustomerHistoryRow = renderedComponent(root + "CustomerHistoryRow.vue", {StatusBadge, ExpandableText});
+    const Table = renderedComponent(root + "CustomerHistoryTable.vue", {ResponsiveTable, RecordListStateRow, FgButton, StatusBadge, ExpandableText, CustomerHistoryRow});
+    return props => renderToString(Vue.createSSRApp({render: () => Vue.h(Table, props)}));
+}
 
 function option(section, name, dependencies = {}, source = panelSource) {
     const script = source.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
@@ -49,16 +88,18 @@ test("el historial comparte modal FG, filtros, tabla responsive y estados accesi
     assert.match(css, /max-width: 419\.98px/);
 });
 
-test("Ver historial respeta permiso propio y no abre la ficha privada", () => {
+test("Ver ficha conserva el permiso propio de historial sin abrir datos privados", () => {
     const main = read(root + "main.vue");
     const table = read(root + "CustomerDirectoryTable.vue");
-    assert.match(main, /<CustomerHistoryModal v-if="customerActions\.history"/);
+    assert.match(main, /<CustomerDetailModal v-if="customerActions\.view \|\| customerActions\.history \|\| customerActions\.notifications"/);
     assert.match(table, /<td v-if="actions\.view" role="cell">[\s\S]*?Contacto/);
-    assert.match(table, /v-else-if="actions\.history"/);
+    assert.match(table, /v-if="canViewWorkspace"/);
+    assert.match(table, /computed\(\(\) => canOpenCustomerWorkspace\(props\.actions\)\)/);
     let opens = 0;
-    const open = option("methods", "openCustomerHistory", {}, main);
-    open.call({customerActions: {history: false}, $refs: {customerHistoryModal: {open: () => opens++}}}, {id: 7});
-    open.call({customerActions: {view: false, history: true}, $refs: {customerHistoryModal: {open: record => {assert.equal(record.id, 7); opens++;}}}}, {id: 7});
+    const open = option("methods", "openCustomerProfile", {canOpenCustomerWorkspace}, main);
+    open.call({customerActions: {history: false}, $refs: {customerDetailModal: {open: () => opens++}}}, {id: 7});
+    open.call({customerActions: {view: false, history: true}, $refs: {customerDetailModal: {open: (record, tab) => {assert.equal(record.id, 7); assert.equal(tab, "profile"); opens++;}}}}, {id: 7});
+    open.call({customerActions: {subscriptions: true, complaints: true}, $refs: {customerDetailModal: {open: () => opens++}}}, {id: 7});
     assert.equal(opens, 1);
     const options = option("computed", "filterByOptions", {}, main).call({customerActions: {view: false}, MODULE: {filterOptions: [{code: "all", label: "Todos"}, {code: "name"}, {code: "document_number"}, {code: "email"}, {code: "phone_number"}]}});
     assert.deepEqual(options.map(item => item.code), ["all", "name", "document_number"]);
@@ -240,4 +281,55 @@ test("errores usan mensajes claros y no muestran SQL ni un vacío falso", async 
 test("se retiran los puntos de montaje y componentes del apartado independiente", () => {
     for(const file of ["resources/js/System/Pages/Customers/tracking_customers/main.vue", "resources/js/System/Pages/Customers/tracking_customers/main.js", "resources/views/System/general/Customers/tracking_customers/main.blade.php", "resources/js/System/Components/TrackingCustomers/Timeline.vue"]) assert.equal(existsSync(new URL("../../" + file, import.meta.url)), false, file);
     assert.doesNotMatch(read("resources/css/System/fg/modules/customer-operations.css"), /fg-customer-tracking-/);
+});
+
+test("las filas compactas conservan cada dato de venta, membresía y asistencia con detalles cerrados y texto seguro", async () => {
+    const render = historyTableRenderer();
+    const base = {id: 1, created_at: "2026-12-01 09:34:00", branch: {name: "Sucursal Ágata 李", address: "Av. Principal 456"}};
+    const records = [
+        {...base, type: "sales", status: "canceled", formatted_status: "Anulada", serie_sequential: "B001-00000123", issue_date: "2026-11-30", document_type: {name: "Boleta electrónica"}, total: "123456789012.123", currency: {code: "PEN", sign: "S/"}},
+        {...base, type: "subscriptions", status: "active", formatted_status: "Activa", start_date: "2026-11-20 07:05:00", end_date: "2026-12-20 23:59:00", formatted_duration: "30 días", remaining_time_label: "Quedan 17 días"},
+        {...base, type: "attendances", status: "finalized", formatted_status: "Finalizada", start_date: "2026-12-01 07:15:00", end_date: "2026-12-01 08:30:00", worked_hours: "1.250"},
+        {...base, id: 2, type: "attendances", status: "active", formatted_status: "Activa", start_date: "2026-12-01 10:45:00", end_date: null, worked_hours: null},
+        {...base, id: 2, type: "sales", status: "active", formatted_status: "Activa", serie_sequential: "F001-00000001", issue_date: "2026-12-01", document_type: null, total: "0.000", currency: {code: "USD", sign: ""}},
+    ];
+    const snapshot = structuredClone(records);
+    const inventory = ["Venta", "Membresía", "Asistencia", base.branch.name, base.branch.address,
+        "B001-00000123", "Boleta electrónica", "Anulada", "Finalizada", "Activa", "30 días", "Quedan 17 días", "Pendiente", "En curso",
+        formatCurrencyAmount(records[0].total, records[0].currency), `${separatorNumber(records[2].worked_hours)} h`,
+        formatCurrencyAmount(records[4].total, records[4].currency),
+        legibleFormatDate({dateString: base.created_at, type: "date"}), legibleFormatDate({dateString: base.created_at, type: "time"}),
+        legibleFormatDate({dateString: records[0].issue_date, type: "date"}),
+        ...records.slice(1).flatMap(record => [record.start_date, record.end_date].filter(Boolean).map(dateString => legibleFormatDate({dateString})))];
+    for(const compact of [true, false]) {
+        const html = await render({records, compact});
+        for(const value of inventory) assert.ok(html.includes(value), `${compact ? "Compacto" : "Ventas"} conserva ${value}`);
+        assert.match(html, /fg-table-scroll/);
+        const disclosures = html.match(/<details\b[^>]*>/g) || [];
+        if(compact) {
+            assert.equal(disclosures.length, records.length);
+            assert.ok(disclosures.every(tag => !/\sopen(?:\s|=|>)/.test(tag)), "ningún detalle llega abierto por defecto");
+            assert.equal((html.match(/<summary\b/g) || []).length, records.length);
+        }else assert.equal(disclosures.length, 0, "Ventas mantiene la fila previa sin disclosures nuevos");
+    }
+    assert.deepEqual(records, snapshot, "la presentación no transforma los datos originales");
+    const unsafe = await render({compact: true, records: [{...records[0], branch: {name: "<script>bad()</script>", address: '<img src=x onerror="bad()">'}, document_type: {name: "<b>Documento</b>"}}]});
+    assert.match(unsafe, /&lt;script&gt;/); assert.match(unsafe, /&lt;img/); assert.match(unsafe, /&lt;b&gt;/);
+    assert.doesNotMatch(unsafe, /<script>|<img src=x|<b>Documento/);
+});
+
+test("el modo compacto reutiliza los estados de carga, vacío, error y recuperación de cursor", async () => {
+    const render = historyTableRenderer();
+    for(const compact of [true, false]) {
+        const empty = await render({compact, records: []});
+        assert.match(empty, /No hay actividad en este periodo/); assert.doesNotMatch(empty, /Limpiar filtros/);
+        assert.doesNotMatch(empty, /<details\b|fg-empty__actions|Mostrando 0|Anterior|Siguiente/);
+        const loading = await render({compact, records: [], loading: true});
+        assert.match(loading, /Cargando historial…/); assert.match(loading, /role="status"/);
+        const failed = await render({compact, records: [], failed: true, error: "No se pudo consultar", hasCursor: true});
+        assert.match(failed, /No se pudo consultar/); assert.match(failed, /Volver al inicio/);
+        assert.doesNotMatch(failed, /No hay actividad en este periodo/);
+        const cursor = await render({compact, records: [], hasCursor: true});
+        assert.match(cursor, /Volver al inicio/); assert.doesNotMatch(cursor, /Limpiar filtros/);
+    }
 });

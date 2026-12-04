@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Services\System\Organizations\Companies;
 
 use App\Models\System\General\{Section, SubSection};
-use App\Models\System\Organizations\{Role};
+use App\Models\System\Organizations\{Role, User};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
 use App\Services\System\Tenancy\{TenantCompanyContext, TenantContext};
+use App\Support\System\{NavigationCacheRevision};
 use Illuminate\Database\Eloquent\{Builder, Collection};
 use Illuminate\Support\Facades\{Cache, DB, Route};
 
@@ -18,7 +19,7 @@ final class CompanySectionService {
 
     private const CACHE_TTL = 1800;
 
-    private const CACHE_PREFIX = "company_sections:v3";
+    private const CACHE_PREFIX = "company_sections:v6";
 
     public static function getSections(?int $roleId = null, bool $forceRefresh = false): Collection {
 
@@ -41,18 +42,32 @@ final class CompanySectionService {
     public static function clearCache(?int $roleId = null): void {
 
         Cache::forget(self::cacheKey($roleId));
+        Cache::forget(self::cacheKey($roleId, null, true));
 
+    }
+
+    /** Public entry points only; permission administration uses getSections(). */
+    public static function getNavigationSections(?int $roleId = null, bool $forceRefresh = false): Collection {
+        $cacheKey = self::cacheKey($roleId, null, true);
+        if($forceRefresh) Cache::forget($cacheKey);
+
+        return Cache::remember($cacheKey, self::CACHE_TTL, fn() => self::querySections($roleId, true));
     }
 
     public static function clearTenantCache(): void {
 
+        $previousRevision = app(NavigationCacheRevision::class)->rotate();
+        Cache::forget(self::cacheKey(null, $previousRevision));
+        Cache::forget(self::cacheKey(null, $previousRevision, true));
         self::clearCache();
 
         Role::query()
             ->pluck("id")
-            ->each(function($roleId): void {
+            ->each(function($roleId) use ($previousRevision): void {
 
-                RolePermissionService::clearRoleCache((int) $roleId);
+                RolePermissionService::clearRoleCache((int) $roleId, $previousRevision);
+                Cache::forget(self::cacheKey((int) $roleId, $previousRevision));
+                Cache::forget(self::cacheKey((int) $roleId, $previousRevision, true));
                 self::clearCache((int) $roleId);
 
             });
@@ -110,19 +125,26 @@ final class CompanySectionService {
 
     }
 
-    public static function cacheKey(?int $roleId = null): string {
+    public static function cacheKey(?int $roleId = null, ?string $revision = null, bool $navigationOnly = false): string {
 
-        return app(TenantContext::class)->cacheNamespace().":".self::CACHE_PREFIX.":role:".($roleId ?: "all");
+        return app(TenantContext::class)->cacheNamespace().":".self::CACHE_PREFIX.":revision:".($revision ?? app(NavigationCacheRevision::class)->current()).":role:".($roleId ?: "all").($navigationOnly ? ":navigation" : "");
 
     }
 
-    private static function querySections(?int $roleId = null): Collection {
+    private static function querySections(?int $roleId = null, bool $navigationOnly = false): Collection {
 
         $companyId = app(TenantCompanyContext::class)->id();
         $mustFilterByRole = $roleId && !RolePermissionService::isFullAccess($roleId);
         $allowedSubSectionIds = $mustFilterByRole
             ? RolePermissionService::allowedSubSectionIds($roleId)
             : [];
+        if($mustFilterByRole && $navigationOnly) {
+            $actor = new User(["role_id" => $roleId]);
+            $entryRoutes = array_filter(config("permissions.navigation_entry_routes", []),
+                fn(string $route) => RolePermissionService::canAccessRoute($actor, $route));
+            $entryIds = SubSection::query()->whereIn("dom_route", $entryRoutes)->pluck("id")->all();
+            $allowedSubSectionIds = array_values(array_unique([...$allowedSubSectionIds, ...$entryIds]));
+        }
 
         $query = Section::query()
             ->select([
@@ -166,7 +188,7 @@ final class CompanySectionService {
 
         }
 
-        return $query->with(["menuCategory:id,slug,name,order,status", "subSections" => function($query) use ($companyId, $allowedSubSectionIds, $mustFilterByRole) {
+        $sections = $query->with(["menuCategory:id,slug,name,order,status", "subSections" => function($query) use ($companyId, $allowedSubSectionIds, $mustFilterByRole, $navigationOnly) {
 
             $query->select([
                 "id",
@@ -203,6 +225,7 @@ final class CompanySectionService {
                 $query->whereIn("id", $allowedSubSectionIds);
 
             }
+            if($navigationOnly) $query->whereNotIn("dom_route", config("permissions.internal_modules", []));
 
             $query->orderByRaw("COALESCE(company_sub_section_order, `sub_sections`.`order`, 999)")
                 ->orderBy("sub_sections.order");
@@ -211,9 +234,12 @@ final class CompanySectionService {
             ->orderByRaw("COALESCE(company_section_order, `sections`.`order`, 999)")
             ->orderBy("sections.order")
             ->get()
-            ->each(function(Section $section) {
+            ->each(function(Section $section) use ($navigationOnly) {
 
                 $section->setAppends([]);
+                if($navigationOnly) {
+                    $section->setRelation("subSections", $section->subSections->filter(fn($page) => Route::has($page->dom_route))->values());
+                }
 
                 $section->subSections->each(function($subSection) {
 
@@ -225,6 +251,8 @@ final class CompanySectionService {
                 });
 
             });
+
+        return $navigationOnly ? $sections->filter(fn(Section $section) => $section->subSections->isNotEmpty())->values() : $sections;
 
     }
 

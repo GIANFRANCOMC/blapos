@@ -8,14 +8,14 @@ use App\Models\System\Finance\{CashRegister};
 use App\Models\System\Organizations\{Branch, User};
 use App\Models\System\Warehouses\{Warehouse};
 use App\Services\System\Finance\{AccountsReceivableService};
-use App\Services\System\Organizations\{AccessScopeService};
 use App\Services\System\Organizations\Companies\{CompanySectionService};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
+use App\Services\System\Organizations\{AccessScopeService};
 use App\Services\System\Purchases\{PurchaseService};
 use App\Services\System\Sales\{SaleDeliveryService};
 use App\Services\System\Tenancy\{TenantCompanyContext};
-use Illuminate\Database\{QueryException};
 use Illuminate\Database\Eloquent\{Builder};
+use Illuminate\Database\{QueryException};
 use Illuminate\Support\Facades\{Route};
 
 final class WorkspaceOverviewService {
@@ -30,7 +30,6 @@ final class WorkspaceOverviewService {
         "branches.index",
         "stocks_management.stock.index",
         "cash_registers.index",
-        "cash_sessions.index",
     ];
 
     public function __construct(
@@ -47,7 +46,7 @@ final class WorkspaceOverviewService {
 
         }
 
-        $routes = CompanySectionService::getSections((int) $user->role_id)
+        $routes = CompanySectionService::getNavigationSections((int) $user->role_id)
             ->flatMap(fn($section) => $section->subSections)
             ->where("status", "active")
             ->whereIn("dom_route", [...array_values(self::QUEUE_ROUTES), ...self::RESOURCE_ROUTES])
@@ -133,7 +132,6 @@ final class WorkspaceOverviewService {
 
     private function resources(User $user, array $routes): array {
 
-        $cashRoute = isset($routes["cash_registers.index"]) ? "cash_registers.index" : "cash_sessions.index";
         $resources = [
             "branches" => [
                 "label" => "Sucursales",
@@ -154,8 +152,8 @@ final class WorkspaceOverviewService {
             "cash_registers" => [
                 "label" => "Cajas",
                 "icon" => "fa-solid fa-cash-register",
-                "route" => $cashRoute,
-                "action" => $cashRoute === "cash_registers.index" ? "Ver cajas" : "Ver aperturas",
+                "route" => "cash_registers.index",
+                "action" => "Ver cajas",
                 "scope" => AccessScopeService::CASH_REGISTER,
                 "model" => CashRegister::class,
             ],
@@ -245,4 +243,3 @@ final class WorkspaceOverviewService {
     }
 
 }
-

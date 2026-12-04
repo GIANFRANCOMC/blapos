@@ -22,6 +22,11 @@ class Role extends Model {
         "formatted_status",
     ];
 
+    // Internal migration constraints cannot be mass-assigned or changed by an API payload.
+    protected $hidden = ["module_action_limits"];
+
+    protected $casts = ["module_action_limits" => "array"];
+
     protected $fillable = [
         "slug",
         "name",

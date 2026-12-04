@@ -30,6 +30,8 @@ El área es **System**, dentro de la empresa y tenant autenticados. Guest solo r
 
 Se conservan filtros, contratos de datos, precisión, validaciones, permisos y movimientos existentes. La nueva composición no habilita operaciones ni cambia el catálogo de navegación.
 
+El listado recibe `config.actions` de `initParams` por actor, fuera del objeto cacheado. Cabecera, menús y métodos de creación, edición, importación y exportación comienzan cerrados hasta recibir permisos válidos y respetan cada capacidad. Un perfil con sólo consulta conserva inventario y la descarga local del código de barras ya visible; no recibe acciones de escritura ni un menú vacío. El servidor mantiene su autorización independiente. La [revisión real de diálogos](../../calidad/REAL_DIALOG_SPACING_REVIEW.md) registra administrador/consulta en tenants distintos, caché y pruebas funcionales.
+
 ## Navegación y ubicación
 
 | Elemento | Propuesta | Regla de implementación |

@@ -3,10 +3,14 @@
 namespace App\Models\System\Organizations;
 
 use App\Helpers\System\{Utilities};
+use App\Models\Concerns\{LinksComplaintCustomer};
+use App\Models\System\Customers\{Customer};
 use App\Models\System\General\{IdentityDocumentType};
 use Illuminate\Database\Eloquent\{Model};
 
 class BookComplaint extends Model {
+
+    use LinksComplaintCustomer;
 
     protected $table = "book_complaints";
 
@@ -24,6 +28,7 @@ class BookComplaint extends Model {
     ];
 
     protected $fillable = [
+        "customer_id",
         "branch_id",
         "identity_document_type_id",
         "document_number",
@@ -91,6 +96,10 @@ class BookComplaint extends Model {
     }
 
     // Relationships
+
+    public function customer() {
+        return $this->belongsTo(Customer::class, "customer_id");
+    }
 
     public function branch() {
 

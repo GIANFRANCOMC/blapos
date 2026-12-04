@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Services\System\Organizations\BookComplaints;
 
 use App\Helpers\System\{Utilities};
-use App\Models\System\Organizations\{BookComplaint, BookComplaintStatusHistory};
+use App\Models\System\Organizations\{BookComplaint, BookComplaintAttachment, BookComplaintStatusHistory, User};
+use App\Services\System\Organizations\{AccessScopeService};
+use App\Services\System\Tenancy\{TenantStoragePath};
 use Illuminate\Contracts\Pagination\{LengthAwarePaginator};
-use Illuminate\Support\Facades\{DB};
+use Illuminate\Database\Eloquent\{Builder};
+use Illuminate\Support\Facades\{DB, Storage};
 
 /**
  * Service class for managing BookComplaint operations
@@ -30,9 +33,9 @@ class BookComplaintService {
      * @param  array  $filters Filter parameters
      * @param  int  $perPage Items per page
      */
-    public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator {
+    public static function getPaginatedList(array $filters, int $perPage, User $actor): LengthAwarePaginator {
 
-        return BookComplaint::query()
+        return self::scoped($actor)
             ->with(["branch", "identityDocumentType", "attachments", "statusHistories.changedBy", "respondedBy"])
             ->when(Utilities::isDefined($filters["status"] ?? null), function($query) use ($filters) {
 
@@ -73,12 +76,26 @@ class BookComplaintService {
      * @param  int  $id Book complaint ID
      * @param  array  $relations Relations to eager load
      */
-    public static function findByIdInTenant(int $id, ?array $relations = null): ?BookComplaint {
+    public static function findByIdInTenant(int $id, ?array $relations, User $actor): ?BookComplaint {
 
-        return BookComplaint::query()
+        return self::scoped($actor)
             ->with($relations ?? ["branch", "identityDocumentType", "attachments", "statusHistories.changedBy", "respondedBy"])
             ->find($id);
 
+    }
+
+    private static function scoped(User $actor): Builder {
+        return AccessScopeService::applyToQuery(BookComplaint::query(), $actor, AccessScopeService::BRANCH, "branch_id");
+    }
+
+    public static function attachment(int $id, User $actor): BookComplaintAttachment {
+        $complaints = self::scoped($actor)->select("book_complaints.id");
+        $attachment = BookComplaintAttachment::query()->whereIn("book_complaint_id", $complaints)->findOrFail($id);
+        $prefix = TenantStoragePath::for("complaints/{$attachment->book_complaint_id}")."/";
+        abort_unless(str_starts_with($attachment->file_path, $prefix) && !str_contains($attachment->file_path, "..")
+            && !str_contains($attachment->file_path, "\\") && Storage::disk("local")->exists($attachment->file_path), 404);
+
+        return $attachment;
     }
 
     /**

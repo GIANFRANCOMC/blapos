@@ -19,12 +19,18 @@ final class CashCursorPagination {
 
     private const DATES = [
         "sessions" => "opened_at",
+        "registerSessions" => "opened_at",
+        "registerMovements" => "occurred_at",
+        "registerExpenses" => "expense_date",
         "movements" => "occurred_at",
         "miscExpenses" => "expense_date",
     ];
 
     private const FILTERS = [
         "sessions" => ["search", "branch_id", "cash_register_id", "user_id", "payment_method_id", "status", "date_from", "date_to"],
+        "registerSessions" => ["search", "branch_id", "cash_register_id", "user_id", "payment_method_id", "status", "date_from", "date_to", "_scope"],
+        "registerMovements" => ["search", "branch_id", "cash_register_id", "cash_session_id", "user_id", "payment_method_id", "movement_type", "date_from", "date_to", "_scope"],
+        "registerExpenses" => ["search", "branch_id", "cash_register_id", "status", "date_from", "date_to", "_scope"],
         "movements" => ["search", "branch_id", "cash_register_id", "cash_session_id", "user_id", "payment_method_id", "movement_type", "date_from", "date_to"],
         "miscExpenses" => ["word", "branch_id", "status", "date_from", "date_to"],
     ];
@@ -56,6 +62,10 @@ final class CashCursorPagination {
         }
 
         $parameters = $entity === "miscExpenses" ? $filters : ["filter" => $filters];
+
+        if(in_array($entity, ["registerSessions", "registerMovements", "registerExpenses"], true)) {
+            unset($parameters["filter"]["cash_register_id"], $parameters["filter"]["branch_id"], $parameters["filter"]["_scope"]);
+        }
 
         $parameters["per_page"] = $perPage;
 
@@ -186,9 +196,10 @@ final class CashCursorPagination {
 
         }
 
-        $format = $entity === "miscExpenses" ? "!Y-m-d" : "!Y-m-d H:i:s";
+        $dateOnly = in_array($entity, ["miscExpenses", "registerExpenses"], true);
+        $format = $dateOnly ? "!Y-m-d" : "!Y-m-d H:i:s";
 
-        if(!preg_match($entity === "miscExpenses" ? "/\\A[0-9]{4}-[0-9]{2}-[0-9]{2}\\z/" : "/\\A[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?\\z/", $date)) {
+        if(!preg_match($dateOnly ? "/\\A[0-9]{4}-[0-9]{2}-[0-9]{2}\\z/" : "/\\A[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?\\z/", $date)) {
 
             return false;
 

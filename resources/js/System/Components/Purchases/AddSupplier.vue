@@ -140,6 +140,7 @@ import * as Constants from "@System/Helpers/Constants.js";
 import * as Requests from "@System/Helpers/Requests.js";
 import InputSlot from "@System/Components/InputSlot.vue";
 import InputText from "@System/Components/InputText.vue";
+import {markModalBackdrop} from "@/Shared/modal-backdrop.js";
 
 const EMPTY_FORM = {
     documentType: {code: "ruc", label: "RUC"},
@@ -170,6 +171,7 @@ export default {
             form: {...EMPTY_FORM},
             errors: {},
             isSaving: false,
+            modalBackdropCleanup: null,
             config: Constants.generalConfig,
             routes: Requests.config({entity: "suppliers"})
         };
@@ -193,6 +195,9 @@ export default {
             ];
         }
     },
+    beforeUnmount() {
+        this.modalBackdropCleanup?.();
+    },
     methods: {
         openModal() {
             this.form = {...EMPTY_FORM};
@@ -205,15 +210,16 @@ export default {
             Alerts.modals({type: "hide", id: this.modalId});
         },
         handleClose() {
-            document.querySelectorAll(".fg-quick-create-backdrop").forEach(backdrop => backdrop.remove());
+            this.modalBackdropCleanup?.();
+            this.modalBackdropCleanup = null;
 
             if(document.querySelector(".modal.show")) {
                 document.body.classList.add("modal-open");
             }
         },
         handleShown() {
-            const backdrops = document.querySelectorAll(".modal-backdrop");
-            backdrops[backdrops.length - 1]?.classList.add("fg-quick-create-backdrop");
+            this.modalBackdropCleanup?.();
+            this.modalBackdropCleanup = markModalBackdrop(document.getElementById(this.modalId), "fg-quick-create-backdrop");
         },
         async saveSupplier() {
             if(this.isSaving) return;

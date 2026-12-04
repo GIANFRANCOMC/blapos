@@ -11,6 +11,7 @@ use App\Http\Requests\System\Catalogs\Products\{ImportProductsRequest, StoreProd
 use App\Imports\System\Catalogs\Products\{ProductBasicImport};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
 use App\Services\System\Catalogs\Products\{ProductConfigService, ProductService};
+use App\Services\System\Organizations\Roles\{RolePermissionService};
 use App\Services\System\Tenancy\{TenantCompanyContext};
 use App\Services\System\Warehouses\StockManagement\{StockManagementService};
 use Illuminate\Http\{JsonResponse, Request};
@@ -34,7 +35,18 @@ class ProductController extends BaseController {
 
         $page = $this->getPage($request);
 
-        return ProductConfigService::getInitParams($page, $this->getUserId());
+        $params = clone ProductConfigService::getInitParams($page, $this->getUserId());
+        $params->config = clone $params->config;
+        $actor = $this->getAuthUser();
+        $params->config->actions = [
+            "view" => RolePermissionService::canAccessRoute($actor, "products.index", "GET"),
+            "create" => RolePermissionService::canAccessRoute($actor, "products.store", "POST"),
+            "update" => RolePermissionService::canAccessRoute($actor, "products.update", "PATCH"),
+            "import" => RolePermissionService::canAccessRoute($actor, "products.import", "POST"),
+            "export" => RolePermissionService::canAccessRoute($actor, "products.export", "GET"),
+        ];
+
+        return $params;
 
     }
 

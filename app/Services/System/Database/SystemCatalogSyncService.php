@@ -53,6 +53,7 @@ final class SystemCatalogSyncService {
             $this->releasePendingItems($layout["released_items"] ?? []);
             $this->retireEmptyGroups($layout["retired_groups"] ?? []);
             $this->retireEmptySections($layout["retired_sections"] ?? []);
+            $this->removeEmptySections($layout["removed_sections"] ?? []);
 
             return $this->projectNavigation(array_column($layout["items"], "id"));
 
@@ -106,6 +107,23 @@ final class SystemCatalogSyncService {
 
             $section->update(["status" => "inactive", "updated_at" => now()]);
 
+        }
+
+    }
+
+    private function removeEmptySections(array $removedSections): void {
+
+        foreach($removedSections as $id => $slug) {
+            $section = DB::table("sections")->where("id", $id)->lockForUpdate()->first(["id", "slug"]);
+            if($section === null) continue;
+            if($section->slug !== $slug) {
+                throw new RuntimeException("La sección retirada {$slug} no coincide con su identificador reservado.");
+            }
+            if(DB::table("menu_groups")->where("section_id", $id)->exists()
+                || DB::table("sub_sections")->where("section_id", $id)->exists()) {
+                throw new RuntimeException("La sección {$slug} conserva grupos o páginas. Reubícalos antes de eliminar el mundo.");
+            }
+            DB::table("sections")->where("id", $id)->delete();
         }
 
     }

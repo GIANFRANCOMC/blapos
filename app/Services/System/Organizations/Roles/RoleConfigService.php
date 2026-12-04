@@ -15,7 +15,7 @@ final class RoleConfigService extends BaseConfigService {
 
     protected static function getCachePrefix(): string {
 
-        return "roles:v2";
+        return "roles:v3";
 
     }
 

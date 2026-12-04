@@ -10,7 +10,7 @@
     $navbarUserInitial = \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(trim($user->name), 0, 1)) ?: "?";
     $role     = $user->role;
     $systemAssetsPath = rtrim(asset('System/assets'), '/').'/';
-    $sections = \App\Services\System\Organizations\Companies\CompanySectionService::getSections($role?->id);
+    $sections = \App\Services\System\Organizations\Companies\CompanySectionService::getNavigationSections($role?->id);
     $user->load("preferences");
     $preferences = $user->formatted_preferences;
 

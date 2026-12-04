@@ -1,6 +1,6 @@
 <template>
     <FgPageHeader title="Cajas" description="Administra tus cajas y prepara cada turno con un saldo claro.">
-        <template #actions>
+        <template v-if="hasCashAction('create')" #actions>
             <FgButton
                 icon="fa-solid fa-plus"
                 :disabled="initialLoading || loadErrors.init"
@@ -20,16 +20,10 @@
                 <FgButton tone="secondary" @click="retryInitialLoad">Volver a intentar</FgButton>
             </FgEmptyState>
             <section v-else class="fg-cash">
-                <CashOverviewSkeleton v-if="loading.registers"/>
-                <CashOverview v-else-if="!loadErrors.registers" :registers="registers"/>
+                <CashOverviewSkeleton v-if="canSeeSession && loading.registers"/>
+                <CashOverview v-else-if="canSeeSession && !loadErrors.registers" :registers="registers"/>
                 <CashFilters
                     v-model:filters="filters"
-                    v-model:register-id="registerFilterId"
-                    view="registers"
-                    :registers="registerOptions"
-                    :payment-methods="paymentMethodOptions"
-                    :statuses="options.statuses"
-                    :movement-types="options.movementTypes"
                     :loading="loading.registers"
                     @search="searchActiveView"
                     @clear="clearFilters"/>
@@ -46,10 +40,10 @@
                                     <tr role="row">
                                         <th scope="col" role="columnheader">Caja</th>
                                         <th scope="col" role="columnheader">Sucursal</th>
-                                        <th scope="col" role="columnheader">Sesión actual</th>
-                                        <th scope="col" role="columnheader" class="text-end">Esperado</th>
+                                        <th v-if="canSeeSession" scope="col" role="columnheader">Sesión actual</th>
+                                        <th v-if="canReadBalances" scope="col" role="columnheader" class="text-end">Esperado</th>
                                         <th scope="col" role="columnheader" class="text-center">Estado</th>
-                                        <th scope="col" role="columnheader" class="text-center fg-cash-table__actions">
+                                        <th v-if="hasRegisterActions" scope="col" role="columnheader" class="text-center fg-cash-table__actions">
                                             Acciones
                                         </th>
                                     </tr>
@@ -57,19 +51,16 @@
                                 <tbody role="rowgroup">
                                     <RecordListStateRow
                                         v-if="loading.registers || loadErrors.registers || !(visibleRegisters.length)"
-                                        :column-count="6"
+                                        :column-count="3 + (canSeeSession ? 1 : 0) + (canReadBalances ? 1 : 0) + (hasRegisterActions ? 1 : 0)"
                                         :loading="loading.registers"
                                         :failed="loadErrors.registers"
                                         loading-label="Buscando cajas…"
                                         error-title="No se pudieron consultar las cajas"
                                         :error-description="queryError || 'Revisa tu conexión y vuelve a intentar la consulta.'"
                                         :empty-title="hasAppliedFilters ? 'No encontramos cajas' : 'Aún no hay cajas registradas'"
-                                        :empty-description="hasAppliedFilters ? 'Prueba con otro nombre, código o sucursal, o limpia la búsqueda.' : 'Agrega una caja para comenzar a registrar sus turnos.'"
+                                        :empty-description="hasAppliedFilters ? 'Prueba con otro nombre, código o sucursal, o limpia la búsqueda.' : hasCashAction('create') ? 'Agrega una caja para comenzar a registrar sus turnos.' : 'Aquí aparecerán las cajas disponibles en tus sucursales.'"
                                         @retry="getRegisters()">
-                                        <FgButton v-if="hasAppliedFilters" tone="secondary" @click="clearFilters">
-                                            Limpiar filtros
-                                        </FgButton>
-                                        <FgButton v-else icon="fa-solid fa-plus" @click="openModal('register')">
+                                        <FgButton v-if="!hasAppliedFilters && hasCashAction('create')" icon="fa-solid fa-plus" @click="openModal('register')">
                                             Agregar caja
                                         </FgButton>
                                     </RecordListStateRow>
@@ -85,7 +76,7 @@
                                                     {{ register.branch?.name || 'Sin sucursal' }}
                                                 </div>
                                             </td>
-                                            <td role="cell">
+                                            <td v-if="canSeeSession" role="cell">
 
                                                 <div class="fg-cash-table__value">
                                                     <span
@@ -98,10 +89,10 @@
                                                     </span>
                                                 </div>
                                             </td>
-                                            <td role="cell" class="text-end fg-money__value">
+                                            <td v-if="canReadBalances" role="cell" class="text-end fg-money__value">
 
                                                 <div class="fg-cash-table__value">
-                                                    {{ register.is_open ? 'S/ ' + separatorNumber(register.current_amount) : '—' }}
+                                                    {{ register.is_open && register.current_amount != null ? 'S/ ' + separatorNumber(register.current_amount) : '—' }}
                                                 </div>
                                             </td>
                                             <td role="cell" class="text-center fg-cash-table__state">
@@ -110,10 +101,12 @@
                                                     {{ register.status === 'active' ? 'Activa' : 'Inactiva' }}
                                                 </span>
                                             </td>
-                                            <td role="cell" class="text-center fg-cash-table__actions">
+                                            <td v-if="hasRegisterActions" role="cell" class="text-center fg-cash-table__actions">
+                                                <div class="fg-cash-register-actions">
+                                                <FgButton v-if="detailTabs.length" icon="fa-solid fa-address-card" class="fg-button--small" tone="secondary" :aria-label="'Ver ficha de ' + register.name" @click="openDetail(register, $event)">Ver ficha</FgButton>
                                                 <FgButton
                                                     icon="fa-solid fa-scale-balanced"
-                                                    v-if="register.is_open"
+                                                    v-if="hasCashAction('operate') && register.is_open"
                                                     class="fg-button--small"
                                                     tone="secondary"
                                                     title="Cerrar caja"
@@ -123,7 +116,7 @@
                                                 </FgButton>
                                                 <FgButton
                                                     icon="fa-solid fa-door-open"
-                                                    v-else
+                                                    v-else-if="hasCashAction('operate')"
                                                     class="fg-button--small"
                                                     tone="secondary"
                                                     :disabled="register.status !== 'active'"
@@ -132,6 +125,7 @@
                                                     @click="openModal('open', register)">
                                                     Abrir caja
                                                 </FgButton>
+                                                </div>
                                             </td>
                                         </tr>
                                     </template>
@@ -143,6 +137,7 @@
             </section>
         </div>
     </InitialLoadTransition>
+    <CashRegisterDetailModal ref="detail" :capabilities="detailCapabilities" :can-read-balances="canReadBalances" @fallback-focus="focusRegisterList" @financial-change="refreshRegisterBalance"/>
     <div
         class="modal fade fg-modal fg-modal--compact"
         id="cashRegisterModal"
@@ -152,7 +147,7 @@
         data-bs-keyboard="false"
         aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
+            <div v-if="hasCashAction('create')" class="modal-content">
                 <div class="modal-header fg-modal__header">
                     <h2 id="cashRegisterModalTitle" class="modal-title fg-modal__title">Agregar caja</h2>
                     <button
@@ -218,7 +213,7 @@
         data-bs-keyboard="false"
         aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
+            <div v-if="hasCashAction('operate')" class="modal-content">
                 <div class="modal-header fg-modal__header">
                     <h2 id="cashOpenModalTitle" class="modal-title fg-modal__title">Abrir caja</h2>
                     <button
@@ -271,7 +266,7 @@
         data-bs-keyboard="false"
         aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-xl">
-            <div class="modal-content">
+            <div v-if="hasCashAction('operate')" class="modal-content">
                 <div class="modal-header fg-modal__header">
                     <h2 id="cashCloseModalTitle" class="modal-title fg-modal__title">Cerrar caja</h2>
                     <button
@@ -432,16 +427,19 @@ import * as Utils from "@System/Helpers/Utils.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import CashOverview from "./CashOverview.vue";
 import CashOverviewSkeleton from "../cash_shared/CashOverviewSkeleton.vue";
+import CashRegisterDetailModal from "./CashRegisterDetailModal.vue";
+import {cashRegisterTabs} from "./cashRegisterWorkspace.js";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import InputNumber from "@System/Components/InputNumber.vue";
 import InputText from "@System/Components/InputText.vue";
 export default {
-    components: {CashOverview, CashOverviewSkeleton, FgListLoading, FgField, FgSelect, InputNumber, InputText},
+    components: {CashOverview, CashOverviewSkeleton, CashRegisterDetailModal, FgListLoading, FgField, FgSelect, InputNumber, InputText},
     mixins: [CashPageMixin],
     cashView: "registers",
     cashMenu: "menu-cash-registers",
+    cashActionModals: {cashRegisterModal: "create", cashOpenModal: "operate", cashCloseModal: "operate"},
     data() {
         return {
             config: Requests.config({entity: "cash_registers"}),
@@ -457,6 +455,11 @@ export default {
         };
     },
     computed: {
+        canReadBalances() {return this.hasCashAction('view');},
+        canSeeSession() {return this.hasCashAction('view') || this.hasCashAction('operate');},
+        detailCapabilities() {return !this.pageDisposed && !this.initialLoading && !this.loading.init && !this.loadErrors.init ? this.options.tabs || {} : {};},
+        detailTabs() {return cashRegisterTabs(this.detailCapabilities);},
+        hasRegisterActions() {return this.detailTabs.length > 0 || this.hasCashAction('operate');},
         countedCloseAmount() {
             return Utils.sum(this.forms.close.payments.map(payment => payment.counted_amount || 0));
         },
@@ -484,12 +487,19 @@ export default {
         }
     },
     mounted() { document.getElementById("cashCloseModal")?.addEventListener("hidden.bs.modal", this.resetClosePreview); },
+    watch: {"cashActions.operate"(allowed) {if(allowed !== true) this.resetClosePreview();}},
     beforeUnmount() {
         this.resetClosePreview();
         document.getElementById("cashCloseModal")?.removeEventListener("hidden.bs.modal", this.resetClosePreview);
         ["cashRegisterModal", "cashOpenModal", "cashCloseModal"].forEach(id => clearModalFocusReturn(document.getElementById(id)));
     },
     methods: {
+        openDetail(register, event) {
+            if(!this.detailTabs.length || !this.visibleRegisters.some(row => String(row.id) === String(register?.id))) return;
+            this.$refs.detail?.open(register, event?.currentTarget);
+        },
+        async refreshRegisterBalance() {if(this.canSeeSession) await this.getRegisters();},
+        focusRegisterList() {document.getElementById('cash-work-filters')?.querySelector('input, button:not(:disabled)')?.focus({preventScroll: true});},
         searchActiveView() {
             if(this.loading.registers) return;
             this.appliedSearch = this.filters.search;
@@ -509,6 +519,8 @@ export default {
                 if(this.loadErrors.registers) return;
                 this.registers = result.data.data || [];
                 this.options.registers = this.registers;
+                const selected = this.registers.find(row => String(row.id) === String(this.$refs?.detail?.selected?.id));
+                if(selected) this.$refs?.detail?.updateRegister(selected);
                 if(!this.selectedRegister) {
                     this.selectedRegisterId = this.registers[0]?.id ?? null;
                     this.registerFilterId = this.selectedRegisterId;
@@ -518,7 +530,8 @@ export default {
             }
         },
         async openModal(type, register = null) {
-            if(this.saving || this.preparingClose) return;
+            const action = type === "register" ? "create" : ["open", "close"].includes(type) ? "operate" : null;
+            if(!this.hasCashAction(action) || this.saving || this.preparingClose) return;
             if(register) {
                 this.selectedRegisterId = register.id;
                 this.registerFilterId = register.id;
@@ -557,12 +570,13 @@ export default {
             this.preparingClose = false;
         },
         async prepareClose() {
+            if(!this.hasCashAction("operate")) return;
             const sequence = ++this.closePreviewSequence;
             this.preparingClose = true;
             this.closePreviewError = "";
             try {
                 const result = await Requests.get({route: this.sessionConfig.routes.consult + "/" + this.forms.close.cash_session_id + "/closePreview"});
-                if(sequence !== this.closePreviewSequence) return;
+                if(sequence !== this.closePreviewSequence || !this.hasCashAction("operate")) return;
                 if(!Requests.valid({result})) {
                     this.closePreviewError = Object.values(result.data?.errors || {}).flat()[0] || result.data?.msg || result.data?.message || "No se pudo preparar el cierre. Vuelve a intentar.";
                     return;
@@ -582,6 +596,7 @@ export default {
             }
         },
         fillInventoryCountWithSystemStock() {
+            if(!this.hasCashAction("operate")) return;
             this.forms.close.inventory_counts = this.forms.close.inventory_counts.map(row => ({
                 ...row,
                 counted_quantity: Number(row.system_quantity || 0)
@@ -604,7 +619,7 @@ export default {
             return [{payment_method_id: null, label: "Efectivo / fondo", counted_amount: ""}, ...rows];
         },
         async submitRegister() {
-            if(this.saving) return;
+            if(!this.hasCashAction("create") || this.saving) return;
             this.saving = true;
             const result = await Requests.post({
                 route: this.config.routes.store || "/cashRegisters",
@@ -622,7 +637,7 @@ export default {
             await this.refreshAll();
         },
         async submitOpen() {
-            if(this.saving) return;
+            if(!this.hasCashAction("operate") || this.saving) return;
             this.saving = true;
             const result = await Requests.post({
                 route: this.sessionConfig.routes.open,
@@ -639,7 +654,7 @@ export default {
             await this.refreshAll();
         },
         async submitClose() {
-            if(this.saving || this.preparingClose || this.closePreviewError) return;
+            if(!this.hasCashAction("operate") || this.saving || this.preparingClose || this.closePreviewError) return;
             if(!this.inventoryCountsAreComplete()) {
                 Alerts.toastrs({
                     type: "warning",
@@ -678,6 +693,7 @@ export default {
             });
         },
         showModal(id) {
+            if(!this.hasCashModal(id)) return;
             const element = document.getElementById(id);
             showModalWithFocusReturn(element, {modalOptions: {backdrop: "static", keyboard: false}});
         },

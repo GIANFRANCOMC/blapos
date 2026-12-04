@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\Architecture;
 
 use App\Contracts\System\Tenancy\{TenantAwareJob};
+use App\Http\Requests\System\Customers\Customers\{CustomerHistoryRequest, CustomerNotificationRequest, CustomerRelatedRequest};
+use App\Http\Requests\System\Finance\{CashRegisterContextRequest};
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ReflectionClass;
@@ -37,14 +39,23 @@ final class TenantRuntimeArchitectureTest extends TestCase {
 
     public function test_http_layer_does_not_accept_a_company_selector(): void {
 
+        $selectorRejections = [
+            realpath(app_path("Http/Requests/System/Customers/Customers/CustomerHistoryRequest.php")) => CustomerHistoryRequest::class,
+            realpath(app_path("Http/Requests/System/Customers/Customers/CustomerNotificationRequest.php")) => CustomerNotificationRequest::class,
+            realpath(app_path("Http/Requests/System/Customers/Customers/CustomerRelatedRequest.php")) => CustomerRelatedRequest::class,
+            realpath(app_path("Http/Requests/System/Finance/CashRegisterContextRequest.php")) => CashRegisterContextRequest::class,
+        ];
+
         foreach($this->phpFiles(app_path("Http")) as $file) {
 
             $content = file_get_contents($file->getPathname());
 
             $this->assertStringNotContainsString("input(\"company_id\"", $content, $file->getPathname());
             $this->assertStringNotContainsString("input(\"companyId\"", $content, $file->getPathname());
-            if($file->getRealPath() === realpath(app_path("Http/Requests/System/Customers/Customers/CustomerHistoryRequest.php"))) {
-                // Rejecting a selector is the opposite of accepting one; permit only this exact defensive rule.
+            if(isset($selectorRejections[$file->getRealPath()])) {
+                // Only these known requests may reject the selector, never accept it or add another rule.
+                $requestClass = $selectorRejections[$file->getRealPath()];
+                $this->assertSame(["prohibited"], (new $requestClass)->rules()["company_id"] ?? null);
                 $prohibition = '"company_id" => ["prohibited"]';
                 $this->assertSame(1, substr_count($content, $prohibition));
                 $content = str_replace($prohibition, "", $content);

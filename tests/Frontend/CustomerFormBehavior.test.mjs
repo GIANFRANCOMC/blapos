@@ -196,6 +196,7 @@ test("los otros errores seleccionan su pestaña sin desplegar datos personales i
 
 function optionalGenderHarness() {
     const submissions = [];
+    const saveEvents = [], validationPaint = {wait: null};
     const genders = [{code: "male", label: "Masculino"}, {code: "female", label: "Femenino"}, {code: "other", label: "Otro"}];
     const data = {id: null, ...structuredClone(MODULE.formFields)};
     const form = {data, errors: {}, extras: {modals: {default: {id: "customer-editor"}}}};
@@ -220,8 +221,31 @@ function optionalGenderHarness() {
         isDefined: value => value !== undefined && value !== null && value !== "",
         listEntity: async () => {}, focusCustomerDirectory: () => {}
     };
-    for(const name of ["fillCustomerForm", "saveEntity"]) vm[name] = method(name, {Utils, Forms, Requests, Alerts}).bind(vm);
-    return {vm, data, genders, submissions, dependencies: {Utils, Forms, Requests, Alerts}};
+    const dependencies = {Utils, Forms, Requests, Alerts};
+    dependencies.beginFormValidation = async ({title, signal}) => {
+        saveEvents.push({type: "loading", title});
+        let active = !signal.aborted;
+        const close = async () => {
+            if(!active) return;
+            active = false;
+            signal.removeEventListener("abort", close);
+            saveEvents.push({type: "validation-close"});
+        };
+        const feedback = {
+            get active() {return active;}, close,
+            async showErrors(options) {
+                if(!active) return {field: null};
+                const result = await dependencies.showFormValidationDialog(options);
+                await close();
+                return result;
+            }
+        };
+        signal.addEventListener("abort", close, {once: true});
+        if(validationPaint.wait) await validationPaint.wait;
+        return feedback;
+    };
+    for(const name of ["fillCustomerForm", "saveEntity"]) vm[name] = method(name, dependencies).bind(vm);
+    return {vm, data, genders, submissions, dependencies, saveEvents, validationPaint};
 }
 
 test("agregar cliente inicia género nulo incluso después de editar una selección anterior", () => {
@@ -278,7 +302,7 @@ function quickCustomerHarness() {
     const module = new Function(...Object.keys(importedConstants), `${constants}\nreturn MODULE;`)(...Object.values(importedConstants));
     const component = program.body.find(node => node.type === "ExportDefaultDeclaration").declaration;
     const methods = component.properties.find(node => node.key?.name === "methods").value.properties;
-    const feedback = [], postActions = [], focusEvents = [], responseHandlers = [];
+    const feedback = state.saveEvents, postActions = [], focusEvents = [], responseHandlers = [];
     state.vm.MODULE = module;
     state.vm.$refs = {
         trigger: {closest: () => null},
@@ -350,7 +374,7 @@ test("el alta rápida muestra el detalle en el diálogo y conserva datos y postA
     assert.deepEqual(vm.forms.customers.createUpdate.errors, errors);
     assert.deepEqual(data, before);
     assert.equal(submissions.length, 0);
-    assert.deepEqual(feedback, [], "la validación local no usa la alerta genérica ni inicia la carga");
+    assert.deepEqual(feedback, [{type: "loading", title: "Validando cliente…"}, {type: "validation-close"}], "la carga precede al detalle de campos y se cierra una sola vez");
     assert.deepEqual(postActions, [{response: validation}]);
     assert.deepEqual(focusEvents, [{type: "dialog", isSaving: false}, {type: "tick", isSaving: false}, {type: "field", root: vm.$refs.editorForm, field: "document_number", isSaving: false}]);
 });
@@ -368,7 +392,7 @@ test("un 422 del alta rápida conserva los alias y enfoca el campo seleccionado 
     assert.equal(responseHandlers[0].showAlert, false);
     assert.equal(responseHandlers[0].errorAliases, CUSTOMER_ERROR_ALIASES);
     assert.equal(feedback.filter(event => event.type === "alert").length, 0);
-    assert.deepEqual(feedback, [{type: "loading", returnFocus: false}, {type: "loading", show: false}]);
+    assert.deepEqual(feedback, [{type: "loading", title: "Validando cliente…"}, {type: "validation-close"}]);
     assert.deepEqual(postActions, [{response: result}]);
     assert.deepEqual(focusEvents, [{type: "dialog", isSaving: false}, {type: "tick", isSaving: false}, {type: "field", root: vm.$refs.editorForm, field: "emergency_contact_phone", isSaving: false}]);
     await vm.focusCustomerValidationField("identity_document_type_id");
@@ -402,6 +426,7 @@ test("el alta rápida mantiene el bloqueo de guardado duplicado y libera el esta
     dependencies.Requests.post = async () => {calls++; return pending.promise;};
     const before = structuredClone(data);
     const first = vm.saveEntity();
+    await Promise.resolve();
     await vm.saveEntity();
     assert.equal(calls, 1);
     assert.equal(vm.isSaving, true);
@@ -411,6 +436,50 @@ test("el alta rápida mantiene el bloqueo de guardado duplicado y libera el esta
     assert.deepEqual(data, before);
     assert.equal(feedback.filter(event => event.type === "error").length, 1);
     assert.deepEqual(postActions, []);
+});
+
+test("el guardado espera la carga visible antes de borrar errores, validar o enviar y bloquea llamadas simultáneas", async () => {
+    for(const quick of [false, true]) {
+        const state = quick ? quickCustomerHarness() : optionalGenderHarness();
+        const paint = deferred();
+        state.validationPaint.wait = paint.promise;
+        const errors = {name: ["Error conservado hasta iniciar la validación"]};
+        state.vm.forms.customers.createUpdate.errors = errors;
+        let validations = 0;
+        const validate = () => {validations++; assert.equal(state.saveEvents[0].title, "Validando cliente…"); return {bool: true};};
+        if(quick) state.vm.validateFormData = validate;
+        else state.dependencies.Forms.validateFormData = validate;
+        const first = state.vm.saveEntity();
+        const second = state.vm.saveEntity();
+        await second;
+        assert.equal(state.vm.isSaving, true);
+        assert.equal(validations, 0);
+        assert.equal(state.submissions.length, 0);
+        assert.equal(state.vm.forms.customers.createUpdate.errors, errors);
+        paint.resolve(); await first;
+        assert.equal(validations, 1);
+        assert.equal(state.submissions.length, 1);
+        assert.equal(state.saveEvents.filter(event => event.type === "validation-close").length, 1);
+        assert.equal(state.vm.isSaving, false);
+        assert.equal(state.vm.customerSaveAbort, null);
+    }
+});
+
+test("cancelar el editor antes del primer frame no valida ni publica datos y conserva el borrador", async () => {
+    for(const quick of [false, true]) {
+        const state = quick ? quickCustomerHarness() : optionalGenderHarness();
+        const paint = deferred(); state.validationPaint.wait = paint.promise;
+        const before = structuredClone(state.data);
+        let validations = 0;
+        if(quick) state.vm.validateFormData = () => {validations++; return {bool: true};};
+        else state.dependencies.Forms.validateFormData = () => {validations++; return {bool: true};};
+        const pending = state.vm.saveEntity();
+        state.vm.customerSaveAbort.abort(); paint.resolve(); await pending;
+        assert.equal(validations, 0); assert.equal(state.submissions.length, 0);
+        assert.deepEqual(state.data, before);
+        assert.equal(state.vm.isSaving, false);
+        assert.equal(state.saveEvents.filter(event => event.type === "validation-close").length, 1);
+    }
 });
 
 function focusHarness() {
@@ -425,16 +494,17 @@ function focusHarness() {
         }
     });
     const toggle = button("acciones");
-    const profile = button("ver ficha");
-    const menuItem = button("visualizar carnet");
+    const profile = button("editar cliente");
+    const menuItem = button("editar cliente del menú");
     const dropdown = {querySelector(selector) {assert.equal(selector, '[data-bs-toggle="dropdown"]'); return toggle;}};
     menuItem.closest = selector => selector === ".dropdown" ? dropdown : null;
     const modalItem = button("dentro del modal");
     modalItem.closest = selector => selector === ".modal" ? {} : null;
     const vm = {
-        customerDetailOpener: null, detailAction: "carnet", detailLoading: true,
+        customerDetailOpener: null, detailAction: "edit", detailLoading: true,
         detailError: "", detailRecord: {id: 9}, detailId: 9,
         detailRequest: {cancel: () => cancellations.push(true)},
+        cancelDocumentSearch() {},
         $nextTick: callback => pendingTicks.push(callback),
         focusCustomerDirectory() {throw new Error("El origen sigue disponible");}
     };
@@ -442,7 +512,7 @@ function focusHarness() {
     return {vm, document, toggle, profile, menuItem, modalItem, focused, cancellations, flush: () => pendingTicks.splice(0).forEach(callback => callback())};
 }
 
-test("cerrar el carnet devuelve el foco al disparador visible cuando el menú ya se ocultó", () => {
+test("cerrar el editor devuelve el foco al disparador visible cuando el menú ya se ocultó", () => {
     const state = focusHarness();
     state.document.activeElement = state.menuItem;
     state.vm.rememberCustomerOpener();
@@ -450,7 +520,7 @@ test("cerrar el carnet devuelve el foco al disparador visible cuando el menú ya
     // El botón del menú permanece conectado, pero el navegador no puede enfocarlo oculto.
     state.menuItem.visible = false;
     state.document.activeElement = {tagName: "BODY"};
-    state.vm.closeCustomerDetail("carnet");
+    state.vm.closeCustomerDetail("edit");
     assert.equal(state.vm.detailAction, null);
     assert.equal(state.vm.customerDetailOpener, null);
     assert.equal(state.cancellations.length, 1);
@@ -460,17 +530,17 @@ test("cerrar el carnet devuelve el foco al disparador visible cuando el menú ya
     assert.deepEqual(state.focused, [{name: "acciones", options: {preventScroll: true}}]);
 });
 
-test("el acceso directo Ver ficha conserva su botón como origen del foco", () => {
+test("el editor conserva un disparador directo como origen del foco", () => {
     const state = focusHarness();
-    state.vm.detailAction = "view";
+    state.vm.detailAction = "edit";
     state.document.activeElement = state.profile;
     state.vm.rememberCustomerOpener();
     assert.equal(state.vm.customerDetailOpener, state.profile);
     state.document.activeElement = {tagName: "BODY"};
-    state.vm.closeCustomerDetail("view");
+    state.vm.closeCustomerDetail("edit");
     state.flush();
     assert.equal(state.document.activeElement, state.profile);
-    assert.deepEqual(state.focused, [{name: "ver ficha", options: {preventScroll: true}}]);
+    assert.deepEqual(state.focused, [{name: "editar cliente", options: {preventScroll: true}}]);
 });
 
 test("una acción dentro de un modal no reemplaza el origen externo del foco", () => {

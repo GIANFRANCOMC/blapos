@@ -369,9 +369,6 @@ const ENTITY_SPECIAL_ROUTES = {
         open: "open",
         close: "close"
     },
-    "cash-summary": {
-        data: "data"
-    },
     branches: {
         seriesAudit: "series/audit",
         seriesAuditExport: "series/audit/export"
@@ -435,8 +432,6 @@ export function generateRoutes({entity, requestRoute}) {
     const resourcePaths = {
         cash_registers: "cashRegisters",
         "cash-sessions": "cashRegisters/sessions",
-        "cash-movements": "cashRegisters/movements",
-        "cash-summary": "cashRegisters/summary",
         misc_expenses: "cashRegisters/miscExpenses"
     };
     const resourcePath = resourcePaths[entity] || entity;

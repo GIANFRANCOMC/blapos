@@ -35,7 +35,7 @@ test("el scroll horizontal de las tablas se mantiene local incluso con el menú 
     assert.match(cashStyles, /\.fg-cash-table__actions\s*\{[^}]*inline-size: 1%;[^}]*white-space: nowrap;/);
     assert.match(cashStyles, /\.fg-cash-table__actions \.fg-button\s*\{[^}]*flex: 0 0 auto;[^}]*inline-size: max-content;[^}]*max-inline-size: none;[^}]*white-space: nowrap;/);
 
-    const cashPages = ["cash_registers/main.vue", "cash_sessions/main.vue", "cash_movements/main.vue", "cash_summary/main.vue", "misc_expenses/main.vue", "cash_shared/CashPageSkeleton.vue"];
+    const cashPages = ["cash_registers/main.vue", "cash_registers/CashRegisterHistoryPanel.vue", "cash_registers/CashRegisterSummaryPanel.vue", "cash_registers/CashRegisterRecordsPanel.vue", "misc_expenses/main.vue", "cash_shared/CashPageSkeleton.vue"];
     for(const page of cashPages) {
         const file = `resources/js/System/Pages/Finance/${page}`;
         const {descriptor} = parse(read(file));

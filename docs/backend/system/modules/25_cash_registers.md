@@ -1,6 +1,6 @@
 # 25 - Caja
 
-Actualizado el 30 de noviembre de 2026.
+Actualizado el 3 de diciembre de 2026.
 
 ## Propósito
 
@@ -8,54 +8,145 @@ Gestiona cajas, turnos, arqueos, movimientos, resumen y gastos varios en System.
 
 ## Secciones y rutas
 
+Las dos páginas financieras pertenecen a **Operaciones y clientes → Caja y gastos**: **Cajas** y **Gastos varios**. **Cajas → Ver ficha** reúne Resumen, Aperturas y cierres, Movimientos y Gastos, en ese orden, con carga bajo demanda. No hay páginas independientes de Resumen, Aperturas y cierres o Movimientos ni un mundo independiente Caja.
+
+Los IDs **100 y 109** son los destinos visibles del grupo **7 · Caja y gastos**, ordenados primero y segundo. **102 y 103** siguen activos como identidades internas de permisos, excluidas de la navegación mediante `permissions.internal_modules`; no se transforman en grants de Cajas. El ID101 permanece retirado. `SystemNavigationSeeder` define la composición nueva y `2026_12_03_000007_consolidate_cash_and_expenses_navigation.php` la aplica mediante migración normal, sin comandos nuevos. Las migraciones 000004 y 000006 conservan su función histórica de traslado del mundo e integración del historial.
+
+La migración 000007 mueve primero los hijos estándar y las extensiones locales del grupo 8 al 7, conservando sus identidades y estados, y sólo después elimina el grupo vacío. Recalcula el orden empresarial sin modificar habilitación, grants, preferencias o métricas. Rechaza de forma atómica identidades reservadas o asociaciones de otro mundo que no coincidan. No recrea el diseño anterior al hacer rollback ni altera tablas financieras. La descripción de Cajas incorpora resumen, aperturas, cierres y movimientos para que el buscador encuentre el destino unificado.
+
+La invalidación de menú y permisos usa una revisión de caché por identidad física de la conexión (driver, host, puerto, socket y base, sin credenciales) mediante `NavigationCacheRevision`, acotada al ciclo de petición. El UUID del tenant permanece en la clave de datos. Así, migrar por CLI con un alias de conexión y sin contexto HTTP invalida también las entradas del mismo tenant por UUID, sin borrar el caché de otro tenant ni consultar landlord desde System. Una revisión ausente o expulsada crea un nonce nuevo y no reutiliza generaciones antiguas. La revisión se rota después del commit; el menú se vuelve a consultar conservando los permisos actuales.
+
+### Acciones visibles según el actor
+
+`CashPageActions::forActor` proyecta capacidades con las rutas y métodos reales; `tabsForActor` consulta los permisos independientes de cada pestaña. `view` de Cajas se comprueba explícitamente mediante `canPerformAction`, porque su entrada admite también otras capacidades de consulta u operación. Cajas agrega `config.actions/tabs` fuera de sus referencias cacheadas; los paneles scoped y Gastos varios devuelven sus acciones frescas. Ningún `BaseConfigService` guarda `actions` ni recibe al actor como autoridad desde la petición.
+
+| Página | Campo del cuerpo HTTP | Flags y autorización vigente |
+| --- | --- | --- |
+| Cajas | `config.actions` | `view`: consultar saldos; `history`: consultar aperturas y cierres; `create`: `cash_registers.store` POST; `operate`: apertura y cierre POST permitidos. |
+| Movimientos dentro de la ficha | `data.actions` | `create`: `cash_registers.movements.store` POST; `export`: `cash_registers.movements.export` GET, autorizados por el módulo interno102. Crear no se convierte en operar. |
+| Gastos varios | `data.actions` | `create`: `misc_expenses.store` POST; `operate`: `misc_expenses.cancel` PATCH. |
+
+Un actor nulo produce flags falsos y el frontend acepta sólo el booleano `true`; mientras faltan parámetros tampoco muestra ni abre acciones de gestión. Resumen mantiene su consulta existente. Estos flags ajustan la presentación, no sustituyen middleware, Requests, alcance de sucursal/caja ni validación transaccional. Un perfil de sólo consulta conserva filtros y navegación y recibe 403 si intenta invocar directamente las mutaciones o la exportación no concedida.
+
+### Permisos al integrar el historial en Cajas
+
+El permiso `history` se admite únicamente en Clientes y Cajas. La entrada, configuración y directorio de Cajas aceptan `view`, `history` u `operate`; el historial requiere `history` y crear una caja sigue requiriendo `create`. La migración transfiere exclusivamente `101.view → 100.history` y `101.operate → 100.operate` cuando el origen está habilitado. Un `100.view` anterior no adquiere historial; los permisos nulos existentes se materializan como las siete acciones previas. Si Cajas estaba deshabilitado se desactivan sus concesiones antiguas antes de habilitar la entrada unificada, evitando revivir creación u operación que no estaban disponibles.
+
+`2026_12_03_000005_add_role_module_action_limits.php` agrega `roles.module_action_limits`, JSON interno y nullable. Para roles `is_full_access`, una entrada por ruta de módulo limita las acciones concedidas; una entrada vacía deniega ese módulo y la ausencia de entrada conserva la semántica habitual. La migración del catálogo guarda sólo los límites necesarios para conservar la disponibilidad efectiva anterior: por ejemplo, Cajas deshabilitado y Aperturas habilitado conserva `history/operate` sin crear cajas ni revelar el directorio de saldos. Si ambos estaban habilitados no se añade restricción. Otros módulos del rol permanecen iguales.
+
+Los límites no se aceptan desde la API ni son mass-assignable; se conservan en ediciones incidentales y quedan ocultos del JSON público. Duplicar materializa únicamente los permisos efectivos en un perfil parcial. Navegación, delegación y asignación comparan las capacidades efectivas: un rol total limitado no puede crear o asignar otro total sin esas restricciones ni conceder acciones que no posee. Su etiqueta administrativa de acceso total permanece; los nuevos perfiles totales conservan acceso a todos los módulos habilitados. Cambiar deliberadamente un límite heredado requerirá un flujo administrativo explícito, no una edición incidental. El rollback de la columna se rechaza si existen límites persistidos, para impedir una ampliación silenciosa de permisos.
+
+Quien sólo tiene `history` recibe un directorio mínimo de identidad y sucursal, sin sesión abierta, estado de apertura ni saldo actual. Quien sólo tiene `operate` recibe además la identidad/estado de la sesión necesarios para abrir/cerrar, sin saldo de directorio. Las referencias para el filtro histórico se consultan al abrir esa caja; el directorio de sólo consulta no carga medios de pago para formularios que no puede usar. La previsualización de cierre conserva el acceso de consulta existente y permite al operador preparar su cierre; ninguna de esas entradas concede `history` implícitamente.
+
+### Ver ficha: resumen, aperturas, movimientos y gastos
+
+La acción **Ver ficha** reúne cuatro pestañas bajo demanda: Resumen, Aperturas y cierres, Movimientos y Gastos. Sólo se consulta la primera autorizada al abrir; las demás obtienen opciones y datos al seleccionarse. Se retiraron rutas, controllers, ConfigServices, Blade y entradas Vue/JS exclusivos de las páginas globales de Movimientos y Resumen. Gastos varios conserva su consulta global y los gastos sin sesión. No se retiran servicios de cálculo, CSV ni datos financieros.
+
+`config.tabs` se calcula fuera de caché con `summary/history/movements/expenses`. Resumen requiere `103:view`. `config.actions` conserva únicamente las capacidades de Cajas; otra pestaña no concede `100.view/create/operate/history` ni revela el saldo actual. El directorio acepta pares ID100 con `view/history/operate`, ID102 con `view`, ID103 con `view` o ID109 con `view`. Un `operate/create/export` aislado de otro módulo no lo abre. `permissions.route_module_any_actions` expresa estas alternativas sólo para GET/HEAD.
+
+El menú proyecta Cajas como entrada de consulta mediante `permissions.navigation_entry_routes`, sin alterar `allowedSubSectionIds`, acciones ni grants. Conserva la habilitación global y empresarial. `CompanySectionService::getNavigationSections()` excluye módulos internos y rutas inexistentes para sidebar, buscador, Inicio y favoritos; `getSections()` conserva el catálogo administrativo y no añade el acceso virtual100 como permiso. Sus cachés tienen claves separadas bajo `company_sections:v6`, con revisión y contexto tenant.
+
+| Lectura/operación dentro de la caja | Permiso original | Contrato |
+| --- | --- | --- |
+| GET `/{id}/summary` y `/summary/initParams` | ID103 `view` | Agregado completo por caja; `filter.search/status/user_id/payment_method_id/date_from/date_to`, sin cursor/página/tamaño. |
+| GET `/{id}/sessions` y `/initParams` | ID100 `history` | Historial de la caja, diez filas por cursor. |
+| GET `/{id}/movements` y `/initParams` | ID102 `view` | `filter.search/movement_type/payment_method_id/user_id/cash_session_id/date_from/date_to`. |
+| POST `/{id}/movements` | ID102 `create` | Sesión abierta obligatoria de esa caja, importe y datos del movimiento manual. |
+| GET `/{id}/movements/export` | ID102 `export` | CSV del conjunto filtrado de esa caja; sin cursor de tabla. |
+| GET `/{id}/miscExpenses` y `/initParams` | ID109 `view` | `filter.search/status/date_from/date_to`; búsqueda adaptada al `word` interno existente. |
+| POST `/{id}/miscExpenses` | ID109 `create` | Sesión abierta obligatoria de esa caja; sucursal derivada, sin selector alternativo. |
+| PATCH `/{id}/miscExpenses/{expenseId}/cancel` | ID109 `operate` | Gasto relacionado exactamente con esa caja y turno todavía abierto. |
+
+Todas las rutas parten de `/cashRegisters`. Resumen devuelve `{bool:true,data:{session_count,totals,payments}}`, sin materializar históricos ni paginar el agregado. `registerSummary` autoriza la caja del path, limita filtros públicos y reutiliza `CashSummaryService`; las fechas filtran apertura y contado/diferencia sólo incluyen cierres. Los otros tres listados devuelven `{bool:true,data:CursorPage}`, diez filas y once como máximo consultadas, sin COUNT/OFFSET. Las entidades `registerSessions/registerMovements/registerExpenses` ligan tenant, actor, caja, alcance, filtros y tamaño; un token de otro contexto produce422.
+
+La relación del gasto es `misc_expenses.cash_session_id → cash_sessions.cash_register_id`: un gasto sin sesión no se atribuye por compartir sucursal. Permanece en el listado global. Un gasto histórico con sucursal nula y sesión de esa caja sí se conserva, sujeto al alcance original. Las respuestas de la ficha retiran sucursal/caja duplicadas y auditoría; Movimientos sólo carga usuario/método concretos y Gastos conserva `cash_session:{id,status}` para indicar si puede anularse. Las proyecciones de usuario desactivan los eager loads predeterminados para no transportar roles u otras referencias.
+
+`CashRegisterProfileOptionsService` obtiene opciones frescas y capacidades, no guarda acciones en un `ConfigService` cacheado. Movimientos carga los medios de pago que necesita su filtro; Gastos de sólo consulta no carga usuarios, monedas, categorías ni medios de pago del formulario. Sólo `create` obtiene esas referencias y el ID/estado del turno abierto de la caja seleccionada. No devuelve selectores de otras cajas, sesiones globales ni saldos de Cajas.
+
+`CashRegisterContextRequest` rechaza `company_id`, `tenant_id`, `branch_id`, `register_id` y `cash_register_id` recibidos como sobreescrituras. La caja del path se autoriza antes de validar. Los Requests de alta componen las reglas monetarias existentes y validan la sesión exacta; los servicios vuelven a comprobar caja y estado bajo el bloqueo transaccional. Si el turno se cierra entre validación y guardado, devuelven 422 con un mensaje de turno cerrado, conservando los datos del editor. Un recurso ajeno o sin vínculo produce 404, un permiso ausente 403 y una excepción inesperada sigue el Handler y UUID existentes: los controllers scoped sólo capturan errores de negocio conocidos, sin exponer SQL ni convertir fallos 500 en errores de validación.
+
+`CashMovementCsv` conserva BOM UTF-8, escape de fórmulas, precisión, límite de reporte y lectura por bloques en la exportación scoped. No quedan rutas globales de Movimientos o Resumen. Los filtros y cursor de Gastos global siguen vigentes. Las mediciones nuevas quedan pendientes; no se ejecutan benchmarks ni cargas masivas en esta etapa.
+
+La consolidación vigente aprobó **233 casos únicos / 172167 aserciones**: 228 de Unit y regresiones pertinentes, más cinco Feature de dos tenants. Pint aprobó31 archivos. El [manifiesto deduplicado](../../../../storage/app/cash-register-summary-qa/backend-results.json) contiene hashes y alcance; no se declara toda la suite Feature ni escala. La [revisión funcional y visual](../../../frontend/calidad/CASH_REGISTER_SUMMARY_REVIEW.md) documenta Figma, carga por pestaña, aislamiento, retirada de archivos y aplicación de000007 a Demo local con datos/permisos intactos. Las cifras siguientes pertenecen a la iteración anterior de tres pestañas.
+
+La validación de esta ampliación aprobó **221 pruebas / 170.787 aserciones**: Unit completo, las catorce nuevas pruebas de acceso/consulta (**321 aserciones**) y regresiones de sesiones/navegación. Comprueba las alternativas de autorización por módulo, navegación sin concesión de permisos, estados deshabilitados, acciones fuera de caché, proyecciones mínimas, 23 coincidencias en páginas 10/10/3 con regreso idéntico, tokens por pestaña y la comprobación del turno bajo bloqueo. El gasto con sucursal nula y sesión relacionada permanece visible; el gasto sin sesión permanece exclusivamente en el listado global. Evidencia final: `storage/logs/cash-profile-backend-verified.xml` y `.log`.
+
+`CashRegisterDetailTenantTest` aprobó **2 casos / 653 aserciones** adicionales con dos tenants reales y kernel/autenticación: permisos independientes de las tres pestañas, cursores entre tenants/cajas/filtros, exportación CSV filtrada, altas/anulación y saldos exactos desde los wrappers scoped, con 404/403/422 según el contrato. `storage/app/cash-register-detail-qa/backend-results.json` consolida **223 casos únicos / 171.440 aserciones**, deduplicados por `classname/name`; no suma reintentos ni presenta los fallos intermedios corregidos como tandas aprobadas. Incluye hashes de los seis XML y del manifiesto funcional. Pint aprobó los 26 archivos actuales. Es una regresión dirigida con Unit completo, no la suite general completa de Feature ni una validación de escala.
+
+### Verificación de la integración del 3 de diciembre
+
+`CashRegisterSessionsTest` aprobó **3 casos / 93 aserciones**: 23 coincidencias con filtros de texto Unicode/estado/fecha/medio de pago, páginas de 10/10/3 y regreso idéntico; SQL acotado a once filas sin COUNT/OFFSET; proyecciones mínimas; consulta/operación separadas; tokens alterados, por otra caja/actor/filtro/alcance y permisos revocados. `CashRegisterSessionNavigationTest` aprobó **9 casos / 134 aserciones**, incluidos los cuatro escenarios de disponibilidad de módulos para roles totales, grants nulos/inactivos, preferencias, métricas BIGINT, tablas financieras intactas, edición/duplicación/delegación, reactivación segura y rollback protegido.
+
+La regresión del traslado anterior conserva fixtures de catálogo legado explícitas: `CashNavigationMigrationTest` **6 / 41** y `SystemNavigationProvisioningTest` **43 / 464**. `CashPageActionsTenantIsolationTest` volvió a aprobar **1 / 91**, ahora sin la inicialización retirada de Sesiones, y `CashNavigationTenantIsolationTest` **1 / 27**, manteniendo cachés y alcances de dos bases separadas. Evidencias: `storage/logs/cash-register-history-backend.xml`, `cash-register-history-final-directory.xml` y, para el caso de navegación física aprobado, `cash-register-history-scopes.xml`. Este último conserva un fallo intermedio del contrato de caché de directorio, corregido y revalidado en el XML final; no se presenta la tanda intermedia completa como aprobada.
+
+`CashFinancialCycleTenantTest` aprobó **2 casos únicos / 229 aserciones** con kernel, autenticación y dos tenants reales de prueba: apertura 100, ingreso 25,75, egreso 10,25, gasto 12,50, saldo 103,00 y anulación que lo devuelve a 115,50. Cierre contado 115,50, diferencia cero y detalle por método (fondo sin método 100,00 y efectivo 15,50). Comprueba rechazos de consulta/sucursal/precisión/sesión cerrada sin escrituras monetarias, cruce de cursor entre tenants y aislamiento de ambos ciclos. `storage/app/cash-register-history-qa/functional-results.json` distingue los dos resultados finales de los reintentos conservados como historia. El roundtrip de la migración 000005 sin límites persistidos se comprobó en ambas bases aisladas, antes del baseline, sin alterar filas ni ledger (`migration-roundtrip.json`).
+
+Son pruebas funcionales con conjuntos pequeños y deterministas; no validan tiempos de escala. Las mediciones nuevas de búsqueda, navegación y consumo de memoria quedan [pendientes de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md), conservando las evidencias masivas anteriores.
+
+La revisión final de seguridad aprobó **200 casos / 170.304 aserciones** (Unit completo, ocho clases Feature compartidas y los doce casos nuevos). La comparación de un perfil destino inactivo usa sus permisos prospectivos sin activarlo ni cachear esa lectura; el actor sigue usando sólo sus permisos activos. Se acreditan 403 y estado intacto al intentar reactivar un total más amplio, reactivación válida de un total limitado equivalente y reactivación autorizada por un administrador sin restricciones. La arquitectura permite únicamente las reglas literales `company_id => [prohibited]` de tres Requests de Clientes conocidos y verifica su valor real, conservando el rechazo de selectores de empresa.
+
+`storage/app/cash-register-history-qa/backend-results.json` consolida **253 casos únicos / 171.156 aserciones** de esos resultados, navegación y ciclos financieros. Deduplica por `classname/name` y selecciona el último resultado completo; excluye los tres intentos fallidos corregidos y 402 repeticiones aprobadas. No son 253 pruebas exclusivas de Caja ni una suite general completa de Feature. Conserva hashes, procedencia y límites de cada XML. Pint comprobó treinta archivos PHP actuales sin diferencias de estilo.
+
+### Evidencia histórica del traslado del mundo Caja
+
+`CashPageActionsTenantIsolationTest` aprobó **1 caso / 114 aserciones** con dos bases tenant y kernel/autenticación reales: administrador, sólo consulta, capacidades parciales distintas en B, retorno a A, concesión de `create` con metadatos precalentados, actor nulo, 403 de cinco POST, anulación PATCH y exportación GET no concedidos, y cuatro tablas financieras intactas. Comprueba que los objetos cacheados anteriores y actuales carecen de `actions`; respeta la invalidación legítima de referencias de Cajas al limpiar alcance y vuelve a precalentar antes de comprobar identidad del objeto. Evidencia: `storage/logs/cash-actions-final.log` y `.xml`. La arquitectura volvió a pasar **10 / 6952**, sin sumarla de nuevo a la tanda de 95 anterior. Las tres bases exclusivas de este caso se retiraron al terminar; no requirió migración ni escrituras sobre demo.
+
+La regresión dirigida del traslado aprobó **95 pruebas / 7785 aserciones**: migración nueva y catálogo poblado, grupos locales, flags deshabilitados, roles/favoritos/métricas, navegación y Mi espacio, aislamiento físico, alias CLI frente al UUID HTTP, expulsión de la revisión y revocación de un permiso cacheado. Incluye arquitectura y regresiones de las consolidaciones anteriores de Clientes; no son noventa y cinco pruebas exclusivamente de caja. `storage/logs/cash-navigation-regression.log` y `.xml` conservan el resultado. Pint comprobó once archivos de implementación/pruebas.
+
+La migración se aplicó exclusivamente al tenant local resuelto por `demo.blapos.test` (`blapos_tenant_demo`), usando el migrador normal y la ruta exacta de `000004`; no se ejecutaron fresh, seeds, sincronización masiva ni migraciones de otros tenants. Los hashes de trece tablas financieras/de usuarios/permisos/preferencias y los atributos ajenos a la reubicación permanecieron iguales. Se conservaron los 10.001 clientes y los cincuenta submódulos y sus rutas. La fila antigua de mundo quedó eliminada, los grupos 7/8 quedaron bajo Operaciones con órdenes 3/4 y el HTML real de Cajas respondió 200 con sus cinco enlaces bajo el nuevo mundo.
+
+La invalidación de caché se comprobó con el store real `file`, menú/rol precalentados bajo UUID y migración sin `TenantContext` HTTP. El primer GET HTML de verificación registró la visita normal en `TrackUserNavigation`: un incremento de `visit_count` para el actor existente y el ID100, sin cambiar otra fila. La diferencia se acreditó reconstruyendo el hash previo en memoria, sin deshacer ni escribir métricas. La verificación final usó el header AJAX admitido para evitar otra contabilización y mantuvo todos los hashes. La evidencia está en `storage/app/cash-world-navigation-qa/demo/{before.json,artisan.log,result.json,navigation-telemetry.json,verified.log}`. Se distingue esta telemetría del traslado, que conservó las métricas previas. La comprobación funcional no constituye un benchmark.
+
 | Sección | Página | Controlador | Servicio | Vue y entrada JS |
 | --- | --- | --- | --- | --- |
 | Cajas | `/cashRegisters` | CashRegisterController | CashRegisterService | Finance/cash_registers/main |
-| Aperturas y cierres | `/cashRegisters/sessions` | CashSessionController | CashSessionService | Finance/cash_sessions/main |
-| Movimientos | `/cashRegisters/movements` | CashMovementController | CashMovementService | Finance/cash_movements/main |
-| Resumen de caja | `/cashRegisters/summary` | CashSummaryController | CashSummaryService | Finance/cash_summary/main |
+| Aperturas y cierres por caja | `/cashRegisters/{id}/sessions` JSON | CashRegisterController | CashSessionService | Dentro de Finance/cash_registers |
+| Movimientos por caja | `/cashRegisters/{id}/movements` JSON | CashRegisterMovementController | CashMovementService | Dentro de Finance/cash_registers |
+| Resumen por caja | `/cashRegisters/{id}/summary` JSON | CashRegisterSummaryController | CashSummaryService | Dentro de Finance/cash_registers |
 | Gastos varios | `/cashRegisters/miscExpenses` | MiscExpenseController | MiscExpenseService | Finance/misc_expenses/main |
 
-Las URLs HTTP se escriben en inglés y usan segmentos camelCase cuando contienen varias palabras. Se conservan los nombres Laravel `cash_registers.*`, `cash_sessions.*`, `cash_movements.*`, `cash_summary.*` y `misc_expenses.*`, junto con los IDs de menú, permisos y favoritos. Las URLs anteriores dejan de ser endpoints; los enlaces internos usan sus nombres Laravel.
+Las URLs HTTP se escriben en inglés y usan segmentos camelCase cuando contienen varias palabras. Se conservan las operaciones financieras `cash_sessions.open/close/preview`, junto con los nombres de los demás módulos. Desaparecen `cash_sessions.index/initParams/list`; favoritos y visitas del ID101 se unen a Cajas sin perder precisión BIGINT. Las URLs anteriores dejan de ser endpoints; los enlaces internos usan sus nombres Laravel.
 
-Cada sección resuelve su Blade, main.js y main.vue propios. Ya no existe mountCashPage ni una vista raíz condicional para todas las secciones. Cada página conserva sus consultas y operaciones; solo se comparten referencias, filtros, formato y presentación.
+Sólo Cajas y Gastos varios conservan Blade, main.js y main.vue propios. Los cuatro paneles de ficha viven en `cash_registers`; se retiraron las raíces, los Blade y entradas Vite de Movimientos y Resumen.
 
 ## Contratos HTTP
 
 | Base | Lectura JSON | Escritura |
 | --- | --- | --- |
-| `/cashRegisters` | GET /initParams, GET /list | POST base |
-| `/cashRegisters/sessions` | GET /initParams, GET /list, GET /{id}/closePreview | POST /open, POST /close |
-| `/cashRegisters/movements` | GET /initParams, GET /list, GET /export | POST base |
-| `/cashRegisters/summary` | GET /initParams, GET /data | Solo lectura |
+| `/cashRegisters` | GET /initParams, GET /list, GET /{id}/sessions, GET /{id}/sessions/initParams | POST base |
+| `/cashRegisters/sessions` | GET /{id}/closePreview (ID de sesión) | POST /open, POST /close |
+| `/cashRegisters/{id}/movements` | GET base, GET /initParams, GET /export | POST base |
+| `/cashRegisters/{id}/summary` | GET base, GET /initParams | Sólo lectura; sin paginación |
 | `/cashRegisters/miscExpenses` | GET /initParams, GET /list | POST base, PATCH /{id}/cancel |
 
-HTML y JSON usan URLs distintas. `config/permissions.php` autoriza cada initParams por su propia sección. Abrir, cerrar y previsualizar permiten también la operación desde Cajas.
+HTML y JSON usan URLs distintas. `config/permissions.php` autoriza cada initParams por su propia sección. Abrir y cerrar usan la acción `operate` de Cajas; previsualizar admite `view/operate`.
 
 Sesiones y movimientos envían la página por cursor bajo `bool/data`; Gastos conserva su página JSON directa. Resumen devuelve `session_count`, `payments` y `totals`, sin materializar sesiones históricas.
 
 ### Historial por cursor
 
-Los tres endpoints `/sessions/list`, `/movements/list` y `/miscExpenses/list` aceptan `cursor` opcional y `per_page` entre 1 y 100. Sin cursor consultan el inicio. Sesiones y movimientos mantienen sus filtros bajo `filter`; Gastos los recibe en el nivel raíz. `page` está prohibido en estos listados y produce 422. Las rutas, los permisos y los campos de negocio conservan sus contratos.
+El historial `GET /cashRegisters/{id}/sessions` acepta `filter.search/status/date_from/date_to/user_id/payment_method_id`, `cursor` opcional y **diez registros por consulta** (`per_page`, si se envía, debe ser 10). La caja del path es obligatoria y se comprueba contra el alcance efectivo; no se acepta sobreescribir caja o sucursal desde filtros. `/{id}/sessions/initParams` autoriza esa misma caja antes de devolver las opciones mínimas de estado/medio de pago. Ninguno de los dos endpoints consulta otras cajas para construir el historial visible.
+
+Los tres listados de ficha usan diez filas y filtros bajo `filter`. Gastos global conserva `per_page` entre1 y100 y filtros raíz. Sin cursor se consulta el inicio; `page` está prohibido. Resumen prohíbe cursor, page y per_page porque resume todo el conjunto coincidente.
 
 La página contiene `pagination_type: "cursor"`, `data`, `per_page`, `path`, `count`, `next_cursor`, `prev_cursor`, `next_page_url`, `prev_page_url`, `has_next_page` y `has_previous_page`. `count` es el número de filas de esa página. No entrega `total`, números de página, `last_page`, `from`, `to` ni enlaces numerados.
 
 `CashCursorPagination` ordena por fecha descendente e ID descendente: `opened_at/id`, `occurred_at/id` o `expense_date/id`. Consulta como máximo `per_page + 1` filas, sin COUNT ni OFFSET. Para volver consulta en orden ascendente y `CashCursorPaginator` restituye el orden descendente visible. Los empates de fecha quedan resueltos por ID; el cursor contiene los valores de frontera, por lo que no necesita volver a encontrar esa fila si se elimina.
 
-El token opaco usa cifrado autenticado de Laravel y versión de formato. Está vinculado al namespace tenant, actor, entidad, filtros normalizados y tamaño de página. Un token malformado, alterado o usado con otro contexto devuelve 422 en `errors.cursor`, con el mensaje «La navegación ya no es válida. Vuelve al inicio del listado para continuar.». No reinicia la consulta silenciosamente. Cada petición vuelve a aplicar permisos y alcance efectivo; conservar un token no conserva un permiso retirado. La navegación no promete una foto transaccional frente a altas o modificaciones posteriores.
+El token opaco usa cifrado autenticado de Laravel y versión de formato. Está vinculado al namespace tenant, actor, entidad, filtros normalizados y tamaño de página. El historial usa la entidad `registerSessions` y añade caja, sucursal y una huella del alcance vigente al contexto firmado; esos datos internos no se incluyen en los enlaces públicos. Cambiar de caja, actor, tenant, filtros o alcance invalida el cursor. Un token malformado, alterado o usado con otro contexto devuelve 422 en `errors.cursor`, con el mensaje «La navegación ya no es válida. Vuelve al inicio del listado para continuar.». Cada petición vuelve a autorizar el acceso; conservar un token no conserva un permiso retirado. La navegación no promete una foto transaccional frente a altas o modificaciones posteriores.
 
 Buscar, limpiar y completar una mutación empiezan desde el inicio. Paginar y reintentar conservan los filtros aplicados y el enlace solicitado; una respuesta tardía no reemplaza la consulta vigente. Una página vacía o un error con cursor ofrece «Volver al inicio». La exportación conserva los filtros completos e ignora el cursor del listado.
 
 ## Archivos técnicos
 
-- Rutas: `routes/System/Finance/{CashRegister,CashSession,CashMovement,CashSummary,MiscExpense}.php`, registradas en routes/web.php.
+- Rutas: `routes/System/Finance/{CashRegister,CashSession,MiscExpense}.php`, registradas en routes/web.php; CashRegister contiene los endpoints scoped.
 - Controladores y servicios: `app/Http/Controllers/System/Finance` y `app/Services/System/Finance`, según la tabla de secciones.
 - Acceso y proyección: `CashRegisterAccess`, `CashSessionProjection`, `CashRegisterOptionsService`. CashRegisterService conserva métodos delegados para integraciones existentes; los controladores usan el servicio de su sección.
 - Navegación histórica: `CashCursorPagination` valida el contexto y aplica la frontera SQL; `CashCursorPaginator` conserva `items()`, `setCollection()` y `through()`, y serializa exclusivamente el contrato por cursor.
 - Búsquedas: `CashMovementSearch`, `CashSessionSearch` y `MiscExpenseSearch` seleccionan candidatos por fuente sin cambiar LIKE. Sesiones y Gastos comparten `CashTextCandidates`; los tres buscadores utilizan `CashLikePattern` para la equivalencia segura sobre datos ASCII. Los índices tienen nombres fijos definidos por las migraciones.
-- Configuración: `{CashRegister,CashSession,CashMovement,CashSummary,MiscExpense}ConfigService`, con contrato BaseConfigService. Las referencias se cachean por usuario/tenant; las sesiones abiertas se consultan fuera de caché.
-- Requests: CashFilterRequest, StoreCashRegisterRequest, OpenCashSessionRequest, CloseCashSessionRequest, StoreCashMovementRequest, MiscExpenseFilterRequest, StoreMiscExpenseRequest y CancelMiscExpenseRequest.
-- Blade: `resources/views/System/general/Finance/{cash_registers,cash_sessions,cash_movements,cash_summary,misc_expenses}/main.blade.php`.
+- Configuración: `CashRegisterConfigService`, `MiscExpenseConfigService` y opciones específicas en `CashRegisterProfileOptionsService`. Capacidades y sesiones abiertas permanecen fuera de caché; sólo se cargan opciones de la pestaña abierta.
+- Requests: CashFilterRequest, CashRegisterContextRequest, CashRegisterSummaryRequest, CashRegisterSessionsRequest, CashRegisterPanelFilterRequest, StoreCashRegisterMovementRequest y StoreCashRegisterExpenseRequest, además de los Requests de alta de caja, apertura/cierre y Gastos varios.
+- Blade: `resources/views/System/general/Finance/{cash_registers,misc_expenses}/main.blade.php`.
 - Frontend: la misma distribución bajo `resources/js/System/Pages/Finance`; cada entrada monta su propio main.vue.
 - Compartidos de presentación: `Finance/cash_shared/{CashPageMixin.js,CashFilters.vue,CashPageSkeleton.vue}`. Cajas conserva CashOverview.vue.
 - Transporte: `resources/js/System/Helpers/Requests.js` traduce recursos internos a las URLs nuevas.

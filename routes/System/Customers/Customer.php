@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\System\Customers\{CustomerController, CustomerExportController, CustomerHistoryController};
+use App\Http\Controllers\System\Customers\{CustomerComplaintController, CustomerController, CustomerExportController, CustomerHistoryController, CustomerNotificationController, CustomerSubscriptionController};
 use Illuminate\Support\Facades\{Route};
 
 $entity = "customers";
@@ -22,4 +22,12 @@ Route::get("/getSubscriptions/{id}", [CustomerController::class, "getSubscriptio
 Route::post("/registerBiometricFingerprint/{id}", [CustomerController::class, "registerBiometricFingerprint"])->name("$entity.registerBiometricFingerprint");
 Route::get("/{id}/history", [CustomerHistoryController::class, "show"])->whereNumber("id")->name("$entity.history");
 Route::get("/{id}/historySummary", [CustomerHistoryController::class, "summary"])->whereNumber("id")->name("$entity.historySummary");
+Route::get("/{id}/notifications", [CustomerNotificationController::class, "index"])->whereNumber("id")->name("$entity.notifications");
+Route::get("/{id}/notifications/{notification}", [CustomerNotificationController::class, "show"])->whereNumber("id")->whereNumber("notification")->name("$entity.notifications.show");
+Route::patch("/{id}/notifications/{notification}/retry", [CustomerNotificationController::class, "retry"])->whereNumber("id")->whereNumber("notification")->name("$entity.retryNotification");
+Route::get("/{id}/subscriptions", [CustomerSubscriptionController::class, "index"])->whereNumber("id")->name("$entity.subscriptions");
+Route::get("/{id}/subscriptions/{subscription}", [CustomerSubscriptionController::class, "show"])->whereNumber("id")->whereNumber("subscription")->name("$entity.subscriptions.show");
+Route::get("/{id}/complaints", [CustomerComplaintController::class, "index"])->whereNumber("id")->name("$entity.complaints");
+Route::get("/{id}/complaints/{complaint}", [CustomerComplaintController::class, "show"])->whereNumber("id")->whereNumber("complaint")->name("$entity.complaints.show");
+Route::get("/{id}/complaints/{complaint}/attachments/{attachment}/download", [CustomerComplaintController::class, "downloadAttachment"])->whereNumber("id")->whereNumber("complaint")->whereNumber("attachment")->name("$entity.complaints.attachments.download");
 Route::get("/{id}", [CustomerController::class, "show"])->whereNumber("id")->name("$entity.show");

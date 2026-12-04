@@ -139,7 +139,7 @@ final class UserNavigationService {
 
     private function allowedCatalog(User $user): Collection {
 
-        return CompanySectionService::getSections((int) $user->role_id)
+        return CompanySectionService::getNavigationSections((int) $user->role_id)
             ->mapWithKeys(function($section) {
 
                 return $section->subSections

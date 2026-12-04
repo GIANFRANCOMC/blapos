@@ -16,7 +16,7 @@ use App\Services\System\Customers\Customers\{CustomerConfigService};
 use App\Services\System\Customers\Tracking\{TrackingAttendanceConfigService, TrackingSubscriptionConfigService};
 use App\Services\System\Devices\BiometricDevices\{BiometricDeviceConfigService};
 use App\Services\System\Essentials\{DashboardConfigService, ReportConfigService};
-use App\Services\System\Finance\{CashMovementConfigService, CashRegisterConfigService, CashSessionConfigService, CashSummaryConfigService, MiscExpenseConfigService};
+use App\Services\System\Finance\{CashRegisterConfigService, MiscExpenseConfigService};
 use App\Services\System\Operations\{ServiceOperationConfigService};
 use App\Services\System\Organizations\BookComplaints\{BookComplaintConfigService};
 use App\Services\System\Organizations\Branches\{BranchConfigService};
@@ -76,9 +76,6 @@ final class InitParamsCacheInvalidationService {
         self::CASH_REGISTERS => [
             MiscExpenseConfigService::class,
             CashRegisterConfigService::class,
-            CashSessionConfigService::class,
-            CashMovementConfigService::class,
-            CashSummaryConfigService::class,
             SaleConfigService::class,
         ],
         self::BRANDS => [
@@ -176,9 +173,6 @@ final class InitParamsCacheInvalidationService {
         self::PAYMENT_METHODS => [
             MiscExpenseConfigService::class,
             CashRegisterConfigService::class,
-            CashSessionConfigService::class,
-            CashMovementConfigService::class,
-            CashSummaryConfigService::class,
             SaleConfigService::class,
             PurchaseConfigService::class,
         ],
@@ -191,9 +185,6 @@ final class InitParamsCacheInvalidationService {
             BranchConfigService::class,
             BrandConfigService::class,
             CashRegisterConfigService::class,
-            CashSessionConfigService::class,
-            CashMovementConfigService::class,
-            CashSummaryConfigService::class,
             CategoryConfigService::class,
             CompanyConfigService::class,
             CustomerConfigService::class,
