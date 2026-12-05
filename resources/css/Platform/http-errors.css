@@ -48,18 +48,19 @@
 .platform-error-pagination { display: flex; align-items: end; flex-wrap: wrap; gap: var(--fg-space-4); }
 .platform-error-pagination > .fg-field { flex: 0 0 120px; }
 .platform-error-pagination > .fg-pagination { flex: 1 1 400px; min-inline-size: 0; }
-.platform-error-table { min-inline-size: 1120px; }
-.platform-error-table th:nth-child(1) { inline-size: 100px; }
-.platform-error-table th:nth-child(2) { inline-size: auto; }
-.platform-error-table th:nth-child(3) { inline-size: 410px; }
-.platform-error-table th:nth-child(4) { inline-size: 156px; }
-.platform-error-table th:nth-child(5) { inline-size: 144px; }
+@media (min-width: 768px) {
+    .platform-error-table { min-inline-size: 1120px; }
+    .platform-error-table th:nth-child(1) { inline-size: 100px; }
+    .platform-error-table th:nth-child(3) { inline-size: 410px; }
+    .platform-error-table th:nth-child(4) { inline-size: 156px; }
+    .platform-error-table th:nth-child(5) { inline-size: 144px; }
+}
 .platform-error-table__zone { display: block; margin-block-start: 2px; color: var(--fg-muted); font-size: var(--fg-help-size); font-weight: var(--fg-regular-weight); }
-.platform-error-table td { font-size: var(--fg-body-size); }
 .platform-error-table time { display: block; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .platform-error-table time strong { font-weight: var(--fg-label-weight); }
 .platform-error-muted { display: block; color: var(--fg-muted); font-size: var(--fg-help-size); }
 .platform-error-status { display: inline-grid; justify-items: start; gap: var(--fg-space-1); }
+.platform-error-table .platform-error-status { justify-items: center; }
 .platform-error-status__label { color: var(--fg-muted); font-size: var(--fg-help-size); line-height: 1.2; }
 .platform-error-code { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 44px; padding: 4px 8px; border-radius: var(--fg-radius); font-weight: var(--fg-title-weight); font-variant-numeric: tabular-nums; }
 .platform-error-code.is-server { color: var(--fg-danger); background: var(--fg-danger-soft); }
@@ -112,7 +113,7 @@
 @media (max-width: 1199px) {
     .platform-http-errors .platform-error-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
     .platform-sections { padding-inline: 13px; }
     .platform-http-errors .platform-error-heading { align-items: stretch; gap: var(--fg-space-3); }
     .platform-error-origin { flex: none; padding-inline-start: 0; border-inline-start: 0; }
@@ -121,6 +122,10 @@
     .platform-error-filters__actions { grid-column: 1 / -1; padding-block-start: 0; }
     .platform-error-export__toolbar > p { flex-basis: 100%; }
     .platform-error-filters .form-control[type="date"] { padding-inline: var(--fg-space-2); }
+    .platform-error-table .platform-error-reference { justify-content: flex-end; flex-wrap: wrap; }
+    .platform-error-table .platform-error-reference > code { white-space: normal; }
+    .platform-error-request__line { flex-wrap: wrap; }
+    .platform-error-request strong, .platform-error-request small { white-space: normal; overflow-wrap: anywhere; }
     .platform-error-modal.platform-modal { padding: var(--fg-space-2); }
     .platform-error-modal .platform-error-modal__dialog { max-block-size: calc(100svh - 2 * var(--fg-space-2)); }
     .platform-error-modal .platform-modal__head, .platform-error-modal .platform-modal__body, .platform-error-modal .platform-modal__footer { padding-inline: var(--fg-space-4); }

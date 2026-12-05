@@ -26,6 +26,7 @@ function alertsRequest() {
         alertProductSearch: "",
         alertMinimumStatus: {code: ""},
         appliedAlertMinimumStatus: "",
+        alertSortDirection: "desc",
         async $nextTick() { events.push("render"); }
     };
     dependencies.Alerts = {
@@ -65,6 +66,7 @@ function alertsRequest() {
         run: context.listStockAlerts,
         get pending() { return pending; },
         search: component.methods.searchStockAlerts.bind(context),
+        sort: component.methods.sortStockAlerts.bind(context),
         download: component.methods.downloadStockAlerts.bind(context),
         respond: result => resolveRequest(result),
         reject: () => rejectRequest(new Error("network error"))
@@ -91,11 +93,21 @@ test("Stock mínimo conserva el filtro aplicado en búsqueda, paginación y desc
         await page;
 
         request.context.alertMinimumStatus = {code: "draft-change"};
+        request.context.alertProductSearch = "borrador";
+        const reordered = request.sort("asc");
+        assert.equal(request.requests.at(-1).route, "/alerts");
+        assert.equal(request.requests.at(-1).data.sort_direction, "asc");
+        assert.equal(request.requests.at(-1).data.minimum_status, minimum);
+        assert.equal(request.requests.at(-1).data.product_search, "tuerca");
+        request.respond({bool: true, data: {total: 10, data: [{id: 1}]}});
+        await reordered;
+
         for(const format of ["pdf", "excel"]) {
             await request.download(format);
             assert.equal(request.requests.at(-1).data.minimum_status, minimum);
             assert.equal(request.requests.at(-1).data.product_search, "tuerca");
             assert.equal(request.requests.at(-1).data.export, format);
+            assert.equal(request.requests.at(-1).data.sort_direction, "asc");
         }
     }
 });

@@ -86,8 +86,9 @@ final class CashRegisterSummaryTest extends TestCase {
         foreach([["cash_register_id" => $this->other], ["branch_id" => $this->branch], ["company_id" => 1], ["tenant_id" => 1], ["register_id" => $this->other]] as $override) $this->getJson($this->path()."?".http_build_query($override))->assertUnprocessable();
         $this->read(["cash_register_id" => $this->other])->assertUnprocessable();
         $this->read(["date_from" => "2026-12-03", "date_to" => "2026-12-01"])->assertUnprocessable();
-        foreach(["sessions", "movements", "miscExpenses"] as $panel) $this->getJson("/cashRegisters/".$this->register."/".$panel)->assertForbidden();
-        $this->postJson("/cashRegisters", [])->assertForbidden();
+        foreach(["sessions", "movements", "movements/expenses"] as $panel) $this->getJson("/cashRegisters/".$this->register."/".$panel)->assertForbidden();
+        $this->postJson("/cashRegisters", [])->assertStatus(405);
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has("cash_registers.store"));
         $this->postJson("/cashRegisters/sessions/open", [])->assertForbidden();
     }
 

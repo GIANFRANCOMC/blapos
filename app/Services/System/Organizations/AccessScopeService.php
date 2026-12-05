@@ -10,6 +10,7 @@ use App\Services\System\Purchases\{PurchaseConfigService};
 use App\Services\System\Sales\{SaleConfigService};
 use App\Services\System\Tenancy\{TenantContext};
 use App\Services\System\Warehouses\StockManagement\{StockManagementConfigService};
+use App\Support\System\{NavigationCacheRevision};
 use Illuminate\Database\Eloquent\{Builder};
 use Illuminate\Support\Facades\{Cache, DB};
 use InvalidArgumentException;
@@ -251,7 +252,7 @@ final class AccessScopeService {
 
     private static function cacheKey(int $userId): string {
 
-        return app(TenantContext::class)->cacheNamespace().":access_scopes:user:{$userId}";
+        return app(TenantContext::class)->cacheNamespace().":access_scopes:revision:".app(NavigationCacheRevision::class)->current().":user:{$userId}";
 
     }
 

@@ -23,6 +23,7 @@ final class ProductConfigService extends BaseConfigService {
         $references = CompanyReferenceDataService::forUser($userId);
 
         return self::data([
+            "catalog_image_limit" => \App\Services\System\Organizations\Companies\CompanySettingService::catalogImageLimit(),
             "brands" => self::data([
                 "records" => $references->brands(),
             ]),

@@ -26,7 +26,8 @@ final class CustomerRelatedPage {
 
     public static function filters(array $input): array {
         return ["status" => $input["status"] ?? "all", "type" => $input["type"] ?? "all", "branch_id" => isset($input["branch_id"]) ? (int) $input["branch_id"] : null,
-            "start_date" => $input["start_date"] ?? null, "end_date" => $input["end_date"] ?? null];
+            "start_date" => $input["start_date"] ?? null, "end_date" => $input["end_date"] ?? null]
+            + (($input["sort_direction"] ?? null) === "asc" ? ["sort_direction" => "asc"] : []);
     }
 
     public static function constrain(Builder $query, string $table, int $customerId, ?array $branches, array $filters = []): Builder {
@@ -44,8 +45,10 @@ final class CustomerRelatedPage {
     public static function make(Builder $query, string $table, string $resource, int $customerId, array $filters, User $actor, ?array $branches, ?string $token, Closure $present): array {
         $context = CustomerRelatedCursor::context($resource, $customerId, (int) $actor->id, (int) $actor->session_version, $filters, $branches);
         $cursor = CustomerRelatedCursor::decode($token, $context);
-        if($cursor["id"] !== null) $query->where($table.".id", $cursor["previous"] ? ">" : "<", $cursor["id"]);
-        $records = $query->orderBy($table.".id", $cursor["previous"] ? "asc" : "desc")->limit(11)->get();
+        $ascending = ($filters["sort_direction"] ?? null) === "asc";
+        $readAscending = $ascending !== $cursor["previous"];
+        if($cursor["id"] !== null) $query->where($table.".id", $readAscending ? ">" : "<", $cursor["id"]);
+        $records = $query->orderBy($table.".id", $readAscending ? "asc" : "desc")->limit(11)->get();
         $more = $records->count() > 10;
         $records = $records->take(10)->values();
         if($cursor["previous"]) $records = $records->reverse()->values();

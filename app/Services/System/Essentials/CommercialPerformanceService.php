@@ -55,13 +55,13 @@ final class CommercialPerformanceService {
             ->when($filters["type"] ?? null, fn(Builder $query, string $type) => $query->where("line.type", $type));
 
         return DB::transaction(fn(): array => [
-            "items" => $this->items($lines, (int) ($filters["page"] ?? 1)),
+            "items" => $this->items($lines, (int) ($filters["page"] ?? 1), ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc"),
             "evolution" => $includeEvolution ? $this->evolution($lines, $filters["from"], $filters["to"]) : null,
         ]);
 
     }
 
-    private function items(Builder $lines, int $page): LengthAwarePaginator {
+    private function items(Builder $lines, int $page, string $direction): LengthAwarePaginator {
 
         $grouped = (clone $lines)
             ->select("line.item_id", "line.type", "line.currency_id")
@@ -71,7 +71,7 @@ final class CommercialPerformanceService {
         return DB::query()->fromSub($grouped, "performance")
             ->join("sales_body as snapshot", "snapshot.id", "=", "performance.snapshot_id")
             ->join("currencies", "currencies.id", "=", "performance.currency_id")
-            ->orderBy("snapshot.name")->orderBy("performance.item_id")
+            ->orderBy("snapshot.name", $direction)->orderBy("performance.item_id")
             ->orderBy("performance.type")->orderBy("currencies.code")->orderBy("currencies.id")
             ->paginate(self::PER_PAGE, [
                 "performance.item_id",

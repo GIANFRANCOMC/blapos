@@ -10,6 +10,15 @@ use RuntimeException;
 
 final class CashRegisterAccess {
 
+    public static function workspaceCursorContext(int $userId): array {
+        $references = CompanyReferenceDataService::forUser($userId);
+        $scope = [$references->allowedBranchIds(), $references->allowedCashRegisterIds()];
+        foreach($scope as &$ids) if($ids !== null) sort($ids, SORT_NUMERIC);
+        unset($ids);
+
+        return ["_scope" => hash("sha256", json_encode($scope, JSON_THROW_ON_ERROR))];
+    }
+
     public static function cursorContext(int $userId, int $registerId): array {
         $register = self::findVisible($userId, $registerId);
         $scope = self::allowedIds($userId);

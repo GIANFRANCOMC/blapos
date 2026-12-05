@@ -20,12 +20,6 @@
     font-weight: var(--fg-title-weight);
     line-height: 1.25;
 }
-.fg-customer-table .fg-entity-table__name {
-    color: var(--fg-heading);
-    font-size: var(--fg-body-size);
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-}
 .fg-customer-table__stack {
     display: grid;
     gap: 0.22rem;
@@ -184,9 +178,6 @@
 }
 .fg-branch-series-audit__summary i {
     color: var(--fg-primary);
-}
-.fg-branch-series-audit .table-responsive {
-    border-radius: 0;
 }
 .fg-book-complaint-attachment {
     display: inline-flex;

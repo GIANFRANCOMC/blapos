@@ -35,3 +35,7 @@ Mantiene los terceros comerciales usados en Compras. Cada proveedor pertenece a 
 - `supplier_contacts` admite múltiples contactos y uno principal.
 - `supplier_bank_accounts` admite varias cuentas, moneda y cuenta principal.
 - El proveedor incorpora plazo de pago predeterminado y límite de crédito opcional.
+
+## Estándar compartido de interfaz · 2026-12-04
+
+Este apartado adopta los patrones aplicables de Clientes: feedback de campos, conservación del borrador, botones de guardado y controles FG. La [revisión transversal](../../../frontend/calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra los cambios concretos y su evidencia. Se conservan rutas, validación del servidor, permisos, precisión y aislamiento del tenant. Las pruebas funcionales se distinguen de la evidencia histórica de escala; nuevas mediciones permanecen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).

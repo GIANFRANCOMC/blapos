@@ -53,9 +53,12 @@
                 <section class="fg-attendance-results" aria-labelledby="attendance-results-title">
                     <div class="fg-list-heading fg-attendance-list-heading">
                         <h2 id="attendance-results-title" class="fg-section-title">Registro de ingresos y salidas</h2>
-                        <FgButton tone="secondary" icon="fa-solid fa-download"
-                            :disabled="lists.entity.extras.loading || lists.entity.extras.error || !lists.entity.appliedFilters?.branch"
-                            @click="exportEntity">Exportar CSV</FgButton>
+                        <div class="fg-page-header__actions">
+                            <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="lists.entity.extras.loading || !lists.entity.appliedFilters?.branch" @update:modelValue="changeSort"/>
+                            <FgButton tone="secondary" icon="fa-solid fa-download"
+                                :disabled="lists.entity.extras.loading || lists.entity.extras.error || !lists.entity.appliedFilters?.branch"
+                                @click="exportEntity">Exportar CSV</FgButton>
+                        </div>
                     </div>
                     <ResponsiveTable>
                         <table class="fg-table fg-record-table fg-attendance-table" role="table" aria-labelledby="attendance-results-title">
@@ -297,6 +300,7 @@ import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import AttendanceModeTabs from "./AttendanceModeTabs.vue";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import * as Alerts    from "@System/Helpers/Alerts.js";
 import * as Constants from "@System/Helpers/Constants.js";
 import * as Requests  from "@System/Helpers/Requests.js";
@@ -304,7 +308,7 @@ import * as Utils     from "@System/Helpers/Utils.js";
 
 export default {
     mixins: [InitialPageMixin],
-    components: {ActionsDropdown, AttendanceModeTabs, FgButton, FgEmptyState, FgField, FgFilterActions, FgListLoading, FgPageHeader, FgSelect, FormModal, ResponsiveTable},
+    components: {ListOrderSelect, ActionsDropdown, AttendanceModeTabs, FgButton, FgEmptyState, FgField, FgFilterActions, FgListLoading, FgPageHeader, FgSelect, FormModal, ResponsiveTable},
     mounted() {
         navbarItem("menu-parent-operations", {addClass: "open"});
         navbarItem(this.config.entity.page.menu.id, {});
@@ -323,6 +327,8 @@ export default {
     data() {
         return {
             parametersReady: false,
+            sortDirection: "desc",
+            sortOptions: [{code: "desc", label: "Ingreso más reciente"}, {code: "asc", label: "Ingreso más antiguo"}],
             lists: {
                 entity: {
                     extras: {
@@ -584,6 +590,11 @@ export default {
         // ============================================
         // Entity List Methods
         // ============================================
+        changeSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.sortDirection || this.lists.entity.extras.loading) return;
+            this.sortDirection = direction;
+            return this.listEntity({});
+        },
         async listEntity({url = null, applyFilters = false} = {}) {
             const list = this.lists.entity;
             if(list.extras.loading) return;
@@ -605,7 +616,8 @@ export default {
                         customer_id: filters?.customer?.code,
                         start_date: filters?.start_date,
                         end_date: filters?.end_date,
-                        status: filters?.status
+                        status: filters?.status,
+                        sort_direction: this.sortDirection
                     }
                 });
                 if(response?.bool && Array.isArray(response.data?.data)) {
@@ -627,7 +639,8 @@ export default {
                 customer_id: filters?.customer?.code,
                 start_date: filters?.start_date,
                 end_date: filters?.end_date,
-                status: filters?.status
+                status: filters?.status,
+                sort_direction: this.sortDirection
             };
 
             Alerts.swals({type: "loading", message: "Preparando exportación"});

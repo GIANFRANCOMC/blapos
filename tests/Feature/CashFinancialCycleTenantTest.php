@@ -100,12 +100,12 @@ final class CashFinancialCycleTenantTest extends TestCase {
                 $response = $this->postJson($this->url($source, "/".$refs["register"]."/movements"), ["cash_session_id" => $session, "payment_method_id" => $refs["method"], "movement_type" => $type, "amount" => $amount, "reference" => "CYCLE ".$type])->assertOk()->assertJsonPath("bool", true);
                 $this->assertAmount($expected, DB::table("cash_movements")->where("id", $response->json("data.id"))->value("amount"));
             }
-            $expense = $this->postJson($this->url($source, "/miscExpenses"), $this->expense($refs, $session, "12.50"))->assertCreated()->assertJsonPath("bool", true)->json("data.id");
+            $expense = $this->postJson($this->url($source, "/movements/expenses"), $this->expense($refs, $session, "12.50"))->assertCreated()->assertJsonPath("bool", true)->json("data.id");
             $this->assertAmount(-1250, DB::table("cash_movements")->where("origin_type", "misc_expense")->where("origin_id", $expense)->value("amount"));
             $preview = $this->getJson($this->url($source, "/sessions/{$session}/closePreview"))->assertOk();
             $this->assertAmount(10300, $preview->json("data.expected_amount"));
-            $this->patchJson($this->url($source, "/miscExpenses/{$expense}/cancel"), [])->assertOk()->assertJsonPath("data.status", "canceled");
-            $this->patchJson($this->url($source, "/miscExpenses/{$expense}/cancel"), [])->assertUnprocessable();
+            $this->patchJson($this->url($source, "/movements/expenses/{$expense}/cancel"), [])->assertOk()->assertJsonPath("data.status", "canceled");
+            $this->patchJson($this->url($source, "/movements/expenses/{$expense}/cancel"), [])->assertUnprocessable();
             $preview = $this->getJson($this->url($source, "/sessions/{$session}/closePreview"))->assertOk();
             $this->assertAmount(11550, $preview->json("data.expected_amount"));
             $this->assertCount(2, $preview->json("data.payments"));
@@ -130,7 +130,7 @@ final class CashFinancialCycleTenantTest extends TestCase {
             $this->assertAmount(11550, $summary->json("data.totals.expected"));
             $this->assertAmount(11550, $summary->json("data.totals.counted"));
             $this->assertAmount(0, $summary->json("data.totals.difference"));
-            $this->getJson($this->url($source, "/miscExpenses/list")."?status=canceled&word=CYCLE&per_page=10")->assertOk()->assertJsonCount(1, "data");
+            $this->getJson($this->url($source, "/movements/expenses")."?".http_build_query(["filter" => ["status" => "canceled", "search" => "CYCLE"], "per_page" => 10]))->assertOk()->assertJsonCount(1, "data.data");
             $this->getJson($this->url($source, "/{$refs['register']}/sessions")."?".http_build_query(["filter" => ["status" => "closed", "date_from" => now()->toDateString(), "date_to" => now()->toDateString()], "per_page" => 10]))->assertOk()->assertJsonCount(1, "data.data");
             $completed[$source] = ["session" => $session, "snapshot" => $this->financialSnapshot()];
         }
@@ -144,8 +144,8 @@ final class CashFinancialCycleTenantTest extends TestCase {
         $this->login("a", "viewer");
         $this->getJson($this->url("a", "/".$this->references["a"]["register"]."/sessions"))->assertForbidden();
         $before = $this->financialSnapshot();
-        foreach(["/sessions/open", "/sessions/close", "/".$this->references["a"]["register"]."/movements", "/miscExpenses"] as $path) $this->postJson($this->url("a", $path), [])->assertForbidden();
-        $this->patchJson($this->url("a", "/miscExpenses/1/cancel"), [])->assertForbidden();
+        foreach(["/sessions/open", "/sessions/close", "/".$this->references["a"]["register"]."/movements", "/movements/expenses"] as $path) $this->postJson($this->url("a", $path), [])->assertForbidden();
+        $this->patchJson($this->url("a", "/movements/expenses/1/cancel"), [])->assertForbidden();
         $this->assertSame($before, $this->financialSnapshot());
         $this->login("a", "operator");
         $refs = $this->references["a"];
@@ -155,20 +155,20 @@ final class CashFinancialCycleTenantTest extends TestCase {
         $session = (int) $this->postJson($this->url("a", "/sessions/open"), ["cash_register_id" => $refs["register"], "opening_amount" => "100.00"])->assertOk()->json("data.id");
         $opened = $this->financialSnapshot();
         $this->postJson($this->url("a", "/".$refs["register"]."/movements"), ["cash_session_id" => $session, "movement_type" => "income", "amount" => "25.7511"])->assertUnprocessable();
-        $this->postJson($this->url("a", "/miscExpenses"), array_replace($this->expense($refs, $session, "4.00"), ["branch_id" => $refs["outside_branch"]]))->assertForbidden();
+        $this->postJson($this->url("a", "/movements/expenses"), array_replace($this->expense($refs, $session, "4.00"), ["cash_source" => "unlinked", "cash_session_id" => null, "branch_id" => $refs["outside_branch"]]))->assertForbidden();
         $this->assertSame($opened, $this->financialSnapshot());
-        $expense = (int) $this->postJson($this->url("a", "/miscExpenses"), $this->expense($refs, $session, "4.00"))->assertCreated()->json("data.id");
+        $expense = (int) $this->postJson($this->url("a", "/movements/expenses"), $this->expense($refs, $session, "4.00"))->assertCreated()->json("data.id");
         $this->postJson($this->url("a", "/sessions/close"), ["cash_session_id" => $session, "counted_amount" => "96.00"])->assertOk();
         $closed = $this->financialSnapshot();
-        $this->patchJson($this->url("a", "/miscExpenses/{$expense}/cancel"), [])->assertUnprocessable()->assertJsonPath("bool", false);
+        $this->patchJson($this->url("a", "/movements/expenses/{$expense}/cancel"), [])->assertUnprocessable()->assertJsonPath("bool", false);
         $this->postJson($this->url("a", "/".$refs["register"]."/movements"), ["cash_session_id" => $session, "movement_type" => "income", "amount" => "1.00"])->assertUnprocessable();
         $this->postJson($this->url("a", "/sessions/close"), ["cash_session_id" => $session, "counted_amount" => "96.00"])->assertUnprocessable();
-        $this->postJson($this->url("a", "/miscExpenses"), $this->expense($refs, $session, "1.00"))->assertUnprocessable();
+        $this->postJson($this->url("a", "/movements/expenses"), $this->expense($refs, $session, "1.00"))->assertUnprocessable();
         $this->assertSame($closed, $this->financialSnapshot());
     }
 
     private function expense(array $refs, int $session, string $amount): array {
-        return ["branch_id" => $refs["branch"], "cash_session_id" => $session, "payment_method_id" => $refs["method"], "currency_id" => $refs["currency"], "expense_date" => now()->toDateString(), "concept" => "CYCLE expense", "amount" => $amount];
+        return ["cash_source" => "register", "cash_session_id" => $session, "payment_method_id" => $refs["method"], "currency_id" => $refs["currency"], "expense_date" => now()->toDateString(), "concept" => "CYCLE expense", "amount" => $amount];
     }
 
     private function login(string $source, string $kind): void {

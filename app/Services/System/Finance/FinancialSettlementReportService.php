@@ -14,17 +14,25 @@ final class FinancialSettlementReportService {
         string $type,
         string $scope,
         ?string $dateFrom,
-        ?string $dateTo
+        ?string $dateTo,
+        ?string $direction = null
     ): Collection {
 
         $scopes = $scope === "both" ? ["sale", "purchase"] : [$scope];
 
-        return collect($scopes)
+        $records = collect($scopes)
             ->flatMap(fn($currentScope) => $type === "payments"
                 ? self::payments($currentScope, $dateFrom, $dateTo)
                 : self::taxes($currentScope, $dateFrom, $dateTo)
-            )
-            ->values();
+            );
+        if($direction !== null) {
+            $records = $records->sortBy([
+                ["name", $direction === "desc" ? "desc" : "asc"],
+                ["scope", "asc"],
+                ["code", "asc"],
+            ]);
+        }
+        return $records->values();
 
     }
 

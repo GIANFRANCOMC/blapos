@@ -19,46 +19,55 @@
                     </FgField>
                 </div>
                 <div class="fg-filter-grid__actions">
-                    <button type="submit" class="fg-button" :disabled="lists.entity.extras.loading || !lists.entity.filters.branch">Buscar</button>
+                    <SearchButton type="submit" :disabled="lists.entity.extras.loading || !lists.entity.filters.branch"/>
                 </div>
             </form>
 
-            <Loader v-if="lists.entity.extras.loading" label="Cargando activos de la sucursal…"/>
             <FgEmptyState
-                v-else-if="lists.entity.extras.loadFailed"
-                title="No se pudieron cargar los activos"
-                description="Reintenta la consulta de la sucursal seleccionada."
-                role="alert">
-                <button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Reintentar</button>
-            </FgEmptyState>
-            <FgEmptyState
-                v-else-if="!lists.entity.appliedFilters?.branch?.code"
+                v-if="!lists.entity.appliedFilters?.branch?.code"
                 title="Selecciona una sucursal"
                 description="Elige una sucursal y pulsa Buscar para administrar sus activos."/>
             <template v-else>
                 <section class="mb-4" aria-labelledby="assigned-assets-title">
-                    <h2 id="assigned-assets-title" class="fg-section-title mb-2">Activos asignados a la sucursal</h2>
-                    <div v-if="lists.entity.records.total > 0" class="fg-table-scroll" tabindex="0" role="region" aria-label="Activos asignados">
-                        <table class="table fg-entity-table fg-entity-table--directory mb-0">
-                            <thead class="fg-table-header-surface">
-                                <tr>
-                                    <th scope="col">Activo</th>
-                                    <th scope="col">Gestión</th>
-                                    <th scope="col" class="text-end">Cantidad</th>
-                                    <th scope="col">Estado</th>
-                                    <th scope="col" class="text-center"><span class="visually-hidden">Acciones</span></th>
+                    <header class="fg-list-heading">
+                        <h2 id="assigned-assets-title" class="fg-section-title">Activos asignados a la sucursal</h2>
+                        <ListOrderSelect :model-value="sortDirection" :disabled="lists.entity.extras.loading" @update:modelValue="changeSort"/>
+                    </header>
+                    <Loader v-if="lists.entity.extras.loading" label="Cargando activos de la sucursal…"/>
+                    <FgEmptyState
+                        v-else-if="lists.entity.extras.loadFailed"
+                        title="No se pudieron cargar los activos"
+                        description="Reintenta la consulta de la sucursal seleccionada."
+                        role="alert">
+                        <button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Reintentar</button>
+                    </FgEmptyState>
+                    <ResponsiveTable v-else-if="lists.entity.records.total > 0" role="region" aria-label="Activos asignados">
+                        <table class="fg-table fg-entity-table fg-entity-table--directory mb-0 fg-record-table" role="table">
+                            <thead class="fg-table-header-surface" role="rowgroup">
+                                <tr role="row">
+                                    <th scope="col" role="columnheader">Activo</th>
+                                    <th scope="col" role="columnheader">Gestión</th>
+                                    <th scope="col" class="text-end" role="columnheader">Cantidad</th>
+                                    <th scope="col" role="columnheader">Estado</th>
+                                    <th scope="col" class="text-center" role="columnheader"><span class="visually-hidden">Acciones</span></th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <tr v-for="record in lists.entity.records.data" :key="record.id">
-                                    <td>
+                            <tbody role="rowgroup">
+                                <tr v-for="record in lists.entity.records.data" :key="record.id" role="row">
+                                    <td role="cell" class="fg-record-table__identity">
                                         <span class="fg-entity-table__name">{{ record.asset?.name || '—' }}</span>
                                         <span v-if="record.asset?.internal_code" class="fg-entity-table__meta">{{ record.asset.internal_code }}</span>
                                     </td>
-                                    <td>{{ record.asset?.formatted_management_type || '—' }}</td>
-                                    <td class="text-end">{{ fixedNumber(record.quantity) }}</td>
-                                    <td><StatusBadge :status="record.status" :formatted-status="record.formatted_status"/></td>
-                                    <td class="text-center">
+                                    <td role="cell">
+                                        <span class="fg-record-table__label" aria-hidden="true">Gestión</span>
+                                        <div class="fg-record-table__value">{{ record.asset?.formatted_management_type || '—' }}</div>
+                                    </td>
+                                    <td class="text-end" role="cell">
+                                        <span class="fg-record-table__label" aria-hidden="true">Cantidad</span>
+                                        <div class="fg-record-table__value">{{ fixedNumber(record.quantity) }}</div>
+                                    </td>
+                                    <td role="cell" class="fg-record-table__state"><StatusBadge :status="record.status" :formatted-status="record.formatted_status"/></td>
+                                    <td class="text-center fg-record-table__actions" role="cell">
                                         <TableActionsDropdown
                                             v-if="['active', 'maintenance'].includes(record.status)"
                                             :label="'Acciones de ' + (record.asset?.name || 'activo')">
@@ -71,14 +80,18 @@
                                 </tr>
                             </tbody>
                         </table>
-                    </div>
+                    </ResponsiveTable>
                     <FgEmptyState
                         v-else
                         title="La sucursal aún no tiene activos"
                         description="Puedes agregar un activo desde el catálogo disponible."/>
+                    <Paginator v-if="Number(lists.entity.records.last_page) > 1" :links="lists.entity.records.links" :pagination="lists.entity.records" :loading="lists.entity.extras.loading" singular="activo" plural="activos" @clickPage="listEntity"/>
                 </section>
-                <section aria-labelledby="available-assets-title">
-                    <h2 id="available-assets-title" class="fg-section-title mb-2">Activos disponibles para agregar</h2>
+                <section v-if="!lists.entity.extras.loading && !lists.entity.extras.loadFailed" aria-labelledby="available-assets-title">
+                    <header class="fg-list-heading">
+                        <h2 id="available-assets-title" class="fg-section-title">Activos disponibles para agregar</h2>
+                        <ListOrderSelect v-model="availableSortDirection"/>
+                    </header>
                     <ul v-if="availableAssets.length" class="list-group">
                         <li v-for="record in availableAssets" :key="record.id" class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
                             <div>
@@ -121,7 +134,7 @@
                             </div>
                         </div>
                         <div class="col-12 col-sm-6">
-                            <InputNumber
+                            <InputNumber data-validation-field="quantity"
                                 v-model="forms.entity.assetInBranch.data.quantity"
                                 hasDiv
                                 title="Cantidad"
@@ -129,7 +142,7 @@
                                 :textBottomInfo="forms.entity.assetInBranch.errors?.quantity"/>
                         </div>
                         <div class="col-12 col-sm-6">
-                            <InputNumber
+                            <InputNumber data-validation-field="acquisition_value"
                                 v-model="forms.entity.assetInBranch.data.acquisition_value"
                                 hasDiv
                                 title="Valor de adquisición"
@@ -137,7 +150,7 @@
                                 :textBottomInfo="forms.entity.assetInBranch.errors?.acquisition_value"/>
                         </div>
                         <div class="col-12 col-sm-6">
-                            <InputDate
+                            <InputDate data-validation-field="acquisition_date"
                                 v-model="forms.entity.assetInBranch.data.acquisition_date"
                                 hasDiv
                                 title="Fecha de adquisición"
@@ -145,7 +158,7 @@
                                 :textBottomInfo="forms.entity.assetInBranch.errors?.acquisition_date"/>
                         </div>
                         <div class="col-12 col-sm-6">
-                            <InputText
+                            <InputText data-validation-field="note"
                                 v-model="forms.entity.assetInBranch.data.note"
                                 hasDiv
                                 title="Nota"
@@ -154,7 +167,7 @@
                                 :textBottomInfo="forms.entity.assetInBranch.errors?.note"/>
                         </div>
                         <div class="col-12">
-                            <InputSlot
+                            <InputSlot data-validation-field="status"
                                 hasDiv
                                 title="Estado"
                                 isRequired
@@ -213,7 +226,7 @@
                                 <span v-text="forms.entity.assignToUser?.data?.assignments[0]?.user?.name"></span>
                             </div>
                         </div>
-                        <InputSlot
+                        <InputSlot data-validation-field="user"
                             hasDiv
                             title="Cambiar colaborador asignado"
                             isRequired
@@ -231,7 +244,7 @@
                         </InputSlot>
                     </div>
                     <div v-else-if="['unit'].includes(forms.entity.assignToUser.data?.branchAsset?.asset?.management_type)" class="mt-2">
-                        <div class="table-responsive">
+                        <ResponsiveTable>
                             <table class="fg-table">
                                 <thead>
                                     <tr class="text-center">
@@ -242,7 +255,7 @@
                                         <th scope="col" style="width: 15%;"></th>
                                     </tr>
                                 </thead>
-                                <tbody class="table-border-bottom-0 bg-white">
+                                <tbody>
                                     <template v-if="(forms.entity.assignToUser?.data?.assignments ?? []).length > 0">
                                         <template v-for="(record, keyRecord) in forms.entity.assignToUser?.data?.assignments" :key="record.id">
                                             <template v-if="isNumber({value: record.id})">
@@ -324,7 +337,7 @@
                                     </template>
                                 </tbody>
                             </table>
-                        </div>
+                        </ResponsiveTable>
                         <div class="d-flex flex-wrap align-items-center mt-2">
                             <button type="button" class="fg-button fg-button--link" @click="addAssignment({})">
                                 <i class="fa fa-plus-circle"></i>
@@ -346,6 +359,8 @@
 </template>
 
 <script>
+import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
@@ -361,7 +376,7 @@ import * as Utils     from "@System/Helpers/Utils.js";
 import {STATUS_BADGE_CUSTOM_ASSET_MAINTENANCE_PRIMARY} from "@System/Helpers/ModuleConstants.js";
 
 export default {
-    components: {TableActionsDropdown, FgEmptyState, FgSelect, FgField, FgPageHeader, SearchButton},
+    components: {ListOrderSelect, ResponsiveTable, TableActionsDropdown, FgEmptyState, FgSelect, FgField, FgPageHeader, SearchButton},
     mixins: [InitialPageMixin],
     mounted: async function() {
 
@@ -377,6 +392,8 @@ export default {
     },
     data() {
         return {
+            sortDirection: "asc",
+            availableSortDirection: "asc",
             lists: {
                 entity: {
                     extras: {
@@ -472,14 +489,19 @@ export default {
 
         },
         // Entity forms
-        async listEntity({url = null, applyFilters = false}) {
+        changeSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;
+            this.sortDirection = direction;
+            return this.listEntity({});
+        },
+        async listEntity({url = null, applyFilters = false} = {}) {
             if(applyFilters || !this.lists.entity.appliedFilters) {
                 this.lists.entity.appliedFilters = {...this.lists.entity.filters};
             }
 
             const filters = this.lists.entity.appliedFilters;
             if(!filters.branch?.code) return;
-            const filterJson = {branch_id: filters.branch.code};
+            const filterJson = {branch_id: filters.branch.code, sort_direction: this.sortDirection};
 
             this.lists.entity.extras.loading = true;
             this.lists.entity.extras.loadFailed = false;
@@ -496,7 +518,7 @@ export default {
         // Forms - To branch
         hasAssetToBranch(record) {
 
-            return !this.lists.entity.records.data.some(e => e.asset_id == record.id && ["active", "maintenance"].includes(e.status));
+            return !(this.lists.entity.records.assigned_asset_ids || []).some(id => Number(id) === Number(record.id));
 
         },
         async assignAssetToBranch({record = null}) {
@@ -1287,7 +1309,10 @@ export default {
         },
         availableAssets: function() {
 
-            return this.options?.assets?.records ?? [];
+            const direction = this.availableSortDirection === "desc" ? -1 : 1;
+            return [...(this.options?.assets?.records ?? [])].sort((left, right) => (
+                (left.name.localeCompare(right.name, "es", {numeric: true, sensitivity: "base"}) || left.id - right.id) * direction
+            ));
 
         },
         branches: function() {

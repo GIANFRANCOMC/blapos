@@ -180,12 +180,12 @@ final class UserWorkspaceTest extends TestCase {
         $workspace = $this->navigationService->getWorkspace($this->user);
 
         $this->assertSame([
+            route("sales.pos"),
+            route("restaurant_pos.index"),
             route("service_sessions.index"),
             route("tracking_attendances.index"),
-            route("customers.index"),
-            route("tracking_subscriptions.index"),
-            route("book_complaints.index"),
             route("cash_registers.index"),
+            route("customers.index"),
         ], $workspace["actions"]->pluck("url")->all());
         $this->assertTrue($workspace["actions"]->every(fn(array $item) => !array_key_exists("visit_count", $item)));
 

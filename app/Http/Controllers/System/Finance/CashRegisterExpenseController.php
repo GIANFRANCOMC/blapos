@@ -11,6 +11,10 @@ use DomainException;
 use Illuminate\Http\{JsonResponse};
 
 final class CashRegisterExpenseController extends BaseController {
+    public function show(int $id, int $expenseId, CashRegisterContextRequest $request): JsonResponse {
+        return response()->json(["bool" => true, "data" => MiscExpenseService::detail($expenseId, $this->getUserId(), $id)]);
+    }
+
     public function initParams(int $id, CashRegisterContextRequest $request): JsonResponse {
         return response()->json(["bool" => true, "data" => CashRegisterProfileOptionsService::expenses($this->getAuthUser(), $id)]);
     }

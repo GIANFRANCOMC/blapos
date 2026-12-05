@@ -83,7 +83,9 @@ final class CashRegisterSessionsTest extends TestCase {
         $params->assertJsonPath("config.paymentMethods", []);
         $this->getJson("/cashRegisters/list")->assertOk()->assertJsonMissingPath("data.0.open_session")->assertJsonMissingPath("data.0.current_amount")->assertJsonMissingPath("data.0.is_open");
         $this->getJson($this->path()."/initParams")->assertOk()->assertJsonStructure(["data" => ["paymentMethods", "statuses"]]);
-        foreach(["/cashRegisters", "/cashRegisters/sessions/open", "/cashRegisters/sessions/close"] as $path) $this->postJson($path, [])->assertForbidden();
+        $this->postJson("/cashRegisters", [])->assertMethodNotAllowed();
+        $this->assertFalse(Route::has("cash_registers.store"));
+        foreach(["/cashRegisters/sessions/open", "/cashRegisters/sessions/close"] as $path) $this->postJson($path, [])->assertForbidden();
         $this->getJson("/cashRegisters/sessions/1/closePreview")->assertForbidden();
         $this->grant(["view"]);
         $this->getJson("/cashRegisters/list")->assertOk()->assertJsonStructure(["data" => [["current_amount", "is_open", "open_session"]]]);

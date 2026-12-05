@@ -52,6 +52,10 @@
                     </div>
                 </FgResponsiveFilters>
 
+                <div class="fg-list-heading">
+                    <h2 class="fg-section-title">{{ appliedFilters?.word?.trim() ? 'Resultados de «' + appliedFilters.word.trim() + '»' : 'Cotizaciones registradas' }}</h2>
+                    <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading.list" @update:model-value="changeSort"/>
+                </div>
                 <ResponsiveTable class="fg-sales-table-scroll">
                     <table role="table" class="mb-0 fg-table fg-record-table fg-record-table--quotes">
                         <thead role="rowgroup">
@@ -405,6 +409,7 @@
 </template>
 
 <script>
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
@@ -422,11 +427,13 @@ const MODULE = {
 };
 
 export default {
-    components: {TableActionsDropdown, SearchInput},
+    components: {ListOrderSelect, TableActionsDropdown, SearchInput},
     mixins: [InitialPageMixin, createOptionSearch("customers", "items")],
     name: "SalesQuotationsMain",
     data() {
         return {
+            sortDirection: "desc",
+            sortOptions: [{code: "desc", label: "Últimos registrados"}, {code: "asc", label: "Primeros registrados"}],
             config: {
                 ...Requests.config({entity: MODULE.entity}),
                 forms: generalConfig.forms,
@@ -582,6 +589,11 @@ export default {
         await this.initializePage();
     },
     methods: {
+        changeSort(direction) {
+            if(this.loading.list || direction === this.sortDirection || !["desc", "asc"].includes(direction)) return;
+            this.sortDirection = direction;
+            return this.listQuotations({});
+        },
         loadCustomerValidation() {
             return requestCustomerValidation(Requests, this.config.routes.initParams);
         },
@@ -647,7 +659,8 @@ export default {
                     route: url || this.config.routes.list,
                     data: {
                         word: this.appliedFilters.word,
-                        status: this.appliedFilters.status?.code
+                        status: this.appliedFilters.status?.code,
+                        sort_direction: this.sortDirection
                     }
                 });
 

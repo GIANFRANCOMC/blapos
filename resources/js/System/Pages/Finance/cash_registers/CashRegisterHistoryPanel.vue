@@ -9,9 +9,13 @@
             <FgField label="Desde" :input-id="idPrefix + '-from'"><template #default="{id, describedBy}"><div class="fg-field__control"><input :id="id" v-model="draft.date_from" type="date" class="fg-input" :max="draft.date_to || undefined" :aria-describedby="describedBy"/></div></template></FgField>
             <FgField label="Hasta" :input-id="idPrefix + '-to'" :error="filterErrors.date_to"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.date_to" type="date" class="fg-input" :min="draft.date_from || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
             <FgField label="Método de pago" :input-id="idPrefix + '-payment'"><FgSelect v-model="draft.payment_method_id" :options="paymentOptions" :reduce="option => option.id" :clearable="false" :searchable="paymentOptions.length > 7"/></FgField>
-            <div class="fg-filter-bar__actions"><FgButton ref="searchButton" type="submit" :loading="loading">Buscar</FgButton><FgButton tone="secondary" :disabled="loading" @click="clearFilters">Limpiar filtros</FgButton></div>
+            <div class="fg-filter-bar__actions"><SearchButton ref="searchButton" type="submit" :loading="loading"/><FgButton tone="secondary" :disabled="loading" @click="clearFilters">Limpiar filtros</FgButton></div>
         </form>
         <RecordListSection title="Historial de turnos" :count="page.data.length" singular="turno" plural="turnos" :loading="loading" :failed="Boolean(error)">
+            <template #heading="{headingId}">
+                <h2 :id="headingId" class="fg-section-title">{{ applied.search.trim() ? 'Resultados de «' + applied.search.trim() + '»' : 'Historial de turnos' }}</h2>
+                <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading || !optionsReady" @update:model-value="changeSort"/>
+            </template>
             <template #table>
                 <ResponsiveTable class="fg-cash-table-scroll">
                     <table class="fg-table fg-cash-table fg-cash-history__table mb-0" :class="{'fg-cash-history__table--state': loading || error || !page.data.length}">
@@ -36,9 +40,11 @@
     </section>
 </template>
 <script>
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
+import SearchButton from "@/Shared/SearchButton.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
@@ -54,9 +60,9 @@ let panelSequence = 0;
 export default {
     name: "CashRegisterHistoryPanel",
     inheritAttrs: false,
-    components: {FgField, FgSelect, FgButton, FgListLoading, FgEmptyState, SearchInput, RecordListSection, RecordListStateRow, ResponsiveTable, CursorPaginator},
+    components: {ListOrderSelect, FgField, FgSelect, FgButton, SearchButton, FgListLoading, FgEmptyState, SearchInput, RecordListSection, RecordListStateRow, ResponsiveTable, CursorPaginator},
     props: {registerId: {type: [String, Number], required: true}, baseRoute: {type: String, default: "/cashRegisters"}, active: Boolean},
-    data() {return {idPrefix: `cash-history-${++panelSequence}`, initialized: false, dirty: false, pageInterrupted: false, draft: emptyCashHistoryFilters(), applied: emptyCashHistoryFilters(), filterErrors: {}, paymentMethods: [], statuses: [], optionsReady: false, optionsLoading: false, page: emptyCursorPagination(), lastLink: null, loading: false, error: "", errorStatus: null, request: createLatestRequest(), optionsRequest: createLatestRequest()};},
+    data() {return {sortDirection: "desc", sortOptions: [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguos primero"}], idPrefix: `cash-history-${++panelSequence}`, initialized: false, dirty: false, pageInterrupted: false, draft: emptyCashHistoryFilters(), applied: emptyCashHistoryFilters(), filterErrors: {}, paymentMethods: [], statuses: [], optionsReady: false, optionsLoading: false, page: emptyCursorPagination(), lastLink: null, loading: false, error: "", errorStatus: null, request: createLatestRequest(), optionsRequest: createLatestRequest()};},
     computed: {
         statusOptions() {return [{id: "", label: "Todos los estados"}, ...(this.statuses.length ? this.statuses : [{id: "open", label: "Abierta"}, {id: "closed", label: "Cerrada"}, {id: "canceled", label: "Anulada"}])];},
         paymentOptions() {return [{id: null, label: "Todos los métodos"}, ...this.paymentMethods.map(method => ({id: method.id, label: method.name || method.label}))];},
@@ -95,13 +101,18 @@ export default {
             this.applied = cashHistoryFilters(this.draft); return this.loadPage();
         },
         clearFilters() {if(this.loading || !this.active) return; this.draft = emptyCashHistoryFilters(); return this.applyFilters();},
+        changeSort(direction) {
+            if(!this.active || this.loading || !this.optionsReady || direction === this.sortDirection || !["asc", "desc"].includes(direction)) return;
+            this.sortDirection = direction;
+            return this.loadPage();
+        },
         async loadPage(link = null) {
             if(!this.active || !this.registerId || !this.optionsReady) return;
             const id = this.registerId, route = this.baseRoute, ticket = this.request.start();
             this.dirty = false; this.pageInterrupted = false;
             this.loading = true; this.error = ""; this.errorStatus = null; this.page = emptyCursorPagination(); this.lastLink = link;
             try {
-                const page = await fetchCashHistory({baseRoute: route, id, filters: this.applied, link}, ticket.signal);
+                const page = await fetchCashHistory({baseRoute: route, id, filters: this.sortDirection === "asc" ? {...this.applied, sort_direction: "asc"} : this.applied, link}, ticket.signal);
                 if(ticket.current() && this.active && String(this.registerId) === String(id) && this.baseRoute === route) this.page = page;
             } catch(error) {if(ticket.current()) {this.error = cashHistoryError(error); this.errorStatus = error?.response?.status || null;}}
             finally {if(ticket.current()) {this.loading = false; this.request.finish(ticket);}}

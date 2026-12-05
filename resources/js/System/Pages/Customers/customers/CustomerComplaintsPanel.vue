@@ -6,6 +6,10 @@
             <div v-show="!selectedId" class="fg-customer-related">
                 <CustomerRelatedFilters :id-prefix="idPrefix" :draft="draft" :errors="filterErrors" :statuses="statusOptions" :types="types" :loading="loading" @search="applyFilters" @clear="clearFilters"/>
                 <RecordListSection title="Libro de reclamaciones">
+                    <template #heading="{headingId}">
+                        <h2 :id="headingId" class="fg-section-title">Libro de reclamaciones</h2>
+                        <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
+                    </template>
                     <template #table><CustomerRelatedTable :records="page.data" :columns="['Registro', 'Solicitud', 'Sucursal', 'Estado', '']" :loading="loading" :failed="Boolean(error)" :error="error" :has-cursor="hasCursor" :has-filters="hasFilters" loading-label="Cargando reclamaciones…" error-title="No se pudieron consultar las reclamaciones" empty-title="Aún no hay solicitudes vinculadas a este cliente" filtered-title="No encontramos solicitudes con estos filtros" empty-description="Aquí aparecerán las solicitudes del Libro de reclamaciones vinculadas a su documento." @retry="loadPage(lastLink)" @reset="loadPage()">
                         <tr v-for="record in page.data" :key="record.id" role="row">
                             <td role="cell"><span class="fg-record-table__label" aria-hidden="true">Registro</span><time class="fg-customer-related__date fg-record-table__value" :datetime="record.created_at">{{ date(record.created_at, 'date') }}<small>{{ date(record.created_at, 'time') }}</small></time></td>
@@ -47,6 +51,7 @@ import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import StatusBadge from "@System/Components/Generics/StatusBadge.vue";
 import RecordListSection from "@System/Components/Generics/RecordListSection.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import CursorPaginator from "@System/Components/CursorPaginator.vue";
 import {legibleFormatDate} from "@System/Helpers/DateUtils.js";
 import CustomerRelatedFilters from "./CustomerRelatedFilters.vue";
@@ -57,7 +62,7 @@ import "../../../../../css/System/fg/modules/customer-related.css";
 
 export default {
     name: "CustomerComplaintsPanel",
-    components: {FgButton, FgEmptyState, FgListLoading, StatusBadge, RecordListSection, CursorPaginator, CustomerRelatedFilters, CustomerRelatedTable},
+    components: {ListOrderSelect, FgButton, FgEmptyState, FgListLoading, StatusBadge, RecordListSection, CursorPaginator, CustomerRelatedFilters, CustomerRelatedTable},
     mixins: [createCustomerReadOnlyPanel({resource: "complaints", label: "las reclamaciones", fetchPage: fetchCustomerComplaints, fetchDetail: fetchCustomerComplaint})],
     computed: {statusOptions() {return customerComplaintStatusOptions(this.statuses);}},
     methods: {statusLabel: customerComplaintStatusLabel, date(value, type = "datetime") {return value ? legibleFormatDate({dateString: value, type}) : "No registrado";}}

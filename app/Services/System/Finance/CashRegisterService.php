@@ -6,14 +6,11 @@ namespace App\Services\System\Finance;
 
 use App\Helpers\System\{Numbers};
 use App\Models\System\Finance\{CashMovement, CashRegister, CashSession};
-use App\Models\System\Organizations\{Branch};
-use App\Services\System\Base\{CompanyReferenceDataService, InitParamsCacheInvalidationService};
-use Illuminate\Support\Facades\{DB};
-use RuntimeException;
+use App\Services\System\Base\{CompanyReferenceDataService};
 
 final class CashRegisterService {
 
-    public function listRegisters(?int $userId = null, ?array $actions = null) {
+    public function listRegisters(?int $userId = null, ?array $actions = null, string $sortDirection = "asc") {
 
         $query = CashRegister::query()
             ->select(["id", "branch_id", "code", "name", "is_main", "status"])
@@ -34,7 +31,7 @@ final class CashRegisterService {
 
         }
 
-        $registers = $query->orderBy("name")->orderBy("id")->get();
+        $registers = $query->orderBy("name", $sortDirection === "desc" ? "desc" : "asc")->orderBy("id")->get();
         if($view) CashSessionProjection::loadMovementTotals($registers->pluck("openSession")->filter()->values());
 
         return $registers->map(function(CashRegister $register) use ($view, $operate): array {
@@ -47,53 +44,6 @@ final class CashRegisterService {
             }
 
             return $data;
-        });
-
-    }
-
-    public function createRegister(int $userId, array $data): CashRegister {
-
-        return DB::transaction(function() use ($userId, $data) {
-
-            $branch = Branch::query()
-                ->where("status", "active")
-                ->find((int) $data["branch_id"]);
-
-            if(!$branch) {
-
-                throw new RuntimeException("Seleccione una sucursal activa para registrar la caja.");
-
-            }
-
-            $allowedBranchIds = CompanyReferenceDataService::forUser($userId)->allowedBranchIds();
-
-            if($allowedBranchIds !== null && !in_array((int) $branch->id, $allowedBranchIds, true)) {
-
-                throw new RuntimeException("No tienes acceso a la sucursal seleccionada.");
-
-            }
-
-            if((bool) ($data["is_main"] ?? false)) {
-
-                CashRegister::query()
-                    ->where("branch_id", $branch->id)
-                    ->update(["is_main" => false]);
-
-            }
-
-            $register = CashRegister::create([
-                "branch_id" => $branch->id,
-                "code" => $data["code"] ?? $this->generateRegisterCode(),
-                "name" => $data["name"],
-                "is_main" => (bool) ($data["is_main"] ?? false),
-                "status" => $data["status"] ?? "active",
-                "created_by" => $userId,
-            ]);
-
-            $this->clearOperationalCaches();
-
-            return $register;
-
         });
 
     }
@@ -113,24 +63,6 @@ final class CashRegisterService {
             "is_open" => $openSession !== null,
             "current_amount" => $openSession ? Numbers::round($openSession->expected_amount) : 0,
         ];
-
-    }
-
-    private function generateRegisterCode(): string {
-
-        do {
-
-            $code = "CAJ-".strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
-
-        } while(CashRegister::query()->where("code", $code)->exists());
-
-        return $code;
-
-    }
-
-    private function clearOperationalCaches(): void {
-
-        InitParamsCacheInvalidationService::invalidate(InitParamsCacheInvalidationService::CASH_REGISTERS);
 
     }
 

@@ -1,12 +1,13 @@
 <template>
-    <div v-if="!loading" class="fg-pagination fg-cursor-pagination">
-        <p class="fg-help fg-result-count" aria-live="polite" aria-atomic="true">
+    <div v-if="!loading && (visibleCount > 0 || showReset)" class="fg-pagination fg-cursor-pagination">
+        <p v-if="visibleCount > 0" class="fg-help fg-result-count" aria-live="polite" aria-atomic="true">
             <template v-if="failed">No se pudo consultar esta página.</template>
             <template v-else>Mostrando {{ formattedCount }} {{ visibleCount === 1 ? singular : plural }} en esta página.</template>
         </p>
         <nav ref="navigation" :aria-label="$attrs['aria-label'] || 'Navegación de registros'" class="fg-cursor-pagination__actions">
             <FgButton v-if="showReset" tone="secondary" data-cursor-action="reset" @click="reset">Volver al inicio</FgButton>
             <FgButton
+                v-if="visibleCount > 0 && !failed"
                 tone="secondary"
                 data-cursor-action="previous"
                 :disabled="failed || !pagination.prev_page_url"
@@ -14,6 +15,7 @@
                 Anterior
             </FgButton>
             <FgButton
+                v-if="visibleCount > 0 && !failed"
                 tone="secondary"
                 data-cursor-action="next"
                 :disabled="failed || !pagination.next_page_url"

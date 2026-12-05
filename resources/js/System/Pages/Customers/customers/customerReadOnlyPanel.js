@@ -1,7 +1,7 @@
 import {emptyCursorPagination} from "../../../Helpers/CursorPagination.js";
 import {createLatestRequest} from "../../../Helpers/LatestRequest.js";
 import {customerHistoryIdentity} from "./customerHistory.js";
-import {defaultCustomerRelatedFilters, customerRelatedFilters, customerRelatedFilterErrors, customerRelatedError} from "./customerRelatedRecords.js";
+import {CUSTOMER_RECORD_ORDER_OPTIONS, defaultCustomerRelatedFilters, customerRelatedFilters, customerRelatedFilterErrors, customerRelatedError} from "./customerRelatedRecords.js";
 
 let panelSequence = 0;
 
@@ -11,6 +11,7 @@ export function createCustomerReadOnlyPanel({resource, label, fetchPage, fetchDe
         props: {customerId: {type: [Number, String], required: true}, customer: {type: Object, default: null}, baseRoute: {type: String, default: "/customers"}, active: {type: Boolean, default: true}, embedded: Boolean},
         data() {return {
             idPrefix: `customer-${resource}-${++panelSequence}`, identity: null, asOfDate: null, initialized: false, pageInterrupted: false, detailInterrupted: false,
+            sortDirection: "desc", sortOptions: CUSTOMER_RECORD_ORDER_OPTIONS,
             draft: defaultCustomerRelatedFilters(), applied: defaultCustomerRelatedFilters(), filterErrors: {},
             statuses: [{code: "all", label: "Todos los estados"}], types: [{code: "all", label: "Todos los tipos"}], branches: [{code: "all", label: "Todas las sucursales"}],
             page: emptyCursorPagination(), lastLink: null, hadPagination: false, loading: false, error: "", errorStatus: null, sessionExpired: false,
@@ -53,6 +54,11 @@ export function createCustomerReadOnlyPanel({resource, label, fetchPage, fetchDe
                 this.pageInterrupted = false; this.detailInterrupted = false;
                 return true;
             },
+            changeSort(direction) {
+                if(!["asc", "desc"].includes(direction) || direction === this.sortDirection || this.loading) return;
+                this.sortDirection = direction;
+                return this.loadPage();
+            },
             applyFilters() {
                 this.filterErrors = customerRelatedFilterErrors(this.draft);
                 if(Object.keys(this.filterErrors).length) {this.$nextTick(() => document.getElementById(`${this.idPrefix}-${this.filterErrors.start_date ? "from" : "to"}`)?.focus()); return;}
@@ -66,7 +72,7 @@ export function createCustomerReadOnlyPanel({resource, label, fetchPage, fetchDe
                 this.pageInterrupted = false; this.hadPagination = Boolean(this.page.data.length) || (this.loading && this.hadPagination);
                 this.page = emptyCursorPagination(); this.loading = true; this.error = ""; this.errorStatus = null; this.sessionExpired = false; this.lastLink = link;
                 try {
-                    const result = await fetchPage({baseRoute: this.baseRoute, id, filters: this.applied, link}, ticket.signal);
+                    const result = await fetchPage({baseRoute: this.baseRoute, id, filters: this.applied, sortDirection: this.sortDirection, link}, ticket.signal);
                     if(!ticket.current() || String(id) !== String(this.customerId) || !this.active) return;
                     this.identity = customerHistoryIdentity(result.customer); this.page = result.page; this.asOfDate = result.as_of_date || null;
                     if(Array.isArray(result.available_statuses)) this.statuses = result.available_statuses;

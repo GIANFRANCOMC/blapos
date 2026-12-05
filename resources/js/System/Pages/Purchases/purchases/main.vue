@@ -323,6 +323,10 @@
                     </FgField>
                 </FgResponsiveFilters>
 
+                <div v-if="['list', 'receipts'].includes(activeMode)" class="fg-list-heading">
+                    <h2 class="fg-section-title">{{ purchaseListTitle }}</h2>
+                    <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:model-value="changeSort"/>
+                </div>
                 <section v-if="['list', 'receipts'].includes(activeMode)" class="fg-entity-list">
                     <ResponsiveTable class="fg-sales-table-scroll">
                         <table role="table" class="fg-table fg-record-table mb-0">
@@ -483,6 +487,7 @@
 </template>
 
 <script>
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import FgResponsiveFilters from "@System/Components/Figma/FgResponsiveFilters.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
@@ -501,7 +506,7 @@ import FgSelect from "@System/Components/Figma/FgSelect.vue";
 
 export default {
     mixins: [InitialPageMixin],
-    components: {FgPageHeader, FgResponsiveFilters, FgListLoading, FgEmptyState, ResponsiveTable, ProductIdentity, SearchInput, FgField, FgSelect},
+    components: {ListOrderSelect, FgPageHeader, FgResponsiveFilters, FgListLoading, FgEmptyState, ResponsiveTable, ProductIdentity, SearchInput, FgField, FgSelect},
     async mounted() {
         navbarItem("menu-parent-purchases", {addClass: "open"});
         navbarItem({
@@ -518,6 +523,8 @@ export default {
     },
     data() {
         return {
+            sortDirection: "desc",
+            sortOptions: [{code: "desc", label: "Últimos registrados"}, {code: "asc", label: "Primeros registrados"}],
             activeMode: this.initialModeFromPath(),
             loading: false,
             listError: false,
@@ -569,6 +576,11 @@ export default {
         };
     },
     methods: {
+        changeSort(direction) {
+            if(this.loading || direction === this.sortDirection || !["desc", "asc"].includes(direction)) return;
+            this.sortDirection = direction;
+            return this.listPurchases({});
+        },
         initialModeFromPath() {
             const segment = window.location.pathname.split("?")[0].split("/").filter(Boolean).pop();
 
@@ -665,18 +677,21 @@ export default {
                 this.records = Requests.emptyPagination();
                 const result = await Requests.get({
                     route: url || this.config.entity.routes.list,
-                    data: {
-                        word: this.appliedFilters.word,
-                        status: this.activeMode === "receipts"
-                            ? (this.appliedFilters.status?.code || "pending_receipt")
-                            : (this.appliedFilters.status?.code || "")
-                    }
+                    data: this.purchaseListFilters()
                 });
                 this.listError = !result.bool;
                 if(!this.listError) this.records = result.data || Requests.emptyPagination();
             } finally {
                 this.loading = false;
             }
+        },
+        purchaseListFilters() {
+            const status = this.appliedFilters?.status?.code || "";
+            return {
+                word: this.appliedFilters?.word || "",
+                status: this.activeMode === "receipts" && !status ? "pending_receipt" : status,
+                sort_direction: this.sortDirection
+            };
         },
         newPurchaseItem() {
             return {key: `${Date.now()}-${Math.random()}`, product: null, quantity: "", unitCost: ""};
@@ -953,7 +968,7 @@ export default {
             Alerts.swals({type: "loading", message: "Preparando reporte"});
             const result = await Requests.download({
                 route: this.config.entity.routes.export,
-                data: {word: this.appliedFilters.word, status: this.appliedFilters.status?.code || ""},
+                data: this.purchaseListFilters(),
                 fileName: "compras.xlsx"
             });
             Alerts.swals({show: false});
@@ -992,6 +1007,11 @@ export default {
         }
     },
     computed: {
+        purchaseListTitle() {
+            const word = this.appliedFilters?.word?.trim();
+            if(word) return "Resultados de «" + word + "»";
+            return this.activeMode === "receipts" ? "Recepciones pendientes" : "Compras registradas";
+        },
         pageTitle() {
             return {new: "Nueva compra", list: "Compras registradas", receipts: "Ingresos pendientes"}[this.activeMode];
         },

@@ -19,7 +19,7 @@ final class CompanySectionService {
 
     private const CACHE_TTL = 1800;
 
-    private const CACHE_PREFIX = "company_sections:v6";
+    private const CACHE_PREFIX = "company_sections:v10";
 
     public static function getSections(?int $roleId = null, bool $forceRefresh = false): Collection {
 
@@ -140,10 +140,10 @@ final class CompanySectionService {
             : [];
         if($mustFilterByRole && $navigationOnly) {
             $actor = new User(["role_id" => $roleId]);
-            $entryRoutes = array_filter(config("permissions.navigation_entry_routes", []),
-                fn(string $route) => RolePermissionService::canAccessRoute($actor, $route));
-            $entryIds = SubSection::query()->whereIn("dom_route", $entryRoutes)->pluck("id")->all();
-            $allowedSubSectionIds = array_values(array_unique([...$allowedSubSectionIds, ...$entryIds]));
+            $entries = SubSection::query()->whereIn("dom_route", config("permissions.navigation_entry_routes", []))->get(["id", "dom_route"]);
+            $entryIds = $entries->filter(fn($entry) => RolePermissionService::canAccessRoute($actor, $entry->dom_route))->pluck("id")->all();
+            // Configuration-only grants stay in the administrative catalog, never in a denied page entry.
+            $allowedSubSectionIds = array_values(array_unique([...array_diff($allowedSubSectionIds, $entries->pluck("id")->all()), ...$entryIds]));
         }
 
         $query = Section::query()

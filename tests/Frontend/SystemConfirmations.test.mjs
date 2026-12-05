@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
 import {join} from "node:path";
 import test from "node:test";
+import {parse} from "@babel/parser";
 
 const root = process.cwd();
 const read = path => readFileSync(join(root, path), "utf8");
@@ -12,6 +13,36 @@ function systemScripts(directory) {
         if(entry.isDirectory()) return systemScripts(path);
         return /\.(js|vue)$/.test(entry.name) ? [path] : [];
     });
+}
+
+function scriptTree(path) {
+    const full = read(path);
+    const source = path.endsWith(".vue") ? full.match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1] || "" : full;
+    return {source, tree: parse(source, {sourceType: "module"})};
+}
+
+function walk(node, visit) {
+    if(!node || typeof node !== "object") return;
+    visit(node);
+    for(const value of Object.values(node)) {
+        if(Array.isArray(value)) value.forEach(child => walk(child, visit));
+        else if(value && typeof value === "object") walk(value, visit);
+    }
+}
+
+function properties(node) {
+    return Object.fromEntries((node?.properties || []).filter(property => property.type === "ObjectProperty")
+        .map(property => [property.key.name || property.key.value, property.value]));
+}
+
+function confirmationOptions() {
+    const {source, tree} = scriptTree("resources/js/System/Helpers/Alerts.js");
+    const node = tree.program.body.find(node => node.type === "FunctionDeclaration" && node.id.name === "actionConfirmation");
+    const calls = [];
+    const action = new Function("Swal", "document", "SWAL_INSTANT_TRANSITION", "feedbackIconHtml", "escapeFeedbackText", `return ${source.slice(node.start, node.end)};`)(
+        {fire: options => {calls.push(options); return Promise.resolve({isConfirmed: true});}}, {body: {}}, {}, type => `<img data-icon="${type}">`, value => String(value)
+    );
+    return {action, calls};
 }
 
 test("Escape conserva las decisiones y sólo cierra el diálogo recuperable de validación", () => {
@@ -41,20 +72,30 @@ test("Escape conserva las decisiones y sólo cierra el diálogo recuperable de v
 
 test("todas las confirmaciones System muestran cierre accesible y evitan respuestas sí/no", () => {
     let confirmations = 0;
+    let sharedIntents = 0;
 
     for(const path of systemScripts("resources/js/System")) {
-        const source = read(path);
-        for(const match of source.matchAll(/showCancelButton:\s*true/g)) {
-            confirmations++;
-            const options = source.slice(match.index, match.index + 170);
-            assert.match(options, /showCloseButton:\s*true/, path);
-            assert.match(options, /closeButtonAriaLabel:\s*"Cerrar confirmación"/, path);
-        }
-        assert.doesNotMatch(source, /confirmButtonText:\s*["']Sí(?:,|["'])/, path);
-        assert.doesNotMatch(source, /cancelButtonText:\s*TEXT\.(?:YES|NO)/, path);
+        const {tree} = scriptTree(path);
+        walk(tree, node => {
+            if(node.type === "CallExpression" && node.callee?.object?.name === "Alerts" && ["confirmAction", "confirmActionWithReason"].includes(node.callee.property?.name)) sharedIntents++;
+            if(node.type !== "ObjectExpression") return;
+            const values = properties(node);
+            if(values.showCancelButton?.value === true) {
+                confirmations++;
+                assert.equal(values.showCloseButton?.value, true, path);
+                assert.equal(values.closeButtonAriaLabel?.value, "Cerrar confirmación", path);
+            }
+            if(values.confirmButtonText?.type === "StringLiteral") assert.doesNotMatch(values.confirmButtonText.value, /^Sí(?:,|$)/, path);
+            const cancel = values.cancelButtonText;
+            assert.ok(!(cancel?.type === "MemberExpression" && cancel.object?.name === "TEXT" && ["YES", "NO"].includes(cancel.property?.name)), path);
+        });
     }
 
-    assert.ok(confirmations >= 24);
+    assert.ok(confirmations > 0, "inspecciona todas las confirmaciones directas vigentes, sin fijar la cantidad de módulos");
+    assert.ok(sharedIntents > 0, "también encuentra las intenciones que reutilizan la confirmación compartida");
+    const shared = confirmationOptions(); shared.action({});
+    assert.equal(shared.calls[0].showCloseButton, true);
+    assert.equal(shared.calls[0].closeButtonAriaLabel, "Cerrar confirmación");
 });
 
 test("los títulos de confirmación formulan preguntas con verbo y sustantivo", () => {
@@ -63,26 +104,26 @@ test("los títulos de confirmación formulan preguntas con verbo y sustantivo", 
     const scripts = [...systemScripts("resources/js/System/Pages"), "resources/js/System/Layout/Menu.js"];
 
     for(const path of scripts) {
-        const source = read(path);
-        for(const block of source.split(/(?:window\.)?Swal\.fire\(\{/).slice(1)) {
-            const cancelAt = block.indexOf("showCancelButton: true");
-            if(cancelAt < 0 || cancelAt > 5000) continue;
-
-            const title = block.slice(0, cancelAt).match(/\btitle:\s*([^\r\n]+)/)?.[1] || "";
-            if(title.includes("confirmation.title")) {
-                assert.match(source, /title: "¿Agregar favorito\?"[\s\S]*?title: "¿Quitar favorito\?"/, path);
-            } else if(title.includes("approve ?")) {
-                assert.match(title, /"¿Aprobar corrección\?"\s*:\s*"¿Rechazar corrección\?"/, path);
-            } else {
-                assert.match(title, /^"¿[^"?]+\?"/, path);
+        const {source, tree} = scriptTree(path);
+        const question = title => {
+            if(title?.type === "ConditionalExpression") {question(title.consequent); question(title.alternate); return;}
+            if(title?.type === "MemberExpression" && title.object?.name === "confirmation" && title.property?.name === "title") {
+                const favoriteTitles = [];
+                walk(tree, node => {if(node.type === "ObjectProperty" && node.key?.name === "title" && node.value?.type === "StringLiteral" && /favorito/.test(node.value.value)) favoriteTitles.push(node.value.value);});
+                assert.deepEqual(favoriteTitles.sort(), ["¿Agregar favorito?", "¿Quitar favorito?"].sort(), path);
+                return;
             }
-            confirmations++;
-        }
-        for(const block of source.split(/\bAlerts\.confirmAction\(\{/).slice(1)) {
-            const title = block.match(/^\s*title:\s*([^\r\n]+)/)?.[1] || "";
-            assert.match(title, /^"¿[^"?]+\?"/, path);
-            sharedConfirmations++;
-        }
+            assert.equal(title?.type, "StringLiteral", `${path}: título no verificable ${title ? source.slice(title.start, title.end) : "ausente"}`);
+            assert.match(title.value, /^¿[^?\s]+\s+[^?]+\?$/, path);
+        };
+        walk(tree, node => {
+            if(node.type !== "CallExpression" || node.arguments[0]?.type !== "ObjectExpression") return;
+            const values = properties(node.arguments[0]), callee = node.callee;
+            const direct = callee?.type === "MemberExpression" && callee.property?.name === "fire"
+                && (callee.object?.name === "Swal" || (callee.object?.object?.name === "window" && callee.object?.property?.name === "Swal"));
+            if(direct && values.showCancelButton?.value === true) {question(values.title); confirmations++;}
+            if(callee?.object?.name === "Alerts" && ["confirmAction", "confirmActionWithReason"].includes(callee.property?.name)) {question(values.title); sharedConfirmations++;}
+        });
     }
 
     assert.ok(confirmations > 0, "La comprobación debe encontrar las confirmaciones directas");
@@ -91,16 +132,22 @@ test("los títulos de confirmación formulan preguntas con verbo y sustantivo", 
     assert.match(read("resources/js/System/Helpers/Alerts.js"), /title: `¿Descargar \$\{resource\}\?`/);
 });
 
-test("las confirmaciones tienen presentación común sin icono y guía UX documentada", () => {
+test("las confirmaciones comparten presentación sin icono por defecto y admiten peligro explícito sin afectar descargas", async () => {
 
  const alerts=read("resources/js/System/Helpers/Alerts.js"),css=read("resources/css/Shared/feedback.css");
- const confirmation=alerts.slice(alerts.indexOf("function actionConfirmation("),alerts.indexOf("function setMessageWidth("));
- assert.match(confirmation,/showCancelButton: true/);
- assert.match(confirmation,/showCloseButton: true/);
- assert.match(confirmation,/cancelButton: "fg-button fg-button--secondary"/);
- assert.match(confirmation,/confirmButton: "fg-button"/);
- assert.match(confirmation,/popup: "fg-swal"/);
- assert.doesNotMatch(confirmation,/\n\s*icon,/);
+ const {action, calls} = confirmationOptions();
+ await action({confirmButtonText: "Guardar cambios"});
+ const ordinary = calls[0];
+ assert.equal(ordinary.showCancelButton, true); assert.equal(ordinary.showCloseButton, true);
+ assert.equal(ordinary.closeButtonAriaLabel, "Cerrar confirmación"); assert.equal(ordinary.allowEscapeKey, false); assert.equal(ordinary.allowOutsideClick, false);
+ assert.equal(ordinary.customClass.cancelButton, "fg-button fg-button--secondary");
+ assert.equal(ordinary.customClass.confirmButton, "fg-button"); assert.equal(ordinary.customClass.popup, "fg-swal");
+ assert.equal(ordinary.icon, undefined); assert.equal(ordinary.iconHtml, undefined); assert.equal(ordinary.confirmButtonText, "Guardar cambios");
+ await action({confirmButtonText: "Registrar reembolso", actionIcon: "warning", confirmTone: "danger"});
+ assert.equal(calls[1].customClass.confirmButton, "fg-button fg-button--danger"); assert.match(calls[1].iconHtml, /warning/);
+ await action({confirmButtonText: "Exportar clientes", actionIcon: "export", showConfirmIcon: false});
+ assert.equal(calls[2].customClass.confirmButton, "fg-button"); assert.equal(calls[2].confirmButtonText, "Exportar clientes");
+ assert.match(read("docs/frontend/patrones/INTERACTION_PATTERNS.md"), /confirmTone: "danger"/);
  assert.match(css,/font-family: var\(--fg-font\)/);
  assert.ok(alerts.includes("¿Descargar"));
 
@@ -124,7 +171,8 @@ test("limpiar filtros muestra el aviso informativo de Toastr y usa el botón com
     const button = read("resources/js/System/Components/Generics/ClearFiltersButton.vue");
 
     assert.match(alerts, /export function showFiltersCleared\(\) \{\s*toastrs\(\{type: "info", title: "Se limpiaron los filtros correctamente\."\}\);\s*\}/);
-    assert.match(button, /<svg[^>]*viewBox="0 0 384 560"[^>]*fill="currentColor"[^>]*aria-hidden="true"/);
+    assert.match(button, /default: "fg-button fg-button--secondary"/);
+    assert.match(button, /<slot>Limpiar filtros<\/slot>/);
     const fgFilters = read("resources/js/System/Components/Figma/FgResponsiveFilters.vue");
     const actions = read("resources/js/System/Components/Figma/FgFilterActions.vue");
     assert.match(fgFilters, /<FgFilterActions[^>]*@clear="\$emit\('clear'\)"/);

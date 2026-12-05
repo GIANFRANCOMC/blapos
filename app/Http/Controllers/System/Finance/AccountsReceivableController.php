@@ -59,6 +59,7 @@ final class AccountsReceivableController extends BaseController {
             "status" => $request->input("status"),
             "date_from" => $request->input("date_from"),
             "date_to" => $request->input("date_to"),
+            "sort_direction" => $request->input("sort_direction"),
         ], fn($value) => $value !== null && $value !== "");
 
     }

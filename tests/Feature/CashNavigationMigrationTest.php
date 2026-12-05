@@ -31,7 +31,7 @@ final class CashNavigationMigrationTest extends TestCase {
     public function test_fresh_catalog_places_cash_groups_in_operations_without_a_separate_world(): void {
         $this->assertDatabaseMissing("sections", ["id" => 10]);
         $this->assertSame("sc_cash", SystemNavigationSeeder::layout()["removed_sections"][10]);
-        $this->assertSame(["Servicios y asistencias", "Gestión de clientes", "Caja y gastos"], DB::table("menu_groups")->where("section_id", 2)->orderBy("order")->pluck("name")->all());
+        $this->assertSame(["Punto de venta", "Servicios y asistencias", "Caja y gastos", "Gestión de clientes"], DB::table("menu_groups")->where("section_id", 2)->orderBy("order")->pluck("name")->all());
         $this->assertSame([100, 102, 103, 109], DB::table("sub_sections")->whereIn("id", self::CASH_IDS)->where("section_id", 2)->orderBy("id")->pluck("id")->all());
         $this->assertSame(9, DB::table("sections")->count());
         $snapshot = $this->snapshot("sub_sections");
@@ -58,7 +58,7 @@ final class CashNavigationMigrationTest extends TestCase {
         $this->assertSame($otherWorlds, $this->snapshot("sections", [2, 10]));
         $this->assertSame($otherCompanyModules, DB::table("companies_sub_sections")->whereNotIn("sub_section_id", self::CASH_IDS)->orderBy("id")->get()->toJson());
         $this->assertDatabaseHas("sub_sections", ["id" => 101, "status" => "inactive", "section_id" => 2]);
-        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 109, "status" => "inactive", "section_order" => 201, "sub_section_order" => NavigationOrder::item(4, 2)]);
+        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 109, "status" => "inactive", "section_order" => 201, "sub_section_order" => NavigationOrder::item(6, 2)]);
         $this->assertDatabaseMissing("sections", ["id" => 10]);
         $after = $this->snapshot("sub_sections");
         $this->migration()->up();

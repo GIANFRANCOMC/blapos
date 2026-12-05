@@ -7,7 +7,7 @@ namespace App\Http\Controllers\System\General;
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\General\{SaveMasterDataRequest};
 use App\Services\System\General\{MasterDataService};
-use Illuminate\Http\{JsonResponse};
+use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Validation\{ValidationException};
 
 final class MasterDataController extends BaseController {
@@ -18,13 +18,15 @@ final class MasterDataController extends BaseController {
 
     }
 
-    public function list(string $resource): JsonResponse {
+    public function list(Request $request, string $resource): JsonResponse {
+
+        $sort = $request->validate(["sort_direction" => ["nullable", "in:asc,desc"]]);
 
         try {
 
             return response()->json([
                 "bool" => true,
-                "data" => MasterDataService::list($resource),
+                "data" => MasterDataService::list($resource, $sort["sort_direction"] ?? null),
             ]);
 
         }catch(\Throwable $e) {

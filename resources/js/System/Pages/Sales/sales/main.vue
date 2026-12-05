@@ -19,7 +19,7 @@
                             <h2 class="fg-section-title fg-panel-heading">Datos del comprobante</h2>
                             <div class="row g-2 mb-2">
                                 <div class="fg-field-cell col-12 col-sm-6 col-lg-4">
-                                    <InputSlot
+                                    <InputSlot data-validation-field="branch_id"
                                     hasDiv
                                     :title="MODULE.texts.form.branch"
                                     :titleClass="[config.forms.classes.title]"
@@ -39,7 +39,7 @@
                                 </InputSlot>
                                 </div>
                                 <div class="fg-field-cell col-12 col-sm-6 col-lg-4">
-                                    <InputSlot
+                                    <InputSlot data-validation-field="serie_id"
                                     hasDiv
                                     :title="MODULE.texts.form.serie"
                                     :titleClass="[config.forms.classes.title]"
@@ -81,7 +81,7 @@
                                     </div>
                                 </div>
                                 <div class="fg-field-cell col-12 col-sm-6 col-lg-4">
-                                    <InputDate
+                                    <InputDate data-validation-field="issue_date"
                                     v-model="forms[entity].createUpdate.data.issue_date"
                                     hasDiv
                                     :title="MODULE.texts.form.issueDate"
@@ -94,7 +94,7 @@
                                     lg="4"/>
                                 </div>
                                 <div class="fg-field-cell col-12 col-sm-6 col-lg-8">
-                                    <InputSlot
+                                    <InputSlot data-validation-field="holder_id"
                                     hasDiv
                                     :title="MODULE.texts.form.holder"
                                     :titleClass="[config.forms.classes.title]"
@@ -590,7 +590,7 @@
                     </button>
                 </div>
                 <div class="modal-body fg-modal__body">
-                    <InputSlot
+                    <InputSlot data-validation-field="branch"
                         hasDiv
                         :title="MODULE.texts.form.branch"
                         :titleClass="[config.forms.classes.title]"
@@ -626,7 +626,7 @@
                     </button>
                 </div>
                 <div class="modal-body fg-modal__body">
-                    <InputSlot
+                    <InputSlot data-validation-field="warehouse"
                         hasDiv
                         :title="MODULE.texts.form.warehouse"
                         :titleClass="[config.forms.classes.title]"
@@ -667,7 +667,7 @@
                     </div>
                     <div class="row g-2">
                         <div class="fg-field-cell col-12 col-sm-6 col-lg-4">
-                            <InputSlot
+                            <InputSlot data-validation-field="warehouse"
                             hasDiv
                             :title="MODULE.texts.form.warehouse"
                             :titleClass="[config.forms.classes.title]"
@@ -688,7 +688,7 @@
                         </InputSlot>
                         </div>
                         <div class="fg-field-cell col-12 col-sm-6 col-lg-4">
-                            <InputSlot
+                            <InputSlot data-validation-field="delivery_method"
                             hasDiv
                             title="Modalidad de entrega"
                             :titleClass="[config.forms.classes.title]"
@@ -709,7 +709,7 @@
                         </InputSlot>
                         </div>
                         <div class="fg-field-cell col-12 col-sm-6 col-lg-4">
-                            <InputSlot
+                            <InputSlot data-validation-field="delivery_status"
                             hasDiv
                             title="Estado de entrega"
                             :titleClass="[config.forms.classes.title]"
@@ -1120,7 +1120,7 @@
                 <div class="modal-body fg-modal__body">
                     <div class="row g-3">
                         <div class="fg-field-cell col-12">
-                            <InputSlot
+                            <InputSlot data-validation-field="item_id"
                             hasDiv
                             :title="MODULE.texts.form.commercialCatalog"
                             :titleClass="[config.forms.classes.title]"
@@ -1258,7 +1258,7 @@
                             </section>
                         </div>
                         <div class="fg-field-cell col-12 col-sm-6 col-lg-6">
-                            <InputNumber
+                            <InputNumber data-validation-field="quantity"
                             v-model="forms[entity].createUpdate.extras.modals.details.data.quantity"
                             @change="calculateDuration({mode: 'record', record: forms[entity].createUpdate.extras.modals.details.data})"
                             hasDiv
@@ -1272,7 +1272,7 @@
                             lg="6"/>
                         </div>
                         <div class="fg-field-cell col-12 col-sm-6 col-lg-6">
-                            <InputNumber
+                            <InputNumber data-validation-field="price"
                             v-model="modalUnitPriceDisplay"
                             hasDiv
                             :title="MODULE.texts.form.price"
@@ -1330,7 +1330,7 @@
                         </InputNumber>
                         </div>
                         <template v-if="isSubscription(forms[entity].createUpdate.extras.modals.details.data.type)">
-                            <InputDatetime
+                            <InputDatetime data-validation-field="extras_start_date"
                                 v-model="forms[entity].createUpdate.extras.modals.details.data.extras.start_date"
                                 @change="calculateDuration({mode: 'record', record: forms[entity].createUpdate.extras.modals.details.data})"
                                 hasDiv
@@ -1341,7 +1341,7 @@
                                 :textBottomInfo="forms[entity].createUpdate.extras.modals.details.errors?.extras_start_date"
                                 xl="4"
                                 lg="4"/>
-                            <InputDatetime
+                            <InputDatetime data-validation-field="extras_end_date"
                                 v-model="forms[entity].createUpdate.extras.modals.details.data.extras.end_date"
                                 hasDiv
                                 :title="MODULE.texts.form.endDate"
@@ -1570,8 +1570,8 @@ const MODULE_CONFIG = {
     entity: "sales",
     menuId: IS_POS_MODE ? "menu-sales-pos" : "menu-sales-create",
     pageTitle: IS_POS_MODE ? "POS venta" : "Nueva venta",
-    breadcrumbParent: "Ventas",
-    parentMenuId: "menu-parent-sales"
+    breadcrumbParent: IS_POS_MODE ? "Operaciones y clientes" : "Ventas",
+    parentMenuId: IS_POS_MODE ? "menu-parent-operations" : "menu-parent-sales"
 };
 
 const TEXTS = {

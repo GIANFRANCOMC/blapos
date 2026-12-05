@@ -40,7 +40,7 @@ class RecipeController extends BaseController {
     public function list(Request $request) {
 
         return RecipeService::getPaginatedList(
-            $this->getFilters($request),
+            $this->getSortableFilters($request),
             $this->getPerPage($request, Utilities::$per_page_default)
         );
 

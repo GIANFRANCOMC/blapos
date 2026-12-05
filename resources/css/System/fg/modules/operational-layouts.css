@@ -9,9 +9,6 @@
 .fg-theme .fg-input-action:focus-visible {
     transform: none;
 }
-.fg-theme .table > tbody > tr:has(.fg-empty-state) .fg-empty-state__custom-image {
-    opacity: 0.86;
-}
 .fg-theme .fg-cash__panel {
     border: 1px solid var(--fg-border);
     background: var(--fg-surface);

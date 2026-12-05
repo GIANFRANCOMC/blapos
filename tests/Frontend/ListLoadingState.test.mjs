@@ -43,10 +43,7 @@ const lists = [
     ["Devices/biometric_devices/main.vue", "listEvents", "eventsModal.records", "eventsModal.loading"],
     ...["accounts_payable", "accounts_receivable"].map(path => [`Finance/${path}/main.vue`, "loadAccounts", "accounts", "loading.list"]),
     ["Finance/cash_registers/main.vue", "getRegisters", "registers", "loading.registers", "array"],
-    ["Finance/misc_expenses/main.vue", "loadExpenses", "expenses", "loading", "cursor"],
     ["Operations/service_operations/main.vue", "getSessions", "sessions", "loading"],
-    ["Operations/service_operations/main.vue", "getBoard", "stations", "loading", "array"],
-    ["Operations/service_operations/main.vue", "getStations", "stations", "loading", "array"],
     ["Essentials/reports/main.vue", "consultSettlements", "settlements.records", "settlements.loading", "array"],
     ["Organizations/branches/main.vue", "loadSeriesAudit", "seriesAudit.records", "seriesAudit.loading", "object"],
     ["Organizations/roles/main.vue", "listRoles", "records", "loading", "object"],
@@ -62,6 +59,25 @@ const lists = [
     ["../Helpers/CrudMixin.js", "listEntity", "lists.entity.records", "lists.entity.extras.loading", "object"]
 ];
 
+for(const [path, name] of lists.filter(([path]) => ["Assets/assets/", "Catalogs/", "Devices/biometric_devices/", "Organizations/book_complaints/", "Organizations/branches/", "Organizations/users/"].some(prefix => path.startsWith(prefix))).filter(([,name]) => ["listEntity", "listRecipes"].includes(name))) {
+    test(`${path}: una respuesta anterior no sustituye la búsqueda nueva ni libera su loader`, async () => {
+        const requests = [];
+        const Requests = {emptyPagination, get: options => {const pending = deferred(); requests.push({...options, ...pending}); return pending.promise;}};
+        const run = method(root + path, name, {Requests, MODULE: {perPage: 10}, CONFIG: {routes: {list: "/list"}}, window: {location: {origin: "https://example.test"}}, Alerts: {tooltips: noop}});
+        const context = contextFor("entityList.extras.loading");
+        const first = run.call(context);
+        const second = run.call(context);
+        assert.equal(requests[0].signal.aborted, true);
+        const latest = {data: [{id: 22}], total: 1, links: []};
+        requests[1].resolve({bool: true, data: latest}); await second;
+        requests[0].resolve({bool: false, data: {data: []}}); await first;
+        assert.equal(name === "listRecipes" ? context.records : context.entityList.records, latest);
+        assert.equal(context.listFailed ?? context.entityList.extras.loadFailed, false);
+        assert.equal(name === "listRecipes" ? context.loading : context.entityList.extras.loading, false);
+        assert.match(read(root + path), /mixins: \[[^\]]*LatestListRequestMixin/);
+    });
+}
+
 const valueAt = (context, path) => path.split(".").reduce((value, key) => value[key], context);
 function setAt(context, path, value) {
     const keys = path.split(".");
@@ -74,16 +90,18 @@ function contextFor(loadingPath) {
     const entityList = {filters: {filter_by: {code: "all"}, word: "producto", branch: {code: 1}}, extras: {loading: false, route: "/list"}};
     const context = {
         entity: "entity", entityList, lists: {entity: entityList},
+        entityListRequest: createLatestRequest(),
+        beginEntityListRequest() {return this.entityListRequest.start();},
         MODULE: {config: {perPage: 10}}, config: {routes, entity: {routes}}, routes,
         sessionConfig: {routes}, movementConfig: {routes}, summaryConfig: {routes}, summary: {}, routeActions: {store: "/list", consult: "/list", seriesAudit: "/list"},
         filters: {word: "producto", warehouse: {code: 1}, productSearch: "producto"},
         appliedFilters: {word: "producto", warehouse: {code: 1}, productSearch: "producto"},
         eventsModal: {device: {id: 1}}, authenticationEvents: {user: {id: 1}, filters: {}}, seriesAudit: {gaps: [{id: 1}]},
         selectedBranch: {id: 1}, selectedFloor: {id: 1}, selectedStatus: {code: ""}, sessionsRequestSequence: 0, requestVersion: 0, settlements: {},
-        loadingStock: false, loadingAlerts: false,
+        loadingStock: false, loadingAlerts: false, listSequence: 0, sortDirection: "asc",
         listRequest: createLatestRequest(), detailRequest: createLatestRequest(),
         loadErrors: {registers: false, sessions: false, movements: false, summary: false},
-        baseFilters: () => ({}), requestFilters: () => ({}), getListFilters: () => ({}), currentStockAdvancedFilters: () => ({}), currentReportFilters: () => ({}), resourceRoute: () => "/list",
+        baseFilters: () => ({}), requestFilters: () => ({}), getListFilters: () => ({}), purchaseListFilters: () => ({}), currentStockAdvancedFilters: () => ({}), currentReportFilters: () => ({}), resourceRoute: () => "/list",
         isDefined: value => value != null && (typeof value !== "object" || !("value" in value) || value.value != null),
         $nextTick: async () => {}, initChart: noop, notify: noop
     };
@@ -184,23 +202,13 @@ for(const [path, name, recordsPath, loadingPath, argType] of lists) {
                 assert.ok(context.listError, "el error tiene un mensaje visible");
             }
         }
-        if(path === "Finance/misc_expenses/main.vue") {
-            const context = contextFor(loadingPath);
-            request = deferred();
-            const pending = run.call(context);
-            const page = {...emptyCursorPagination(), data: [{id: 42}], count: 1};
-            request.resolve({bool: true, data: page});
-            await pending;
-            assert.equal(context.listError, false, "Gastos acepta la página cursor HTTP sin envoltura bool/data");
-            assert.deepEqual(context.expenses.data, [{id: 42}]);
-        }
-        if(/^Finance\/(cash_registers|misc_expenses)\//.test(path) || argType === "customerCursor") {
+        if(/^Finance\/cash_registers\//.test(path) || argType === "customerCursor") {
             const context = contextFor(loadingPath);
             if(argType === "customerCursor") {
                 context.documentRequest = createLatestRequest();
                 context.cancelDocumentSearch = method(root + path, "cancelDocumentSearch", {Alerts: {swals: noop}}).bind(context);
             }
-            const lifecycleSource = path === "Finance/misc_expenses/main.vue" || argType === "customerCursor" ? root + path : root + "Finance/cash_shared/CashPageMixin.js";
+            const lifecycleSource = argType === "customerCursor" ? root + path : root + "Finance/cash_shared/CashPageMixin.js";
             const dispose = method(lifecycleSource, "beforeUnmount", {
                 clearModalFocusReturn: noop,
                 document: {getElementById: () => null}
@@ -234,6 +242,50 @@ for(const [path, name, recordsPath, loadingPath, argType] of lists) {
     });
 }
 
+test("POS restaurante conserva el plano del mismo contexto ante fallos transitorios, con carga silenciosa o explícita", async () => {
+    const path = root + "Operations/service_operations/main.vue";
+    for(const silent of [false, true]) for(const rejected of [false, true]) {
+        const request = deferred(), calls = [];
+        const load = method(path, "getBoard", {Requests: {
+            get: options => {calls.push(options); return request.promise;}, valid: ({result}) => Boolean(result?.bool && result?.data?.bool)
+        }, Alerts: {modals: noop}});
+        const stations = [{id: 7, name: "Mesa del salón", active_session: {id: 19}}], session = {id: 19, items: [{id: 8}]};
+        const context = {restaurantDisposed: false, selectedBranch: {id: 1}, selectedFloor: {id: 2}, boardAccessDenied: false,
+            boardRequestSequence: 0, loading: false, saving: false, boardRefreshing: false, stations, selectedSession: session,
+            config: {routes: {board: "/board"}}, applyOperationalActions: noop, syncStationMetadata: noop};
+        const pending = load.call(context, {silent});
+        assert.deepEqual(calls, [{route: "/board", data: {branch_id: 1, service_floor_id: 2}}]);
+        assert.equal(context.loading, !silent); assert.equal(context.boardRefreshing, true);
+        assert.equal(context.stations, stations, "el refresco del mismo piso no borra las mesas ni sus pedidos");
+        if(rejected) request.reject(new Error("conexión perdida")); else request.resolve({bool: false, code: 500});
+        await pending;
+        assert.equal(context.stations, stations); assert.equal(context.selectedSession, session);
+        assert.equal(context.loading, false); assert.equal(context.boardRefreshing, false);
+        assert.match(context.boardError, /última información disponible/);
+    }
+});
+
+test("POS restaurante cambia de piso por el board vigente y nunca conserva mesas del piso anterior si falla", async () => {
+    const path = root + "Operations/service_operations/main.vue", request = deferred(), calls = [];
+    const load = method(path, "getBoard", {Requests: {
+        get: options => {calls.push(options); return request.promise;}, valid: ({result}) => Boolean(result?.bool && result?.data?.bool)
+    }, Alerts: {modals: noop}});
+    const select = method(path, "selectFloor", {});
+    const nextFloor = {id: 3, name: "Terraza"};
+    const context = {restaurantDisposed: false, selectedBranch: {id: 1}, selectedFloor: {id: 2}, boardAccessDenied: false,
+        boardRequestSequence: 0, detailRequestSequence: 0, loading: false, saving: false, boardRefreshing: false,
+        stations: [{id: 7, name: "Mesa del salón anterior"}], selectedSession: {id: 19},
+        config: {routes: {board: "/board"}}, applyOperationalActions: noop, syncStationMetadata: noop};
+    context.getBoard = load.bind(context);
+    const pending = select.call(context, nextFloor);
+    assert.equal(context.selectedFloor, nextFloor); assert.deepEqual(context.stations, []); assert.equal(context.selectedSession, null);
+    assert.equal(context.loading, true); assert.equal(context.detailRequestSequence, 1);
+    assert.deepEqual(calls, [{route: "/board", data: {branch_id: 1, service_floor_id: 3}}]);
+    request.resolve({bool: false, code: 500}); await pending;
+    assert.deepEqual(context.stations, []); assert.equal(context.selectedFloor, nextFloor);
+    assert.equal(context.loading, false); assert.equal(context.boardRefreshing, false); assert.ok(context.boardError);
+});
+
 test("clientes devuelve el foco al buscador después de retirar el botón de limpiar del vacío", async () => {
     const request = deferred();
     let focusCount = 0;
@@ -256,19 +308,88 @@ test("clientes devuelve el foco al buscador después de retirar el botón de lim
     assert.equal(focusCount, 1);
 });
 
-test("Platform vacía clientes y metadatos antes de consultar y también ante una excepción", async () => {
-    const request = deferred();
+test("Platform vacía el listado al consultar y permite reintentar la página que falló", async () => {
+    const requests = [];
     const run = method("resources/js/Platform/pages/TenantIndex.vue", "loadTenants", {
-        api: {get: () => request.promise}, errorMessage: () => "fallo"
+        api: {get: (route, options) => {
+            const request = deferred();
+            requests.push({route, options, request});
+            return request.promise;
+        }},
+        errorMessage: () => "fallo"
     });
-    const context = {tenants: [{id: 1}], meta: {total: 25, last_page: 3}, filters: {search: "cliente"}, $emit: noop};
+    const context = {apiBase: "/tenants", tenants: [{id: 1}], meta: {total: 25, last_page: 3}, appliedFilters: {search: "cliente"}, sortDirection: "desc", listRequest: createLatestRequest()};
     const pending = run.call(context, 2);
     assert.deepEqual(context.tenants, []);
     assert.deepEqual(context.meta, {current_page: 1, last_page: 1, total: 0});
-    request.reject(new Error("fallo de red"));
+    requests[0].request.reject(new Error("fallo de red"));
     await pending;
     assert.deepEqual(context.tenants, []);
     assert.equal(context.loading, false);
+    assert.equal(context.listError, "fallo");
+    const retry = run.call(context, context.requestedPage);
+    assert.equal(context.listError, "");
+    assert.deepEqual(requests[1].options.params, {search: "cliente", sort_direction: "desc", page: 2, per_page: 20});
+    requests[1].request.resolve({data: {data: [{id: 2}], meta: {current_page: 2, last_page: 3, total: 25}}});
+    await retry;
+    assert.deepEqual(context.tenants, [{id: 2}]);
+    assert.equal(context.meta.current_page, 2);
+    assert.equal(context.loading, false);
+});
+
+test("Platform aplica Buscar y Limpiar por separado del orden y conserva la consulta hasta el siguiente envío", async () => {
+    const file = "resources/js/Platform/pages/TenantIndex.vue";
+    const calls = [];
+    const context = {
+        loading: false,
+        filters: {search: "  brasas  ", status: "active"},
+        appliedFilters: {search: "", status: ""},
+        sortDirection: "asc",
+        sortOptions: [{code: "asc"}, {code: "desc"}],
+        searchTenants: method(file, "searchTenants", {}),
+        loadTenants(page) {calls.push({page, ...this.appliedFilters, sortDirection: this.sortDirection});},
+        $refs: {tenantSearch: {focus: () => calls.push("focus")}}
+    };
+    context.searchTenants();
+    context.filters = {search: "borrador", status: "inactive"};
+    method(file, "changeSort", {}).call(context, "desc");
+    method(file, "changeSort", {}).call(context, "desc");
+    method(file, "changeSort", {}).call(context, "invalid");
+    assert.deepEqual(context.filters, {search: "borrador", status: "inactive"});
+    await method(file, "clearTenantFilters", {}).call(context);
+    assert.deepEqual(context.filters, {search: "", status: ""});
+    assert.deepEqual(calls, [
+        {page: 1, search: "brasas", status: "active", sortDirection: "asc"},
+        {page: 1, search: "brasas", status: "active", sortDirection: "desc"},
+        {page: 1, search: "", status: "", sortDirection: "desc"},
+        "focus"
+    ]);
+});
+
+test("Platform ignora el resultado antiguo y una respuesta inesperada muestra un error de consulta", async () => {
+    const requests = [];
+    const run = method("resources/js/Platform/pages/TenantIndex.vue", "loadTenants", {
+        api: {get: (_route, options) => {
+            const request = deferred();
+            requests.push({options, request});
+            return request.promise;
+        }},
+        errorMessage: () => "fallo"
+    });
+    const context = {apiBase: "/tenants", appliedFilters: {search: ""}, sortDirection: "asc", listRequest: createLatestRequest()};
+    const first = run.call(context);
+    context.sortDirection = "desc";
+    const second = run.call(context);
+    assert.equal(requests[0].options.signal.aborted, true);
+    requests[0].request.resolve({data: {data: [{id: 1}], meta: {current_page: 1}}});
+    await first;
+    assert.equal(context.loading, true);
+    assert.deepEqual(context.tenants, []);
+    requests[1].request.resolve({data: "<html>Inicio de sesión</html>"});
+    await second;
+    assert.equal(context.loading, false);
+    assert.equal(context.listError, "fallo");
+    assert.deepEqual(context.tenants, []);
 });
 
 test("el expediente de clientes elimina el resultado anterior al buscar y refrescar, incluso ante errores", async () => {
@@ -320,3 +441,35 @@ for(const path of ["Catalogs/brands", "Catalogs/categories", "Catalogs/products"
         await pending;
     });
 }
+
+for(const resource of ["movements", "miscExpenses"]) test(resource + ": el panel integrado limpia, conserva cursor y filtros y descarta respuestas tardías", async () => {
+    const path=root+"Finance/cash_registers/CashRegisterRecordsPanel.vue";
+    let request, calls=0;
+    const dependencies={emptyCursorPagination, fetchCashRecordPage:({filters,link},signal)=>{
+        calls++; assert.deepEqual(filters,{search:"HIST-QA",cash_source:"unlinked"}); assert.ok(signal instanceof AbortSignal); return request.promise;
+    },cashHistoryError:()=>"No pudimos consultar los registros."};
+    const load=method(path,"loadPage",dependencies);
+    const make=()=>{
+        const context={resource,active:true,optionsReady:true,registerId:null,baseRoute:"/cashRegisters",options:{actions:{create:true}},
+            applied:{search:"HIST-QA",cash_source:"unlinked"},page:{data:[{id:1}],next_page_url:"/next"},readRequest:createLatestRequest(),
+            optionsRequest:createLatestRequest(),writeRequest:createLatestRequest(),downloadRequest:createLatestRequest(),detailRequest:createLatestRequest(),$emit:noop};
+        context.cancelTransaction=method(path,"cancelTransaction",{}).bind(context);
+        context.context=()=>({resource:context.resource,id:context.registerId,baseRoute:context.baseRoute});
+        context.sameContext=old=>context.active&&old.resource===context.resource&&old.id===context.registerId&&old.baseRoute===context.baseRoute;
+        return context;
+    };
+    for(const rejected of [false,true]) {
+        const context=make(); request=deferred(); const pending=load.call(context,"/cashRegisters/movements?cursor=opaque");
+        assert.deepEqual(context.page.data,[]); assert.equal(context.loading,true); assert.equal(context.lastLink,"/cashRegisters/movements?cursor=opaque");
+        if(rejected) request.reject(new Error("fallo de red")); else request.resolve({...emptyCursorPagination(),data:[{id:42}]});
+        await pending; assert.equal(context.loading,false); assert.deepEqual(context.page.data,rejected?[]:[{id:42}]);
+        if(rejected) assert.ok(context.error); assert.equal("total" in context.page,false);
+    }
+    const context=make(),first=deferred(),second=deferred(); request=first; const prior=load.call(context,"/first"); request=second; const latest=load.call(context,"/second");
+    second.resolve({...emptyCursorPagination(),data:[{id:42}]}); await latest; first.resolve({...emptyCursorPagination(),data:[{id:99}]}); await prior;
+    assert.deepEqual(context.page.data,[{id:42}]);
+    request=deferred(); const abandoned=load.call(context,"/third"); const cancel=method(path,"cancelRequests",{emptyCursorPagination}); await cancel.call(context); request.resolve({...emptyCursorPagination(),data:[{id:99}]}); await abandoned;
+    assert.deepEqual(context.page.data,[]); assert.equal(context.optionsReady,false);
+    const forbidden=make(); request=deferred(); const denied=load.call(forbidden); request.reject({response:{status:403}}); await denied;
+    assert.deepEqual(forbidden.page.data,[]); assert.equal(forbidden.optionsReady,false); assert.deepEqual(forbidden.options,{}); assert.equal(calls,6);
+});

@@ -35,6 +35,8 @@ class BookComplaintService {
      */
     public static function getPaginatedList(array $filters, int $perPage, User $actor): LengthAwarePaginator {
 
+        $direction = ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc";
+
         return self::scoped($actor)
             ->with(["branch", "identityDocumentType", "attachments", "statusHistories.changedBy", "respondedBy"])
             ->when(Utilities::isDefined($filters["status"] ?? null), function($query) use ($filters) {
@@ -65,7 +67,8 @@ class BookComplaintService {
                 });
 
             })
-            ->orderByDesc("id")
+            ->when(isset($filters["sort_direction"]), fn($query) => $query->orderBy("created_at", $direction))
+            ->orderBy("id", $direction)
             ->paginate($perPage);
 
     }

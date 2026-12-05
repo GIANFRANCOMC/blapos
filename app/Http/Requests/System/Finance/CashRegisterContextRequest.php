@@ -23,6 +23,7 @@ class CashRegisterContextRequest extends CompanyFormRequest {
             "branch_id" => ["prohibited"],
             "tenant_id" => ["prohibited"],
             "company_id" => ["prohibited"],
+            "cash_source" => ["prohibited"],
         ];
     }
 

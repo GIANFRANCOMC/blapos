@@ -42,6 +42,7 @@ final class StockTurnoverService {
         $outgoing = $this->netOutgoing((clone $warehouses)->select("warehouses.id"), $filters);
         $quantity = Numbers::sqlRound("stock.quantity");
         $minimum = Numbers::sqlRound("stock.minimum_stock");
+        $direction = $filters["sort_direction"] ?? "priority";
 
         return DB::transaction(fn(): LengthAwarePaginator => $warehouses
             ->join("warehouse_items as stock", "stock.warehouse_id", "=", "warehouses.id")
@@ -56,8 +57,10 @@ final class StockTurnoverService {
             ->where("items.status", "active")
             ->when($filters["replenishment_only"] ?? false, fn(Builder $query) => $query
                 ->whereRaw("({$quantity} <= 0 OR {$quantity} <= {$minimum})"))
-            ->orderByRaw("CASE WHEN {$quantity} <= 0 THEN 0 WHEN {$quantity} <= {$minimum} THEN 1 ELSE 2 END")
-            ->orderBy("items.name")->orderBy("items.id")->orderBy("warehouses.id")
+            ->when($direction === "priority", fn(Builder $query) => $query
+                ->orderByRaw("CASE WHEN {$quantity} <= 0 THEN 0 WHEN {$quantity} <= {$minimum} THEN 1 ELSE 2 END"))
+            ->orderBy("items.name", $direction === "desc" ? "desc" : "asc")
+            ->orderBy("items.id")->orderBy("warehouses.id")
             ->paginate(self::PER_PAGE, [
                 "stock.id", "stock.quantity", "stock.minimum_stock", "outgoing.net_outgoing",
                 "items.id as item_id", "items.name", "items.internal_code", "items.barcode", "units.abbreviation",

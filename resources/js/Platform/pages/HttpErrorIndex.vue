@@ -48,7 +48,7 @@
                 <template #default="field"><input :id="field.id" v-model="filters.date_to" class="form-control" :class="{'is-invalid': field.invalid}" type="date" :min="filters.date_from || undefined" :aria-invalid="field.invalid || undefined" :aria-describedby="field.describedBy"></template>
             </FgField>
             <div class="platform-error-filters__actions">
-                <FgButton class="platform-error-search-button" type="submit" icon="fa-solid fa-magnifying-glass" :loading="loading" :disabled="loading || sessionExpired">Buscar</FgButton>
+                <SearchButton class="platform-error-search-button" type="submit" :loading="loading" :disabled="sessionExpired"/>
                 <FgButton class="platform-error-clear-button" tone="secondary" :disabled="loading || sessionExpired" @click="clearFilters">Limpiar filtros</FgButton>
             </div>
             <p class="fg-help platform-error-timezone"><i class="fa-regular fa-clock" aria-hidden="true"></i>Fechas y horas de Lima (UTC−05:00).</p>
@@ -56,39 +56,54 @@
 
         <HttpErrorExport :api-base="apiBase" :tenant-api="tenantApi" :endpoint="endpoint" :context="context" :filters="appliedFilters" :login-url="loginUrl" :disabled="loading || sessionExpired || Boolean(Object.keys(fieldErrors).length)" :pending-filters="pendingFilters" :session-expired="sessionExpired" @session-expired="expireSession"/>
 
-        <RecordListSection
-            title="Incidentes registrados"
-            description="Del más reciente al más antiguo."
-            :count="rows.length"
-            singular="error visible"
-            plural="errores visibles"
-            :loading="loading"
-            :failed="Boolean(queryError)">
+        <RecordListSection :title="listTitle">
+            <template #heading="{headingId}">
+                <h2 :id="headingId" class="fg-section-title">{{ listTitle }}</h2>
+                <FgField class="fg-list-order" label="Ordenado por" input-id="platform-http-error-order">
+                    <FgSelect input-id="platform-http-error-order" :model-value="sortDirection" :options="sortOptions" :reduce="option => option.code" :clearable="false" :searchable="false" :disabled="loading || sessionExpired" @update:model-value="changeSort"/>
+                </FgField>
+            </template>
             <p v-if="pendingFilters" class="platform-error-pending fg-help" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Hay filtros sin aplicar. Pulsa Buscar para actualizar el listado.</p>
             <template #table>
-                <ResponsiveTable class="table-responsive platform-error-table-scroll">
-                    <table class="fg-table platform-error-table">
-                        <thead><tr><th scope="col">Código</th><th scope="col">Solicitud</th><th scope="col">Referencia UUID</th><th scope="col">Fecha y hora<span class="platform-error-table__zone">Lima · UTC−05:00</span></th><th scope="col" class="text-end">Acciones</th></tr></thead>
-                        <tbody>
-                            <tr v-if="loading || queryError || !rows.length" class="fg-table__state">
-                                <td colspan="5">
+                <ResponsiveTable :aria-busy="loading">
+                    <table class="fg-table fg-record-table platform-error-table" role="table">
+                        <thead role="rowgroup"><tr role="row">
+                            <th scope="col" role="columnheader" class="fg-align-center">Código</th>
+                            <th scope="col" role="columnheader">Solicitud</th>
+                            <th scope="col" role="columnheader">Referencia UUID</th>
+                            <th scope="col" role="columnheader">Fecha y hora<span class="platform-error-table__zone">Lima · UTC−05:00</span></th>
+                            <th scope="col" role="columnheader"><span class="visually-hidden">Acciones</span></th>
+                        </tr></thead>
+                        <tbody role="rowgroup">
+                            <tr v-if="loading || queryError || !rows.length" class="fg-table__state" role="row">
+                                <td colspan="5" role="cell">
                                     <FgListLoading v-if="loading" label="Buscando errores HTTP…"/>
                                     <FgEmptyState v-else :state="queryError ? 'error' : 'empty'" :title="queryError ? queryErrorTitle : emptyTitle" :description="queryError || emptyDescription">
-                                        <div class="platform-error-state-actions">
+                                        <div v-if="sessionExpired || queryError || queryErrorReference" class="platform-error-state-actions">
                                             <a v-if="sessionExpired" class="fg-button" :href="loginUrl">Volver a ingresar</a>
                                             <FgButton v-else-if="queryError" tone="secondary" icon="fa-solid fa-rotate-right" @click="loadPage(cursor)">Volver a intentar</FgButton>
-                                            <FgButton v-else-if="hasAppliedFilters" tone="secondary" @click="clearFilters">Limpiar filtros</FgButton>
                                             <HttpErrorReference v-if="queryErrorReference" :uuid="queryErrorReference"/>
                                         </div>
                                     </FgEmptyState>
                                 </td>
                             </tr>
-                            <tr v-for="row in rows" v-else :key="row.uuid">
-                                <td><HttpErrorStatus :code="row.status"/></td>
-                                <td class="platform-error-request"><div class="platform-error-request__line"><span class="platform-error-method">{{ row.method }}</span><strong :title="row.route_name || row.route_template || undefined">{{ row.route_name || row.route_template || 'Sin ruta asignada' }}</strong></div><small v-if="row.route_name && row.route_template" :title="row.route_template">{{ row.route_template }}</small></td>
-                                <td><HttpErrorReference :uuid="row.uuid"/></td>
-                                <td><time :datetime="row.occurred_at"><strong>{{ displayDate(row.occurred_at).date }}</strong><span class="platform-error-muted">{{ displayDate(row.occurred_at).time }}</span></time></td>
-                                <td class="text-end"><FgButton class="platform-error-detail-button" tone="secondary" icon="fa-regular fa-eye" :aria-label="`Ver detalle del error ${row.status}, ${row.uuid}`" @click="openDetail(row, $event)">Ver detalle</FgButton></td>
+                            <tr v-for="row in rows" v-else :key="row.uuid" role="row">
+                                <td class="fg-record-table__state" role="cell"><HttpErrorStatus :code="row.status"/></td>
+                                <td class="fg-record-table__identity platform-error-request" role="cell">
+                                    <div class="platform-error-request__line"><span class="platform-error-method">{{ row.method }}</span><strong :title="row.route_name || row.route_template || undefined">{{ row.route_name || row.route_template || 'Sin ruta asignada' }}</strong></div>
+                                    <small v-if="row.route_name && row.route_template" :title="row.route_template">{{ row.route_template }}</small>
+                                </td>
+                                <td role="cell">
+                                    <span class="fg-record-table__label" aria-hidden="true">Referencia UUID</span>
+                                    <div class="fg-record-table__value"><HttpErrorReference :uuid="row.uuid"/></div>
+                                </td>
+                                <td role="cell">
+                                    <span class="fg-record-table__label" aria-hidden="true">Fecha y hora</span>
+                                    <time class="fg-record-table__value" :datetime="row.occurred_at"><strong>{{ displayDate(row.occurred_at).date }}</strong><span class="platform-error-muted">{{ displayDate(row.occurred_at).time }}</span></time>
+                                </td>
+                                <td class="fg-record-table__actions" role="cell">
+                                    <FgButton class="platform-error-detail-button" tone="secondary" icon="fa-regular fa-eye" :aria-label="`Ver detalle del error ${row.status}, ${row.uuid}`" @click="openDetail(row, $event)">Ver detalle</FgButton>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -124,6 +139,7 @@
 <script>
 import api from "../api";
 import FgButton from "@System/Components/Figma/FgButton.vue";
+import SearchButton from "@/Shared/SearchButton.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
@@ -138,10 +154,11 @@ import HttpErrorDetail from "../components/HttpErrorDetail.vue";
 import {centralErrorContext, emptyErrorFilters, normalizeErrorFilters, errorLocationState, errorLocationUrl, createLatestRequest, ensureErrorResponse, isExpiredPlatformSession, errorQueryMessage, errorReferenceFrom, formatErrorDate} from "../httpErrors.js";
 
 const emptyMeta = () => ({next_cursor: null, previous_cursor: null, per_page: 25, has_more: false, timezone: "America/Lima"});
+const sortOptions = [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguos primero"}];
 
 export default {
     name: "HttpErrorIndex",
-    components: {FgButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, ResponsiveTable, HttpErrorReference, HttpErrorExport, HttpErrorStatus, HttpErrorDetail},
+    components: {FgButton, SearchButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, ResponsiveTable, HttpErrorReference, HttpErrorExport, HttpErrorStatus, HttpErrorDetail},
     props: {
         apiBase: {type: String, required: true}, tenantApi: {type: String, required: true}, tenantOptionsApi: {type: String, required: true},
         pageUrl: {type: String, required: true}, loginUrl: {type: String, default: "/login"}, initialContext: {type: Object, default: null}
@@ -151,6 +168,7 @@ export default {
         const state = errorLocationState({search: window.location.search, state: window.history.state}, this.initialContext);
         return {
             filters: {...state.filters}, appliedFilters: {...state.filters}, context: state.context, selectedContext: {...state.context}, cursor: state.cursor,
+            sortOptions,
             rows: [], meta: emptyMeta(), loading: true, queryError: "", queryErrorReference: null, fieldErrors: {}, sessionExpired: false,
             tenantOptions: [], optionsCursor: null, optionsQuery: "", appliedOptionsQuery: "", optionsLoading: false, optionsError: "", optionsLoaded: false, optionsTimer: null,
             detailOpen: false, detailLoading: false, detailRecord: null, detailError: "", detailErrorReference: null, detailStatus: null, selectedUuid: null,
@@ -161,6 +179,13 @@ export default {
         contextOptions() { return [centralErrorContext(), ...this.tenantOptions.map(option => ({...option, type: "tenant"}))]; },
         pagination() { return {data: this.rows, next_page_url: this.meta.next_cursor, prev_page_url: this.meta.previous_cursor}; },
         hasAppliedFilters() { return ["uuid", "code", "date_from", "date_to"].some(key => Boolean(this.appliedFilters[key])); },
+        sortDirection() { return this.appliedFilters.sort_direction || "desc"; },
+        listTitle() {
+            const {uuid, code, date_from, date_to} = this.appliedFilters;
+            if(uuid) return `Resultados de «${uuid}»`;
+            if(code) return `Resultados de «HTTP ${code}»`;
+            return date_from || date_to ? "Errores en el periodo consultado" : "Errores registrados";
+        },
         pendingFilters() { return JSON.stringify(normalizeErrorFilters(this.filters)) !== JSON.stringify(this.appliedFilters); },
         queryErrorTitle() { return this.sessionExpired ? "Vuelve a ingresar a Platform" : "No pudimos consultar este origen"; },
         emptyTitle() { return this.cursor ? "No hay errores en esta página" : this.hasAppliedFilters ? "No encontramos errores con estos filtros" : "No hay errores registrados en este origen"; },
@@ -212,9 +237,16 @@ export default {
         },
         clearFilters() {
             if(this.loading || this.sessionExpired) return;
-            this.filters = emptyErrorFilters(); this.appliedFilters = emptyErrorFilters();
+            this.appliedFilters = normalizeErrorFilters({...emptyErrorFilters(), sort_direction: this.sortDirection});
+            this.filters = {...this.appliedFilters};
             this.$emit("notify", {type: "success", message: "Se limpiaron los filtros."});
             this.loadPage(null);
+        },
+        changeSort(direction) {
+            if(this.loading || this.sessionExpired || direction === this.sortDirection || !["asc", "desc"].includes(direction)) return;
+            this.appliedFilters = normalizeErrorFilters({...this.appliedFilters, sort_direction: direction});
+            this.filters.sort_direction = direction;
+            return this.loadPage(null);
         },
         changePageSize(value) {
             if(this.sessionExpired) return;

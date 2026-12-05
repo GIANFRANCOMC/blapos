@@ -93,6 +93,10 @@
                 </div>
             </FgResponsiveFilters>
 
+            <div class="fg-list-heading">
+                <h2 class="fg-section-title">{{ appliedFilters?.search?.trim() ? 'Resultados de «' + appliedFilters.search.trim() + '»' : 'Entregas registradas' }}</h2>
+                <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:model-value="changeSort"/>
+            </div>
             <ResponsiveTable class="fg-sales-table-scroll">
                 <table role="table" class="mb-0 fg-table fg-record-table fg-record-table--deliveries">
                     <thead role="rowgroup">
@@ -313,6 +317,7 @@
 </template>
 
 <script>
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
@@ -325,7 +330,7 @@ import ProductIdentity from "@System/Components/Generics/ProductIdentity.vue";
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
 
 export default {
-    components: {ProductIdentity, SearchInput},
+    components: {ListOrderSelect, ProductIdentity, SearchInput},
     mixins: [InitialPageMixin, createOptionSearch("customers")],
     mounted: async function() {
 
@@ -335,6 +340,8 @@ export default {
     },
     data() {
         return {
+            sortDirection: "priority",
+            sortOptions: [{code: "priority", label: "Estado de entrega"}, {code: "desc", label: "Últimos registrados"}, {code: "asc", label: "Primeros registrados"}],
             optionOrigin: "sales-deliveries",
             initialError: false,
             failedList: null,
@@ -369,6 +376,11 @@ export default {
         };
     },
     methods: {
+        changeSort(direction) {
+            if(this.loading || direction === this.sortDirection || !["priority", "desc", "asc"].includes(direction)) return;
+            this.sortDirection = direction;
+            return this.listDeliveries({});
+        },
         async initializePage() {
             this.initialLoading = true;
             const ready = await this.loadInitialParams(async () => {
@@ -425,7 +437,7 @@ export default {
 
             if(applyFilters || !this.appliedFilters) this.appliedFilters = {...this.filters};
 
-            const filterJson = this.requestFilters();
+            const filterJson = {...this.requestFilters(), sort_direction: this.sortDirection};
             let requestUrl = url || this.config.entity.routes.deliveries;
             let requestData = filterJson;
 

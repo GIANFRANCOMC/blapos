@@ -44,6 +44,7 @@ function component(path, dependencies = {}) {
 
 function presentation() {
     const FgButton = component(root + "Figma/FgButton.vue");
+    const SearchButton = component("resources/js/Shared/SearchButton.vue", {tooltipOptionsFor: () => ({}), window: {}});
     const FgField = component(root + "Figma/FgField.vue", {formatValidationDetail});
     const FgSelect = component(root + "Figma/FgSelect.vue", {VueSelect, positionSelectDropdown});
     const FgEmptyIllustration = component(root + "Figma/FgEmptyIllustration.vue");
@@ -55,7 +56,8 @@ function presentation() {
     const CursorPaginator = component(root + "CursorPaginator.vue", {FgButton, separatorNumber});
     // SearchInput's interaction is covered by SearchInput.test; retain its real field semantics here.
     const SearchInput = {props: ["modelValue", "title"], render() {return Vue.h(FgField, {label: this.title}, {default: () => Vue.h("input", {value: this.modelValue, type: "text"})});}};
-    return {FgField, FgSelect, FgButton, FgListLoading, FgEmptyState, SearchInput, RecordListStateRow, RecordListSection, ResponsiveTable, CursorPaginator};
+    const ListOrderSelect = component(root + "Generics/ListOrderSelect.vue", {FgField, FgSelect});
+    return {ListOrderSelect, FgField, FgSelect, FgButton, SearchButton, FgListLoading, FgEmptyState, SearchInput, RecordListStateRow, RecordListSection, ResponsiveTable, CursorPaginator};
 }
 
 function panel(dependencies = {}) {

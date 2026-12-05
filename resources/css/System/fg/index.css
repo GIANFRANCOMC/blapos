@@ -9,6 +9,7 @@
 @import "../../Shared/inline-text-action.css";
 @import "../../Shared/toasts.css";
 @import "./products.css";
+@import "./catalog-images.css";
 @import "./inventory.css";
 @import "./sales.css";
 @import "./navigation.css";

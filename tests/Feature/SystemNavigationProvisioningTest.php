@@ -64,7 +64,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $routes = DB::table("sub_sections")->where("status", "active")->whereNotIn("dom_route", config("permissions.internal_modules", []))->orderBy("id")->pluck("dom_route");
 
         $this->actingAs($admin);
-        $this->assertCount(47, $routes);
+        $this->assertCount(46, $routes);
         foreach ($routes as $routeName) {
             $screen = $this->get(route($routeName));
             $this->assertSame(200, $screen->getStatusCode(), $routeName);
@@ -113,7 +113,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertDatabaseMissing("menu_groups", ["section_id" => 1]);
 
         $this->assertSame(
-            ["Servicios y asistencias", "Gestión de clientes", "Caja y gastos"],
+            ["Punto de venta", "Servicios y asistencias", "Caja y gastos", "Gestión de clientes"],
             DB::table("menu_groups")
                 ->where("section_id", 2)
                 ->orderBy("order")
@@ -123,15 +123,17 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
         $this->assertSame(
             [
+                "sales.pos",
+                "restaurant_pos.index",
                 "service_sessions.index",
                 "tracking_attendances.index",
-                "customers.index",
-                "tracking_subscriptions.index",
-                "book_complaints.index",
                 "cash_registers.index",
                 "misc_expenses.index",
                 "cash_movements.index",
                 "cash_summary.index",
+                "tracking_subscriptions.index",
+                "book_complaints.index",
+                "customers.index",
             ],
             DB::table("companies_sub_sections as company_modules")
                 ->join("sub_sections as modules", "modules.id", "=", "company_modules.sub_section_id")
@@ -142,6 +144,58 @@ final class SystemNavigationProvisioningTest extends TestCase {
                 ->all()
         );
 
+    }
+
+    public function test_customers_order_migration_places_it_after_local_pages_and_preserves_access(): void {
+        $localPage = DB::table("sub_sections")->insertGetId([
+            "section_id" => 2, "menu_group_id" => 11, "order" => 4, "slug" => "local_customer_notes",
+            "name" => "local-customer-notes", "dom_route" => "local_customer_notes.index",
+        ]);
+        foreach([40 => 1, 42 => 2, 45 => 3] as $id => $order) {
+            DB::table("sub_sections")->where("id", $id)->update(["order" => $order]);
+            DB::table("companies_sub_sections")->where("sub_section_id", $id)->update(["sub_section_order" => 4000 + $order]);
+        }
+        DB::table("companies_sub_sections")->insert([
+            "company_id" => 1, "sub_section_id" => $localPage, "section_order" => 201, "sub_section_order" => 4004,
+        ]);
+        DB::table("companies_sub_sections")->where("sub_section_id", 42)->update(["status" => "inactive"]);
+        $grants = fn() => DB::table("role_sub_sections")->whereIn("sub_section_id", [40, 42, 45])->orderBy("id")->get()->toJson();
+        $before = $grants();
+
+        $migration = require database_path("migrations/2026_12_05_000003_move_customers_to_end_of_management_group.php");
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame([42, 45, $localPage, 40], DB::table("sub_sections")->where("menu_group_id", 11)->orderBy("order")->pluck("id")->all());
+        $this->assertSame([42 => 4001, 45 => 4002, $localPage => 4003, 40 => 4004],
+            DB::table("companies_sub_sections")->whereIn("sub_section_id", [40, 42, 45, $localPage])
+                ->orderBy("sub_section_order")->pluck("sub_section_order", "sub_section_id")->all());
+        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 42, "status" => "inactive"]);
+        $this->assertSame($before, $grants());
+    }
+
+    public function test_navigation_migration_enables_all_active_modules_and_keeps_grants_and_existing_order(): void {
+
+        DB::table("sub_sections")->whereIn("id", [59, 61, 62, 104])->update(["is_enabled_by_default" => false]);
+        DB::table("sub_sections")->where("id", 59)->update(["status" => "inactive"]);
+        DB::table("companies_sub_sections")->whereIn("sub_section_id", [59, 61, 104])->update(["status" => "inactive"]);
+        DB::table("companies_sub_sections")->where("sub_section_id", 61)->update(["sub_section_order" => 999]);
+        DB::table("companies_sub_sections")->where("sub_section_id", 62)->delete();
+        $grants = fn() => DB::table("role_sub_sections")->orderBy("id")->get()->toJson();
+        $before = $grants();
+
+        $migration = require database_path("migrations/2026_12_05_000004_enable_system_modules.php");
+        $migration->up();
+        $migration->up();
+
+        foreach([61, 62, 104] as $id) {
+            $this->assertDatabaseHas("sub_sections", ["id" => $id, "is_enabled_by_default" => true]);
+            $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => $id, "company_id" => 1, "status" => "active"]);
+        }
+        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 61, "sub_section_order" => 999]);
+        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 59, "status" => "inactive"]);
+        $this->assertDatabaseHas("sub_sections", ["id" => 59, "is_enabled_by_default" => false]);
+        $this->assertSame($before, $grants());
     }
 
     public function test_new_company_uses_catalog_defaults_and_keeps_the_admin_role_complete(): void {
@@ -180,7 +234,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertDatabaseHas("sub_sections", ["dom_route" => "sales.pos", "dom_label" => "POS venta"]);
         foreach($modules as $module) {
             if(in_array($module->dom_route, config("permissions.internal_modules", []), true)) {
-                $this->assertContains((int) $module->id, [102, 103]);
+                $this->assertContains((int) $module->id, [102, 103, 109]);
                 $this->assertFalse(Route::has($module->dom_route), $module->dom_route);
             }else {
                 $this->assertTrue(Route::has($module->dom_route), $module->dom_route);
@@ -591,7 +645,12 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertDatabaseHas("menu_groups", ["id" => 12, "status" => "inactive"]);
         $this->assertDatabaseHas("menu_groups", ["id" => 31, "status" => "active"]);
         $this->assertDatabaseHas("sub_sections", ["id" => 40, "section_id" => 2, "menu_group_id" => 11, "dom_route" => "customers.index"]);
-        $this->assertDatabaseHas("sub_sections", ["id" => 42, "section_id" => 2, "menu_group_id" => 11, "order" => 2]);
+        $this->assertDatabaseHas("sub_sections", ["id" => 42, "section_id" => 2, "menu_group_id" => 11, "order" => 1]);
+        $this->assertSame(["tracking_subscriptions.index", "book_complaints.index", "customers.index"], DB::table("sub_sections")
+            ->where("menu_group_id", 11)
+            ->orderBy("order")
+            ->pluck("dom_route")
+            ->all());
         $this->assertDatabaseHas("sub_sections", ["id" => 43, "section_id" => 2, "menu_group_id" => 9, "order" => 2]);
         $this->assertDatabaseHas("sub_sections", ["slug" => "sc_local-attendance", "menu_group_id" => 31]);
         $this->assertDatabaseHas("sub_sections", ["id" => 61, "section_id" => 11, "menu_group_id" => 19, "dom_route" => "assets.index"]);
@@ -601,7 +660,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
             "sub_section_id" => 40,
             "status" => "inactive",
             "section_order" => 201,
-            "sub_section_order" => 2001,
+            "sub_section_order" => 4003,
         ]);
 
     }
@@ -1248,7 +1307,8 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
         $expectedPaths = [
             "cash_registers.index" => "/cashRegisters",
-            "misc_expenses.index" => "/cashRegisters/miscExpenses",
+            "cash_registers.workspace.movements" => "/cashRegisters/movements",
+            "cash_registers.workspace.expenses" => "/cashRegisters/movements/expenses",
         ];
 
         foreach($expectedPaths as $routeName => $path) {
@@ -1270,14 +1330,14 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertSame("/cashRegisters/42/sessions/initParams", parse_url(route("cash_registers.sessions.initParams", ["id" => 42]), PHP_URL_PATH));
         $this->assertSame("/cashRegisters/42/movements/initParams", parse_url(route("cash_registers.movements.initParams", ["id" => 42]), PHP_URL_PATH));
         $this->assertSame("/cashRegisters/42/summary/initParams", parse_url(route("cash_registers.summary.initParams", ["id" => 42]), PHP_URL_PATH));
-        $this->assertSame("/cashRegisters/miscExpenses/initParams", parse_url(route("misc_expenses.initParams"), PHP_URL_PATH));
+        $this->assertSame("/cashRegisters/movements/expenses/initParams", parse_url(route("cash_registers.workspace.expenses.initParams"), PHP_URL_PATH));
         $this->assertSame("/cashRegisters/sessions/42/closePreview", parse_url(route("cash_sessions.preview", ["id" => 42]), PHP_URL_PATH));
         $this->assertTrue(Route::has("cash_sessions.open"));
         $this->assertTrue(Route::has("cash_sessions.close"));
-        foreach(["cash_movements.index", "cash_movements.list", "cash_movements.store", "cash_movements.export", "cash_summary.index", "cash_summary.data"] as $removed) $this->assertFalse(Route::has($removed));
+        foreach(["cash_movements.index", "cash_movements.list", "cash_movements.store", "cash_movements.export", "cash_summary.index", "cash_summary.data", "misc_expenses.index", "misc_expenses.initParams", "misc_expenses.list", "misc_expenses.store", "misc_expenses.cancel", "cash_registers.miscExpenses"] as $removed) $this->assertFalse(Route::has($removed));
         $this->assertSame("/cashRegisters/42/sessions", parse_url(route("cash_registers.sessions", ["id" => 42]), PHP_URL_PATH));
         $this->assertSame("/cashRegisters/42/movements", parse_url(route("cash_registers.movements", ["id" => 42]), PHP_URL_PATH));
-        $this->assertSame("/cashRegisters/42/miscExpenses", parse_url(route("cash_registers.miscExpenses", ["id" => 42]), PHP_URL_PATH));
+        $this->assertSame("/cashRegisters/42/movements/expenses", parse_url(route("cash_registers.movements.expenses", ["id" => 42]), PHP_URL_PATH));
         $this->assertSame("/cashRegisters/42/summary", parse_url(route("cash_registers.summary", ["id" => 42]), PHP_URL_PATH));
 
         $legacyPaths = array_filter(
@@ -1305,7 +1365,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         ];
 
         $this->withoutMiddleware($withoutTenantMiddleware)
-            ->get(route("misc_expenses.initParams"))
+            ->get(route("cash_registers.workspace.expenses.initParams"))
             ->assertOk()
             ->assertJsonPath("bool", true)
             ->assertJsonCount(5, "data.categories")
@@ -1327,7 +1387,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
             ->all();
 
         $this->assertSame(["Operaciones y clientes"], $customerSections);
-        $this->assertDatabaseHas("sub_sections", ["id" => 45, "menu_group_id" => 11, "order" => 3, "dom_route" => "book_complaints.index"]);
+        $this->assertDatabaseHas("sub_sections", ["id" => 45, "menu_group_id" => 11, "order" => 2, "dom_route" => "book_complaints.index"]);
         $this->assertDatabaseMissing("sub_sections", ["id" => 44]);
         $this->assertDatabaseMissing("menu_groups", ["id" => 10]);
         $this->assertFalse(DB::table("sections")->where("dom_label", "Atención al cliente")->exists());
@@ -1348,8 +1408,9 @@ final class SystemNavigationProvisioningTest extends TestCase {
             ->pluck("name")
             ->all();
 
-        $this->assertSame(["Preferencias", "Empresa y sedes", "Seguridad y acceso", "Configuración del negocio"], $groups);
+        $this->assertSame(["Preferencias", "Empresa y sedes", "Configuración del negocio"], $groups);
         $this->assertDatabaseMissing("menu_groups", ["id" => 22]);
+        $this->assertDatabaseMissing("menu_groups", ["id" => 32]);
         $this->assertSame(
             ["Personal", "Activos", "Control de acceso"],
             DB::table("menu_groups")->where("section_id", 11)->orderBy("order")->pluck("name")->all()
@@ -1381,18 +1442,30 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
     public function test_configuration_access_is_inserted_in_its_final_group(): void {
 
-        $this->assertSame("Configuración del negocio", DB::table("menu_groups")->where("id", 21)->value("name"));
+        $this->assertDatabaseHas("menu_groups", [
+            "id" => 21,
+            "section_id" => 7,
+            "name" => "Configuración del negocio",
+            "order" => 4,
+        ]);
         $this->assertDatabaseMissing("menu_groups", ["id" => 22]);
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable("business_industries"));
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable("business_industry_module_sets"));
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn("companies", "business_industry_id"));
         $this->assertFalse(Route::has("business_profile.index"));
-        $this->assertSame([73], DB::table("sub_sections")->where("menu_group_id", 21)->pluck("id")->all());
+        $modules = DB::table("sub_sections")->where("menu_group_id", 21)->orderBy("order")->get();
+        $this->assertSame([72, 73], $modules->pluck("id")->all());
+        $this->assertSame(["roles.index", "master_data.index"], $modules->pluck("dom_route")->all());
+        $this->assertSame([1, 2], $modules->pluck("order")->all());
+        $this->assertSame([7, 7], $modules->pluck("section_id")->all());
 
-        $this->assertDatabaseHas("companies_sub_sections", [
-            "sub_section_id" => 73,
-            "sub_section_order" => \App\Support\System\NavigationOrder::item(4, 1),
-        ]);
+        foreach($modules as $module) {
+            $this->assertDatabaseHas("companies_sub_sections", [
+                "company_id" => 1,
+                "sub_section_id" => $module->id,
+                "sub_section_order" => \App\Support\System\NavigationOrder::item(4, $module->order),
+            ]);
+        }
 
         $this->assertDatabaseHas("sub_sections", [
             "id" => 10,
@@ -1406,6 +1479,64 @@ final class SystemNavigationProvisioningTest extends TestCase {
             "sub_section_id" => 10,
             "status" => "active",
         ]);
+
+    }
+
+    public function test_configuration_navigation_migration_preserves_access_and_local_dependencies(): void {
+
+        DB::table("menu_groups")->insert([
+            "id" => 32,
+            "section_id" => 7,
+            "slug" => "security_access",
+            "name" => "Seguridad y acceso",
+            "order" => 3,
+            "status" => "active",
+        ]);
+        DB::table("sub_sections")->where("id", 72)->update(["menu_group_id" => 32]);
+        DB::table("sub_sections")->where("id", 73)->update(["order" => 1]);
+        $localModuleId = DB::table("sub_sections")->insertGetId([
+            "section_id" => 7,
+            "menu_group_id" => 32,
+            "slug" => "sc_local-access-help",
+            "name" => "local-access-help",
+            "dom_route" => "local.access.help",
+            "status" => "active",
+        ]);
+
+        $roleId = DB::table("roles")->insertGetId([
+            "slug" => "configuration-reader",
+            "name" => "Lector de configuración",
+            "is_full_access" => false,
+            "status" => "active",
+        ]);
+        DB::table("role_sub_sections")->insert([
+            "role_id" => $roleId,
+            "sub_section_id" => 72,
+            "actions" => json_encode(["view"]),
+            "status" => "active",
+        ]);
+        $permissions = DB::table("role_sub_sections")->whereIn("sub_section_id", [72, 73])->orderBy("id");
+        $originalPermissions = $permissions->get()->toJson();
+
+        DB::table("companies_sub_sections")->where("company_id", 1)->where("sub_section_id", 72)
+            ->update(["sub_section_order" => 3001]);
+        DB::table("companies_sub_sections")->where("company_id", 1)->where("sub_section_id", 73)
+            ->update(["sub_section_order" => 4001, "status" => "inactive"]);
+
+        $migration = require database_path("migrations/2026_12_05_000002_group_roles_and_master_data_navigation.php");
+        $migration->up();
+
+        $this->assertDatabaseHas("sub_sections", ["id" => 72, "section_id" => 7, "menu_group_id" => 21, "order" => 1, "dom_route" => "roles.index"]);
+        $this->assertDatabaseHas("sub_sections", ["id" => 73, "section_id" => 7, "menu_group_id" => 21, "order" => 2, "dom_route" => "master_data.index"]);
+        $this->assertDatabaseHas("companies_sub_sections", ["company_id" => 1, "sub_section_id" => 72, "sub_section_order" => 4001, "status" => "active"]);
+        $this->assertDatabaseHas("companies_sub_sections", ["company_id" => 1, "sub_section_id" => 73, "sub_section_order" => 4002, "status" => "inactive"]);
+        $this->assertSame($originalPermissions, $permissions->get()->toJson());
+        $this->assertDatabaseHas("menu_groups", ["id" => 32, "status" => "active"]);
+        $this->assertDatabaseHas("sub_sections", ["id" => $localModuleId, "menu_group_id" => 32]);
+
+        DB::table("sub_sections")->where("id", $localModuleId)->delete();
+        $migration->up();
+        $this->assertDatabaseHas("menu_groups", ["id" => 32, "status" => "inactive"]);
 
     }
 

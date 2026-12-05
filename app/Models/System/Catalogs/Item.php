@@ -36,6 +36,7 @@ class Item extends Model {
         "barcode",
         "name",
         "description",
+        "image_urls",
         "price",
         "price_includes_tax",
         "igv_exempt",
@@ -67,6 +68,7 @@ class Item extends Model {
     ];
 
     protected $casts = [
+        "image_urls" => "array",
         "measurement_unit_id" => "integer",
         "price_includes_tax" => "boolean",
         "igv_exempt" => "boolean",

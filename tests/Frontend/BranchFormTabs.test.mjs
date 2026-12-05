@@ -10,8 +10,8 @@ test("sucursales reutiliza la modal y separa alta y edición en tres pestañas",
     const parsed = parse(source);
 
     assert.equal(parsed.errors.length, 0);
-    assert.match(source, /<FormModal[\s\S]*?:title="isUpdate \? 'EDITAR SUCURSAL' : 'AGREGAR SUCURSAL'"/);
-    assert.match(source, /<AppTabs[\s\S]*?v-model="activeFormTab"[\s\S]*?variant="descriptive"/);
+    assert.match(source, /<FormModal[\s\S]*?:title="isUpdate \? 'Editar sucursal' : 'Agregar sucursal'"/);
+    assert.match(source, /<SectionNavigation[\s\S]*?v-model="activeFormTab"[\s\S]*?label="Secciones de la sucursal"/);
 
     for(const [id, fields] of [
         ["general", ["internal_code", "name", "capacity", "status"]],
@@ -23,8 +23,8 @@ test("sucursales reutiliza la modal y separa alta y edición en tres pestañas",
     }
 
     assert.match(source, /this\.activeFormTab = FORM_TABS\[0\]\.id/);
-    assert.match(source, /this\.focusFirstErrorTab\(validation\.errors\)/);
-    assert.match(source, /this\.focusFirstErrorTab\(entityForms\.errors\)/);
+    assert.match(source, /await this\.presentEntityErrors\(entityForms\.errors, \{feedback\}\)/);
+    assert.match(source, /mixins: \[EntityFormFeedback/);
 });
 
 test("el aforo conserva el campo capacity y aparece también en el reporte", () => {
@@ -35,7 +35,7 @@ test("el aforo conserva el campo capacity y aparece también en el reporte", () 
     const storeRequest = read("app/Http/Requests/System/Organizations/Branches/StoreBranchRequest.php");
     const updateRequest = read("app/Http/Requests/System/Organizations/Branches/UpdateBranchRequest.php");
 
-    assert.match(page, /<th class="text-center">Aforo<\/th>/);
+    assert.match(page, /<th\b(?=[^>]*class="text-center")(?=[^>]*scope="col")[^>]*>Aforo<\/th>/);
     assert.match(page, /capacity: "Aforo"/);
     assert.match(page, /v-model="forms\[entity\]\.createUpdate\.data\.capacity"/);
     assert.match(page, /errors\?\.capacity"\s+xl="4"\s+lg="4"/);

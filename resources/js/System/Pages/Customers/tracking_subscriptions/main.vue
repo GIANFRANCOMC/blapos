@@ -56,58 +56,73 @@
             </form>
 
             <section aria-labelledby="memberships-list-title">
-                <h2 id="memberships-list-title" class="fg-section-title mb-2">Membresías registradas</h2>
-                <div class="fg-table-scroll" tabindex="0" role="region" aria-label="Membresías registradas">
-                    <table class="table fg-entity-table fg-entity-table--directory mb-0">
-                        <thead class="fg-table-header-surface">
-                            <tr>
-                                <th scope="col">Cliente</th>
-                                <th scope="col">Duración</th>
-                                <th scope="col">Sucursal</th>
-                                <th scope="col">Inicio</th>
-                                <th scope="col">Vence</th>
-                                <th scope="col">Estado</th>
-                                <th scope="col" class="text-center"><span class="visually-hidden">Acciones</span></th>
+                <div class="fg-list-heading">
+                    <h2 id="memberships-list-title" class="fg-section-title">{{ hasMembershipFilters ? "Resultados de membresías" : "Membresías registradas" }}</h2>
+                    <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="lists.entity.extras.loading || !lists.entity.appliedFilters?.branch" @update:modelValue="changeSort"/>
+                </div>
+                <ResponsiveTable role="region" aria-label="Membresías registradas" :aria-busy="lists.entity.extras.loading">
+                    <table class="fg-table fg-entity-table fg-entity-table--directory mb-0 fg-record-table" role="table">
+                        <thead class="fg-table-header-surface" role="rowgroup">
+                            <tr role="row">
+                                <th scope="col" role="columnheader">Cliente</th>
+                                <th scope="col" role="columnheader">Duración</th>
+                                <th scope="col" role="columnheader">Sucursal</th>
+                                <th scope="col" role="columnheader">Inicio</th>
+                                <th scope="col" role="columnheader">Vence</th>
+                                <th scope="col" role="columnheader">Estado</th>
+                                <th scope="col" class="text-center" role="columnheader"><span class="visually-hidden">Acciones</span></th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <tr v-if="lists.entity.extras.loading" class="fg-table__state">
-                                <td colspan="7"><Loader label="Buscando membresías…"/></td>
+                        <tbody role="rowgroup">
+                            <tr v-if="lists.entity.extras.loading" class="fg-table__state" role="row">
+                                <td colspan="7" role="cell"><FgListLoading label="Buscando membresías…"/></td>
                             </tr>
-                            <tr v-else-if="lists.entity.extras.loadFailed" class="fg-table__state">
-                                <td colspan="7">
+                            <tr v-else-if="lists.entity.extras.loadFailed" class="fg-table__state" role="row">
+                                <td colspan="7" role="cell">
                                     <FgEmptyState title="No se pudieron cargar las membresías" description="Reintenta con los mismos filtros." role="alert">
                                         <button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Reintentar</button>
                                     </FgEmptyState>
                                 </td>
                             </tr>
                             <template v-else-if="lists.entity.records.total > 0">
-                                <tr v-for="record in lists.entity.records.data" :key="record.id">
-                                    <td>
+                                <tr v-for="record in lists.entity.records.data" :key="record.id" role="row">
+                                    <td role="cell" class="fg-record-table__identity">
                                         <span class="fg-entity-table__name">{{ record.customer?.name || '—' }}</span>
                                         <span v-if="record.customer?.document_number" class="fg-entity-table__meta">{{ record.customer.document_number }}</span>
                                     </td>
-                                    <td>{{ record.formatted_duration || '—' }}</td>
-                                    <td>{{ record.branch?.name || '—' }}</td>
-                                    <td>{{ legibleFormatDate({dateString: record.start_date, type: 'datetime'}) || '—' }}</td>
-                                    <td>
-                                        {{ legibleFormatDate({dateString: record.end_date, type: 'datetime'}) || '—' }}
-                                        <span
-                                            v-if="record.remaining_time_label"
-                                            :class="['fg-entity-table__meta d-block', remainingTimeClass(record)]">
-                                            {{ record.remaining_time_label }}
-                                        </span>
+                                    <td role="cell">
+                                        <span class="fg-record-table__label" aria-hidden="true">Duración</span>
+                                        <div class="fg-record-table__value">{{ record.formatted_duration || '—' }}</div>
                                     </td>
-                                    <td>
+                                    <td role="cell">
+                                        <span class="fg-record-table__label" aria-hidden="true">Sucursal</span>
+                                        <div class="fg-record-table__value">{{ record.branch?.name || '—' }}</div>
+                                    </td>
+                                    <td role="cell">
+                                        <span class="fg-record-table__label" aria-hidden="true">Inicio</span>
+                                        <div class="fg-record-table__value">{{ legibleFormatDate({dateString: record.start_date, type: 'datetime'}) || '—' }}</div>
+                                    </td>
+                                    <td role="cell">
+                                        <span class="fg-record-table__label" aria-hidden="true">Vence</span>
+                                        <div class="fg-record-table__value">
+                                            {{ legibleFormatDate({dateString: record.end_date, type: 'datetime'}) || '—' }}
+                                            <span
+                                                v-if="record.remaining_time_label"
+                                                :class="['fg-entity-table__meta d-block', remainingTimeClass(record)]">
+                                                {{ record.remaining_time_label }}
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td role="cell" class="fg-record-table__state">
                                         <StatusBadge :status="record.status" :formatted-status="record.formatted_status" :custom-variants="statusBadgeSubscriptionVariants"/>
                                     </td>
-                                    <td class="text-center">
+                                    <td class="text-center fg-record-table__actions" role="cell">
                                         <ActionsButton @click="modalActionsEntity({record})"/>
                                     </td>
                                 </tr>
                             </template>
-                            <tr v-else class="fg-table__state">
-                                <td colspan="7">
+                            <tr v-else class="fg-table__state" role="row">
+                                <td colspan="7" role="cell">
                                     <FgEmptyState
                                         v-if="!lists.entity.appliedFilters?.branch"
                                         title="Selecciona una sucursal"
@@ -121,7 +136,7 @@
                             </tr>
                         </tbody>
                     </table>
-                </div>
+                </ResponsiveTable>
             </section>
             <Paginator :links="lists.entity.records.links" :pagination="lists.entity.records" :loading="lists.entity.extras.loading" @clickPage="listEntity"/>
 
@@ -193,6 +208,8 @@
 </template>
 
 <script>
+import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
+import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import ClearFiltersButton from "@System/Components/Generics/ClearFiltersButton.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
@@ -202,6 +219,7 @@ import {navbarItem} from "@System/Layout/Menu.js";
 import SearchButton from "@/Shared/SearchButton.vue";
 import ActionsButton from "@System/Components/Generics/ActionsButton.vue";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import * as Alerts    from "@System/Helpers/Alerts.js";
 import * as Constants from "@System/Helpers/Constants.js";
 import * as Requests  from "@System/Helpers/Requests.js";
@@ -209,7 +227,7 @@ import * as Utils     from "@System/Helpers/Utils.js";
 import {STATUS_BADGE_CUSTOM_SUBSCRIPTION} from "@System/Helpers/ModuleConstants.js";
 
 export default {
-    components: {ClearFiltersButton, FgEmptyState, FgSelect, FgField, FgPageHeader, ActionsButton, SearchButton},
+    components: {ListOrderSelect, ResponsiveTable, FgListLoading, ClearFiltersButton, FgEmptyState, FgSelect, FgField, FgPageHeader, ActionsButton, SearchButton},
     mixins: [InitialPageMixin],
     mounted: async function() {
 
@@ -225,6 +243,8 @@ export default {
     },
     data() {
         return {
+            sortDirection: "desc",
+            sortOptions: [{code: "desc", label: "Inicio más reciente"}, {code: "asc", label: "Inicio más antiguo"}],
             lists: {
                 entity: {
                     extras: {
@@ -324,6 +344,11 @@ export default {
             this.lists.entity.filters = {branch, customer: null, start_date: "", end_date: "", status: ""};
             Alerts.showFiltersCleared();
         },
+        changeSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.sortDirection || this.lists.entity.extras.loading) return;
+            this.sortDirection = direction;
+            return this.listEntity({});
+        },
         async listEntity({url = null, applyFilters = false}) {
             if(applyFilters || !this.lists.entity.appliedFilters) {
                 this.lists.entity.appliedFilters = {...this.lists.entity.filters};
@@ -336,7 +361,8 @@ export default {
                 customer_id: filters?.customer?.code,
                 start_date:  filters?.start_date,
                 end_date:    filters?.end_date,
-                status:      filters?.status
+                status:      filters?.status,
+                sort_direction: this.sortDirection
             };
 
             this.lists.entity.extras.loading = true;

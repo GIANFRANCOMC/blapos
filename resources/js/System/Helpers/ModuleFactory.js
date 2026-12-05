@@ -21,7 +21,7 @@ export function initCrudModule(config = {}) {
     const menuId = config.menuId || `menu-item-${entity}`;
     const pageTitle = config.pageTitle || "Entidad";
     const pageTitleSingular = config.pageTitleSingular || pageTitle;
-    const modalTitle = pageTitleSingular.toUpperCase();
+    const modalTitle = pageTitleSingular.toLocaleLowerCase("es-PE");
 
     return {
         lists: {
@@ -52,8 +52,8 @@ export function initCrudModule(config = {}) {
                             default: {
                                 id: Utils.uuid(),
                                 titles: {
-                                    store: `AGREGAR ${modalTitle}`,
-                                    update: `EDITAR ${modalTitle}`
+                                    store: `Agregar ${modalTitle}`,
+                                    update: `Editar ${modalTitle}`
                                 }
                             }
                         }

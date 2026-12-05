@@ -50,6 +50,7 @@ final class PurchaseController extends BaseController {
             [
                 "word" => $request->input("word"),
                 "status" => $request->input("status"),
+                "sort_direction" => $request->input("sort_direction"),
             ],
             $this->getUserId()
         )->paginate($this->getPerPage($request, Utilities::$per_page_default));
@@ -202,6 +203,7 @@ final class PurchaseController extends BaseController {
             new PurchaseListExport([
                 "word" => $request->input("word"),
                 "status" => $request->input("status"),
+                "sort_direction" => $request->input("sort_direction"),
             ], $this->getUserId()),
             "compras_".now()->format("Y-m-d_His").".xlsx"
         );

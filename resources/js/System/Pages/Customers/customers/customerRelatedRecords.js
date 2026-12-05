@@ -2,6 +2,8 @@ import axios from "axios";
 import {cursorRequest} from "../../../Helpers/CursorPagination.js";
 import {isIsoCalendarDate} from "../../../Components/Customers/customerBirthdate.js";
 
+export const CUSTOMER_RECORD_ORDER_OPTIONS = [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguos primero"}];
+
 export const defaultCustomerRelatedFilters = () => ({status: "all", type: "all", branch_id: "all", start_date: "", end_date: ""});
 export const customerRelatedFilters = (filters = {}) => Object.fromEntries(Object.entries(defaultCustomerRelatedFilters()).map(([key, value]) => [key, String(filters[key] || value).trim()]));
 
@@ -45,6 +47,7 @@ export function createCustomerRelatedResource({resource, detailKey, projectRow, 
             }
             const filters = customerRelatedFilters(options.filters);
             if(filters.branch_id === "all") delete filters.branch_id;
+            if(options.sortDirection === "asc") filters.sort_direction = "asc";
             const request = cursorRequest(url.href, address, {...filters, per_page: 10});
             const data = payload(await transport.get(request.route, {...requestOptions(signal), params: request.data}), options.id);
             if(data.page?.pagination_type !== "cursor" || !Array.isArray(data.page.data) || data.page.data.length > 10) throw new Error("Invalid customer resource page");

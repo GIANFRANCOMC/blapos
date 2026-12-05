@@ -9,8 +9,9 @@ use Illuminate\Validation\{Rule};
 final class CashRegisterSessionsRequest extends CashRegisterContextRequest {
     public function rules(): array {
         return array_merge(parent::rules(), [
-            "filter" => ["nullable", "array:search,status,date_from,date_to,user_id,payment_method_id"],
+            "filter" => ["nullable", "array:search,status,date_from,date_to,user_id,payment_method_id,sort_direction"],
             "filter.search" => ["nullable", "string", "max:120"],
+            "filter.sort_direction" => ["nullable", Rule::in(["asc", "desc"])],
             "filter.status" => ["nullable", Rule::in(["open", "closed", "canceled"])],
             "filter.user_id" => ["nullable", "integer", "min:1"],
             "filter.payment_method_id" => ["nullable", "integer", "min:1"],

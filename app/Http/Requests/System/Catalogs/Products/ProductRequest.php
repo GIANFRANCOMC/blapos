@@ -6,6 +6,7 @@ namespace App\Http\Requests\System\Catalogs\Products;
 
 use App\Helpers\System\{Numbers};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
+use App\Http\Requests\System\Concerns\ValidatesCatalogImages;
 use App\Http\Requests\System\Concerns\{ValidatesCatalogCommission, ValidatesInternalCodePrefix};
 use App\Models\System\Catalogs\{Brand, Item};
 use App\Rules\System\Catalogs\{ValidEan13};
@@ -13,6 +14,8 @@ use App\Rules\System\Defaults\{ExistsInTenant, UniqueInTenant};
 use Illuminate\Validation\{Validator};
 
 abstract class ProductRequest extends CompanyFormRequest {
+
+    use ValidatesCatalogImages;
 
     use ValidatesCatalogCommission, ValidatesInternalCodePrefix;
 
@@ -29,6 +32,7 @@ abstract class ProductRequest extends CompanyFormRequest {
         $maxValue = $this->numericMaxValue();
 
         return [
+            ...$this->catalogImageRules(),
             "internal_code" => ["bail", "required", "string", "max:50", 'regex:/\A[A-Za-z0-9._-]+\z/', $this->internalCodePrefixRule(), new UniqueInTenant("items", "internal_code", $itemId, ["type" => "product"], "código interno")],
             "barcode" => ["bail", "required", "string", new ValidEan13(), new UniqueInTenant("items", "barcode", $itemId, [], "código de barras")],
             "name" => ["bail", "required", "string", "max:100"],

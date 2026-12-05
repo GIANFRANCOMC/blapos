@@ -49,19 +49,21 @@ function actualComponent(path, dependencies = {}) {
 
 function presentation() {
     const FgButton = actualComponent("resources/js/System/Components/Figma/FgButton.vue");
+    const SearchButton = actualComponent("resources/js/Shared/SearchButton.vue", {tooltipOptionsFor: () => ({}), window: {}});
     const FgListLoading = actualComponent("resources/js/System/Components/Figma/FgListLoading.vue", {loadingIcon: "/loading.svg"});
     const FgEmptyIllustration = actualComponent("resources/js/System/Components/Figma/FgEmptyIllustration.vue");
     const FgEmptyState = actualComponent("resources/js/System/Components/Figma/FgEmptyState.vue", {FgEmptyIllustration});
     const FgField = actualComponent("resources/js/System/Components/Figma/FgField.vue", {formatValidationDetail});
     const FgSelect = actualComponent("resources/js/System/Components/Figma/FgSelect.vue", {VueSelect, positionSelectDropdown});
+    const ListOrderSelect = actualComponent("resources/js/System/Components/Generics/ListOrderSelect.vue", {FgField, FgSelect});
     const ResponsiveTable = actualComponent("resources/js/Shared/ResponsiveTable.vue");
     const RecordListStateRow = actualComponent("resources/js/System/Components/Generics/RecordListStateRow.vue", {FgListLoading, FgEmptyState, FgButton});
     const RecordListSection = actualComponent("resources/js/System/Components/Generics/RecordListSection.vue", {separatorNumber});
     const CursorPaginator = actualComponent("resources/js/System/Components/CursorPaginator.vue", {separatorNumber, FgButton});
     const StatusBadge = actualComponent("resources/js/System/Components/Generics/StatusBadge.vue", {getStatusLabelClasses});
-    const CustomerRelatedFilters = actualComponent(directory + "CustomerRelatedFilters.vue", {FgField, FgSelect, FgButton});
+    const CustomerRelatedFilters = actualComponent(directory + "CustomerRelatedFilters.vue", {FgField, FgSelect, FgButton, SearchButton});
     const CustomerRelatedTable = actualComponent(directory + "CustomerRelatedTable.vue", {ResponsiveTable, RecordListStateRow, FgButton});
-    return {FgButton, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, StatusBadge, CustomerRelatedFilters, CustomerRelatedTable, createCustomerReadOnlyPanel, legibleFormatDate, customerSubscriptionDisplayStatus, customerSubscriptionSecondaryLabel, customerComplaintStatusLabel, customerComplaintStatusOptions};
+    return {FgButton, FgListLoading, FgEmptyState, RecordListSection, ListOrderSelect, CursorPaginator, StatusBadge, CustomerRelatedFilters, CustomerRelatedTable, createCustomerReadOnlyPanel, legibleFormatDate, customerSubscriptionDisplayStatus, customerSubscriptionSecondaryLabel, customerComplaintStatusLabel, customerComplaintStatusOptions};
 }
 
 function panel(kind, dependencies = {}) {
@@ -97,6 +99,22 @@ async function renderPanel(kind, state = {}) {
 }
 
 for(const kind of ["subscriptions", "complaints"]) {
+    test(`${kind}: changing order reloads the first page using applied filters`, async () => {
+        const env = mount(kind);
+        env.props.active = true;
+        await flush();
+        env.vm.draft.status = "active";
+        await env.vm.applyFilters();
+        await env.vm.loadPage(`/customers/7/${kind}?cursor=previous-order`);
+        env.vm.draft.status = "pending";
+        await env.vm.changeSort("asc");
+        assert.equal(env.calls.at(-1).options.link, null);
+        assert.equal(env.calls.at(-1).options.sortDirection, "asc");
+        assert.equal(env.calls.at(-1).options.filters.status, "active");
+        assert.equal(env.vm.draft.status, "pending");
+        env.close();
+    });
+
     test(`${kind}: inactive mounting is lazy; successful tabs keep filters, page and cached details`, async () => {
         const env = mount(kind), row = kind === "subscriptions" ? subscription : complaint;
         assert.equal(env.calls.length, 0);

@@ -1,5 +1,5 @@
-﻿<template>
-    <FgPageHeader title="POS venta" description="Busca productos y revisa el ticket antes de cobrar."/>
+<template>
+    <header class="pos-heading"><div><h1>POS venta</h1><p>Busca, agrega y cobra</p></div><details class="pos-shortcuts"><summary class="fg-button fg-button--secondary">Atajos</summary><div><p><kbd>F2</kbd> Buscar producto</p><p><kbd>F4</kbd> Ver ticket</p><p><kbd>F8</kbd> Revisar cobro</p><small>Ningún atajo confirma un cobro.</small></div></details></header>
 
     <InitialLoadTransition>
         <PageSkeleton v-if="initialLoading"/>
@@ -9,11 +9,27 @@
             </FgEmptyState>
         </div>
         <div v-else>
-            <section class="fg-pos" :class="{'fg-pos--with-items': cart.length > 0}">
-                <div class="fg-pos__catalog">
+            <section v-if="hasServiceSessionContext" class="fg-sales-message mb-3" :class="{'fg-sales-message--warning': serviceSessionError}" role="status" aria-live="polite">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div>
+                        <strong>{{ serviceSession?.station?.name || 'Cobro de atención' }}<template v-if="serviceSession?.reference"> · {{ serviceSession.reference }}</template></strong>
+                        <p class="mb-0">{{ serviceSessionError || (serviceSessionCheckoutComplete ? 'Cobro registrado. La atención quedó finalizada.' : 'Revisa el pedido y los pagos antes de confirmar el cobro.') }}</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button v-if="serviceSessionError" type="button" class="fg-button fg-button--secondary" :disabled="initialLoading || saving" @click="initializePage">Reintentar</button>
+                        <a ref="serviceReturnLink" class="fg-button fg-button--secondary" :href="serviceReturnUrl">{{ serviceReturnLabel }}</a>
+                    </div>
+                </div>
+            </section>
+            <p class="visually-hidden" role="status" aria-live="polite">Ticket: {{ totalQuantity }} unidades. Total {{ currencySign() }} {{ separatorNumber(total) }}.</p>
+            <nav v-if="!serviceSessionCheckoutComplete && !serviceSessionError" class="pos-mobile-nav" aria-label="Vista de venta"><button type="button" class="fg-button" :class="{'fg-button--secondary': mobileView !== 'catalog'}" :aria-pressed="mobileView === 'catalog'" @click="setMobileView('catalog')">Catálogo</button><button type="button" class="fg-button" :class="{'fg-button--secondary': mobileView !== 'ticket'}" :aria-pressed="mobileView === 'ticket'" @click="setMobileView('ticket')">Ticket · {{ totalQuantity }}</button></nav>
+            <section v-if="!serviceSessionCheckoutComplete && !serviceSessionError" class="pos-workspace" :data-mobile-view="mobileView" :aria-busy="saving || undefined">
+                <div class="pos-catalog" aria-label="Catálogo">
 
                     <FgListLoading label="Cargando el catálogo…" v-if="loading"/>
                     <template v-else>
+                        <SearchInput ref="productSearch" v-model.trim="search" title="Buscar o escanear" placeholder="Nombre, código o marca · F2" aria-label="Buscar o escanear producto" @search="addExactMatch"/>
+                        <p v-if="catalogNotice" class="fg-help" role="status">{{ catalogNotice }}</p>
                         <nav class="fg-pos-categories" aria-label="Categorías">
                             <button
                                 type="button"
@@ -38,65 +54,15 @@
                                 <small class="fg-pos-category__count">{{ category.sale_items_count }}</small>
                             </button>
                         </nav>
-                        <div>
-                            <SearchInput
-                                v-model.trim="search"
-                                title="Producto" placeholder="Buscar por nombre, código o marca"
-                                aria-label="Buscar producto"/>
-                        </div>
+
 
                         <FgListLoading v-if="remoteOptions.items.loading && !remoteOptions.items.page" label="Buscando productos…"/>
-                        <section v-else class="fg-pos-products" aria-label="Productos">
-                            <article
-                                v-for="item in options.items.records"
-                                :key="item.id"
-                                class="fg-pos-product"
-                                :style="itemCardStyle(item)">
-                                <div class="fg-pos-product__body">
-                                    <span class="fg-pos-product__image" :style="itemImageStyle(item)" aria-hidden="true">
-                                        <i :class="itemIcon(item)"></i>
-                                    </span>
-                                    <div class="fg-pos-product__info">
-                                        <ProductIdentity :product="item"/>
-                                        <small v-if="item.description" class="fg-pos-product__description">
-                                            {{ item.description }}
-                                        </small>
-                                        <span v-if="item.brand?.name" class="fg-pos-product__meta">
-                                            <span class="fg-pos-product__meta-row is-brand">
-                                                <b>Marca</b>
-                                                <em>{{ item.brand.name }}</em>
-                                            </span>
-                                        </span>
-                                    </div>
-                                </div>
-                                <footer class="fg-pos-product__footer">
-                                    <strong>{{ currencySign(item) }} {{ separatorNumber(item.price) }}</strong>
-                                    <div class="fg-pos-product__actions">
-                                        <button
-                                            type="button"
-                                            class="fg-button fg-button--icon"
-                                            data-bs-toggle="tooltip"
-                                            title="Ver detalle"
-                                            @click="openItemDetail(item)"
-                                            :aria-label="`Ver detalle de ${item.name}`">
-                                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                                        </button>
-                                        <button
-                                            v-if="quantityInCart(item.id)"
-                                            type="button"
-                                            class="fg-button fg-button--icon fg-icon-danger"
-                                            @click="decreaseItem(item.id)"
-                                            :aria-label="`Quitar una unidad de ${item.name}`">
-                                            <i class="fa-solid fa-minus" aria-hidden="true"></i>
-                                        </button>
-                                        <button type="button" class="fg-button fg-pos-add" @click="addItem(item)" :aria-label="`Agregar ${item.name} al detalle`">
-                                            <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                                            <span>Agregar<span v-if="quantityInCart(item.id)"> · {{ quantityInCart(item.id) }}</span></span>
-                                        </button>
-                                    </div>
-                                </footer>
-                            </article>
-                        </section>
+                        <template v-else>
+                            <header class="pos-catalog__heading"><h2 class="fg-section-title">Catálogo</h2><div class="pos-view-switch" role="group" aria-label="Presentación del catálogo"><button type="button" class="fg-button fg-button--secondary" :aria-pressed="catalogView === 'grid'" @click="catalogView = 'grid'">Cuadrícula</button><button type="button" class="fg-button fg-button--secondary" :aria-pressed="catalogView === 'list'" @click="catalogView = 'list'">Lista</button></div></header>
+                            <section class="pos-products" :class="{'pos-products--list': catalogView === 'list'}" aria-label="Productos">
+                                <PosProductCard v-for="item in options.items.records" :key="item.id" :item="item" :quantity="quantityInCart(item.id)" :sign="currencySign(item)" :price="separatorNumber(item.price)" :disabled="saving || serviceSessionUnavailable" @detail="openItemDetail" @add="addItem"/>
+                            </section>
+                        </template>
                         <div v-if="remoteOptions.items.error" class="fg-sales-message" role="status">
                             No pudimos cargar el catálogo.
                             <button type="button" class="fg-button fg-button--link" @click="loadOptions('items', remoteOptions.items.page + 1)">Volver a intentar</button>
@@ -110,13 +76,12 @@
                     </template>
                 </div>
 
-                <aside class="fg-pos-ticket" aria-label="Resumen de venta">
-                    <section class="fg-pos-ticket__config">
-                        <div v-if="!hasOpenCashSessions" class="fg-pos-alert fg-pos-alert--danger mb-0">
-                            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                            <span>Abre una caja para registrar ventas POS.</span>
-                        </div>
-                        <div v-else-if="hasSingleCashSession" class="fg-pos-cash-static">
+                <aside ref="ticket" class="pos-ticket" aria-label="Resumen de venta" tabindex="-1">
+                    <header class="pos-ticket__heading"><h2>Venta actual</h2><button type="button" class="fg-button fg-button--secondary" :disabled="!cart.length || saving" @click="requestClearCart">Vaciar</button></header>
+                    <section class="pos-ticket__config">
+                        <details v-if="hasOpenCashSessions" :open="!selectedCashSession || Boolean(posConfigurationIssue)">
+                            <summary><span>{{ selectedCashSession?.register?.name || 'Configurar caja' }}<small>{{ selectedBranch?.name || 'Selecciona una caja abierta' }}<template v-if="selectedWarehouse"> · {{ selectedWarehouse.name }}</template></small></span><span>Cambiar</span></summary><div class="pos-ticket__settings">
+                        <div v-if="hasSingleCashSession" class="fg-pos-cash-static">
                             <span>Caja activa</span>
                             <strong>{{ selectedCashSession?.register?.name || 'Caja' }}</strong>
                             <small>{{ selectedCashSession?.branch?.name || 'Sucursal no definida' }}</small>
@@ -125,6 +90,7 @@
                             <span>Caja</span>
                             <FgSelect
                                 v-model="selectedCashSession"
+                                aria-label="Caja abierta"
                                 :options="cashSessionOptions"
                                 :clearable="true"
                                 :searchable="false"
@@ -135,6 +101,7 @@
                             <span>Almacén</span>
                             <FgSelect
                                 v-model="selectedWarehouse"
+                                aria-label="Almacén"
                                 :options="warehouseOptions"
                                 :clearable="false"
                                 :searchable="false"
@@ -144,32 +111,31 @@
                             <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                             <span>{{ posConfigurationIssue }}</span>
                         </div>
-                        <p v-if="hasOpenCashSessions" class="fg-help mb-0">
-                            <i class="fa-solid fa-cash-register" aria-hidden="true"></i>
-                            <span>{{ activePosScopeLabel }}</span>
-                        </p>
+                        </div></details>
+                        <p v-if="!hasOpenCashSessions" class="fg-error" role="status">Abre una caja para registrar ventas POS.</p>
                     </section>
 
-                    <section class="fg-pos-ticket__items">
-                        <h2 class="fg-section-title">Detalle de la venta</h2>
-                        <p v-if="!cart.length" class="fg-help">Agrega productos para preparar el ticket.</p>
-                        <article v-for="line in cart" :key="line.item.id" class="fg-pos-ticket-item">
+                    <section class="pos-ticket__items">
+                        <h3 class="visually-hidden">Detalle de la venta</h3>
+                        <div v-if="!cart.length" class="pos-ticket__empty"><strong>Tu ticket está vacío</strong><p>Busca un producto o escanea su código para comenzar.</p><SearchButton button-class="fg-button fg-button--secondary" label="Buscar producto" @click="focusProductSearch"/></div>
+                        <article v-for="(line, index) in cart" :key="line.key || index" class="pos-ticket-line">
                             <div>
-                                <ProductIdentity :product="line.item"/>
-                                <small><b>{{ line.quantity }}</b> x <b>{{ currencySign(line.item) }} {{ separatorNumber(line.price) }}</b></small>
+                                <ProductIdentity :product="line.item" variant="expandable"/>
+                                <small>{{ currencySign(line.item) }} {{ separatorNumber(line.price) }} / unidad</small>
                             </div>
                             <div class="fg-pos-ticket-item__side">
                                 <strong>{{ currencySign(line.item) }} {{ separatorNumber(lineTotal(line)) }}</strong>
                                 <div class="fg-pos-ticket-item__qty">
-                                    <button type="button" class="fg-button fg-button--icon fg-icon-danger" :aria-label="'Quitar una unidad de ' + line.item.name" @click="decreaseItem(line.item.id)">−</button>
-                                    <span>{{ line.quantity }}</span>
-                                    <button type="button" class="fg-button fg-button--icon" :aria-label="'Agregar una unidad de ' + line.item.name" @click="addItem(line.item)">+</button>
+                                    <button type="button" class="fg-button fg-button--icon fg-icon-danger" :aria-label="'Quitar una unidad de ' + line.item.name" @click="decreaseCartLine(line)">−</button>
+                                    <InputNumber :model-value="line.quantity" :aria-label="`Cantidad de ${line.item.name}`" :min-value="0.001" :decimals="3" :disabled="saving" @change="setCartLineQuantity(line, $event)"/>
+                                    <button type="button" class="fg-button fg-button--icon" :disabled="saving" :aria-label="'Agregar una unidad de ' + line.item.name" @click="increaseCartLine(line)">+</button>
+                                    <button type="button" class="fg-button fg-button--icon fg-icon-danger" :disabled="saving" :aria-label="'Quitar ' + line.item.name + ' del ticket'" @click="removeCartLine(line)"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
                                 </div>
                             </div>
                         </article>
                     </section>
 
-                    <section v-if="hasOpenCashSessions" class="fg-pos-ticket__checkout" aria-label="Cierre de venta">
+                    <section class="pos-ticket__checkout" aria-label="Cierre de venta">
                         <section class="fg-pos-total-box" aria-label="Total de venta">
                             <div class="fg-pos-ticket__totals">
                                 <div>
@@ -192,29 +158,23 @@
                                     <h2>S/ {{ separatorNumber(total) }}</h2>
                                     <span>{{ totalQuantity }} ítems agregados</span>
                                 </div>
-                                <button
-                                    type="button"
-                                    class="fg-button fg-button--icon fg-icon-danger"
-                                    data-bs-toggle="tooltip"
-                                    title="Limpiar venta"
-                                    :disabled="!cart.length"
-                                    @click="clearCart">
-                                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
-                                </button>
+
                             </header>
                         </section>
 
                         <button
                             type="button"
                             class="fg-button fg-pos-ticket__pay"
-                            :disabled="saving || !cart.length || Boolean(posConfigurationIssue)"
-                            :title="posConfigurationIssue || 'Revisar venta'"
+                            :disabled="saving || serviceSessionUnavailable || !hasOpenCashSessions || !cart.length || Boolean(posConfigurationIssue)"
+                            :title="!hasOpenCashSessions ? 'Abre una caja para cobrar' : posConfigurationIssue || 'Revisar venta'"
                             @click="openSaleConfirmation">
                             <i class="fa-solid fa-cash-register" aria-hidden="true"></i>
-                            <span>Revisar venta</span>
+                            <span>Cobrar · {{ currencySign() }} {{ separatorNumber(total) }}</span>
                         </button>
+                        <small class="fg-help">F8 · Revisa los pagos antes de confirmar</small>
                     </section>
                 </aside>
+                <div v-if="cart.length && mobileView === 'catalog'" class="pos-cart-dock"><span>{{ totalQuantity }} unidades · {{ currencySign() }} {{ separatorNumber(total) }}</span><button type="button" class="fg-button" @click="setMobileView('ticket')">Ver ticket</button></div>
             </section>
 
         </div>
@@ -252,6 +212,9 @@
                             <span>{{ currencySign(selectedItemDetail) }} {{ separatorNumber(selectedItemDetail?.price) }}</span>
                         </div>
                     </div>
+
+                    <CatalogImageGallery v-if="selectedItemDetail?.image_urls?.length" :key="selectedItemDetail.id"
+                        :urls="selectedItemDetail.image_urls" :name="selectedItemDetail.name"/>
 
                     <dl class="fg-pos-detail-modal__list">
                         <div>
@@ -300,21 +263,23 @@
                     <div>
                         <p class="fg-help mb-1">POS venta</p>
                         <h2 id="fgPosSaleConfirmationModalTitle" class="modal-title fg-modal__title">
-                            Confirmar venta
+                            Revisar y cobrar
                         </h2>
                     </div>
-                    <button type="button" class="fg-button fg-button--icon" data-bs-dismiss="modal" aria-label="Cerrar">
+                    <button type="button" class="fg-button fg-button--icon" :disabled="saving" data-bs-dismiss="modal" aria-label="Cerrar">
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                     </button>
                 </div>
 
                 <div class="modal-body fg-modal__body fg-pos-sale-modal__body">
-                    <section class="fg-pos-sale-document" aria-label="Comprobante de pago">
+                    <p v-if="saleError" class="fg-sales-message fg-error" role="alert">{{ saleError }}</p>
+                    <section class="fg-pos-sale-document" data-validation-field="serie" aria-label="Comprobante de pago">
                         <label v-if="hasMultipleSeries">
                             <span class="fg-pos-field-label">
                                 <span>Comprobante</span>
                             </span>
                             <FgSelect
+                                :disabled="saving"
                                 v-model="selectedSerie"
                                 :options="serieOptions"
                                 :clearable="false"
@@ -328,7 +293,7 @@
                         </div>
                     </section>
 
-                    <section class="fg-pos-sale-customer" aria-label="Cliente de la venta">
+                    <section class="fg-pos-sale-customer" data-validation-field="holder" aria-label="Cliente de la venta">
                         <label>
                             <span class="fg-pos-field-label">
                                 <span>Cliente</span>
@@ -339,6 +304,7 @@
                                     @postAction="addCustomerPostAction"/>
                             </span>
                             <FgSelect
+                                :disabled="saving"
                                 v-model="selectedCustomer"
                                 aria-label="Cliente"
                                 :options="customerOptions"
@@ -359,19 +325,19 @@
                     </section>
 
                     <section class="fg-pos-sale-summary" aria-label="Resumen de importes">
-                        <div>
+                        <div class="fg-document-tax-summary__row">
                             <span>Subtotal</span>
                             <strong>S/ {{ separatorNumber(subtotal) }}</strong>
                         </div>
-                        <div v-for="tax in taxSummary" :key="`summary-${tax.tax_id}`">
+                        <div v-for="tax in taxSummary" :key="`summary-${tax.tax_id}`" class="fg-document-tax-summary__row">
                             <span>{{ tax.label }}</span>
                             <strong>S/ {{ separatorNumber(tax.amount) }}</strong>
                         </div>
-                        <div v-if="!taxSummary.length">
+                        <div v-if="!taxSummary.length" class="fg-document-tax-summary__row">
                             <span>IGV</span>
                             <strong>S/ {{ separatorNumber(0) }}</strong>
                         </div>
-                        <div class="is-total">
+                        <div class="fg-document-tax-summary__row is-total">
                             <span>Total</span>
                             <strong>S/ {{ separatorNumber(total) }}</strong>
                         </div>
@@ -386,12 +352,13 @@
                                     type="checkbox"
                                     :value="tax.id"
                                     @change="syncSelectedTaxQuantity(tax)">
-                                <span>
+                                <span class="fg-check__text">
                                     <strong>{{ tax.name }}</strong>
                                     <small>{{ taxLabel(tax) }}</small>
                                 </span>
                             </label>
                             <InputNumber
+                                    :disabled="saving"
                                 v-if="isFixedTax(tax) && selectedTaxIds.includes(tax.id)"
                                 v-model="selectedTaxQuantities[tax.id]"
                                 title=""
@@ -408,29 +375,30 @@
                         </template>
                     </section>
 
-                    <section class="fg-pos-sale-payments" aria-label="Pagos de la venta">
+                    <section class="fg-pos-sale-payments" data-validation-field="payments" aria-label="Pagos de la venta">
                         <header>
                             <div>
                                 <strong>Métodos de pago</strong>
-                                <small>{{ showPaymentEditor ? 'Ajusta los importes antes de confirmar si el pago es mixto.' : 'Revisa cómo se registrará el pago de esta venta.' }}</small>
+                                <small class="fg-help">{{ showPaymentEditor ? 'Ajusta los importes antes de confirmar si el pago es mixto.' : 'Revisa cómo se registrará el pago de esta venta.' }}</small>
                             </div>
-                            <button type="button" class="fg-pos-payments__add" @click="showPaymentEditor = !showPaymentEditor">
-                                <i class="fa-solid" :class="showPaymentEditor ? 'fa-eye-slash' : 'fa-pen-to-square'" aria-hidden="true"></i>
+                            <button type="button" class="fg-pos-payments__add fg-button fg-button--secondary" :aria-expanded="showPaymentEditor" aria-controls="fgPosPaymentEditor" @click="showPaymentEditor = !showPaymentEditor">
                                 <span>{{ showPaymentEditor ? 'Ocultar edición' : 'Cambiar método de pago' }}</span>
                             </button>
                         </header>
 
-                        <div v-if="!showPaymentEditor" class="fg-pos-payments-summary">
-                            <div v-for="payment in paymentSummary" :key="`confirm-summary-${payment.uid}`">
-                                <span>{{ payment.label }}</span>
+                        <div v-if="!showPaymentEditor" class="fg-pos-payments-summary fg-document-payments">
+                            <div v-for="payment in paymentSummary" :key="`confirm-summary-${payment.uid}`" class="fg-document-payment-summary__row">
+                                <span>{{ payment.label }}<small v-if="payment.reference" class="d-block fg-help">{{ payment.reference }}</small></span>
                                 <strong>S/ {{ separatorNumber(payment.amount) }}</strong>
                             </div>
                         </div>
 
-                        <div v-else class="fg-pos-payments-editor">
-                            <article v-for="(payment, index) in payments" :key="`confirm-${payment.uid}`" class="fg-pos-payment">
+                        <div v-else id="fgPosPaymentEditor" class="fg-pos-payments-editor">
+                            <article v-for="(payment, index) in payments" :key="`confirm-${payment.uid}`" class="fg-pos-payment" :class="{'fg-pos-payment--with-variant': paymentVariantOptions(payment).length}">
                                 <FgSelect
+                                :disabled="saving"
                                     v-model="payment.method"
+                                    :aria-label="`Medio de pago ${index + 1}`"
                                     :options="paymentMethodOptions"
                                     :clearable="false"
                                     :searchable="true"
@@ -450,8 +418,10 @@
                                     </template>
                                 </FgSelect>
                                 <FgSelect
+                                :disabled="saving"
                                     v-if="paymentVariantOptions(payment).length"
                                     v-model="payment.variant"
+                                    :aria-label="`Variante del medio ${index + 1}`"
                                     :options="paymentVariantOptions(payment)"
                                     :clearable="false"
                                     :searchable="true"
@@ -470,7 +440,9 @@
                                     </template>
                                 </FgSelect>
                                 <InputNumber
+                                    :disabled="saving"
                                     v-model="payment.amount"
+                                    :data-validation-field="`payments.${index}.amount`"
                                     :aria-label="`Importe del método ${index + 1}`"
                                     title=""
                                     :titleClass="[]"
@@ -482,16 +454,26 @@
                                 </InputNumber>
                                 <button
                                     type="button"
-                                    class="fg-pos-payment__remove fg-button--danger"
-                                    :disabled="payments.length === 1"
+                                    class="fg-pos-payment__remove fg-button fg-button--icon fg-button--danger"
+                                    :disabled="saving || payments.length === 1"
                                     @click="removePayment(index)"
                                     aria-label="Quitar método de pago">
                                     <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                                 </button>
+                                <InputText
+                                    v-if="paymentRequiresReference(payment)"
+                                    v-model.trim="payment.reference"
+                                    :data-validation-field="`payments.${index}.reference`"
+                                    class="fg-pos-payment__reference"
+                                    title="Referencia del pago"
+                                    :aria-label="`Referencia del método ${index + 1}`"
+                                    :isRequired="true"
+                                    :maxlength="100"
+                                    :disabled="saving"
+                                    help="Código de la operación o del comprobante."/>
                             </article>
 
-                            <button type="button" class="fg-pos-payments__add fg-pos-payments__add-row" @click="addPayment(false)">
-                                <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
+                            <button type="button" class="fg-pos-payments__add fg-pos-payments__add-row fg-button fg-button--link" :disabled="saving" @click="addPayment(false)">
                                 <span>Agregar método</span>
                             </button>
                         </div>
@@ -500,17 +482,18 @@
                             {{ paymentDifference > 0 ? "Falta registrar" : "El pago supera el total por" }}
                             S/ {{ separatorNumber(Math.abs(paymentDifference)) }}.
                         </p>
+                        <p v-if="paymentReferenceIssue" class="fg-help mb-0" role="status">{{ paymentReferenceIssue }}</p>
                     </section>
                 </div>
 
                 <div class="modal-footer fg-modal__footer">
-                    <button type="button" class="fg-button fg-button--secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="fg-button fg-button--secondary" :disabled="saving" data-bs-dismiss="modal">Cerrar</button>
                     <button
                         type="button"
                         class="fg-button"
                         :disabled="saving || !canSubmit"
                         @click="confirmSale">
-                        <span>{{ saving ? 'Confirmando venta' : 'Confirmar venta' }}</span>
+                        <span>{{ saving ? 'Confirmando cobro' : 'Confirmar cobro' }}</span>
                     </button>
                 </div>
             </div>
@@ -527,23 +510,26 @@ import * as Utils from "@System/Helpers/Utils.js";
 import {createOptionSearch} from "@/Shared/Options.js";
 import AddCustomer from "@System/Components/Customers/AddCustomer.vue";
 import {requestCustomerValidation} from "@System/Components/Customers/customerValidation.js";
-import Breadcrumb from "@System/Components/Breadcrumb.vue";
 import InputNumber from "@System/Components/InputNumber.vue";
-import Loader from "@System/Components/Loader.vue";
-import WithoutData from "@System/Components/WithoutData.vue";
+import InputText from "@System/Components/InputText.vue";
 import ProductIdentity from "@System/Components/Generics/ProductIdentity.vue";
+import CatalogImageGallery from "@System/Components/Catalogs/CatalogImageGallery.vue";
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
+import SearchButton from "@/Shared/SearchButton.vue";
+import PosProductCard from "./PosProductCard.vue";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
 
 export default {
     mixins: [InitialPageMixin, createOptionSearch("items", "customers")],
     components: {
+        CatalogImageGallery,
         ProductIdentity,
+        PosProductCard,
         SearchInput,
+        SearchButton,
         AddCustomer,
-        Breadcrumb,
         InputNumber,
-        Loader,
-        WithoutData
+        InputText
     },
     data() {
         return {
@@ -551,6 +537,12 @@ export default {
             loading: false,
             saving: false,
             search: "",
+            catalogView: "grid",
+            mobileView: "catalog",
+            catalogNotice: "",
+            lineSequence: 0,
+            scanRequestSequence: 0,
+            saleError: "",
             showPaymentEditor: false,
             selectedCategoryId: null,
             branches: [],
@@ -578,7 +570,13 @@ export default {
             cart: [],
             serviceSessionId: null,
             serviceSession: null,
-            serviceSessionUnavailable: false
+            serviceSessionUnavailable: new URLSearchParams(window.location.search).has("service_session_id"),
+            hasServiceSessionContext: new URLSearchParams(window.location.search).has("service_session_id"),
+            serviceSessionError: "",
+            serviceSessionCheckoutComplete: false,
+            serviceSessionRequestSequence: 0,
+            posFeedbackAbort: null,
+            posDisposed: false
         };
     },
     computed: {
@@ -625,6 +623,7 @@ export default {
         },
         cashSessionOptions() {
             return this.cashSessions
+                .filter(session => !this.serviceSession || session.branch_id === this.serviceSession.branch_id)
                 .map(session => ({
                     ...session,
                     label: `${session.register?.name || 'Caja'} - ${session.branch?.name || 'Sucursal'}`
@@ -724,14 +723,19 @@ export default {
                 .map(payment => ({
                     uid: payment.uid,
                     label: payment.variant?.label || payment.method?.label || payment.method?.name || "Método de pago",
-                    amount: Number(payment.amount || 0)
+                    amount: Number(payment.amount || 0),
+                    reference: String(payment.reference || "").trim()
                 }));
+        },
+        paymentReferenceIssue() {
+            const missing = this.payments.find(payment => this.paymentRequiresReference(payment) && !String(payment.reference || "").trim());
+            return missing ? `Ingresa la referencia del pago con ${missing.variant?.label || missing.method?.label || missing.method?.name || 'el método seleccionado'}.` : "";
         },
         paymentDifference() {
             return Utils.subtract(this.total, this.paymentsTotal);
         },
         canSubmit() {
-            return this.cart.length > 0
+            return !this.saving && this.cart.length > 0
                 && !this.serviceSessionUnavailable
                 && this.hasOpenCashSessions
                 && this.selectedBranch
@@ -741,14 +745,28 @@ export default {
                 && this.selectedCashSession
                 && this.payments.length > 0
                 && this.payments.every(payment => payment.method && Number(payment.amount || 0) > 0)
+                && !this.paymentReferenceIssue
                 && this.paymentDifference === 0;
+        },
+        serviceReturnLabel() {
+            return this.serviceSession?.session_type === "catalog_service" ? "Volver a Servicios en curso" : "Volver a POS restaurante";
+        },
+        serviceReturnUrl() {
+            const params = new URLSearchParams();
+            if(this.serviceSession?.branch_id) params.set("branch_id", this.serviceSession.branch_id);
+            const page = this.serviceSession?.session_type === "catalog_service" ? "services" : "restaurant";
+            if(page === "restaurant" && this.serviceSession?.station?.service_floor_id) params.set("service_floor_id", this.serviceSession.station.service_floor_id);
+            return `/service_operations/${page}${params.size ? `?${params}` : ""}`;
         }
     },
     watch: {
         search(value) {
+            this.catalogNotice = "";
+            this.scanRequestSequence++;
             this.searchOptions("items", value);
         },
         selectedCategoryId() {
+            this.scanRequestSequence++;
             this.resetOptions("items");
             this.searchOptions("items", this.search);
         },
@@ -757,15 +775,30 @@ export default {
         }
     },
     async mounted() {
-        navbarItem("menu-parent-sales", {addClass: "open"});
+        navbarItem("menu-parent-operations", {addClass: "open"});
         navbarItem("menu-sales-pos", {addClass: "active"});
+        window.addEventListener("keydown", this.handlePosShortcut);
+        document.getElementById("fgPosSaleConfirmationModal")?.addEventListener("hide.bs.modal", this.guardSaleClose);
         await this.initializePage();
     },
+    beforeUnmount() {
+        this.posDisposed = true;
+        window.removeEventListener?.("keydown", this.handlePosShortcut);
+        this.serviceSessionRequestSequence++;
+        this.scanRequestSequence++;
+        this.posFeedbackAbort?.abort();
+        document.getElementById?.("fgPosSaleConfirmationModal")?.removeEventListener("hide.bs.modal", this.guardSaleClose);
+    },
     methods: {
+        guardSaleClose(event) {
+            if(this.saving) event.preventDefault();
+        },
         loadCustomerValidation() {
             return requestCustomerValidation(Requests, this.config.routes.initParams, "pos");
         },
         async initializePage() {
+            if(this.saving || this.posDisposed) return;
+            if(this.hasServiceSessionContext) this.serviceSessionUnavailable = true;
             this.initialLoading = true;
             const ready = await this.loadInitialParams(async () => {
                 const loaded = await this.initParams();
@@ -875,26 +908,43 @@ export default {
             return true;
         },
         async preloadServiceSession() {
-            const sessionId = Number(new URLSearchParams(window.location.search).get("service_session_id") || 0);
-            if(!sessionId) return;
+            if(!this.hasServiceSessionContext) return;
+            const sequence = ++this.serviceSessionRequestSequence;
+            const sessionId = Number(new URLSearchParams(window.location.search).get("service_session_id"));
+            this.serviceSessionUnavailable = true;
+            this.serviceSessionError = "";
+            this.serviceSessionCheckoutComplete = false;
+            this.serviceSessionId = null;
+            this.serviceSession = null;
+            this.cart = [];
+            if(!Number.isSafeInteger(sessionId) || sessionId <= 0) {
+                this.serviceSessionError = "El enlace de la atención no es válido. Vuelve al restaurante y selecciona la mesa.";
+                return;
+            }
 
             const serviceRoutes = Requests.config({entity: "service_operations"}).routes;
             const result = await Requests.get({route: `${serviceRoutes.sessions}/${sessionId}`});
+            if(this.posDisposed || sequence !== this.serviceSessionRequestSequence) return;
 
             if(!Requests.valid({result})) {
-                Alerts.toastrs({type: "warning", subtitle: result.data?.msg || "La atención ya no está disponible."});
+                this.serviceSessionError = "No fue posible consultar la atención. Reintenta o vuelve al restaurante para revisar la mesa.";
                 return;
             }
 
             const session = result.data.data;
             if(!["pending", "in_progress"].includes(session.status)) {
-                Alerts.toastrs({type: "warning", subtitle: "La atención ya fue finalizada y no puede volver a cobrarse."});
+                this.serviceSessionError = "La atención ya fue finalizada o cancelada. No puede volver a cobrarse.";
+                return;
+            }
+            const branch = this.branchOptions.find(branch => branch.id === session.branch_id);
+            if(!branch) {
+                this.serviceSessionError = "La sucursal de esta atención no está disponible para tu usuario.";
                 return;
             }
 
             this.serviceSessionId = session.id;
             this.serviceSession = session;
-            this.selectedBranch = this.branchOptions.find(branch => branch.id === session.branch_id) || this.selectedBranch;
+            this.selectedBranch = branch;
             this.selectedCashSession = this.cashSessionOptions.find(cash => cash.branch_id === session.branch_id) || null;
             this.syncFromCashSession();
 
@@ -904,11 +954,11 @@ export default {
 
             const details = session.items || [];
             if(details.some(detail => !detail.item)) {
-                this.serviceSessionUnavailable = true;
-                Alerts.toastrs({type: "warning", subtitle: "Hay ítems de la atención que ya no están disponibles. Revisa el pedido antes de cobrar."});
+                this.serviceSessionError = "Hay ítems de la atención que ya no están disponibles. Revisa el pedido en el restaurante antes de cobrar.";
                 return;
             }
             this.cart = details.map(detail => ({
+                key: `service-${++this.lineSequence}`,
                 item: detail.item,
                 quantity: Number(detail.quantity || 1),
                 price: Number(detail.unit_price ?? detail.item.price ?? 0)
@@ -916,8 +966,10 @@ export default {
             this.resetPayments();
 
             if(!this.cart.length) {
-                Alerts.toastrs({type: "warning", subtitle: "La atención no contiene detalles disponibles para cobrar."});
+                this.serviceSessionError = "La atención no contiene pedidos disponibles para cobrar.";
+                return;
             }
+            this.serviceSessionUnavailable = false;
         },
         syncBranchDependents() {
             this.selectedSerie = this.serieOptions[0] || null;
@@ -994,12 +1046,20 @@ export default {
             payment.variant = current || options.find(option => option.data?.is_default) || options[0];
 
         },
+        paymentRequiresReference(payment) {
+            return Boolean(payment?.variant?.data?.requires_reference ?? payment?.method?.data?.requires_reference ?? payment?.method?.requires_reference);
+        },
+        paymentReference(payment) {
+            const reference = String(payment.reference || "").trim();
+            return reference || (this.paymentRequiresReference(payment) ? "" : "POS");
+        },
         resetPayments() {
             const payment = {
                 uid: Date.now(),
                 method: this.defaultPaymentMethod(),
                 variant: null,
-                amount: this.fixedNumber(this.total)
+                amount: this.fixedNumber(this.total),
+                reference: ""
             };
 
             this.syncPaymentVariant(payment);
@@ -1020,7 +1080,8 @@ export default {
                 uid: Date.now() + this.payments.length,
                 method: this.paymentMethodOptions.find(method => !this.payments.some(payment => payment.method?.id === method.id)) || this.paymentMethodOptions[0] || null,
                 variant: null,
-                amount: Math.max(this.fixedNumber(this.paymentDifference), 0)
+                amount: Math.max(this.fixedNumber(this.paymentDifference), 0),
+                reference: ""
             };
 
             this.syncPaymentVariant(payment);
@@ -1033,14 +1094,16 @@ export default {
             this.syncDefaultPaymentAmount();
         },
         addItem(item) {
+            if(this.saving || this.serviceSessionUnavailable) return;
             const line = this.cart.find(row => row.item.id === item.id);
 
             if(line) {
-                line.quantity = Utils.sum([line.quantity, 1]);
+                this.increaseCartLine(line);
                 return;
             }
 
             this.cart.push({
+                key: `pos-${++this.lineSequence}`,
                 item,
                 quantity: 1,
                 price: Number(item.price || 0)
@@ -1048,16 +1111,76 @@ export default {
         },
         decreaseItem(itemId) {
             const line = this.cart.find(row => row.item.id === itemId);
-            if(!line) return;
-
+            if(line) this.decreaseCartLine(line);
+        },
+        increaseCartLine(line) {
+            if(this.saving || !this.cart.includes(line)) return;
+            line.quantity = Utils.sum([line.quantity, 1]);
+        },
+        decreaseCartLine(line) {
+            if(this.saving || !this.cart.includes(line)) return;
             line.quantity = Utils.subtract(line.quantity, 1);
-
             if(line.quantity <= 0) {
-                this.cart = this.cart.filter(row => row.item.id !== itemId);
+                this.cart = this.cart.filter(row => row !== line);
             }
         },
         quantityInCart(itemId) {
-            return this.cart.find(row => row.item.id === itemId)?.quantity || 0;
+            return Utils.sum(this.cart.filter(row => row.item.id === itemId).map(row => row.quantity));
+        },
+        setCartLineQuantity(line, value) {
+            const quantity = Number(value);
+            if(this.saving || !this.cart.includes(line) || !Number.isFinite(quantity) || quantity <= 0) return;
+            line.quantity = quantity;
+        },
+        removeCartLine(line) {
+            if(this.saving) return;
+            this.cart = this.cart.filter(row => row !== line);
+        },
+        async requestClearCart() {
+            if(this.saving || !this.cart.length) return;
+            if(await Alerts.confirmAction({title: "¿Vaciar el ticket?", text: "Se quitarán todos los productos de esta venta.", confirmButtonText: "Vaciar ticket", confirmTone: "danger"})) {
+                if(this.saving || this.posDisposed) return;
+                this.clearCart();
+                this.focusProductSearch();
+            }
+        },
+        setMobileView(view) {
+            this.mobileView = view;
+            this.$nextTick(() => { if(view === "ticket") this.$refs.ticket?.focus({preventScroll: true}); });
+        },
+        focusProductSearch() {
+            this.mobileView = "catalog";
+            this.$nextTick(() => this.$refs.productSearch?.focus());
+        },
+        handlePosShortcut(event) {
+            if(event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || this.saving || this.initialLoading || this.initialError || this.serviceSessionUnavailable) return;
+            if(document.querySelector(".modal.show, .swal2-container")) return;
+            if(!["F2", "F4", "F8"].includes(event.key)) return;
+            event.preventDefault();
+            if(event.key === "F2") this.focusProductSearch();
+            if(event.key === "F4") this.setMobileView("ticket");
+            if(event.key === "F8") this.openSaleConfirmation();
+        },
+        async addExactMatch() {
+            const term = String(this.search || "").trim();
+            if(!term || this.saving || this.serviceSessionUnavailable) return;
+            const requestSequence = ++this.scanRequestSequence;
+            const state = this.remoteOptions.items;
+            // Enter cancels the debounce and waits for this exact query, never for stale results.
+            if(state.timer) { clearTimeout(state.timer); state.timer = null; }
+            state.controller?.abort();
+            state.term = term;
+            await this.loadOptions("items", 1);
+            if(requestSequence !== this.scanRequestSequence || this.posDisposed || this.search.trim() !== term || state.term !== term || state.error || state.loading || this.saving) return;
+            const matches = this.options.items.records.filter(item => [item.barcode, item.internal_code].some(code => code != null && String(code).trim().toLocaleLowerCase() === term.toLocaleLowerCase()));
+            if(matches.length === 1 && !state.hasMore) {
+                this.addItem(matches[0]);
+                this.search = "";
+                await this.$nextTick();
+                if(this.posDisposed) return;
+                this.catalogNotice = `${matches[0].name} agregado al ticket.`;
+                this.focusProductSearch();
+            } else this.catalogNotice = "Selecciona el producto del catálogo para agregarlo al ticket.";
         },
         clearCart() {
             this.cart = [];
@@ -1099,41 +1222,41 @@ export default {
         itemImageStyle(item) {
             if(item?.type === "service") {
                 return {
-                    background: "color-mix(in srgb, #fef3c7 78%, #ffffff)",
-                    color: "#b45309"
+                    background: "color-mix(in srgb, var(--fg-warning-soft) 78%, var(--fg-surface))",
+                    color: "var(--fg-warning)"
                 };
             }
 
             if(item?.type === "subscription") {
                 return {
-                    background: "color-mix(in srgb, var(--fg-success-soft) 74%, #ffffff)",
+                    background: "color-mix(in srgb, var(--fg-success-soft) 74%, var(--fg-surface))",
                     color: "var(--fg-success)"
                 };
             }
 
             return {
-                background: "color-mix(in srgb, var(--fg-primary-soft) 78%, #ffffff)",
+                background: "color-mix(in srgb, var(--fg-primary-soft) 78%, var(--fg-surface))",
                 color: "var(--fg-primary-hover)"
             };
         },
         itemCardStyle(item) {
             if(item?.type === "service") {
                 return {
-                    "--fg-pos-item-accent": "#b45309",
-                    "--fg-pos-item-hover": "color-mix(in srgb, #fef3c7 68%, #ffffff)"
+                    "--fg-pos-item-accent": "var(--fg-warning)",
+                    "--fg-pos-item-hover": "color-mix(in srgb, var(--fg-warning-soft) 68%, var(--fg-surface))"
                 };
             }
 
             if(item?.type === "subscription") {
                 return {
                     "--fg-pos-item-accent": "var(--fg-success)",
-                    "--fg-pos-item-hover": "color-mix(in srgb, var(--fg-success-soft) 68%, #ffffff)"
+                    "--fg-pos-item-hover": "color-mix(in srgb, var(--fg-success-soft) 68%, var(--fg-surface))"
                 };
             }
 
             return {
                 "--fg-pos-item-accent": "var(--fg-primary)",
-                "--fg-pos-item-hover": "color-mix(in srgb, var(--fg-primary-soft) 68%, #ffffff)"
+                "--fg-pos-item-hover": "color-mix(in srgb, var(--fg-primary-soft) 68%, var(--fg-surface))"
             };
         },
         openItemDetail(item) {
@@ -1157,27 +1280,33 @@ export default {
             return value ? "Sí" : "No";
         },
         openSaleConfirmation() {
+            if(this.saving || this.serviceSessionUnavailable) return;
             if(!this.cart.length) {
                 Alerts.toastrs({type: "warning", subtitle: "Agrega al menos un producto, servicio o membresía al detalle."});
                 return;
             }
 
+            if(!this.hasOpenCashSessions) {
+                this.setMobileView("ticket");
+                Alerts.toastrs({type: "warning", subtitle: "Abre una caja para registrar ventas POS."});
+                return;
+            }
             if(this.posConfigurationIssue) {
                 Alerts.toastrs({type: "warning", subtitle: this.posConfigurationIssue});
                 return;
             }
 
-            this.showPaymentEditor = false;
+            this.showPaymentEditor = Boolean(this.paymentReferenceIssue);
             Alerts.modals({type: "show", id: "fgPosSaleConfirmationModal"});
         },
         confirmSale() {
+            if(this.saving) return;
             if(!this.canSubmit) {
-                Alerts.toastrs({type: "warning", subtitle: "Revisa los métodos de pago. El total pagado debe cuadrar con la venta."});
+                Alerts.toastrs({type: "warning", subtitle: this.paymentReferenceIssue || "Revisa los métodos de pago. El total pagado debe cuadrar con la venta."});
                 return;
             }
 
-            Alerts.modals({type: "hide", id: "fgPosSaleConfirmationModal"});
-            this.submitSale();
+            return this.submitSale();
         },
         addCustomerPostAction({response = null}) {
             if(!Requests.valid({result: response}) || !response?.data?.customer) return;
@@ -1225,38 +1354,61 @@ export default {
                     payment_method_variant_id: payment.variant?.code || null,
                     name: payment.variant?.label || payment.method?.label || payment.method?.name || null,
                     amount: this.fixedNumber(payment.amount || 0),
-                    reference: "POS",
+                    reference: this.paymentReference(payment),
                     note: null
                 }))
             };
         },
         async submitSale() {
+            if(this.saving) return;
             if(!this.canSubmit) {
-                Alerts.toastrs({type: "warning", subtitle: "Completa caja, cliente, pagos y productos. Los pagos deben cuadrar con el total."});
+                Alerts.toastrs({type: "warning", subtitle: this.paymentReferenceIssue || "Completa caja, cliente, pagos y productos. Los pagos deben cuadrar con el total."});
                 return;
             }
 
             this.saving = true;
             Alerts.loading?.({message: "Generando venta"});
 
-            const result = await Requests.post({
-                route: this.config.routes.store,
-                data: this.buildPayload()
-            });
-
-            this.saving = false;
-            Alerts.close?.();
-            window.Swal?.close?.();
-
+            this.saleError = "";
+            let result;
+            try {
+                result = await Requests.post({route: this.config.routes.store, data: this.buildPayload()});
+            } catch {
+                this.saleError = "No pudimos confirmar el resultado del cobro. Comprueba el listado de ventas antes de volver a cobrar.";
+                if(!this.posDisposed) Alerts.toastrs({type: "error", subtitle: this.saleError});
+                return;
+            } finally {
+                this.saving = false;
+                Alerts.close?.();
+                window.Swal?.close?.();
+            }
+            if(this.posDisposed) return;
             if(!Requests.valid({result})) {
-                Alerts.toastrs({type: "error", subtitle: result.data?.msg || "No fue posible generar la venta."});
+                this.saleError = !result?.bool && !result?.code
+                    ? "No pudimos confirmar el resultado del cobro. Comprueba el listado de ventas antes de volver a cobrar."
+                    : result?.data?.msg || "No fue posible registrar la venta. Revisa los datos y vuelve a intentarlo.";
+                if(result?.errors || result?.data?.errors) {
+                    this.saleError = "";
+                    this.posFeedbackAbort?.abort();
+                    this.posFeedbackAbort = new AbortController();
+                    await presentFormErrors({signal: this.posFeedbackAbort.signal, errors: result.errors || result.data.errors, modalId: "fgPosSaleConfirmationModal", labels: {holder: "Cliente", cash_session: "Caja", details: "Productos", payments: "Pagos", serie: "Comprobante"}, reveal: field => {
+                        if(field.startsWith("payments")) this.showPaymentEditor = true;
+                    }});
+                } else Alerts.toastrs({type: "error", subtitle: this.saleError});
                 return;
             }
-
+            Alerts.modals({type: "hide", id: "fgPosSaleConfirmationModal"});
+            this.mobileView = "catalog";
             Alerts.toastrs({type: "success", subtitle: result.data?.msg || "Venta generada correctamente."});
+            if(this.serviceSessionId) {
+                this.serviceSessionCheckoutComplete = true;
+                this.serviceSessionUnavailable = true;
+                this.$nextTick(() => {
+                    if(!this.posDisposed) this.$refs.serviceReturnLink?.focus();
+                });
+            }
             this.clearCart();
             this.serviceSessionId = null;
-            this.serviceSession = null;
         }
     }
 };

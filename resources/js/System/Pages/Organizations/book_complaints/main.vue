@@ -24,7 +24,10 @@
                 @search="handleSearch"/>
 
             <section class="mb-3" aria-labelledby="book-complaint-list-title">
-                <h2 id="book-complaint-list-title" class="fg-section-title mb-2">Casos registrados</h2>
+                <header class="fg-list-heading">
+                    <h2 id="book-complaint-list-title" class="fg-section-title">{{ listTitle }}</h2>
+                    <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="entityList.extras.loading" @update:modelValue="changeSort"/>
+                </header>
                 <ResponsiveTable>
                     <table class="fg-table fg-entity-table--directory fg-record-table" role="table">
                         <colgroup>
@@ -49,7 +52,7 @@
                         </thead>
                         <tbody role="rowgroup">
                             <tr v-if="entityList.extras.loading" class="fg-table__state" role="row">
-                                <td colspan="7" role="cell"><Loader label="Buscando reclamaciones…"/></td>
+                                <td colspan="7" role="cell"><FgListLoading label="Buscando reclamaciones…"/></td>
                             </tr>
                             <tr v-else-if="entityList.extras.loadFailed" class="fg-table__state" role="row">
                                 <td colspan="7" role="cell">
@@ -117,7 +120,7 @@
 
         </div>
     </InitialLoadTransition>
-    <div class="modal fade fg-modal" aria-labelledby="book-complaint-title" :id="forms[entity].createUpdate.extras.modals.default.id" data-bs-backdrop="static" tabindex="-1" role="dialog">
+    <div class="modal fade fg-modal" aria-labelledby="book-complaint-title" v-on="{ 'hide.bs.modal': guardEntityFormClose }" :id="forms[entity].createUpdate.extras.modals.default.id" data-bs-backdrop="static" tabindex="-1" role="dialog">
         <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
             <div class="modal-content">
                 <div class="fg-modal__header">
@@ -273,9 +276,9 @@
                                                 hasTextBottom
                                                 :textBottomInfo="forms[entity].createUpdate.errors?.status"
                                                 xl="12"
-                                                lg="12">
+                                                lg="12" data-validation-field="status">
                                                 <template v-slot:input>
-                                                    <v-select
+                                                    <FgSelect
                                                         v-model="forms[entity].createUpdate.data.status"
                                                         :options="statuses"
                                                         :class="config.forms.classes.select2"
@@ -293,7 +296,7 @@
                                                 hasTextBottom
                                                 :textBottomInfo="forms[entity].createUpdate.errors?.public_response"
                                                 xl="12"
-                                                lg="12"/>
+                                                lg="12" data-validation-field="public_response"/>
                                             <InputTextArea
                                                 v-model="forms[entity].createUpdate.data.admin_response"
                                                 hasDiv
@@ -305,7 +308,7 @@
                                                 hasTextBottom
                                                 :textBottomInfo="forms[entity].createUpdate.errors?.admin_response"
                                                 xl="12"
-                                                lg="12"/>
+                                                lg="12" data-validation-field="admin_response"/>
                                             <InputTextArea
                                                 v-model="forms[entity].createUpdate.data.status_note"
                                                 hasDiv
@@ -316,7 +319,7 @@
                                                 hasTextBottom
                                                 :textBottomInfo="forms[entity].createUpdate.errors?.status_note"
                                                 xl="12"
-                                                lg="12"/>
+                                                lg="12" data-validation-field="status_note"/>
                                         </div>
                                     </div>
                                 </div>
@@ -329,15 +332,14 @@
                         type="button"
                         class="fg-button fg-button--secondary"
                         data-bs-dismiss="modal"
-                        v-text="MODULE.texts.modal.close">
+                        :disabled="isSaving" v-text="MODULE.texts.modal.close">
                     </button>
                     <button
                         type="button"
                         class="fg-button"
                         @click="saveEntity"
                         :disabled="isSaving">
-                        <i class="fa fa-save"></i>
-                        <span class="ms-2" v-text="MODULE.texts.modal.save"></span>
+                        <span>{{ isSaving ? 'Guardando…' : isUpdate ? 'Guardar cambios' : 'Guardar respuesta' }}</span>
                     </button>
                 </div>
             </div>
@@ -346,7 +348,13 @@
 </template>
 
 <script>
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import FgSelect from "@System/Components/Figma/FgSelect.vue";
+import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
+import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
+import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
@@ -503,8 +511,8 @@ const MODULE = {
 };
 
 export default {
-    components: {ResponsiveTable, TableActionsDropdown, FgEmptyState, FgPageHeader},
-    mixins: [InitialPageMixin],
+    components: {ListOrderSelect, FgSelect, ResponsiveTable, FgListLoading, TableActionsDropdown, FgEmptyState, FgPageHeader},
+    mixins: [EntityFormFeedback, LatestListRequestMixin, InitialPageMixin],
     name: "BookComplaintsMain",
     data() {
 
@@ -514,6 +522,8 @@ export default {
         crudModule.forms[MODULE.config.entity].createUpdate.data = Forms.initFormData(MODULE.formFields);
 
         return {
+            sortDirection: "desc",
+            sortOptions: [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguos primero"}],
             ...crudModule,
             MODULE: MODULE,
             isInitialized: false,
@@ -552,11 +562,12 @@ export default {
         },
         // List
         async listEntity(params = null) {
+            const ticket = this.beginEntityListRequest();
 
             const entityList   = this.lists[this.entity];
             const emptyRecords = {total: 0, data: []};
             const filters      = (entityList.appliedFilters ??= {...entityList.filters});
-            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word};
+            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
 
             entityList.extras.loading = true;
             entityList.extras.loadFailed = false;
@@ -588,22 +599,31 @@ export default {
 
                 }
 
-                const response = await Requests.get({route: requestUrl, data: requestData});
+                const response = await Requests.get({route: requestUrl, data: requestData, signal: ticket.signal});
+                if(!ticket.current()) return;
                 entityList.extras.loadFailed = !response?.bool;
 
                 entityList.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
 
             }catch(error) {
+                if(!ticket.current()) return;
 
                 entityList.extras.loadFailed = true;
                 entityList.records = emptyRecords;
 
             }finally {
+                if(!ticket.current()) return;
 
                 entityList.extras.loading = false;
 
+                this.entityListRequest.finish(ticket);
             }
 
+        },
+        changeSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;
+            this.sortDirection = direction;
+            return this.listEntity({});
         },
         handleSearch() {
             this.entityList.appliedFilters = {...this.entityList.filters};
@@ -662,22 +682,21 @@ export default {
 
             const entityForms = this.forms[this.entity].createUpdate;
 
-            Alerts.swals({});
-
-            entityForms.errors = {};
             this.isSaving = true;
-
+            let feedback;
             try {
+                feedback = await this.beginEntityFeedback("Validando respuesta a la reclamación…");
+                if(!feedback.active) return;
+                entityForms.errors = {};
 
                 const formData   = Utils.cloneJson(entityForms.data);
                 const validation = Forms.validateFormData(formData, this.MODULE.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
 
                 if(!validation.bool) {
-
-                    Alerts.generateAlert({messages: Utils.getErrors({errors: validation.errors}), msgContent: this.config.messages.errorValidate});
+                    entityForms.errors = validation.errors;
                     this.isSaving = false;
+                    await this.presentEntityErrors(entityForms.errors, {feedback});
                     return;
-
                 }
 
                 const preparedData  = Forms.prepareFormData(formData, this.MODULE.formFieldConfig);
@@ -696,7 +715,11 @@ export default {
 
                 const result = await Requests[requestMethod]({route, data: dataToSend, id});
 
+                if(!feedback.active) return;
                 if(Requests.valid({result})) {
+                    await feedback.close();
+                    this.isSaving = false;
+                    await this.$nextTick();
 
                     Alerts.modals({type: "hide", id: entityForms.extras.modals.default.id});
                     Alerts.generateAlert({type: "success", msgContent: result.data.msg});
@@ -710,15 +733,25 @@ export default {
 
                 }else {
 
-                    Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config});
+                    const hasValidationErrors = result?.code === 422 && getValidationIssues(result?.errors).length > 0;
+                    if(!hasValidationErrors) await feedback.close();
+                    Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config,
+                        errorLabels: this.MODULE.errorLabels, showAlert: !hasValidationErrors});
+                    if(hasValidationErrors) {
+                        this.isSaving = false;
+                        await this.presentEntityErrors(entityForms.errors, {feedback});
+                    }
 
                 }
 
             }catch(error) {
+                await feedback?.close();
+                if(this.entityFeedbackAbort?.signal.aborted) return;
 
                 Alerts.generateAlert({type: "error", messages: [error], msgContent: this.config.messages.catchError});
 
             }finally {
+                await feedback?.close();
 
                 this.isSaving = false;
 
@@ -757,6 +790,10 @@ export default {
         },
     },
     computed: {
+        listTitle() {
+            const word = this.entityList.appliedFilters?.word?.trim();
+            return word ? "Resultados de «" + word + "»" : "Casos registrados";
+        },
         entity() {
 
             return this.MODULE.config.entity;

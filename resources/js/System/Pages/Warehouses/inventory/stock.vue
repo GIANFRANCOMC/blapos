@@ -1,8 +1,8 @@
 <template>
     <InventoryListing ref="inventoryListing" :page="page" v-model:filters="filters" :options="listingOptions"
         :initial-loading="initialLoading" :loading="isCurrentViewLoading" :records="currentRecords"
-        :exporting="exporting" :applied-filters="appliedFilters" :applied-warehouse="Boolean(appliedFilters.warehouse?.code)" :error="listError"
-        @search="searchCurrentView" @clear="clearFilters" @export="exportCurrentView" @page="listCurrentView" @retry="retryInventoryList">
+        :exporting="exporting" :applied-filters="appliedFilters" :sort-direction="sortDirection" :sort-options="inventorySortOptions" :applied-warehouse="Boolean(appliedFilters.warehouse?.code)" :error="listError"
+        @sort="changeInventorySort" @search="searchCurrentView" @clear="clearFilters" @export="exportCurrentView" @page="listCurrentView" @retry="retryInventoryList">
         <template #actions>
             <FgButton icon="fa-solid fa-plus" :disabled="initialLoading || initializationFailed || isCurrentViewLoading" data-bs-toggle="modal" data-bs-target="#inventoryMovementModal" @click="prepareMovement()">Registrar operación</FgButton>
         </template>
@@ -42,6 +42,7 @@
         v-model:product-search="alertProductSearch"
         v-model:minimum-status="alertMinimumStatus"
         :minimum-options="stockMinimumOptions"
+        :sort-direction="alertSortDirection"
         :has-search="Boolean(appliedAlertProductSearch || appliedAlertMinimumStatus)"
         :downloading="downloadingAlerts"
         :loading="loadingAlerts"
@@ -50,6 +51,7 @@
         @page="listStockAlerts"
         @retry="listStockAlerts({})"
         @search="searchStockAlerts"
+        @sort="sortStockAlerts"
         @edit="editStock($event, true)"
         @download="downloadStockAlerts"/>
     <StockItemEditor ref="stockEditor" :refresh="refreshEditedStock"/>
@@ -58,9 +60,11 @@
         :warehouse="traceabilityWarehouse"
         :records="traceabilityRecords"
         :loading="loadingTraceability"
+        :sort-direction="traceabilitySortDirection"
         :error="traceabilityError"
         :formatters="{formatDate, movementTypeLabel, originLabel}"
         @page="listTraceability"
+        @sort="sortTraceability"
         @retry="listTraceability({})"/>
     <FormModal modal-id="inventoryMovementModal" title="Registrar operación" modal-class="fg-inventory-dialog"
         modal-size="modal-lg" :keyboard="false" :show-submit="false" :close-disabled="savingMovement">

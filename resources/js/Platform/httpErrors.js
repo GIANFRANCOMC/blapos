@@ -10,7 +10,8 @@ export function normalizeErrorFilters(filters = {}) {
         code: String(filters.code || "").trim(),
         date_from: String(filters.date_from || ""),
         date_to: String(filters.date_to || ""),
-        per_page: Number(filters.per_page) === 50 ? 50 : 25
+        per_page: Number(filters.per_page) === 50 ? 50 : 25,
+        ...(filters.sort_direction === "asc" ? {sort_direction: "asc"} : {})
     };
 }
 

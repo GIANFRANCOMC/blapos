@@ -3,6 +3,7 @@
         ref="importModal"
         :modal-id="`${type}ImportModal`"
         modal-size=""
+        upload-title="2. Selecciona el archivo"
         :resource="resource"
         :instructions="instructions"
         :import-route="importRoute"

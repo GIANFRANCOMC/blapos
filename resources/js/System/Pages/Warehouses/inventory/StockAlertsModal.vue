@@ -23,6 +23,10 @@
                     </div>
                 </div>
 
+                <div class="fg-list-heading">
+                    <h3 class="fg-section-title">{{ hasSearch ? 'Resultados de búsqueda' : 'Alertas abiertas del almacén' }}</h3>
+                    <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading || downloading" @update:model-value="$emit('sort', $event)"/>
+                </div>
                 <section aria-label="Alertas abiertas del almacén" :aria-busy="loading">
                     <InventoryTable :columns="columns" min-width="740px" scroll-records :loading="loading" loading-label="Buscando alertas de stock…"
                         :error="error" :empty="!alerts.data?.length"
@@ -55,6 +59,7 @@
 <script setup>
 import ActionsDropdown from "@System/Components/Generics/ActionsDropdown.vue";
 import FormModal from "@System/Components/Generics/FormModal.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import ProductIdentity from "@System/Components/Generics/ProductIdentity.vue";
 import QuantityValue from "@System/Components/Generics/QuantityValue.vue";
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
@@ -72,7 +77,11 @@ const columns = inventoryViews.stock.columns.map(column =>
     column.label === "Estado del stock" ? {label: "Detectada", width: "19%", align: "center"} : column
 );
 
-defineEmits(["page", "retry", "download", "update:productSearch", "update:minimumStatus", "search", "edit"]);
+const sortOptions = [
+    {code: "desc", label: "Detectadas más recientes"},
+    {code: "asc", label: "Detectadas más antiguas"}
+];
+defineEmits(["page", "retry", "download", "update:productSearch", "update:minimumStatus", "search", "edit", "sort"]);
 defineProps({
     alerts: {type: Object, required: true},
     warehouse: Object,
@@ -80,6 +89,7 @@ defineProps({
     productSearchPlaceholder: {type: String, required: true},
     minimumStatus: Object,
     minimumOptions: {type: Array, required: true},
+    sortDirection: String,
     hasSearch: Boolean,
     downloading: Boolean,
     loading: Boolean,

@@ -25,7 +25,8 @@ final class SupplierController extends BaseController {
 
         return SupplierService::paginate(
             (string) $request->input("word", ""),
-            $this->getPerPage($request, Utilities::$per_page_default)
+            $this->getPerPage($request, Utilities::$per_page_default),
+            $request->input("sort_direction") === "desc" ? "desc" : "asc"
         );
 
     }

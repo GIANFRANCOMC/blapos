@@ -16,7 +16,7 @@
                     <p class="fg-help"><i class="fa-solid fa-warehouse" aria-hidden="true"></i> {{ warehouse?.displayLabel || warehouse?.label }}</p>
                 </div>
                 <div class="fg-grid">
-                    <InputNumber
+                    <InputNumber data-validation-field="quantity"
                         v-model="form.quantity"
                         has-div is-required has-text-bottom
                         title="Stock actual"
@@ -25,7 +25,7 @@
                         :disabled="busy"
                         :text-bottom-info="errors.quantity || []"
                         @enter-key-pressed="save"/>
-                    <InputNumber
+                    <InputNumber data-validation-field="minimum_stock"
                         v-model="form.minimum_stock"
                         has-div is-required has-text-bottom
                         title="Stock mínimo"

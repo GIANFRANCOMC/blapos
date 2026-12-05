@@ -155,7 +155,7 @@ final class PurchaseService {
 
         }
 
-        return $query->orderByDesc("id");
+        return $query->orderBy("id", ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc");
 
     }
 

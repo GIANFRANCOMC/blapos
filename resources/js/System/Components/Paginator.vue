@@ -1,5 +1,5 @@
 <template>
-    <div v-if="!loading" class="fg-pagination">
+    <div v-if="!loading && pagination.data?.length" class="fg-pagination">
         <ListResultCount :pagination="pagination" :loading="loading" :singular="singular" :plural="plural"/>
         <nav v-if="shouldShowPaginator" :aria-label="$attrs['aria-label'] || 'Navegación de páginas'"><ul class="fg-pagination__links">
             <li v-for="(link, index) in displayLinks" :key="itemKey(link, index)"><button type="button" class="fg-pagination__button" :aria-label="ariaLabel(link, index)" :aria-current="link.active ? 'page' : undefined" :disabled="!navigable(link)" @click="onPageClick(link)">{{ displayLabel(link, index) }}</button></li>

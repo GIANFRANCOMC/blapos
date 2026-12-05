@@ -20,6 +20,7 @@ use App\Services\System\Organizations\Companies\{CompanySettingService};
 use App\Services\System\Organizations\{AccessScopeService};
 use App\Services\System\Warehouses\Inventory\{InventoryMovementService};
 use Exception;
+use Illuminate\Auth\Access\{AuthorizationException};
 use Illuminate\Support\Facades\{DB};
 use stdClass;
 
@@ -585,7 +586,7 @@ class SaleService {
 
             if($required) {
 
-                throw new Exception("Abre una caja de la sucursal antes de registrar la venta.");
+                throw new \DomainException("Abre una caja de la sucursal antes de registrar la venta.");
 
             }
 
@@ -597,6 +598,7 @@ class SaleService {
             ->with("register")
             ->where("branch_id", (int) $data["branch_id"])
             ->where("status", "open")
+            ->lockForUpdate()
             ->find($cashSessionId);
 
         if(!$session
@@ -606,7 +608,7 @@ class SaleService {
                 (int) $session->cash_register_id
             )) {
 
-            throw new Exception("La caja seleccionada no está abierta, no pertenece a la sucursal o no está autorizada para el usuario.");
+            throw new \DomainException("La caja seleccionada no está abierta, no pertenece a la sucursal o no está autorizada para el usuario.");
 
         }
 
@@ -976,11 +978,23 @@ class SaleService {
         $restoreStockPolicyEnabled = false;
 
         DB::transaction(function() use (
-            $saleHeader,
+            &$saleHeader,
             $userId,
             &$stockRestored,
             &$restoreStockPolicyEnabled
         ) {
+
+            $saleHeader = SaleHeader::query()
+                ->whereKey($saleHeader->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $branchId = (int) $saleHeader->serie?->branch_id;
+            $actor = User::query()->where("status", "active")->find($userId);
+            if(!$actor || $branchId <= 0 || !AccessScopeService::canAccess($actor, AccessScopeService::BRANCH, $branchId)) {
+
+                throw new AuthorizationException("La venta no está disponible en las sucursales autorizadas.");
+
+            }
 
             $restoreStockPolicyEnabled = (bool) CompanySettingService::value(
                 CompanySettingService::INVENTORY_POLICIES,
@@ -990,7 +1004,7 @@ class SaleService {
 
             if(!in_array($saleHeader->status, ["active"])) {
 
-                throw new Exception("La venta no puede ser anulada.");
+                throw new \DomainException("La venta ya fue anulada o no está disponible para anular.");
 
             }
 
@@ -1206,14 +1220,15 @@ class SaleService {
         $serieIds = $branches->pluck("series.*.id")->flatten();
 
         $query = SaleHeader::whereIn("serie_id", $serieIds)
-            ->with(["serie.documentType", "serie.branch", "holder", "currency", "warehouse", "deliveryMethod", "taxes", "payments"]);
+            ->with(["serie.documentType", "serie.branch", "holder", "currency", "warehouse", "deliveryMethod", "taxes", "payments", "refund:id,sale_header_id,uuid,amount"])
+            ->withExists(["restaurantSession as restaurant_session_exists"]);
 
         // Apply filters
         self::applyFilters($query, $filters);
 
         // Apply ordering
 
-        $query->orderBy("id", "DESC");
+        $query->orderBy("id", ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc");
 
         return $query->paginate($perPage);
 

@@ -8,6 +8,7 @@ use App\Helpers\System\{Numbers, Utilities};
 use App\Models\System\Customers\{Customer};
 use App\Models\System\Finance\{CashSession};
 use App\Models\System\General\{Currency};
+use App\Models\System\Operations\{ServiceSession};
 use App\Models\System\Organizations\{Serie, User};
 use App\Models\System\Warehouses\{Warehouse};
 use Carbon\{Carbon};
@@ -397,6 +398,15 @@ class SaleHeader extends Model {
 
         return $this->hasOne(SaleAccountReceivable::class, "sale_header_id", "id");
 
+    }
+
+    public function refund(): HasOne {
+        return $this->hasOne(SaleRefund::class, "sale_header_id");
+    }
+
+    public function restaurantSession(): HasOne {
+        return $this->hasOne(ServiceSession::class, "sale_header_id")
+            ->where("session_type", "restaurant")->where("status", "completed");
     }
 
 }

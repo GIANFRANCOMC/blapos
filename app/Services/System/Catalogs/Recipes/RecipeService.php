@@ -11,6 +11,7 @@ use DomainException;
 use Illuminate\Contracts\Pagination\{LengthAwarePaginator};
 use Illuminate\Database\Eloquent\{Builder};
 use Illuminate\Support\Facades\{DB};
+use InvalidArgumentException;
 
 final class RecipeService {
 
@@ -23,9 +24,40 @@ final class RecipeService {
         "options.components.item",
     ];
 
+    public static function searchOptions(string $resource, string $search = "", int $page = 1): array {
+
+        $query = Item::query()->with(["currency", "brand"]);
+
+        if($resource === "items") {
+            $query->availableForSale();
+        }elseif($resource === "ingredients") {
+            $query->where("type", "product")->availableForSale();
+        }else {
+            throw new InvalidArgumentException("El recurso de búsqueda no está disponible.");
+        }
+
+        $search = trim($search);
+        $results = $query
+            ->when($search !== "", fn(Builder $query) => $query->where(function(Builder $query) use ($search) {
+                $query->where("name", "like", "%{$search}%")
+                    ->orWhere("internal_code", "like", "%{$search}%")
+                    ->orWhere("barcode", "like", "%{$search}%");
+            }))
+            ->orderBy("name")
+            ->orderBy("id")
+            ->simplePaginate(25, ["*"], "page", max(1, $page));
+
+        return [
+            "records" => $results->items(),
+            "page" => $results->currentPage(),
+            "has_more" => $results->hasMorePages(),
+        ];
+
+    }
+
     public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator {
 
-        return self::getFilteredListQuery($filters)->paginate($perPage);
+        return self::getFilteredListQuery($filters)->paginate($perPage)->appends([...$filters, "per_page" => $perPage]);
 
     }
 
@@ -76,7 +108,7 @@ final class RecipeService {
 
         }
 
-        return $query->orderByDesc("id");
+        return $query->orderBy("id", ($filters["sort_direction"] ?? "desc") === "asc" ? "asc" : "desc");
 
     }
 
@@ -96,6 +128,9 @@ final class RecipeService {
                 "created_by" => $userId,
             ]);
 
+            if(array_key_exists("image_urls", $data)) {
+                Item::query()->whereKey($recipe->item_id)->update(["image_urls" => json_encode($data["image_urls"], JSON_THROW_ON_ERROR), "updated_by" => $userId, "updated_at" => now()]);
+            }
             self::syncChildren($recipe, $data, $userId);
 
             return $recipe->fresh(self::RELATIONS);
@@ -120,6 +155,9 @@ final class RecipeService {
                 "updated_by" => $userId,
             ]);
 
+            if(array_key_exists("image_urls", $data)) {
+                Item::query()->whereKey($recipe->item_id)->update(["image_urls" => json_encode($data["image_urls"], JSON_THROW_ON_ERROR), "updated_by" => $userId, "updated_at" => now()]);
+            }
             self::syncChildren($recipe, $data, $userId);
 
             return $recipe->fresh(self::RELATIONS);

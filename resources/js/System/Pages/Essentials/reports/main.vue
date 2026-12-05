@@ -6,7 +6,7 @@
         <div v-else class="fg-page-content fg-reports">
             <form class="fg-filters fg-filter-grid fg-reports__parameters" aria-label="Parámetros del reporte"
                 @submit.prevent="exportReport({})">
-                <FgField label="Reporte" :error="forms.entity.createUpdate.errors.report">
+                <FgField data-validation-field="report" label="Reporte" :error="forms.entity.createUpdate.errors.report">
                     <FgSelect :model-value="forms.entity.createUpdate.data.report" :options="reports"
                         :disabled="isExporting" :searchable="false" :clearable="false" @update:model-value="changeReport"/>
                 </FgField>
@@ -18,7 +18,7 @@
                     </div>
                 </FgField>
 
-                <FgField v-for="field in reportFields" :key="field.name" :label="field.label" :required="field.required"
+                <FgField :data-validation-field="field.name" v-for="field in reportFields" :key="field.name" :label="field.label" :required="field.required"
                     :error="forms.entity.createUpdate.errors[field.name]" v-slot="{id, invalid, describedBy}">
                     <FgSelect v-if="field.options" v-model="forms.entity.createUpdate.data[selectedReportCode][field.name]"
                         :input-id="id" :options="field.options" :disabled="isExporting" :searchable="false" :clearable="false"/>
@@ -43,7 +43,10 @@
             </div>
 
             <section v-if="selectedReportCode === 'settlements'" aria-labelledby="fg-reports-preview">
-                <h2 class="fg-section-title" id="fg-reports-preview">Vista previa del resumen financiero</h2>
+                <header class="fg-list-heading">
+                    <h2 class="fg-section-title" id="fg-reports-preview">Vista previa del resumen financiero</h2>
+                    <ListOrderSelect :model-value="settlements.sortDirection" :disabled="settlements.loading || !settlements.lastPayload" @update:modelValue="changeSettlementOrder"/>
+                </header>
                 <div class="fg-reports__results" :aria-busy="settlements.loading">
                     <ResponsiveTable>
                         <table class="fg-table fg-record-table fg-reports__table" role="table" aria-labelledby="fg-reports-preview">
@@ -123,6 +126,7 @@ import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts    from "@System/Helpers/Alerts.js";
 import * as Constants from "@System/Helpers/Constants.js";
@@ -175,7 +179,7 @@ function defaultReportFilters() {
 }
 
 export default {
-    components: {FgButton, FgEmptyState, FgField, FgListLoading, FgPageHeader, FgSelect, ResponsiveTable},
+    components: {FgButton, FgEmptyState, FgField, FgListLoading, FgPageHeader, FgSelect, ListOrderSelect, ResponsiveTable},
     mixins: [InitialPageMixin],
     mounted: async function() {
         navbarItem(this.config.entity.page.menu.id, {});
@@ -204,6 +208,7 @@ export default {
                 hasConsulted: false,
                 records: [],
                 error: "",
+                sortDirection: "asc",
                 lastPayload: null
             },
             config: {
@@ -310,6 +315,11 @@ export default {
 
             return form;
         },
+        changeSettlementOrder(direction) {
+            if(this.isExporting || !this.settlements.lastPayload || this.settlements.sortDirection === direction) return;
+            this.settlements.sortDirection = direction;
+            return this.consultSettlements(this.settlements.lastPayload);
+        },
         async consultSettlements(payload) {
             if (this.isExporting) return;
 
@@ -322,7 +332,7 @@ export default {
             try {
                 const result = await Requests.get({
                     route: `${this.config.entity.routes.consult}/settlements`,
-                    data: payload
+                    data: {...payload, sort_direction: this.settlements.sortDirection}
                 });
 
                 if(Requests.valid({result})) {

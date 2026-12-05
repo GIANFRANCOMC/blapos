@@ -1,58 +1,60 @@
-# 26 - Gastos varios
+# 26 - Gastos operativos dentro de Movimientos
 
-Actualizado el 30 de noviembre de 2026.
+Actualizado el 4 de diciembre de 2026.
 
-## Propósito
+## Propósito y acceso
 
-Registra egresos operativos que no corresponden a compras de inventario. Cada gasto conserva empresa, sucursal opcional, responsable, categoría, moneda, medio de pago, referencia y observación.
+Registra egresos operativos que no son compras de inventario. **Gestión de cajas → Movimientos → Gastos** reemplaza el apartado independiente Gastos varios. También se accede desde **Ver ficha de caja → Movimientos → Gastos**, con esa caja fija. Las dos fuentes de Movimientos consultan tablas separadas, con filtros y cursores independientes; ver el gasto y su salida de caja no genera otra operación.
 
-## Caja y trazabilidad
+ID109 conserva sus permisos y habilitación como identidad interna `misc_expenses.index`, sin página propia ni enlaces públicos. No se elimina el módulo ni se transfieren grants a100 o102. `CashPageActions` devuelve source expenses y botones desde109, fuera de caché. Un lector109 entra directamente a Movimientos/Gastos, incluso Sin caja, sin consultar el directorio de cajas ni ledger102 ni saldos100. Leer ledger, crear movimientos manuales y exportar continúan exigiendo102:view/create/export.
 
-- El gasto puede vincularse a una sesión de caja abierta.
-- Cuando existe sesión, `MiscExpenseService` crea un `cash_movement` negativo con origen `misc_expense`.
-- Al anular el gasto de una sesión abierta se anula también el movimiento asociado; no se elimina información histórica. Si el turno ya cerró, la anulación se rechaza para conservar el arqueo confirmado.
-- Sucursales, cajas, monedas, responsables, categorías y medios de pago se validan dentro de la empresa autenticada.
-- Los alcances del colaborador restringen sucursales y cajas visibles y utilizables.
-- El historial de aperturas/cierres de esa caja se consulta dentro de Cajas. La consolidación del catálogo ID101→100 conserva el permiso de consulta `history` y la operación; no cambia el vínculo del gasto, sus movimientos ni la regla de anulación. [Permisos e historial por caja](25_cash_registers.md).
-- Las cinco categorías iniciales se crean de forma idempotente desde `CompanyProvisioningService::enable()`; no dependen de que ya existan empresas al ejecutar la migración.
+El menú inicial usa SystemNavigationSeeder. La migración normal `2026_12_04_000008_integrate_expenses_into_cash_movements_navigation.php` actualiza únicamente las descripciones buscables100/109; conserva ubicación/orden local, estados, roles, permisos, favoritos, métricas y todas las tablas financieras. La navegación pública excluye109 por política; los favoritos antiguos permanecen en BD sin producir enlaces muertos. [Entrada y permisos](25_cash_registers.md).
 
-## Interfaz y rutas
+La configuración de cajas físicas se agrega/edita desde Sucursales, con sus permisos independientes; Gestión de cajas conserva la operación. La migración normal 000009 sólo renombra la entrada 100 y no cambia gastos, origen, saldos ni sus grants109. [Regla de configuración](17_branches.md#configuración-de-cajas-físicas).
 
-- Página: `misc_expenses.index` (`/cashRegisters/miscExpenses`).
-- Consulta por caja dentro de **Ver ficha → Gastos**: GET `/cashRegisters/{id}/miscExpenses` e `/initParams`, POST sobre esa base y PATCH `/{expenseId}/cancel`. Conserva los permisos `view/create/operate` del ID109, independientes de Cajas. La lista de la ficha usa `filter.search/status/date_from/date_to`, diez filas por cursor y envoltura `bool/data`; el listado global conserva su contrato. [Rutas y alcance de la ficha](25_cash_registers.md).
-- Ubicación: **Operaciones y clientes → Caja y gastos → Gastos varios**, junto a Cajas. La migración normal000007 reúne los grupos anteriores sin alterar ID109, sus permisos, gastos o movimientos. La ficha de caja añade Resumen con permiso103 independiente; Gastos global mantiene los registros sin sesión. [Consolidación y validación vigentes](../../../frontend/calidad/CASH_REGISTER_SUMMARY_REVIEW.md).
-- Inicialización: `misc_expenses.initParams`.
-- Listado paginado: `misc_expenses.list`.
-- Registro: `misc_expenses.store`.
-- Anulación: `misc_expenses.cancel`.
+## Alta con caja o sin caja
 
-La ficha atribuye los gastos únicamente por su sesión y caja. Los gastos sin sesión permanecen en esta sección global, aunque compartan sucursal con la caja abierta. Un gasto legado con sucursal nula y sesión relacionada sigue visible bajo los alcances existentes. Registrar desde la ficha exige sesión abierta de esa caja; la sucursal se deriva y el servicio vuelve a autorizar el vínculo bajo bloqueo. Anular un ID ajeno o sin sesión desde la ficha devuelve 404; un turno ya cerrado mantiene el error de negocio 422 y los importes no cambian.
+- **Desde caja**: `cash_source=register`, `cash_session_id` obligatorio y abierto. No se envía branch_id: la sucursal se deriva del turno. El servicio vuelve a autorizar caja/sucursal y comprueba estado bajo bloqueo. Se registra **un** cash_movement negativo con `origin_type=misc_expense` y `origin_id=expense.id`.
+- **Sin caja**: `cash_source=unlinked`, sin cash_session_id. Sucursal opcional autorizada. El gasto se guarda y no crea ningún movimiento ni cambia saldos de caja.
+- Desde una ficha, la caja del path y su sesión abierta son obligatorias; no se acepta el selector cash_source ni otra sucursal/caja. Compartir sucursal no asocia gastos sin sesión a esa ficha.
 
-La ampliación de la ficha se validó en `CashRegisterProfileAccessTest` y `CashRegisterProfileQueriesTest` (14 casos / 321 aserciones), más dos casos de `CashRegisterDetailTenantTest` (653 aserciones) que incluyen el ciclo financiero completo, no sólo Gastos. La prueba conserva un gasto histórico con sucursal nula y sesión válida, excluye los gastos sin sesión del panel y confirma que siguen disponibles en la consulta global. [Evidencia consolidada y límites](25_cash_registers.md).
+Se conservan moneda, categoría, responsable, medio de pago, fecha, referencia, concepto completo, descripción, observación y actor de creación. IDs y precisión monetaria se validan mediante los Requests existentes compuestos; las cinco categorías iniciales siguen aprovisionándose por CompanyProvisioningService, sin sembrar datos financieros desde una migración.
 
-La pantalla permite filtrar, registrar y anular gastos desde `resources/js/System/Pages/Finance/misc_expenses/main.vue`.
+Anular conserva el gasto y registra canceled_at/canceled_by/updated_by. Si estaba ligado, anula su movimiento por origen exacto dentro de la misma transacción. Un gasto de turno cerrado no se puede anular: el arqueo confirmado permanece intacto. El servidor no toma el actor ni el tenant del cuerpo.
 
-Inicialización devuelve `bool/data`, con `data.actions.create` derivado del permiso real de `misc_expenses.store` POST y `data.actions.operate` del permiso de `misc_expenses.cancel` PATCH. La proyección se calcula para el actor actual fuera de la caché de referencias. Un perfil de consulta puede buscar y navegar, pero no ve ni abre Registrar/Anular; la autorización del servidor permanece obligatoria y no depende del flag.
+## API pública
 
-Su controlador, servicio, configuración, FormRequests, Blade y entrada Vue/JS son propios. `MiscExpenseConfigService` usa el contrato BaseConfigService; las sesiones abiertas se consultan fuera de la caché. Los filtros por fecha comparan directamente expense_date y el listado admite hasta 100 filas, con relaciones mínimas y sin preferencias ni auditoría de usuarios. El listado conserva el JSON directo, ahora con navegación por cursor.
+Todas las rutas globales parten de `/cashRegisters/movements/expenses`:
 
-## Contrato del listado por cursor
+| Método y sufijo | Permiso109 | Resultado |
+| --- | --- | --- |
+| GET base |view| Lista por cursor10 y filtro aplicado. |
+| GET /initParams |view| Acciones frescas, sucursales/estados; sólo create añade referencias de alta y turnos abiertos autorizados. |
+| GET /{expenseId} |view| Detalle exacto y trazabilidad, cargado bajo demanda. |
+| POST base |create| Alta explícita register/unlinked; respuesta201 con id/status. |
+| PATCH /{expenseId}/cancel |operate| Anulación válida, respuesta con id/status. |
 
-`GET /cashRegisters/miscExpenses/list` recibe `word`, `branch_id`, `status`, `date_from`, `date_to`, `per_page` y `cursor` opcional en el nivel raíz. `per_page` admite 1–100; sin cursor se consulta el inicio. Enviar `page` produce 422. El servidor conserva el filtro de sucursal/caja efectivo del actor y la búsqueda sobre concepto, referencia, descripción y observación.
+Las equivalentes scoped añaden `/{id}` tras cashRegisters: `/cashRegisters/{id}/movements/expenses`. No incluyen gastos NULLsession; conservan los históricos ligados con branch_id nulo y los alcances previos. El detalle scoped y cancelación de un gasto ajeno/sin vínculo devuelven404. Falta de permiso403, validación o turno cerrado422. Los controllers capturan sólo DomainException conocida; fallos inesperados siguen Handler/UUID sin exponer getMessage SQL.
 
-La respuesta directa contiene `pagination_type: "cursor"`, `data`, `per_page`, `path`, `count`, `next_cursor`, `prev_cursor`, `next_page_url`, `prev_page_url`, `has_next_page` y `has_previous_page`. No incorpora envoltura `bool/data`, total global ni metadatos de páginas numeradas. `count` corresponde únicamente a las filas visibles de esa respuesta.
+Se retiraron `/cashRegisters/miscExpenses`, initParams/list/store/cancel antiguos, las rutas Laravel misc_expenses.*, el controller/config exclusivos y sus Blade/Vue/JS. También se retiraron los antiguos endpoints scoped /{id}/miscExpenses. Permanecen tablas, índices, modelos, búsquedas y MiscExpenseService como dueño del registro/anulación; no hay compatibilidad HTTP obsoleta ni comandos nuevos.
 
-`CashCursorPagination` consulta `expense_date DESC, id DESC` con una frontera de fecha/ID y hasta `per_page + 1` filas, sin COUNT/OFFSET. El regreso conserva ese orden visible. El token opaco queda ligado al tenant, actor, entidad `miscExpenses`, filtros normalizados y tamaño de página; un token malformado, alterado o con contexto distinto devuelve 422 en `errors.cursor`. El alcance se vuelve a aplicar en cada petición y el token no sustituye la autorización. La navegación no constituye una foto inmutable del historial.
+## Filtros, cursor y proyección
 
-Vue conserva los filtros aplicados al navegar y el enlace solicitado al reintentar. Buscar, limpiar, registrar o anular reinicia la navegación. En un error o vacío con cursor ofrece «Volver al inicio»; no presenta un total ni una posición inventada. Las respuestas antiguas o recibidas tras desmontar se descartan. `CursorPaginator` y `CursorPagination.js` comparten este comportamiento con Sesiones y Movimientos; el flujo de anulación sigue verificando sesión abierta bajo bloqueo.
+La consulta global acepta `filter.search/status/branch_id/cash_source/date_from/date_to`. cash_source omitido muestra Todos; register muestra Con caja y unlinked Sin caja. Scoped admite sólo search/status/date_from/date_to. Ambos usan `cursor` opcional; per_page, si se envía, debe ser10. page está prohibido. No se aceptan selectores company_id/tenant_id ni contexto raíz alternativo; la caja scoped es la del path.
 
-La página no devuelve descripción, observación ni fecha de anulación; la búsqueda sigue consultando esos textos en SQL. El selector de sesiones abiertas entrega solo ID, sucursal e identidad de caja mediante una consulta fresca. Crear/anular devuelve `id/status` sin recargar relaciones. La migración base crea directamente los índices por fecha/ID, estado y sucursal, las ocho virtuales y los dos índices de búsqueda al instalar desde cero; no existe un paso adicional de activación. [Mediciones históricas](../benchmarks/2026_11_30_cash_queries.md).
+Las respuestas usan `{bool:true,data:CursorPage}`. La página contiene data/count/per_page/path/next_cursor/prev_cursor/next_page_url/prev_page_url/has_next_page/has_previous_page y pagination_type=cursor; count es sólo esta página. Se ordena expense_date DESC,id DESC con once candidatos máximos por página, sin COUNT/OFFSET. El token liga tenant, actor, fuente, filtros, tamaño y huella de alcance; scoped añade la caja/sucursal derivada. Cambiar contexto o alterar el token devuelve422. La navegación anterior conserva filtros y orden; las mutaciones reinician el cursor.
 
-Registro y anulación reciben al actor explícitamente, verifican sucursal/caja y bloquean la sesión dentro de la transacción. Una caja seleccionada debe pertenecer a la sucursal del gasto. La referencia del movimiento se acota a 100 caracteres y el concepto completo permanece en el gasto.
+La búsqueda adapta search al word interno de MiscExpenseSearch y mantiene las coincidencias de concepto/referencia/descripción/observación. Listas no cargan textos de detalle ni auditoría. El detalle por ID agrega descripción, observación, método de pago y created_at/by,canceled_at/by; las relaciones de actores seleccionan sólo id/name y desactivan eager loads/appends. No se consulta por una referencia textual ambigua para relacionarlo con un movimiento.
 
-La validación funcional del 3 de diciembre en `CashFinancialCycleTenantTest` acreditó el gasto de 12,50 y su anulación dentro de un turno abierto: el saldo pasa de 115,50 a 103,00 y vuelve a 115,50; al cerrar, nuevas escrituras y anulaciones del turno son rechazadas. Se comprobó en dos tenants con saldos exactos, permisos de consulta/operación y alcance de sucursal/caja. Los dos casos finales suman 229 aserciones e incluyen el resto del ciclo de caja, no son 229 pruebas exclusivas de Gastos. [Evidencia y límites de la validación](25_cash_registers.md).
+CashMovementWorkspaceOptionsService consulta sesiones abiertas frescas, nunca el historial completo. Los lectores no cargan categorías, monedas, usuarios ni formularios no autorizados; las referencias del alta se obtienen sólo al abrir la fuente autorizada. La ficha usa CashRegisterProfileOptionsService con una caja fija. [Contrato completo y evidencia funcional](25_cash_registers.md).
 
-[Diseño, rutas y validación de las cinco secciones de Caja](../../../frontend/modulos/caja/README.md).
+## Evidencia de la integración de gastos del 4 de diciembre
+
+El conjunto pertinente de backend aprobó 253 casos únicos / 172428 aserciones y Pint 36, sin contar reejecuciones. QA añade cuatro casos únicos / 1225 aserciones dentro de ese total, con consultas/capacidades y dos ciclos A/B ejecutados una sola vez: un gasto Desde caja crea una salida exacta por origin_id, Sin caja no crea movimientos y la anulación conserva actor/fecha. El saldo de 115,50 pasa a 103 con el gasto ligado y vuelve a 115,50 al anular; el cierre conserva contado 115,50 y diferencia cero. Los filtros/cursor y los rechazos por permiso, tenant, alcance y contexto se mantienen. [Evidencia y límites de la selección](25_cash_registers.md#validación-funcional-del-4-de-diciembre), [manifiesto deduplicado](../../../../storage/app/cash-expense-integration-qa/backend-results.json).
+
+Las mediciones masivas siguientes son evidencia histórica de versiones anteriores, conservada con sus límites. El benchmarking, concurrencia y nuevas mediciones del espacio integrado quedan [pendientes](../../proyecto/PENDIENTES_RENDIMIENTO.md); no son requisito de la entrega funcional.
+
+La configuración posterior en Sucursales se validó por separado:247 casos únicos / 171473 aserciones y Pint 51, sin modificar las reglas financieras de gastos. [Resultados y límites](17_branches.md#validación-de-la-configuración-y-los-permisos).
 
 ## Búsqueda exacta del listado
 
@@ -98,13 +100,13 @@ El mayor p95 base de Gastos fue 99,208 ms entre tamaños 25/100 y profundidades 
 
 ## Archivos principales
 
-- `app/Http/Controllers/System/Finance/MiscExpenseController.php`
+- `app/Http/Controllers/System/Finance/{CashMovementExpenseController,CashRegisterExpenseController}.php`
 - `app/Services/System/Finance/MiscExpenseService.php`
 - `app/Services/System/Finance/MiscExpenseSearch.php`
 - `app/Services/System/Finance/{CashTextCandidates,CashLikePattern}.php`
-- `app/Services/System/Finance/MiscExpenseConfigService.php`
+- `app/Services/System/Finance/{CashMovementWorkspaceOptionsService,CashRegisterProfileOptionsService}.php`
 - `app/Services/System/Finance/{CashCursorPagination,CashCursorPaginator}.php`
-- `app/Http/Requests/System/Finance/{StoreMiscExpenseRequest,MiscExpenseFilterRequest,CancelMiscExpenseRequest}.php`
+- `app/Http/Requests/System/Finance/{StoreMiscExpenseRequest,StoreCashWorkspaceExpenseRequest,StoreCashRegisterExpenseRequest}.php`
 - `app/Models/System/Finance/MiscExpense.php`
-- `routes/System/Finance/MiscExpense.php`
-- `resources/views/System/general/Finance/misc_expenses/main.blade.php`
+- `routes/System/Finance/CashRegister.php`
+- `resources/views/System/general/Finance/cash_registers/main.blade.php`

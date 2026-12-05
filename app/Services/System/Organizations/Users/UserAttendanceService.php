@@ -369,10 +369,23 @@ final class UserAttendanceService {
         ?array $allowedBranchIds = null
     ): LengthAwarePaginator {
 
-        return self::getFilteredQuery($filters, $allowedBranchIds)
-            ->orderByDesc("checked_in_at")
-            ->paginate($perPage);
+        return self::getOrderedListQuery($filters, $allowedBranchIds)->paginate($perPage);
 
+    }
+
+    public static function getOrderedListQuery(array $filters, ?array $allowedBranchIds): Builder {
+        $direction = ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc";
+        return self::getFilteredQuery($filters, $allowedBranchIds)
+            ->orderBy("checked_in_at", $direction)
+            ->orderBy("id", $direction);
+    }
+
+    public static function activeAttendanceForList(array $filters, ?array $allowedBranchIds): ?UserAttendance {
+        if(empty($filters["user_id"])) return null;
+
+        return self::getFilteredQuery($filters, $allowedBranchIds)
+            ->where("status", self::STATUS_ACTIVE)
+            ->first();
     }
 
     public static function getFilteredQuery(

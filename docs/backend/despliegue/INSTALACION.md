@@ -238,12 +238,9 @@ npm ci
 npm run build
 php artisan optimize:clear
 php artisan migrate --database=landlord --path=database/migrations/landlord --force
-php artisan queue:restart
-php artisan optimize
-php artisan up
 ```
 
-Después, migrar cada base tenant de forma explícita. El proyecto no tiene un comando global `tenant:migrate-all`.
+Antes de reabrir la aplicación, migrar cada base tenant de forma explícita. El proyecto no tiene un comando global `tenant:migrate-all`.
 
 Linux/macOS:
 
@@ -261,6 +258,16 @@ Remove-Item Env:TENANT_DB_DATABASE
 ```
 
 Si la configuración estaba cacheada, ejecutar antes `php artisan optimize:clear` para que Laravel lea la variable temporal.
+
+Después de actualizar los esquemas de los tenants, reiniciar los workers y reabrir la aplicación.
+
+```bash
+php artisan queue:restart
+php artisan optimize
+php artisan up
+```
+
+Para diagnosticar un error 500 al guardar en el catálogo justo después de actualizar, busca el `tenant_id` del registro de error en `tenant_databases.public_id` de landlord y comprueba el historial de migraciones en la base indicada por `database_name`. Los editores de Productos, Servicios, Planes de membresía y Recetas y platillos comparten `items.image_urls`, incorporada por `2026_12_05_000001_add_image_urls_to_catalog_items`.
 
 ## 7. Comandos del proyecto
 

@@ -45,7 +45,7 @@ export default {
                 if(generation === this.generation && this.active) this.failed = true;
             } finally {if(generation === this.generation) this.loading = false;}
         },
-        markDirty() {this.$refs.content?.markDirty?.();},
+        markDirty(options) {this.$refs.content?.markDirty?.(options);},
         cancelRequests(options = {}) {
             this.generation += 1; this.loading = false;
             this.$refs.content?.cancelRequests?.(options);

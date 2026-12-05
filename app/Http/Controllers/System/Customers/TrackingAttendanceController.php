@@ -429,7 +429,8 @@ class TrackingAttendanceController extends BaseController {
 
     private function filters(Request $request): array {
 
-        return $request->only(["branch_id", "customer_id", "status", "start_date", "end_date"]);
+        return $request->only(["branch_id", "customer_id", "status", "start_date", "end_date"])
+            + $request->validate(["sort_direction" => ["sometimes", "in:asc,desc"]]);
 
     }
 

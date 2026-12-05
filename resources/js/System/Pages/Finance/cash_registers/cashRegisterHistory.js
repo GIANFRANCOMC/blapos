@@ -5,7 +5,8 @@ export const emptyCashHistoryFilters = () => ({search: "", status: "", date_from
 
 export function cashHistoryFilters(filters = {}) {
     return {...emptyCashHistoryFilters(), search: String(filters.search || "").trim(), status: filters.status || "",
-        date_from: filters.date_from || "", date_to: filters.date_to || "", payment_method_id: filters.payment_method_id || null};
+        date_from: filters.date_from || "", date_to: filters.date_to || "", payment_method_id: filters.payment_method_id || null,
+        ...(filters.sort_direction === "asc" ? {sort_direction: "asc"} : {})};
 }
 
 export function cashHistoryFilterErrors(filters) {

@@ -21,18 +21,18 @@
             </FgEmptyState>
             <form v-else class="fg-filters fg-filter-grid fg-filter-grid--analytics" role="search"
                 aria-label="Filtrar rotación y reposición" @submit.prevent="search">
-                <FgField v-for="field in dates" :key="field.key" :label="field.label" :error="errors[field.key]"
+                <FgField :data-validation-field="field.key" v-for="field in dates" :key="field.key" :label="field.label" :error="errors[field.key]"
                     class="fg-filter-grid__field fg-filter-grid__field--compact" v-slot="{id, invalid, describedBy}">
                     <div class="fg-field__control" :class="{'is-invalid': invalid}">
                         <input :id="id" v-model="draft[field.key]" type="date" class="fg-input"
                             :aria-invalid="invalid || undefined" :aria-describedby="describedBy" :disabled="loading" required/>
                     </div>
                 </FgField>
-                <FgField label="Sucursal" :error="errors.branch_id" class="fg-filter-grid__field">
+                <FgField data-validation-field="branch_id" label="Sucursal" :error="errors.branch_id" class="fg-filter-grid__field">
                     <FgSelect :model-value="draft.branch_id" :options="branches" :reduce="option => option.id"
                         :clearable="false" :searchable="branches.length > 6" :disabled="loading" @update:model-value="selectBranch"/>
                 </FgField>
-                <FgField label="Almacén" :error="errors.warehouse_id" class="fg-filter-grid__field">
+                <FgField data-validation-field="warehouse_id" label="Almacén" :error="errors.warehouse_id" class="fg-filter-grid__field">
                     <FgSelect v-model="draft.warehouse_id" :options="warehouseOptions" :reduce="option => option.id"
                         :clearable="false" :searchable="warehouseOptions.length > 6" :disabled="loading"/>
                 </FgField>
@@ -48,8 +48,11 @@
 
         <section v-if="!initFailed" class="fg-turnover__results" aria-labelledby="fg-turnover-items">
             <header class="fg-turnover__heading">
-                <h2 id="fg-turnover-items" class="fg-section-title">Inventario por almacén</h2>
-                <p v-if="displayedFilters" class="fg-help">{{ displayedFilters }}</p>
+                <div>
+                    <h2 id="fg-turnover-items" class="fg-section-title">Inventario por almacén</h2>
+                    <p v-if="displayedFilters" class="fg-help">{{ displayedFilters }}</p>
+                </div>
+                <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="initialLoading || loading || !applied" @update:modelValue="changeSort"/>
             </header>
             <p class="fg-help fg-turnover__note">El stock y el mínimo son actuales. Las salidas netas del periodo descuentan las devoluciones y las reposiciones por anulación.</p>
             <InventoryTable :columns="columns" min-width="48rem" responsive-cards :loading="initialLoading || loading"
@@ -92,6 +95,7 @@ import FgFilterActions from "@System/Components/Figma/FgFilterActions.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgSkeletonFilterActions from "@System/Components/Figma/FgSkeletonFilterActions.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import ProductIdentity from "@System/Components/Generics/ProductIdentity.vue";
 import QuantityValue from "@System/Components/Generics/QuantityValue.vue";
 import Paginator from "@System/Components/Paginator.vue";
@@ -115,6 +119,12 @@ const all = "all";
 const baseFilters = {from: "", to: "", branch_id: all, warehouse_id: all, replenishment_only: false};
 const draft = reactive({...baseFilters});
 const applied = shallowRef(null);
+const sortDirection = ref("priority");
+const sortOptions = [
+    {code: "priority", label: "Prioridad de reposición"},
+    {code: "asc", label: "Nombre A–Z"},
+    {code: "desc", label: "Nombre Z–A"}
+];
 const branches = shallowRef([]);
 const warehouses = shallowRef([]);
 const records = shallowRef(emptyPagination());
@@ -208,6 +218,12 @@ function goToPage({url}) {
     if (page) return query(page);
 }
 
+function changeSort(direction) {
+    if (loading.value || !applied.value || sortDirection.value === direction) return;
+    sortDirection.value = direction;
+    return query(1);
+}
+
 async function query(page) {
     if (loading.value) return;
     lastPage = page;
@@ -220,7 +236,7 @@ async function query(page) {
     const response = await get({
         route: props.listUrl,
         data: {
-            from, to, page,
+            from, to, page, sort_direction: sortDirection.value,
             branch_id: branch_id === all ? null : branch_id,
             warehouse_id: warehouse_id === all ? null : warehouse_id,
             replenishment_only: replenishment_only ? 1 : 0,

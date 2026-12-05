@@ -59,12 +59,12 @@ class TrackingSubscriptionService {
         // Apply filters
         self::applyFilters($query, $filters);
 
-        // Apply ordering
-
-        $query->orderBy("id", "DESC")
+        $direction = $filters["sort_direction"] ?? null;
+        if(in_array($direction, ["asc", "desc"], true)) $query->orderBy("start_date", $direction);
+        $query->orderBy("id", $direction === "asc" ? "asc" : "desc")
             ->with(["branch", "saleHeader", "customer"]);
 
-        return $query->paginate($perPage);
+        return $query->paginate($perPage)->appends([...$filters, "per_page" => $perPage]);
 
     }
 

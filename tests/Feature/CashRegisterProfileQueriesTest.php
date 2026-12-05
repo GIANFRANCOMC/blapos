@@ -83,11 +83,30 @@ final class CashRegisterProfileQueriesTest extends TestCase {
             $this->assertSame($first->json("data.data"), $this->getJson($second->json("data.prev_page_url"))->assertOk()->json("data.data"));
             $this->assertSame(array_reverse($expected), [...array_column($first->json("data.data"), "id"), ...array_column($second->json("data.data"), "id"), ...array_column($third->json("data.data"), "id")]);
             $this->assertStringNotContainsString("word", $first->json("data.next_page_url"));
+
+            $ascendingFilters = $filters + ["sort_direction" => "asc"];
+            $firstAscending = $this->getJson($this->path($panel)."?".http_build_query(["filter" => $ascendingFilters]))->assertOk()->assertJsonCount(10, "data.data");
+            $secondAscending = $this->getJson($firstAscending->json("data.next_page_url"))->assertOk()->assertJsonCount(10, "data.data");
+            $thirdAscending = $this->getJson($secondAscending->json("data.next_page_url"))->assertOk()->assertJsonCount(3, "data.data");
+            $this->assertSame($firstAscending->json("data.data"), $this->getJson($secondAscending->json("data.prev_page_url"))->assertOk()->json("data.data"));
+            $this->assertSame($expected, [...array_column($firstAscending->json("data.data"), "id"), ...array_column($secondAscending->json("data.data"), "id"), ...array_column($thirdAscending->json("data.data"), "id")]);
+            $this->getJson($this->path($panel)."?".http_build_query(["filter" => $filters, "cursor" => $firstAscending->json("data.next_cursor")]))->assertUnprocessable()->assertJsonValidationErrors("cursor");
+            if($panel === "movements") {
+                $exported = app(CashMovementService::class)->registerMovementsForExport($this->register, $ascendingFilters, (int) $this->actor->id);
+                $this->assertSame($expected, $exported->pluck("id")->all());
+            }
+
             $otherPanel = $panel === "movements" ? "miscExpenses" : "movements";
             $this->getJson($this->path($otherPanel)."?".http_build_query(["filter" => $filters, "cursor" => $first->json("data.next_cursor")]))->assertUnprocessable()->assertJsonValidationErrors("cursor");
         }
-        $global = $this->getJson("/cashRegisters/miscExpenses/list?".http_build_query(["word" => "Relacionado Ñ", "per_page" => 100]))->assertOk()->assertJsonCount(25, "data");
-        $this->assertContains($unassigned, array_column($global->json("data"), "id"));
+        $global = $this->getJson("/cashRegisters/movements/expenses?".http_build_query(["filter" => ["search" => "Relacionado Ñ"]]))->assertOk()->assertJsonCount(10, "data.data");
+        $ids = array_column($global->json("data.data"), "id");
+        while($global->json("data.next_page_url")) {
+            $global = $this->getJson($global->json("data.next_page_url"))->assertOk();
+            array_push($ids, ...array_column($global->json("data.data"), "id"));
+        }
+        $this->assertCount(25, $ids);
+        $this->assertContains($unassigned, $ids);
     }
 
     public function test_scoped_financial_services_revalidate_the_path_and_closed_turn_under_their_transaction_lock(): void {
@@ -125,6 +144,6 @@ final class CashRegisterProfileQueriesTest extends TestCase {
     }
 
     private function path(string $panel): string {
-        return "/cashRegisters/".$this->register."/".$panel;
+        return "/cashRegisters/".$this->register."/".($panel === "miscExpenses" ? "movements/expenses" : $panel);
     }
 }

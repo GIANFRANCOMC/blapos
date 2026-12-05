@@ -14,13 +14,19 @@ La interfaz autenticada utiliza un único shell Vue. Cambiar entre el listado y 
 
 Las vistas Blade anteriores de listado y detalle se eliminaron. Ninguna página autenticada debe agregar un nuevo `@vite` propio: las funcionalidades deben incorporarse al entry `resources/js/Platform/app.js` y dividirse en componentes.
 
+### Listados
+
+Clientes tenant y Errores HTTP reutilizan la tabla FG del directorio de Clientes. La cabecera, el borde, el espaciado, el alternado de filas y los estados de consulta comparten los mismos estilos. La tabla conserva el desplazamiento horizontal cuando las columnas lo requieren. En móvil, las filas pasan al formato de registros con etiquetas visibles y conservan sus datos y acciones. El encabezado y el pie de paginación quedan fuera de la superficie de la tabla. El encabezado muestra el título de los resultados y **Ordenado por**. Los botones **Buscar** conservan la lupa y la etiqueta visible.
+
+**Clientes tenant** ordena por nombre visible (subdominio) de A–Z o de Z–A. El listado solicita al servidor la primera página del nuevo orden con los filtros vigentes. Enter también aplica los cambios del formulario.
+
 ### Errores HTTP
 
 La navegación del shell ofrece Clientes y Errores HTTP y conserva acceso directo, recarga y atrás/adelante. La nueva vista muestra origen, UUID completo, código y fechas sin cargar un catálogo completo de tenants. El detalle del cliente permite abrir su historial con el mismo contexto.
 
-Los filtros de texto no muestran contador. La tabla conserva el scroll horizontal en su contenedor responsive; la cabecera de resultados y el pie de cursor quedan fuera del panel. Carga, vacío inicial, filtros sin coincidencias, fallo de consulta y sesión terminada se distinguen. El detalle técnico se solicita sólo al abrir un registro y conserva el UUID copiable. La fecha visible y los límites de los filtros corresponden a la zona indicada por la API.
+Los filtros de texto no muestran contador. Carga, vacío inicial, filtros sin coincidencias, fallo de consulta y sesión terminada se distinguen dentro de la tabla. El detalle técnico se solicita sólo al abrir un registro y conserva el UUID copiable. La fecha visible y los límites de los filtros corresponden a la zona indicada por la API.
 
-El listado tiene un título de 24 px y un indicador compacto del origen consultado, que permanece visible durante carga y error. En escritorio, Buscar y Limpiar se alinean con los campos; en móvil se apilan los filtros y las fechas quedan juntas. Las filas se leen como Código, Solicitud, UUID, fecha de Lima y acciones: método/ruta agrupados, UUID completo naranja y botones de ancho estable. `HttpErrorStatus.vue` comparte la presentación de códigos 4xx/5xx entre tabla y detalle. No hay contadores globales ni orden alternativo de la consulta.
+El listado tiene un título de 24 px y un indicador compacto del origen consultado, que permanece visible durante carga y error. En escritorio, Buscar y Limpiar se alinean con los campos. En móvil se apilan los filtros y las fechas quedan juntas. Las filas muestran código, método y ruta, UUID, fecha de Lima y acciones. `HttpErrorStatus.vue` comparte la presentación de códigos 4xx/5xx entre tabla y detalle. El selector de orden admite **Más recientes primero** y **Más antiguos primero**. Cambiar el orden reinicia el cursor y conserva los filtros aplicados. El CSV usa la misma secuencia.
 
 La [revisión del listado](../calidad/PLATFORM_HTTP_ERRORS_INTERFACE_REVIEW.md) documenta los estados, anchos y flujos verificados. El rediseño conserva las funciones de búsqueda, cursor, selección de tenant, historial y exportación.
 

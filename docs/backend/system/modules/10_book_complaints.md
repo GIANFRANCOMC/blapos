@@ -4,6 +4,8 @@
 
 Permite administrar reclamos, quejas y sugerencias recibidas desde System o Guest. Su entrada de System se encuentra en **Operaciones y clientes → Gestión de clientes**. El traslado conserva el ID 45, sus rutas y permisos; la atención pública de Guest mantiene su contrato.
 
+El listado de System ordena los casos por fecha de registro antes de paginar. Cambiar el orden conserva la búsqueda aplicada.
+
 ## Archivos
 
 - Ruta: `routes/System/Organizations/BookComplaint.php`
@@ -66,3 +68,7 @@ Los filtros de estado, tipo, sucursal y fecha de creación conservan el contexto
 - La modal muestra adjuntos descargables y el historial de estados sin mezclarlos con la respuesta administrativa.
 - La nota de cambio de estado se envia como `status_note` para mantener trazabilidad de la atencion.
 - El listado interno carga adjuntos e historial para que la modal de gestion tenga informacion completa sin una segunda consulta.
+
+## Estándar compartido de interfaz · 2026-12-04
+
+Este apartado adopta los patrones aplicables de Clientes: feedback de campos, conservación del borrador, botones de guardado y controles FG. La [revisión transversal](../../../frontend/calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra los cambios concretos y su evidencia. Se conservan rutas, validación del servidor, permisos, precisión y aislamiento del tenant. Las pruebas funcionales se distinguen de la evidencia histórica de escala; nuevas mediciones permanecen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).

@@ -65,11 +65,12 @@ final class CashRegisterProfileAccessTest extends TestCase {
         $this->assertTrue(CompanySectionService::getNavigationSections($this->role)->flatMap->subSections->contains("id", 100));
         $this->get("/cashRegisters")->assertOk();
         $params = $this->getJson("/cashRegisters/initParams")->assertOk()
-            ->assertJsonPath("config.tabs", ["summary" => false, "history" => false, "movements" => true, "expenses" => false])
+            ->assertJsonPath("config.tabs", ["summary" => false, "history" => false, "movements" => true])
+            ->assertJsonPath("config.movementSources", ["ledger" => true, "expenses" => false])
             ->assertJsonPath("config.actions", ["view" => false, "history" => false, "create" => false, "operate" => false]);
         $params->assertJsonPath("config.paymentMethods", []);
         $this->getJson("/cashRegisters/list")->assertOk()->assertJsonMissingPath("data.0.current_amount")->assertJsonMissingPath("data.0.open_session")->assertJsonMissingPath("data.0.is_open");
-        $this->getJson($this->path("movements")."/initParams")->assertOk()->assertJsonPath("data.actions", ["create" => false, "export" => false])->assertJsonPath("data.openSession", null);
+        $this->getJson($this->path("movements")."/initParams")->assertOk()->assertJsonPath("data.actions", ["create" => false, "export" => false, "createExpense" => false])->assertJsonPath("data.openSession", null);
         $this->getJson($this->path("miscExpenses")."/initParams")->assertForbidden();
         $this->getJson($this->path("sessions"))->assertForbidden();
         DB::table("companies_sub_sections")->where("sub_section_id", 100)->update(["status" => "inactive"]);
@@ -87,7 +88,7 @@ final class CashRegisterProfileAccessTest extends TestCase {
         $cache = CashRegisterConfigService::getInitParams("directory", (int) $this->actor->id);
         $this->assertFalse(property_exists($cache->config, "tabs"));
         $this->assertFalse(property_exists($cache->config, "actions"));
-        $this->getJson("/cashRegisters/initParams")->assertOk()->assertJsonPath("config.tabs", ["summary" => false, "history" => false, "movements" => false, "expenses" => true]);
+        $this->getJson("/cashRegisters/initParams")->assertOk()->assertJsonPath("config.tabs", ["summary" => false, "history" => false, "movements" => true])->assertJsonPath("config.movementSources", ["ledger" => false, "expenses" => true]);
         $readOnly = $this->getJson($this->path("miscExpenses")."/initParams")->assertOk()->assertJsonPath("data.actions", ["create" => false, "operate" => false]);
         foreach(["currencies", "categories", "users", "paymentMethods", "cashSessions", "branches"] as $field) $readOnly->assertJsonMissingPath("data.".$field);
         $this->postJson($this->path("miscExpenses"), [])->assertForbidden();
@@ -106,15 +107,40 @@ final class CashRegisterProfileAccessTest extends TestCase {
         foreach([100 => ["history"], 102 => ["view"], 109 => ["view"]] as $module => $actions) $this->grant($module, $actions);
         $branch = (int) DB::table("cash_registers")->where("id", $this->register)->value("branch_id");
         foreach(["sessions", "movements", "miscExpenses"] as $panel) {
-            foreach(["company_id" => 1, "tenant_id" => 1, "cash_register_id" => $this->register, "register_id" => $this->register, "branch_id" => $branch] as $field => $value) {
+            foreach(["company_id" => 1, "tenant_id" => 1, "cash_register_id" => $this->register, "register_id" => $this->register, "branch_id" => $branch, "cash_source" => "unlinked"] as $field => $value) {
                 $this->getJson($this->path($panel)."?".http_build_query([$field => $value]))->assertUnprocessable()->assertJsonValidationErrors($field);
                 $this->getJson($this->path($panel)."/initParams?".http_build_query([$field => $value]))->assertUnprocessable()->assertJsonValidationErrors($field);
             }
         }
     }
 
+    public function test_movement_workspace_sources_and_create_buttons_do_not_transfer_read_or_write_permissions(): void {
+        $this->grant(109, ["view", "create", "operate"]);
+        $this->getJson("/cashRegisters/initParams")->assertOk()
+            ->assertJsonPath("config.workspace", ["registers" => false, "movements" => true])
+            ->assertJsonPath("config.movementSources", ["ledger" => false, "expenses" => true])
+            ->assertJsonPath("config.movementActions", ["createMovement" => false, "createExpense" => true])
+            ->assertJsonPath("config.actions.view", false);
+        $this->getJson("/cashRegisters/movements")->assertForbidden();
+        $this->getJson("/cashRegisters/movements/initParams")->assertForbidden();
+        $this->getJson("/cashRegisters/movements/export")->assertForbidden();
+        $this->postJson("/cashRegisters/movements", [])->assertForbidden();
+        $this->getJson("/cashRegisters/movements/expenses")->assertOk();
+        $this->getJson("/cashRegisters/movements/expenses/initParams")->assertOk()->assertJsonPath("data.actions", ["create" => true, "operate" => true]);
+        $this->assertSame([100], CompanySectionService::getNavigationSections($this->role)->flatMap->subSections->pluck("id")->all());
+        $this->assertSame([109], RolePermissionService::allowedSubSectionIds($this->role));
+        $this->grant(102, ["view"]);
+        $this->getJson("/cashRegisters/movements/initParams")->assertOk()
+            ->assertJsonPath("data.actions", ["create" => false, "export" => false, "createExpense" => true])
+            ->assertJsonMissingPath("data.cashSessions");
+        $this->grant(109, ["create", "operate"]);
+        $this->getJson("/cashRegisters/initParams")->assertOk()->assertJsonPath("config.movementActions.createExpense", false)->assertJsonPath("config.movementSources.expenses", false);
+        $this->getJson("/cashRegisters/movements/expenses")->assertForbidden();
+        $this->getJson("/cashRegisters/movements/expenses/initParams")->assertForbidden();
+    }
+
     private function path(string $panel): string {
-        return "/cashRegisters/".$this->register."/".$panel;
+        return "/cashRegisters/".$this->register."/".($panel === "miscExpenses" ? "movements/expenses" : $panel);
     }
 
     private function grant(int $module, array $actions): void {

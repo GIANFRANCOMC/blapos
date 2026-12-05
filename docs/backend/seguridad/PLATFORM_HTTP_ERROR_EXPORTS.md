@@ -27,7 +27,7 @@ El cliente espera al menos un segundo entre avances, también cuando otro proces
 | `POST /api/httpErrors/exports/{uuid}/cancel` | Cancela una tarea activa propia |
 | `GET /api/httpErrors/exports/{uuid}/download` | Descarga nativa del CSV completo autorizado |
 
-La creación admite únicamente `uuid`, `code`, `date_from` y `date_to`. Rechaza parámetros extra, incluidos cursor, tamaño de página o selección arbitraria de base. Las acciones no admiten parámetros. Una segunda creación con una tarea activa devuelve 409 con su estado para recuperar la preparación existente, incluso si corresponde a otros filtros/origen; la interfaz muestra los originales explícitamente.
+La creación admite `uuid`, `code`, `date_from`, `date_to` y `sort_direction`. El orden aplicado queda registrado con la tarea. Rechaza parámetros extra, incluidos cursor, tamaño de página o selección arbitraria de base. Las acciones no admiten parámetros. Una segunda creación con una tarea activa devuelve 409 con su estado para recuperar la preparación existente. La interfaz muestra el origen y los filtros de esa tarea.
 
 Las respuestas JSON contienen `data.id`, `status`, `rows`, `bytes`, `expires_at`, `context`, `filters`, `download_url`, `message`, `failure_code` y `error_id`. No contienen filas del CSV, cursor interno, rutas de archivo, IDs incrementales ni configuración de conexiones. Sólo `ready` expone `download_url`. Los estados son `queued`, `processing`, `ready`, `cancelled`, `failed` y `expired`.
 
@@ -35,7 +35,7 @@ Descargar antes de terminar devuelve 409; un archivo vencido, perdido o incomple
 
 ## Preparación, recuperación y límites
 
-`HttpErrorExportService` guarda progreso en landlord y `HttpErrorCsvFile` escribe el archivo privado. Cada consulta selecciona únicamente la proyección técnica para las once columnas de salida y el ID necesario para avanzar; origen y hora local se derivan al escribir. Usa `occurred_at DESC, id DESC`, techo de PK y búsqueda por tupla. No hay COUNT/OFFSET sobre los incidentes, hidratación masiva de modelos ni colección de todas las filas.
+`HttpErrorExportService` guarda progreso en landlord y `HttpErrorCsvFile` escribe el archivo privado. Cada consulta selecciona la proyección técnica para las once columnas de salida y el ID necesario para avanzar. Origen y hora local se derivan al escribir. Usa el orden aplicado sobre `occurred_at` e `id`, descendente por defecto, con techo de PK y búsqueda por tupla. No hay COUNT/OFFSET sobre los incidentes, hidratación masiva de modelos ni colección de todas las filas.
 
 La configuración está en `config/http-error-exports.php`:
 

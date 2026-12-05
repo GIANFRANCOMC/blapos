@@ -33,40 +33,57 @@
                 </div>
             </section>
 
-            <section class="fg-entity-list">
-                <div class="table-responsive">
-                    <table class="table fg-entity-table mb-0">
-                        <thead class="fg-table-header-surface">
-                            <tr>
-                                <th>Perfil de acceso</th>
-                                <th>Módulos permitidos</th>
-                                <th>Colaboradores</th>
-                                <th>Estado</th>
-                                <th class="text-center"><span class="visually-hidden">Acciones</span></th>
+            <header class="fg-list-heading">
+                <h2 id="roles-list-title" class="fg-section-title">{{ listTitle }}</h2>
+                <ListOrderSelect :model-value="sortDirection" :disabled="loading" @update:modelValue="changeSort"/>
+            </header>
+            <section class="fg-entity-list" aria-labelledby="roles-list-title">
+                <ResponsiveTable :aria-busy="loading">
+                    <table class="fg-table fg-entity-table mb-0 fg-record-table" role="table">
+                        <colgroup>
+                            <col style="width: 34%">
+                            <col style="width: 29%">
+                            <col style="width: 16%">
+                            <col style="width: 14%">
+                            <col style="width: 7%">
+                        </colgroup>
+                        <thead class="fg-table-header-surface" role="rowgroup">
+                            <tr role="row">
+                                <th role="columnheader" scope="col">Perfil de acceso</th>
+                                <th role="columnheader" scope="col">Módulos permitidos</th>
+                                <th role="columnheader" scope="col">Colaboradores</th>
+                                <th class="fg-align-center" role="columnheader" scope="col">Estado</th>
+                                <th class="text-center" role="columnheader" scope="col"><span class="visually-hidden">Acciones</span></th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <tr class="fg-table__state" v-if="loading">
-                                <td colspan="5" class="py-4"><Loader/></td>
+                        <tbody role="rowgroup">
+                            <tr class="fg-table__state" v-if="loading" role="row">
+                                <td colspan="5" role="cell"><FgListLoading label="Buscando perfiles de acceso…"/></td>
                             </tr>
                             <template v-else-if="records.total > 0">
-                                <tr v-for="role in records.data" :key="role.id">
-                                    <td>
+                                <tr v-for="role in records.data" :key="role.id" role="row">
+                                    <td role="cell" class="fg-record-table__identity">
                                         <strong class="fg-roles__name">{{ role.name }}</strong>
                                         <span class="fg-roles__access-type">
                                             {{ roleAccessType(role) }}
                                         </span>
                                     </td>
-                                    <td>
-                                        <span class="fg-roles__metric">
-                                            {{ roleModuleSummary(role) }}
-                                        </span>
+                                    <td role="cell">
+                                        <span class="fg-record-table__label" aria-hidden="true">Módulos permitidos</span>
+                                        <div class="fg-record-table__value">
+                                            <span class="fg-roles__metric">
+                                                {{ roleModuleSummary(role) }}
+                                            </span>
+                                        </div>
                                     </td>
-                                    <td>{{ role.users_count || 0 }}</td>
-                                    <td>
+                                    <td role="cell">
+                                        <span class="fg-record-table__label" aria-hidden="true">Colaboradores</span>
+                                        <div class="fg-record-table__value">{{ role.users_count || 0 }}</div>
+                                    </td>
+                                    <td role="cell" class="fg-record-table__state">
                                         <StatusBadge :status="role.status" :formatted-status="role.formatted_status || statusLabel(role.status)"/>
                                     </td>
-                                    <td class="text-center">
+                                    <td class="text-center fg-record-table__actions" role="cell">
                                         <TableActionsDropdown :label="`Acciones de ${role.name}`">
                                             <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#roleModal" @click="openModal(role)"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Editar perfil</span></button></li>
                                             <li><button type="button" class="dropdown-item" @click="duplicateRole(role)"><i class="fa-solid fa-copy" aria-hidden="true"></i><span>Duplicar perfil</span></button></li>
@@ -74,33 +91,33 @@
                                     </td>
                                 </tr>
                             </template>
-                            <tr class="fg-table__state" v-else>
-                                <td colspan="5"><FgEmptyState :title="appliedFilters?.word ? 'No hay coincidencias' : 'Aún no hay perfiles de acceso'" :description="appliedFilters?.word ? 'Prueba con otros filtros.' : undefined"/></td>
+                            <tr class="fg-table__state" v-else role="row">
+                                <td colspan="5" role="cell"><FgEmptyState :title="appliedFilters?.word ? 'No hay coincidencias' : 'Aún no hay perfiles de acceso'" :description="appliedFilters?.word ? 'Prueba con otros filtros.' : undefined"/></td>
                             </tr>
                         </tbody>
                     </table>
-                </div>
+                </ResponsiveTable>
             </section>
 
             <Paginator :links="records.links" :pagination="records" :loading="loading" @clickPage="listRoles"/>
         </main>
     </InitialLoadTransition>
 
-    <div id="roleModal" class="modal fade fg-modal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+    <div v-on="{ 'hide.bs.modal': guardEntityFormClose }" id="roleModal" class="modal fade fg-modal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered modal-xl">
             <div class="modal-content">
                 <div class="modal-header fg-modal__header">
                     <h2 class="modal-title fg-modal__title fg-entity-modal__title--form">
                         {{ editingId ? "EDITAR PERFIL DE ACCESO" : "AGREGAR PERFIL DE ACCESO" }}
                     </h2>
-                    <button type="button" class="fg-modal-close" data-bs-dismiss="modal" aria-label="Cerrar">
+                    <button type="button" class="fg-modal-close" data-bs-dismiss="modal" :disabled="saving" aria-label="Cerrar">
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                     </button>
                 </div>
 
                 <div class="modal-body fg-modal__body">
                     <div class="row g-3">
-                        <InputText
+                        <InputText data-validation-field="name"
                             v-model="form.name"
                             hasDiv
                             title="Nombre del perfil"
@@ -112,7 +129,7 @@
                             :textBottomInfo="firstError(errors.name)"
                             xl="5"
                             lg="5"/>
-                        <div class="form-group col-xl-3 col-lg-3">
+                        <div data-validation-field="status" class="form-group col-xl-3 col-lg-3">
                             <label class="form-label">Estado</label>
                             <v-select
                                 v-model="form.status"
@@ -220,13 +237,13 @@
                         </small>
                     </div>
 
-                    <section class="fg-roles__scopes">
+                    <section data-validation-field="permissions" tabindex="-1" class="fg-roles__scopes">
                         <header class="fg-roles__scopes-head">
                             <strong>Alcance operativo</strong>
                             <small>Limita dónde puede trabajar el perfil. Estas restricciones también se validan en el servidor.</small>
                         </header>
                         <div class="fg-roles__scope-grid">
-                            <article v-for="scope in scopeDefinitions" :key="scope.type" class="fg-roles__scope">
+                            <article :data-validation-field="scope.errorField" v-for="scope in scopeDefinitions" :key="scope.type" class="fg-roles__scope">
                                 <label class="fg-entity-switch" :for="`role-scope-${scope.type}`">
                                     <input
                                         :id="`role-scope-${scope.type}`"
@@ -264,13 +281,13 @@
                 </div>
 
                 <div class="modal-footer fg-modal__footer">
-                    <button ref="closeModal" type="button" class="fg-button fg-button--secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button ref="closeModal" type="button" class="fg-button fg-button--secondary" data-bs-dismiss="modal" :disabled="saving">Cerrar</button>
                     <button
                         type="button"
-                        :class="['fg-button', editingId && 'fg-button--edit']"
+                        class="fg-button"
                         :disabled="saving"
                         @click="saveRole">
-                        Guardar perfil de acceso
+                        {{ saving ? 'Guardando…' : editingId ? 'Guardar cambios' : 'Guardar perfil de acceso' }}
                     </button>
                 </div>
             </div>
@@ -279,6 +296,10 @@
 </template>
 
 <script>
+import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
+import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
+import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
@@ -293,9 +314,9 @@ import StatusBadge from "@System/Components/Generics/StatusBadge.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
 import RolesSkeleton from "./RolesSkeleton.vue";
 
-
 export default {
-    components: {FgEmptyState, FgPageHeader, SearchButton, InitialLoadTransition, SearchInput, StatusBadge, TableActionsDropdown, RolesSkeleton},
+    mixins: [EntityFormFeedback],
+    components: {ListOrderSelect, ResponsiveTable, FgListLoading, FgEmptyState, FgPageHeader, SearchButton, InitialLoadTransition, SearchInput, StatusBadge, TableActionsDropdown, RolesSkeleton},
     async mounted() {
         navbarItem("menu-parent-configuration", {addClass: "open"});
         navbarItem("menu-configuration-roles", {});
@@ -316,6 +337,7 @@ export default {
             editingId: null,
             records: {total: 0, data: []},
             appliedFilters: null,
+            sortDirection: "asc",
             filters: {word: ""},
             options: {
                 sections: [],
@@ -371,6 +393,11 @@ export default {
             this.options.cashRegisters = result.data?.config?.cashRegisters || [];
             this.options.warehouses = result.data?.config?.warehouses || [];
         },
+        changeSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;
+            this.sortDirection = direction;
+            return this.listRoles();
+        },
         async listRoles({url = null, applyFilters = false} = {}) {
             if(applyFilters || !this.appliedFilters) this.appliedFilters = {...this.filters};
             this.loading = true;
@@ -379,7 +406,7 @@ export default {
                 this.records = Requests.emptyPagination();
                 const result = await Requests.get({
                     route: url || this.config.entity.routes.list,
-                    data: {word: this.appliedFilters.word}
+                    data: {word: this.appliedFilters.word, sort_direction: this.sortDirection}
                 });
                 this.records = result?.bool ? (result.data || Requests.emptyPagination()) : Requests.emptyPagination();
             } finally {
@@ -515,53 +542,62 @@ export default {
         },
         async saveRole() {
             if(this.saving) return;
-
-            const canContinue = await this.confirmRoleImpact();
-            if(!canContinue) return;
-
             this.saving = true;
-            this.errors = {};
-            Alerts.swals({
-                type: "loading",
-                message: this.editingId ? "Actualizando perfil" : "Agregando perfil"
-            });
+            let feedback;
+            try {
 
-            const data = {
-                name: this.form.name,
-                is_full_access: this.form.isFullAccess,
-                permissions: this.form.isFullAccess ? [] : this.form.selectedIds.map(id => ({
-                    sub_section_id: id,
-                    actions: this.form.selectedActions[id] || this.actionCodesForModule(id)
-                })),
-                branch_scope_mode: this.form.isFullAccess ? "all" : this.form.branchScopeMode,
-                cash_register_scope_mode: this.form.isFullAccess ? "all" : this.form.cashRegisterScopeMode,
-                warehouse_scope_mode: this.form.isFullAccess ? "all" : this.form.warehouseScopeMode,
-                branch_ids: this.optionIds(this.form.branches),
-                cash_register_ids: this.optionIds(this.form.cashRegisters),
-                warehouse_ids: this.optionIds(this.form.warehouses),
-                status: this.form.status?.code
-            };
-            const result = this.editingId
-                ? await Requests.patch({route: this.config.entity.routes.store, id: this.editingId, data})
-                : await Requests.post({route: this.config.entity.routes.store, data});
+                const canContinue = await this.confirmRoleImpact();
+                if(!canContinue) return;
+                this.errors = {};
 
-            this.saving = false;
-            Alerts.swals({show: false});
+                feedback = await this.beginEntityFeedback("Validando perfil de acceso…");
+                if(!feedback.active) return;
+                const data = {
+                    name: this.form.name,
+                    is_full_access: this.form.isFullAccess,
+                    permissions: this.form.isFullAccess ? [] : this.form.selectedIds.map(id => ({
+                        sub_section_id: id,
+                        actions: this.form.selectedActions[id] || this.actionCodesForModule(id)
+                    })),
+                    branch_scope_mode: this.form.isFullAccess ? "all" : this.form.branchScopeMode,
+                    cash_register_scope_mode: this.form.isFullAccess ? "all" : this.form.cashRegisterScopeMode,
+                    warehouse_scope_mode: this.form.isFullAccess ? "all" : this.form.warehouseScopeMode,
+                    branch_ids: this.optionIds(this.form.branches),
+                    cash_register_ids: this.optionIds(this.form.cashRegisters),
+                    warehouse_ids: this.optionIds(this.form.warehouses),
+                    status: this.form.status?.code
+                };
+                const result = this.editingId
+                    ? await Requests.patch({route: this.config.entity.routes.store, id: this.editingId, data})
+                    : await Requests.post({route: this.config.entity.routes.store, data});
 
-            if(Requests.valid({result})) {
-                this.$refs.closeModal?.click();
-                Alerts.generateAlert({type: "success", msgContent: result.data.msg});
-                await this.listRoles({});
-                return;
+                if(!feedback.active) return;
+                if(Requests.valid({result})) {
+                    await feedback.close();
+                    this.saving = false;
+                    await this.$nextTick();
+                    this.$refs.closeModal?.click();
+                    Alerts.generateAlert({type: "success", msgContent: result.data.msg});
+                    await this.listRoles({});
+                    return;
+                }
+
+                this.errors = result?.errors || result?.data?.errors || {};
+                if(result?.code === 422 && Object.keys(this.errors).length) {
+                    this.saving = false;
+                    await this.presentEntityErrors(this.errors, {feedback, modalId: "roleModal", labels: {name: "Nombre del perfil", status: "Estado", is_full_access: "Acceso completo", permissions: "Permisos", sub_section_ids: "Permisos", branch_ids: "Sucursales permitidas", cash_register_ids: "Cajas permitidas", warehouse_ids: "Almacenes permitidos", branch_scope_mode: "Alcance de sucursales", cash_register_scope_mode: "Alcance de cajas", warehouse_scope_mode: "Alcance de almacenes"}});
+                } else {
+                    await feedback.close();
+                    Alerts.generateAlert({type: "error", msgContent: result?.data?.msg || "No pudimos confirmar el guardado. Consulta el listado antes de volver a guardar."});
+                }
+            } catch {
+                await feedback?.close();
+                if(!this.entityFeedbackAbort?.signal.aborted) Alerts.generateAlert({type: "error", msgContent: "No pudimos confirmar el guardado. Consulta el listado antes de volver a guardar."});
+            } finally {
+                await feedback?.close();
+                this.saving = false;
             }
 
-            this.errors = result?.errors || result?.data?.errors || {};
-            Alerts.generateAlert({
-                type: "error",
-                messages: Object.values(this.errors).flat().length
-                    ? Object.values(this.errors).flat()
-                    : [result?.data?.msg || "No se pudo guardar el perfil."]
-            });
         },
         async confirmRoleImpact() {
 
@@ -706,6 +742,10 @@ export default {
         },
     },
     computed: {
+        listTitle() {
+            const word = this.appliedFilters?.word?.trim();
+            return word ? "Resultados de «" + word + "»" : "Perfiles de acceso registrados";
+        },
         breadcrumbTitles() {
             return [{title: "Configuración"}, {title: "Seguridad y acceso"}, this.config.entity.page];
         },

@@ -15,47 +15,88 @@
                 </div>
 
                 <div class="platform-kpi-grid">
-                    <button v-for="card in countCards" :key="card.code" :class="['platform-card', 'platform-kpi', {'is-selected': filters.status === card.filter}]" type="button" @click="selectStatus(card.filter)">
+                    <button v-for="card in countCards" :key="card.code" :class="['platform-card', 'platform-kpi', {'is-selected': filters.status === card.filter}]" :aria-pressed="filters.status === card.filter" type="button" @click="selectStatus(card.filter)">
                         <span :class="['platform-kpi__icon', `is-${card.code}`]"><i :class="card.icon"></i></span>
                         <span><strong class="platform-kpi__value">{{ card.value }}</strong><small class="platform-kpi__label">{{ card.label }}</small></span>
                     </button>
                 </div>
 
-                <div class="platform-card">
-                    <div class="platform-toolbar">
-                        <div class="platform-search">
-                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                            <input v-model="filters.search" class="form-control" type="text" placeholder="Buscar por cliente, dominio o base de datos" aria-label="Buscar cliente">
-                            <button v-if="filters.search" type="button" class="platform-search__clear" aria-label="Limpiar búsqueda" title="Limpiar búsqueda" @click="filters.search = ''">
-                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                            </button>
+                <form class="fg-filters fg-filter-bar--compact platform-tenant-filters" role="search" aria-label="Filtros de clientes tenant" @submit.prevent="searchTenants">
+                    <SearchInput ref="tenantSearch" v-model="filters.search" title="Búsqueda" placeholder="Cliente, dominio o base de datos" maxlength="100"/>
+                    <FgField label="Estado">
+                        <FgSelect v-model="filters.status" :options="statusOptions" :reduce="option => option.code" :clearable="false" :searchable="false"/>
+                    </FgField>
+                    <div class="fg-filter-bar__actions">
+                        <FgFilterActions submit :loading="loading" clear-tone="secondary" @clear="clearTenantFilters"/>
+                    </div>
+                </form>
+
+                <RecordListSection class="platform-tenant-list" :title="listTitle">
+                    <template #heading="{headingId}">
+                        <h2 :id="headingId" class="fg-section-title">{{ listTitle }}</h2>
+                        <FgField class="fg-list-order" label="Ordenado por" input-id="fg-platform-tenants-order">
+                            <FgSelect input-id="fg-platform-tenants-order" :model-value="sortDirection" :options="sortOptions" :reduce="option => option.code" :clearable="false" :searchable="false" :disabled="loading" @update:model-value="changeSort"/>
+                        </FgField>
+                    </template>
+                    <template #table>
+                        <ResponsiveTable :aria-busy="loading">
+                            <table class="fg-table fg-record-table platform-tenant-table" role="table">
+                                <colgroup><col style="width: 22%"><col style="width: 23%"><col style="width: 24%"><col style="width: 16%"><col style="width: 15%"></colgroup>
+                                <thead role="rowgroup"><tr role="row">
+                                    <th scope="col" role="columnheader">Cliente</th>
+                                    <th scope="col" role="columnheader">Dominio</th>
+                                    <th scope="col" role="columnheader">Base de datos</th>
+                                    <th scope="col" role="columnheader" class="fg-align-center">Estado</th>
+                                    <th scope="col" role="columnheader"><span class="visually-hidden">Acciones</span></th>
+                                </tr></thead>
+                                <tbody role="rowgroup">
+                                    <RecordListStateRow v-if="loading || listError || !tenants.length"
+                                        :column-count="5" :loading="loading" :failed="Boolean(listError)" loading-label="Cargando clientes…"
+                                        error-title="No se pudieron consultar los clientes" :error-description="listError"
+                                        :empty-title="hasAppliedFilters ? 'No encontramos clientes con estos filtros' : 'Aún no hay clientes registrados'"
+                                        :empty-description="hasAppliedFilters ? 'Prueba con otro cliente, dominio o estado.' : 'Agrega un cliente para comenzar.'"
+                                        @retry="loadTenants(requestedPage)"/>
+                                    <tr v-for="tenant in tenants" v-else :key="tenant.id" role="row">
+                                        <td class="fg-record-table__identity" role="cell">
+                                            <button class="platform-tenant-name" type="button" @click="$emit('open', tenant)">
+                                                <span aria-hidden="true">{{ tenant.slug.charAt(0).toUpperCase() }}</span>
+                                                <strong class="fg-entity-table__name">{{ tenant.slug }}</strong>
+                                            </button>
+                                        </td>
+                                        <td role="cell">
+                                            <span class="fg-record-table__label" aria-hidden="true">Dominio</span>
+                                            <div class="fg-record-table__value">
+                                                <a v-if="tenant.url" :href="tenant.url" target="_blank" rel="noopener noreferrer">{{ tenant.domain }} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+                                                <span v-else class="fg-help">Sin dominio</span>
+                                            </div>
+                                        </td>
+                                        <td role="cell">
+                                            <span class="fg-record-table__label" aria-hidden="true">Base de datos</span>
+                                            <div class="fg-record-table__value"><code>{{ tenant.database_name }}</code></div>
+                                        </td>
+                                        <td class="fg-record-table__state" role="cell">
+                                            <span :class="['platform-status', `platform-status--${tenant.status}`]">{{ statusLabel(tenant.status) }}</span>
+                                            <small v-if="tenant.status === 'provisioning' && tenant.status_reason" class="platform-provisioning-stage">{{ tenant.status_reason }}</small>
+                                        </td>
+                                        <td class="fg-record-table__actions" role="cell">
+                                            <FgButton tone="secondary" class="fg-button--small" icon="fa-solid fa-sliders" :aria-label="`Configurar ${tenant.slug}`" @click="$emit('open', tenant)">Configurar</FgButton>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </ResponsiveTable>
+                    </template>
+                    <template v-if="!loading && meta.last_page > 1" #footer>
+                        <div class="platform-pagination">
+                            <span>{{ meta.total }} clientes</span>
+                            <div>
+                                <button type="button" aria-label="Página anterior" :disabled="meta.current_page <= 1" @click="loadTenants(meta.current_page - 1)"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                                <span>{{ meta.current_page }} / {{ meta.last_page }}</span>
+                                <button type="button" aria-label="Página siguiente" :disabled="meta.current_page >= meta.last_page" @click="loadTenants(meta.current_page + 1)"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                            </div>
                         </div>
-                        <select v-model="filters.status" class="form-select platform-filter">
-                            <option value="">Todos los estados</option><option value="active">Activos</option><option value="inactive">Inactivos</option><option value="suspended">Suspendidos</option><option value="maintenance">Mantenimiento</option><option value="provisioning">En preparación</option><option value="provisioning_failed">Preparación fallida</option>
-                        </select>
-                        <SearchButton button-class="btn platform-btn-primary platform-action-button text-white" :disabled="loading" @click="searchTenants"/>
-                    </div>
-
-                    <Loader v-if="loading" label="Cargando clientes"/>
-                    <div v-else-if="tenants.length" class="table-responsive">
-                        <table class="table platform-table mb-0">
-                            <thead><tr><th>Cliente</th><th>Dominio</th><th>Base de datos</th><th>Estado</th><th class="text-end">Acción</th></tr></thead>
-                            <tbody><tr v-for="tenant in tenants" :key="tenant.id">
-                                <td><button class="platform-tenant-name" type="button" @click="$emit('open', tenant)"><span>{{ tenant.slug.charAt(0).toUpperCase() }}</span><strong>{{ tenant.slug }}</strong></button></td>
-                                <td><a v-if="tenant.url" :href="tenant.url" target="_blank" rel="noopener noreferrer">{{ tenant.domain }} <i class="fa-solid fa-arrow-up-right-from-square"></i></a><span v-else class="text-muted">Sin dominio</span></td>
-                                <td><code>{{ tenant.database_name }}</code></td>
-                                <td>
-                                    <span :class="['platform-status', `platform-status--${tenant.status}`]">{{ statusLabel(tenant.status) }}</span>
-                                    <small v-if="tenant.status === 'provisioning' && tenant.status_reason" class="platform-provisioning-stage">{{ tenant.status_reason }}</small>
-                                </td>
-                                <td class="text-end"><button class="btn btn-sm platform-manage-button" type="button" :aria-label="`Configurar ${tenant.slug}`" @click="$emit('open', tenant)"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Configurar</span><i class="fa-solid fa-chevron-right platform-manage-button__arrow" aria-hidden="true"></i></button></td>
-                            </tr></tbody>
-                        </table>
-                    </div>
-                    <div v-else class="platform-empty"><i class="fa-regular fa-building"></i><strong>No encontramos clientes</strong><span>Ajusta los filtros o crea el primer tenant.</span></div>
-
-                    <div v-if="!loading && meta.last_page > 1" class="platform-pagination"><span>{{ meta.total }} clientes</span><div><button type="button" :disabled="meta.current_page <= 1" @click="loadTenants(meta.current_page - 1)"><i class="fa-solid fa-chevron-left"></i></button><span>{{ meta.current_page }} / {{ meta.last_page }}</span><button type="button" :disabled="meta.current_page >= meta.last_page" @click="loadTenants(meta.current_page + 1)"><i class="fa-solid fa-chevron-right"></i></button></div></div>
-                </div>
+                    </template>
+                </RecordListSection>
             </div>
         </InitialLoadTransition>
 
@@ -100,23 +141,66 @@
 </template>
 
 <script>
-import SearchButton from "@/Shared/SearchButton.vue";
 import api, {errorMessage} from "../api";
-import Loader from "@System/Components/Loader.vue";
+import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
+import FgButton from "@System/Components/Figma/FgButton.vue";
+import FgField from "@System/Components/Figma/FgField.vue";
+import FgFilterActions from "@System/Components/Figma/FgFilterActions.vue";
+import FgSelect from "@System/Components/Figma/FgSelect.vue";
+import RecordListSection from "@System/Components/Generics/RecordListSection.vue";
+import RecordListStateRow from "@System/Components/Generics/RecordListStateRow.vue";
+import SearchInput from "@System/Components/Generics/SearchInput.vue";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
+import {createLatestRequest} from "@System/Helpers/LatestRequest.js";
 
 const emptyForm = () => ({slug: "", commercial_name: "", legal_name: "", document_number: "", admin_name: "", admin_email: "", admin_password: "", admin_password_confirmation: ""});
 
 export default {
     mixins: [InitialPageMixin],
-    components: {SearchButton, Loader},
+    components: {ResponsiveTable, FgButton, FgField, FgFilterActions, FgSelect, RecordListSection, RecordListStateRow, SearchInput},
     name: "TenantIndex",
     props: {apiBase: {type: String, required: true}},
     emits: ["open", "notify"],
     data() {
-        return {tenants: [], counts: {total: 0, active: 0, inactive: 0, suspended: 0, provisioning: 0, provisioning_failed: 0, maintenance: 0}, meta: {current_page: 1, last_page: 1, total: 0}, filters: {search: "", status: ""}, appliedFilters: {search: "", status: ""}, loading: true, creating: false, creatingSeconds: 0, creatingStage: "Iniciando el entorno aislado.", creatingTimer: null, creatingStatusTimer: null, creatingStatusPending: false, showCreate: false, form: emptyForm()};
+        return {
+            tenants: [],
+            counts: {total: 0, active: 0, inactive: 0, suspended: 0, provisioning: 0, provisioning_failed: 0, maintenance: 0},
+            meta: {current_page: 1, last_page: 1, total: 0},
+            filters: {search: "", status: ""},
+            appliedFilters: {search: "", status: ""},
+            statusOptions: [
+                {code: "", label: "Todos los estados"},
+                {code: "active", label: "Activos"},
+                {code: "inactive", label: "Inactivos"},
+                {code: "suspended", label: "Suspendidos"},
+                {code: "maintenance", label: "Mantenimiento"},
+                {code: "provisioning", label: "En preparación"},
+                {code: "provisioning_failed", label: "Preparación fallida"}
+            ],
+            sortDirection: "asc",
+            sortOptions: [{code: "asc", label: "Nombre A–Z"}, {code: "desc", label: "Nombre Z–A"}],
+            listRequest: createLatestRequest(),
+            loading: true,
+            listError: "",
+            requestedPage: 1,
+            creating: false,
+            creatingSeconds: 0,
+            creatingStage: "Iniciando el entorno aislado.",
+            creatingTimer: null,
+            creatingStatusTimer: null,
+            creatingStatusPending: false,
+            showCreate: false,
+            form: emptyForm()
+        };
     },
     computed: {
+        listTitle() {
+            const search = this.appliedFilters.search;
+            return search ? `Resultados de «${search}»` : "Clientes registrados";
+        },
+        hasAppliedFilters() {
+            return Boolean(this.appliedFilters.search.trim() || this.appliedFilters.status);
+        },
         countCards() {
             return [
                 {code: "total", label: "Total", value: this.counts.total, filter: "", icon: "fa-solid fa-building"},
@@ -127,21 +211,52 @@ export default {
         }
     },
     async mounted() { await this.loadInitialParams(() => this.loadTenants()); },
-    beforeUnmount() { window.clearInterval(this.creatingTimer); window.clearInterval(this.creatingStatusTimer); window.removeEventListener("beforeunload", this.preventUnload); document.body.classList.remove("platform-modal-open"); },
+    beforeUnmount() {
+        this.listRequest.cancel();
+        window.clearInterval(this.creatingTimer);
+        window.clearInterval(this.creatingStatusTimer);
+        window.removeEventListener("beforeunload", this.preventUnload);
+        document.body.classList.remove("platform-modal-open");
+    },
     methods: {
         async loadTenants(page = 1) {
+            const request = this.listRequest.start();
             this.loading = true;
+            this.listError = "";
+            this.requestedPage = page;
             this.tenants = [];
             this.meta = {current_page: 1, last_page: 1, total: 0};
             try {
-                const {data} = await api.get(this.apiBase, {params: {...this.appliedFilters, page, per_page: 20}});
-                this.tenants = data.data || []; this.counts = data.counts || this.counts; this.meta = data.meta || this.meta;
-            } catch(error) { this.$emit("notify", {type: "danger", message: errorMessage(error, "No fue posible cargar los clientes.")}); }
-            finally { this.loading = false; }
+                const {data} = await api.get(this.apiBase, {
+                    params: {...this.appliedFilters, sort_direction: this.sortDirection, page, per_page: 20},
+                    signal: request.signal
+                });
+                if(!request.current()) return;
+                if(!Array.isArray(data?.data) || !data.meta) throw new Error("Invalid tenant list response");
+                this.tenants = data.data;
+                this.counts = data.counts || this.counts;
+                this.meta = data.meta;
+            } catch(error) {
+                if(request.current()) this.listError = errorMessage(error, "Revisa tu conexión y vuelve a intentar la consulta.");
+            } finally {
+                if(request.current()) this.loading = false;
+                this.listRequest.finish(request);
+            }
         },
         searchTenants() {
             if(this.loading) return;
-            this.appliedFilters = {...this.filters};
+            this.appliedFilters = {search: this.filters.search.trim(), status: this.filters.status};
+            return this.loadTenants(1);
+        },
+        async clearTenantFilters() {
+            if(this.loading) return;
+            this.filters = {search: "", status: ""};
+            await this.searchTenants();
+            this.$refs.tenantSearch?.focus();
+        },
+        changeSort(direction) {
+            if(this.loading || direction === this.sortDirection || !this.sortOptions.some(option => option.code === direction)) return;
+            this.sortDirection = direction;
             return this.loadTenants(1);
         },
         selectStatus(status) { this.filters.status = this.filters.status === status && status !== "" ? "" : status; },

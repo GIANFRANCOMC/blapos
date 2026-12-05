@@ -21,18 +21,18 @@
             </FgEmptyState>
             <form v-else class="fg-filters fg-filter-grid fg-filter-grid--analytics" role="search"
                 aria-label="Filtrar rendimiento comercial" @submit.prevent="search()">
-                <FgField v-for="field in dates" :key="field.key" :label="field.label" :error="errors[field.key]"
+                <FgField :data-validation-field="field.key" v-for="field in dates" :key="field.key" :label="field.label" :error="errors[field.key]"
                     class="fg-filter-grid__field fg-filter-grid__field--compact" v-slot="{id, invalid, describedBy}">
                     <div class="fg-field__control" :class="{'is-invalid': invalid}">
                         <input :id="id" v-model="draft[field.key]" type="date" class="fg-input"
                             :aria-invalid="invalid || undefined" :aria-describedby="describedBy" :disabled="loading" required/>
                     </div>
                 </FgField>
-                <FgField :label="filterLabels[2]" :error="errors.branch_id" class="fg-filter-grid__field">
+                <FgField data-validation-field="branch_id" :label="filterLabels[2]" :error="errors.branch_id" class="fg-filter-grid__field">
                     <FgSelect v-model="draft.branch_id" :options="branches" :reduce="option => option.id"
                         :searchable="branches.length > 6" :clearable="false" :disabled="loading"/>
                 </FgField>
-                <FgField :label="filterLabels[3]" :error="errors.type" class="fg-filter-grid__field">
+                <FgField data-validation-field="type" :label="filterLabels[3]" :error="errors.type" class="fg-filter-grid__field">
                     <FgSelect v-model="draft.type" :options="types" :reduce="option => option.code"
                         :searchable="false" :clearable="false" :disabled="loading"/>
                 </FgField>
@@ -60,8 +60,11 @@
 
             <section class="fg-performance__section" aria-labelledby="fg-performance-items">
                 <header class="fg-performance__heading">
-                    <h2 id="fg-performance-items" class="fg-section-title">Ventas por ítem</h2>
-                    <p v-if="displayedFilters" class="fg-help">{{ displayedFilters }}</p>
+                    <div>
+                        <h2 id="fg-performance-items" class="fg-section-title">Ventas por ítem</h2>
+                        <p v-if="displayedFilters" class="fg-help">{{ displayedFilters }}</p>
+                    </div>
+                    <ListOrderSelect :model-value="sortDirection" :disabled="initialLoading || loading || !applied" @update:modelValue="changeSort"/>
                 </header>
                 <ResponsiveTable>
                     <table class="fg-table fg-record-table fg-performance__table" role="table">
@@ -116,6 +119,7 @@ import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgSkeletonFilterActions from "@System/Components/Figma/FgSkeletonFilterActions.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import Paginator from "@System/Components/Paginator.vue";
 import {showFiltersCleared} from "@System/Helpers/Alerts.js";
 import {emptyPagination, get} from "@System/Helpers/Requests.js";
@@ -130,6 +134,7 @@ const defaults = ref({});
 const all = "all";
 const draft = reactive({from: "", to: "", branch_id: all, type: all});
 const applied = shallowRef(null);
+const sortDirection = ref("asc");
 const branches = shallowRef([]);
 const types = shallowRef([]);
 const records = shallowRef(emptyPagination());
@@ -198,6 +203,12 @@ function goToPage({url}) {
     if (page) return query(page, false);
 }
 
+function changeSort(direction) {
+    if (loading.value || !applied.value || sortDirection.value === direction) return;
+    sortDirection.value = direction;
+    return query(1, !evolution.value);
+}
+
 function retry() {
     if (!loading.value && lastQuery) return query(lastQuery.page, lastQuery.includeEvolution);
 }
@@ -213,7 +224,7 @@ async function query(page, includeEvolution) {
     const {from, to, branch_id, type} = applied.value;
     const response = await get({
         route: props.listUrl,
-        data: {from, to, branch_id: branch_id === all ? null : branch_id, type: type === all ? null : type, page, include_evolution: includeEvolution ? 1 : 0},
+        data: {from, to, branch_id: branch_id === all ? null : branch_id, type: type === all ? null : type, page, include_evolution: includeEvolution ? 1 : 0, sort_direction: sortDirection.value},
     });
     if (response.bool) {
         records.value = response.data.data.items;

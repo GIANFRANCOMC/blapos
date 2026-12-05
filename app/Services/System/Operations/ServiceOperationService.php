@@ -180,7 +180,7 @@ final class ServiceOperationService {
                 "level_number" => (int) ($data["level_number"] ?? $floor->level_number),
                 "sort_order" => (int) ($data["sort_order"] ?? $floor->sort_order),
                 "background_color" => (string) ($data["background_color"] ?? $floor->background_color),
-                "description" => $data["description"] ?? $floor->description,
+                "description" => array_key_exists("description", $data) ? $data["description"] : $floor->description,
                 "status" => (string) ($data["status"] ?? $floor->status),
                 "updated_at" => now(),
                 "updated_by" => $actorId,
@@ -263,10 +263,11 @@ final class ServiceOperationService {
             ->get();
 
         $selectedFloor = $floorId
-            ? $floors->firstWhere("id", $floorId)
+            ? ($floors->firstWhere("id", $floorId) ?? $floors->first())
             : $floors->first();
 
         return [
+            "actions" => ServiceOperationActions::forActor($actorId),
             "floors" => $floors,
             "selected_floor_id" => $selectedFloor?->id,
             "stations" => $selectedFloor
@@ -311,7 +312,7 @@ final class ServiceOperationService {
 
         }
 
-        return DB::table("items")
+        return Item::query()
             ->where("status", "active")
             ->where(function($query) {
 
@@ -339,7 +340,8 @@ final class ServiceOperationService {
             })
             ->orderBy("name")
             ->limit($limit)
-            ->get(["id", "name", "type", "price"]);
+            ->get(["id", "name", "type", "price", "image_urls"])
+            ->each(fn(Item $item) => $item->setAppends([]));
 
     }
 
@@ -401,7 +403,7 @@ final class ServiceOperationService {
                 "position_y" => self::percentage($data["position_y"] ?? $station->position_y),
                 "color" => (string) ($data["color"] ?? $station->color),
                 "shape" => (string) ($data["shape"] ?? $station->shape),
-                "description" => $data["description"] ?? $station->description,
+                "description" => array_key_exists("description", $data) ? $data["description"] : $station->description,
                 "status" => (string) ($data["status"] ?? $station->status),
                 "updated_at" => now(),
                 "updated_by" => $actorId,
@@ -409,47 +411,7 @@ final class ServiceOperationService {
 
             $station->save();
 
-            return $station->fresh(["floor", "activeSession.customer", "activeSession.items"]);
-
-        });
-
-    }
-
-    public static function updateStationLayout(
-        int $actorId,
-        int $stationId,
-        array $data
-    ): ServiceStation {
-
-        return DB::transaction(function() use ($actorId, $stationId, $data) {
-
-            $station = ServiceStation::query()
-                ->lockForUpdate()
-                ->find($stationId);
-
-            if(!$station) {
-
-                throw new DomainException("La mesa o estación no está disponible.");
-
-            }
-
-            self::requireBranch((int) $station->branch_id, $actorId);
-
-            $floor = self::requireOptionalFloor(
-                (int) $station->branch_id,
-                $data["service_floor_id"] ?? $station->service_floor_id
-            );
-
-            $station->service_floor_id = $floor?->id;
-            $station->position_x = self::percentage($data["position_x"] ?? $station->position_x);
-            $station->position_y = self::percentage($data["position_y"] ?? $station->position_y);
-            $station->color = (string) ($data["color"] ?? $station->color);
-            $station->shape = (string) ($data["shape"] ?? $station->shape);
-            $station->updated_at = now();
-            $station->updated_by = $actorId;
-            $station->save();
-
-            return $station->fresh(["floor", "activeSession.customer", "activeSession.items"]);
+            return $station->fresh();
 
         });
 
@@ -504,7 +466,7 @@ final class ServiceOperationService {
 
         }
 
-        return $query->orderByDesc("id")->paginate($perPage);
+        return $query->orderBy("id", ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc")->paginate($perPage);
 
     }
 
@@ -566,10 +528,18 @@ final class ServiceOperationService {
 
                 }
 
+                // Physical configuration locks station -> floor as well; read current state after waiting.
+                if($station->service_floor_id !== null) {
+                    $floor = ServiceFloor::query()->where("branch_id", $branchId)->lockForUpdate()->find($station->service_floor_id);
+                    if($floor === null || $floor->status !== "active") throw new DomainException("El piso de la mesa está inactivo. Selecciona una mesa disponible.");
+                }
+
                 $occupied = ServiceSession::query()
                     ->where("service_station_id", $stationId)
                     ->whereIn("status", [self::STATUS_PENDING, self::STATUS_IN_PROGRESS])
-                    ->exists();
+                    ->orderBy("id")
+                    ->lockForUpdate()
+                    ->first(["id"]) !== null;
 
                 if($occupied) {
 
@@ -719,20 +689,8 @@ final class ServiceOperationService {
 
         return DB::transaction(function() use ($actorId, $itemId, $status) {
 
-            $item = ServiceSessionItem::query()
-                ->with("session")
-                ->lockForUpdate()
-                ->findOrFail($itemId);
-
+            $item = self::lockItemInOpenSession($actorId, $itemId, "La atención ya no admite cambios de preparación.");
             $session = $item->session;
-
-            self::requireBranch((int) $session->branch_id, $actorId);
-
-            if(in_array($session->status, [self::STATUS_COMPLETED, self::STATUS_CANCELED], true)) {
-
-                throw new DomainException("La atención ya no admite cambios de preparación.");
-
-            }
 
             $previousStatus = (string) ($item->preparation_status ?: "pending");
 
@@ -792,6 +750,17 @@ final class ServiceOperationService {
 
             $session = self::lockOpenSession($sessionId);
             self::requireBranch((int) $session->branch_id, $actorId);
+
+            if($saleHeaderId !== null) {
+                $saleBranchId = DB::table("sales_header as sale")
+                    ->join("series", "series.id", "=", "sale.serie_id")
+                    ->where("sale.id", $saleHeaderId)
+                    ->value("series.branch_id");
+
+                if((int) $saleBranchId !== (int) $session->branch_id) {
+                    throw new DomainException("La venta y la atención deben pertenecer a la misma sucursal.");
+                }
+            }
 
             if(DB::table("service_session_pauses")
                 ->where("service_session_id", $sessionId)
@@ -976,15 +945,75 @@ final class ServiceOperationService {
             $session = self::lockOpenSession($sessionId);
             self::requireBranch((int) $session->branch_id, $actorId);
             $previous = $session->status;
+            $canceledAt = now();
+            $pauses = DB::table("service_session_pauses")
+                ->where("service_session_id", $sessionId)
+                ->where("status", "active")
+                ->orderBy("id")
+                ->lockForUpdate()
+                ->get();
+
+            foreach($pauses as $pause) {
+
+                $minutes = Carbon::parse($pause->paused_at)->diffInMinutes($canceledAt);
+                DB::table("service_session_pauses")
+                    ->where("id", $pause->id)
+                    ->update([
+                        "resumed_at" => $canceledAt,
+                        "resumed_by" => $actorId,
+                        "duration_minutes" => $minutes,
+                        "status" => "finalized",
+                        "updated_at" => $canceledAt,
+                    ]);
+
+                if($pause->service_session_item_id) {
+
+                    ServiceSessionItem::query()
+                        ->where("service_session_id", $sessionId)
+                        ->whereKey($pause->service_session_item_id)
+                        ->whereIn("status", [self::STATUS_PENDING, self::STATUS_IN_PROGRESS])
+                        ->increment("paused_minutes", $minutes);
+
+                }
+
+            }
+
+            ServiceSessionItem::query()
+                ->where("service_session_id", $sessionId)
+                ->whereIn("status", [self::STATUS_PENDING, self::STATUS_IN_PROGRESS])
+                ->orderBy("id")
+                ->lockForUpdate()
+                ->get()
+                ->each(function(ServiceSessionItem $item) use ($canceledAt, $actorId) {
+
+                    $item->status = self::STATUS_CANCELED;
+                    $item->ended_at = $canceledAt;
+                    $item->duration_minutes = $item->started_at
+                        ? $item->started_at->diffInMinutes($canceledAt)
+                        : 0;
+                    $item->canceled_at = $canceledAt;
+                    $item->canceled_by = $actorId;
+                    $item->updated_at = $canceledAt;
+                    $item->updated_by = $actorId;
+                    $item->save();
+
+                });
+
             $session->status = self::STATUS_CANCELED;
             $session->cancellation_reason = $reason;
-            $session->canceled_at = now();
+            $session->ended_at = $canceledAt;
+            $session->duration_minutes = $session->started_at
+                ? $session->started_at->diffInMinutes($canceledAt)
+                : 0;
+            $session->canceled_at = $canceledAt;
             $session->canceled_by = $actorId;
-            $session->updated_at = now();
+            $session->updated_at = $canceledAt;
             $session->updated_by = $actorId;
             $session->save();
 
-            self::recordEvent($session, $actorId, "canceled", $previous, self::STATUS_CANCELED, $reason);
+            self::recordEvent($session, $actorId, "canceled", $previous, self::STATUS_CANCELED, $reason, [
+                "finalized_pause_ids" => $pauses->pluck("id")->map(fn($id) => (int) $id)->all(),
+            ]);
 
             return self::find($sessionId, $actorId);
 
@@ -1078,24 +1107,13 @@ final class ServiceOperationService {
 
         return DB::transaction(function() use ($actorId, $itemId, $complete) {
 
-            $item = ServiceSessionItem::query()
-                ->with("session")
-                ->lockForUpdate()
-                ->find($itemId);
+            $item = self::lockItemInOpenSession($actorId, $itemId, "La atención ya terminó o no está disponible.");
 
             if(!$item || in_array($item->status, [self::STATUS_COMPLETED, self::STATUS_CANCELED], true)) {
 
                 throw new DomainException("El detalle de servicio no está disponible para esta acción.");
 
             }
-
-            if(!$item->session || !in_array($item->session->status, [self::STATUS_PENDING, self::STATUS_IN_PROGRESS], true)) {
-
-                throw new DomainException("La atención ya terminó o no está disponible.");
-
-            }
-
-            self::requireBranch((int) $item->session->branch_id, $actorId);
 
             $previousStatus = (string) $item->status;
 
@@ -1143,6 +1161,39 @@ final class ServiceOperationService {
             return $item->fresh(["item", "assignedUser"]);
 
         });
+
+    }
+
+    private static function lockItemInOpenSession(int $actorId, int $itemId, string $closedMessage): ServiceSessionItem {
+
+        $sessionId = ServiceSessionItem::query()->whereKey($itemId)->value("service_session_id");
+        if(!$sessionId) {
+
+            throw new DomainException("El detalle de servicio no está disponible para esta acción.");
+
+        }
+
+        $session = ServiceSession::query()->lockForUpdate()->find((int) $sessionId);
+        if(!$session || !in_array($session->status, [self::STATUS_PENDING, self::STATUS_IN_PROGRESS], true)) {
+
+            throw new DomainException($closedMessage);
+
+        }
+
+        self::requireBranch((int) $session->branch_id, $actorId);
+        $item = ServiceSessionItem::query()
+            ->where("service_session_id", $session->id)
+            ->lockForUpdate()
+            ->find($itemId);
+        if(!$item) {
+
+            throw new DomainException("El detalle de servicio no está disponible para esta acción.");
+
+        }
+
+        $item->setRelation("session", $session);
+
+        return $item;
 
     }
 

@@ -29,6 +29,7 @@
                     :model-value="filterWordValue"
                     @update:model-value="$emit('update:filterWordValue', $event)"
                     :title="searchTitle"
+                    @search="$emit('search')"
                     :placeholder="searchPlaceholder"
                     :disabled="loading"/>
             </div>

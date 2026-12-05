@@ -19,7 +19,7 @@ test('changing order resets pagination and preserves applied search rather than 
     const src = readFileSync('resources/js/System/Pages/Catalogs/products/main.vue', 'utf8');
     const script = parse(src).descriptor.script.content.replace(/^import .*;\s*$/gm, '').replace('export default', 'return');
     const imported = [...src.matchAll(/^import ([A-Za-z]\w*) from/gm)].map(match => match[1]);
-    const component = new Function(...imported, 'PRODUCT_TEXTS', script)(...imported.map(() => ({})), {});
+    const component = new Function(...imported, 'PRODUCT_TEXTS', 'LatestListRequestMixin', script)(...imported.map(() => ({})), {}, {});
     const requests = [];
     const ctx = {sortDirection: 'asc', entityList: {filters: {word: 'pendiente'}, appliedFilters: {filter_by: {code: 'name'}, word: 'café'}}, MODULE: {config: {perPage: 10}}, listEntity: async params => requests.push(params)};
     await component.methods.changeSort.call(ctx, 'desc');

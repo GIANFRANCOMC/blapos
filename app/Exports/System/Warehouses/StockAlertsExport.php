@@ -18,13 +18,14 @@ final class StockAlertsExport extends DefaultValueBinder implements FromQuery, W
     public function __construct(
         private readonly int $warehouseId,
         private readonly string $productSearch = "",
-        private readonly string $minimumStatus = ""
+        private readonly string $minimumStatus = "",
+        private readonly string $direction = "desc"
     ) {
     }
 
     public function query(): Builder {
 
-        return StockManagementService::stockAlertsReportQuery($this->warehouseId, $this->productSearch, $this->minimumStatus);
+        return StockManagementService::stockAlertsReportQuery($this->warehouseId, $this->productSearch, $this->minimumStatus, $this->direction);
 
     }
 

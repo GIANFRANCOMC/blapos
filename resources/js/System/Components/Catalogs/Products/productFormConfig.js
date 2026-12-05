@@ -6,6 +6,7 @@ export const FORM_TABS = [
         icon: "fa-solid fa-box",
         fields: ["internal_code", "barcode", "name", "price", "min_price", "max_price", "currency", "currency_id", "status", "igv_exempt", "price_includes_tax", "description", "categories", "brand", "brand_id"]
     },
+    {id: "images", label: "IMÁGENES", description: "Enlaces y portada", icon: "fa-solid fa-image", fields: ["image_urls"]},
     {
         id: "inventory",
         label: "INVENTARIO",
@@ -27,6 +28,7 @@ export const FORM_FIELDS = {
     barcode: "",
     name: "",
     description: "",
+    image_urls: [],
     price: "",
     price_includes_tax: true,
     igv_exempt: false,
@@ -91,6 +93,8 @@ export const ERROR_LABELS = {
     barcode: "Código de barras",
     name: "Nombre del producto",
     description: "Descripción comercial",
+    image_urls: "Imágenes",
+    "image_urls.*": "Enlace de imagen",
     price: "Precio de venta",
     price_includes_tax: "Precio incluye IGV",
     igv_exempt: "IGV exonerado",

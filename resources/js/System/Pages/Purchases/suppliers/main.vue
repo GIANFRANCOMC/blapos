@@ -24,6 +24,10 @@
                 </FgResponsiveFilters>
 
                 <section class="fg-entity-list">
+                    <div class="fg-list-heading">
+                        <h2 class="fg-section-title">{{ appliedWord.trim() ? 'Resultados de «' + appliedWord.trim() + '»' : 'Proveedores registrados' }}</h2>
+                        <ListOrderSelect :model-value="sortDirection" :disabled="loading" @update:model-value="changeSort"/>
+                    </div>
                     <ResponsiveTable class="fg-sales-table-scroll">
                         <table role="table" class="fg-table fg-record-table mb-0">
                             <colgroup>
@@ -137,37 +141,37 @@
 
         </div>
     </InitialLoadTransition>
-    <div id="supplierModal" class="modal fade fg-modal" aria-labelledby="supplier-modal-title" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+    <div v-on="{ 'hide.bs.modal': guardEntityFormClose }" id="supplierModal" class="modal fade fg-modal" aria-labelledby="supplier-modal-title" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header fg-modal__header">
                     <h2 id="supplier-modal-title" class="modal-title fg-modal__title">
                         {{ editingId ? "Editar proveedor" : "Agregar proveedor" }}
                     </h2>
-                    <button type="button" class="fg-modal-close" data-bs-dismiss="modal" aria-label="Cerrar">
+                    <button type="button" class="fg-modal-close" data-bs-dismiss="modal" :disabled="saving" aria-label="Cerrar">
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                     </button>
                 </div>
                 <div class="modal-body fg-modal__body">
                     <div class="row g-3">
-                        <InputText v-model="form.name" hasDiv title="Razón social o nombre" :titleClass="[config.forms.classes.title]" isRequired xl="6" lg="6"/>
-                        <InputText v-model="form.contact_name" hasDiv title="Persona de contacto" :titleClass="[config.forms.classes.title]" xl="6" lg="6"/>
-                        <InputText v-model="form.document_type" hasDiv title="Tipo de documento" :titleClass="[config.forms.classes.title]" placeholder="RUC, DNI u otro" xl="4" lg="4"/>
-                        <InputText v-model="form.document_number" hasDiv title="Número de documento" :titleClass="[config.forms.classes.title]" xl="4" lg="4"/>
-                        <InputText v-model="form.telephone" hasDiv title="Teléfono" :titleClass="[config.forms.classes.title]" xl="4" lg="4"/>
-                        <InputText v-model="form.email" hasDiv title="Correo" :titleClass="[config.forms.classes.title]" xl="6" lg="6"/>
-                        <InputText v-model="form.address" hasDiv title="Dirección" :titleClass="[config.forms.classes.title]" xl="6" lg="6"/>
-                        <InputNumber v-model="form.payment_term_days" title="Plazo de pago" :titleClass="[config.forms.classes.title]" :decimals="0" :hasNegative="false" xl="3" lg="3">
+                        <InputText data-validation-field="name" has-text-bottom :text-bottom-info="errors.name" v-model="form.name" hasDiv title="Razón social o nombre" :titleClass="[config.forms.classes.title]" isRequired xl="6" lg="6"/>
+                        <InputText data-validation-field="contact_name" has-text-bottom :text-bottom-info="errors.contact_name" v-model="form.contact_name" hasDiv title="Persona de contacto" :titleClass="[config.forms.classes.title]" xl="6" lg="6"/>
+                        <InputText data-validation-field="document_type" has-text-bottom :text-bottom-info="errors.document_type" v-model="form.document_type" hasDiv title="Tipo de documento" :titleClass="[config.forms.classes.title]" placeholder="RUC, DNI u otro" xl="4" lg="4"/>
+                        <InputText data-validation-field="document_number" has-text-bottom :text-bottom-info="errors.document_number" v-model="form.document_number" hasDiv title="Número de documento" :titleClass="[config.forms.classes.title]" xl="4" lg="4"/>
+                        <InputText data-validation-field="telephone" has-text-bottom :text-bottom-info="errors.telephone" v-model="form.telephone" hasDiv title="Teléfono" :titleClass="[config.forms.classes.title]" xl="4" lg="4"/>
+                        <InputText data-validation-field="email" has-text-bottom :text-bottom-info="errors.email" v-model="form.email" hasDiv title="Correo" :titleClass="[config.forms.classes.title]" xl="6" lg="6"/>
+                        <InputText data-validation-field="address" has-text-bottom :text-bottom-info="errors.address" v-model="form.address" hasDiv title="Dirección" :titleClass="[config.forms.classes.title]" xl="6" lg="6"/>
+                        <InputNumber data-validation-field="payment_term_days" has-text-bottom :text-bottom-info="errors.payment_term_days" v-model="form.payment_term_days" title="Plazo de pago" :titleClass="[config.forms.classes.title]" :decimals="0" :hasNegative="false" xl="3" lg="3">
                             <template #inputGroupAppend>
                                 <span class="input-group-text fg-internal-code-prefix">días</span>
                             </template>
                         </InputNumber>
-                        <InputNumber v-model="form.credit_limit" title="Límite de crédito" :titleClass="[config.forms.classes.title]" :hasNegative="false" xl="3" lg="3">
+                        <InputNumber data-validation-field="credit_limit" has-text-bottom :text-bottom-info="errors.credit_limit" v-model="form.credit_limit" title="Límite de crédito" :titleClass="[config.forms.classes.title]" :hasNegative="false" xl="3" lg="3">
                             <template #inputGroupPrepend>
                                 <span class="input-group-text fg-currency-prefix">S/</span>
                             </template>
                         </InputNumber>
-                        <FgField class="col-lg-6" label="Estado">
+                        <FgField data-validation-field="status" class="col-lg-6" label="Estado" :error="errors.status">
                             <FgSelect
                                 v-model="form.statusOption"
                                 :options="statusOptions"
@@ -187,10 +191,10 @@
                             </button>
                         </div>
                         <div v-for="(contact, index) in form.contacts" :key="contact.key" class="fg-supplier-related__row">
-                            <InputText v-model="contact.name" hasDiv title="Nombre" :titleClass="[config.forms.classes.title]" xl="3" lg="3"/>
-                            <InputText v-model="contact.position" hasDiv title="Cargo" :titleClass="[config.forms.classes.title]" xl="3" lg="3"/>
-                            <InputText v-model="contact.telephone" hasDiv title="Teléfono" :titleClass="[config.forms.classes.title]" xl="2" lg="2"/>
-                            <InputText v-model="contact.email" hasDiv title="Correo" :titleClass="[config.forms.classes.title]" xl="3" lg="3"/>
+                            <InputText :data-validation-field="`contacts.${index}.name`" has-text-bottom :text-bottom-info="errors[`contacts.${index}.name`]" v-model="contact.name" hasDiv title="Nombre" :titleClass="[config.forms.classes.title]" xl="3" lg="3"/>
+                            <InputText :data-validation-field="`contacts.${index}.position`" has-text-bottom :text-bottom-info="errors[`contacts.${index}.position`]" v-model="contact.position" hasDiv title="Cargo" :titleClass="[config.forms.classes.title]" xl="3" lg="3"/>
+                            <InputText :data-validation-field="`contacts.${index}.telephone`" has-text-bottom :text-bottom-info="errors[`contacts.${index}.telephone`]" v-model="contact.telephone" hasDiv title="Teléfono" :titleClass="[config.forms.classes.title]" xl="2" lg="2"/>
+                            <InputText :data-validation-field="`contacts.${index}.email`" has-text-bottom :text-bottom-info="errors[`contacts.${index}.email`]" v-model="contact.email" hasDiv title="Correo" :titleClass="[config.forms.classes.title]" xl="3" lg="3"/>
                             <button type="button" class="fg-icon-action fg-icon-action-danger" :disabled="form.contacts.length === 1" @click="removeContact(index)">
                                 <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
                             </button>
@@ -208,10 +212,10 @@
                             </button>
                         </div>
                         <div v-for="(account, index) in form.bank_accounts" :key="account.key" class="fg-supplier-related__row">
-                            <InputText v-model="account.bank_name" hasDiv title="Banco" :titleClass="[config.forms.classes.title]" xl="3" lg="3"/>
-                            <InputText v-model="account.currency_code" hasDiv title="Moneda" :titleClass="[config.forms.classes.title]" xl="2" lg="2"/>
-                            <InputText v-model="account.account_number" hasDiv title="Cuenta" :titleClass="[config.forms.classes.title]" xl="3" lg="3"/>
-                            <InputText v-model="account.interbank_code" hasDiv title="CCI" :titleClass="[config.forms.classes.title]" xl="3" lg="3"/>
+                            <InputText :data-validation-field="`bank_accounts.${index}.bank_name`" has-text-bottom :text-bottom-info="errors[`bank_accounts.${index}.bank_name`]" v-model="account.bank_name" hasDiv title="Banco" :titleClass="[config.forms.classes.title]" xl="3" lg="3"/>
+                            <InputText :data-validation-field="`bank_accounts.${index}.currency_code`" has-text-bottom :text-bottom-info="errors[`bank_accounts.${index}.currency_code`]" v-model="account.currency_code" hasDiv title="Moneda" :titleClass="[config.forms.classes.title]" xl="2" lg="2"/>
+                            <InputText :data-validation-field="`bank_accounts.${index}.account_number`" has-text-bottom :text-bottom-info="errors[`bank_accounts.${index}.account_number`]" v-model="account.account_number" hasDiv title="Cuenta" :titleClass="[config.forms.classes.title]" xl="3" lg="3"/>
+                            <InputText :data-validation-field="`bank_accounts.${index}.interbank_code`" has-text-bottom :text-bottom-info="errors[`bank_accounts.${index}.interbank_code`]" v-model="account.interbank_code" hasDiv title="CCI" :titleClass="[config.forms.classes.title]" xl="3" lg="3"/>
                             <button type="button" class="fg-icon-action fg-icon-action-danger" :disabled="form.bank_accounts.length === 1" @click="removeBankAccount(index)">
                                 <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
                             </button>
@@ -219,13 +223,13 @@
                     </div>
                 </div>
                 <div class="modal-footer fg-modal__footer">
-                    <button ref="closeModal" type="button" class="fg-button fg-button--secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button ref="closeModal" type="button" class="fg-button fg-button--secondary" data-bs-dismiss="modal" :disabled="saving">Cerrar</button>
                     <button
                         type="button"
-                        :class="['fg-button', editingId && 'fg-button--edit']"
+                        class="fg-button"
                         :disabled="saving"
                         @click="saveSupplier">
-                        {{ editingId ? "Actualizar proveedor" : "Agregar proveedor" }}
+                        {{ saving ? "Guardando…" : editingId ? "Guardar cambios" : "Guardar proveedor" }}
                     </button>
                 </div>
             </div>
@@ -234,6 +238,8 @@
 </template>
 
 <script>
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
+import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import FgResponsiveFilters from "@System/Components/Figma/FgResponsiveFilters.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
@@ -250,8 +256,8 @@ import FgField from "@System/Components/Figma/FgField.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 
 export default {
-    mixins: [InitialPageMixin],
-    components: {FgPageHeader, FgResponsiveFilters, FgListLoading, FgEmptyState, ResponsiveTable, SearchInput, FgField, FgSelect},
+    mixins: [EntityFormFeedback, InitialPageMixin],
+    components: {ListOrderSelect, FgPageHeader, FgResponsiveFilters, FgListLoading, FgEmptyState, ResponsiveTable, SearchInput, FgField, FgSelect},
     async mounted() {
         navbarItem("menu-parent-purchases", {addClass: "open"});
         navbarItem("menu-purchases-suppliers", {});
@@ -259,11 +265,13 @@ export default {
     },
     data() {
         return {
+            sortDirection: "asc",
             word: "",
             appliedWord: "",
             loading: false,
             listError: false,
             saving: false,
+            errors: {},
             editingId: null,
             records: {total: 0, data: []},
             form: {},
@@ -277,6 +285,11 @@ export default {
         };
     },
     methods: {
+        changeSort(direction) {
+            if(this.loading || direction === this.sortDirection || !["asc", "desc"].includes(direction)) return;
+            this.sortDirection = direction;
+            return this.listSuppliers({});
+        },
         clearFilters() {
             this.word = "";
             return Alerts.showFiltersCleared();
@@ -291,7 +304,7 @@ export default {
                 this.records = Requests.emptyPagination();
                 const result = await Requests.get({
                     route: url || this.config.entity.routes.list,
-                    data: {word: this.appliedWord}
+                    data: {word: this.appliedWord, sort_direction: this.sortDirection}
                 });
                 this.listError = !result.bool;
                 if(!this.listError) this.records = result.data;
@@ -332,6 +345,8 @@ export default {
             if(this.form.bank_accounts.length > 1) this.form.bank_accounts.splice(index, 1);
         },
         prepareSupplier(supplier = null) {
+            if(this.saving) return;
+            this.errors = {};
             this.editingId = supplier?.id || null;
             this.form = {
                 name: supplier?.name || "",
@@ -350,45 +365,66 @@ export default {
             };
         },
         async saveSupplier() {
+            if(this.saving) return;
             this.saving = true;
-            Alerts.swals({
-                type: "loading",
-                message: this.editingId ? "Actualizando proveedor" : "Agregando proveedor"
-            });
-            const data = {
-                ...this.form,
-                contacts: this.form.contacts
-                    .filter(contact => contact.name || contact.telephone || contact.email)
-                    .map((contact, index) => ({...contact, is_primary: index === 0})),
-                bank_accounts: this.form.bank_accounts
-                    .filter(account => account.bank_name || account.account_number || account.interbank_code)
-                    .map((account, index) => ({...account, is_primary: index === 0})),
-                status: this.form.statusOption?.code
-            };
-            delete data.statusOption;
-            const result = this.editingId
-                ? await Requests.patch({
-                    route: this.config.entity.routes.update,
-                    id: this.editingId,
-                    data
-                })
-                : await Requests.post({
-                    route: this.config.entity.routes.store,
-                    data
-                });
-            this.saving = false;
-            Alerts.swals({show: false});
-            if(Requests.valid({result})) {
-                this.$refs.closeModal?.click();
-                Alerts.generateAlert({type: "success", msgContent: result.data.msg});
-                await this.listSuppliers({});
-                return;
+            let feedback;
+            try {
+                feedback = await this.beginEntityFeedback("Validando proveedor…");
+                if(!feedback.active) return;
+                this.errors = {};
+                const contactRows = this.form.contacts.map((row,index) => ({row,index})).filter(({row}) => row.name || row.telephone || row.email);
+                const accountRows = this.form.bank_accounts.map((row,index) => ({row,index})).filter(({row}) => row.bank_name || row.account_number || row.interbank_code);
+                const data = {
+                    ...this.form,
+                    contacts: this.form.contacts
+                        .filter(contact => contact.name || contact.telephone || contact.email)
+                        .map((contact, index) => ({...contact, is_primary: index === 0})),
+                    bank_accounts: this.form.bank_accounts
+                        .filter(account => account.bank_name || account.account_number || account.interbank_code)
+                        .map((account, index) => ({...account, is_primary: index === 0})),
+                    status: this.form.statusOption?.code
+                };
+                delete data.statusOption;
+                const result = this.editingId
+                    ? await Requests.patch({
+                        route: this.config.entity.routes.update,
+                        id: this.editingId,
+                        data
+                    })
+                    : await Requests.post({
+                        route: this.config.entity.routes.store,
+                        data
+                    });
+
+                if(!feedback.active) return;
+                if(Requests.valid({result})) {
+                    await feedback.close();
+                    this.saving = false;
+                    await this.$nextTick();
+                    this.$refs.closeModal?.click();
+                    Alerts.generateAlert({type: "success", msgContent: result.data.msg});
+                    await this.listSuppliers({});
+                    return;
+                }
+                this.errors = Object.fromEntries(Object.entries(result?.errors || result?.data?.errors || {}).map(([field,messages]) => {
+                    const key = field.replace(/^(contacts|bank_accounts)\.(\d+)(?=\.|$)/, (_,resource,index) => `${resource}.${(resource === "contacts" ? contactRows : accountRows)[Number(index)]?.index ?? index}`);
+                    return [key,messages];
+                }));
+                if(result?.code === 422 && Object.keys(this.errors).length) {
+                    this.saving = false;
+                    await this.presentEntityErrors(this.errors, {feedback, modalId: "supplierModal"});
+                } else {
+                    await feedback.close();
+                    Alerts.generateAlert({type: "error", msgContent: result?.data?.msg || "No pudimos confirmar el guardado. Consulta el listado antes de volver a guardar."});
+                }
+            } catch {
+                await feedback?.close();
+                if(!this.entityFeedbackAbort?.signal.aborted) Alerts.generateAlert({type: "error", msgContent: "No pudimos confirmar el guardado. Consulta el listado antes de volver a guardar."});
+            } finally {
+                await feedback?.close();
+                this.saving = false;
             }
-            const errors = Object.values(result?.errors || {}).flat();
-            Alerts.generateAlert({
-                type: "error",
-                messages: errors.length ? errors : [result?.data?.msg || "No se pudo agregar el proveedor."]
-            });
+
         }
     },
     computed: {

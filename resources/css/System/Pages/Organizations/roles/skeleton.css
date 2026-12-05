@@ -25,5 +25,4 @@
 
 @media (max-width: 991.98px) {
   .fg-roles-skeleton__filters { grid-template-columns: 1fr; }
-  .fg-roles-skeleton .fg-entity-table { min-width: 45rem; }
 }

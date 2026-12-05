@@ -55,7 +55,9 @@ export async function fetchCustomerNotifications(options, signal, transport = ax
         const link = new URL(String(address), url);
         if(link.origin !== url.origin || link.pathname !== url.pathname || link.username || link.password || link.hash) throw Object.assign(new Error("Invalid customer notification cursor"), {code: "INVALID_CURSOR"});
     }
-    const request = cursorRequest(url.href, address, {...customerNotificationFilters(options.filters), per_page: 10});
+    const filters = {...customerNotificationFilters(options.filters), per_page: 10};
+    if(options.sortDirection === "asc") filters.sort_direction = "asc";
+    const request = cursorRequest(url.href, address, filters);
     const data = customerData(await transport.get(request.route, {...requestOptions(signal), params: request.data}), options.id);
     if(data.page?.pagination_type !== "cursor" || !Array.isArray(data.page.data) || data.page.data.length > 10) throw new Error("Invalid customer notification page");
     return {...data, page: {...data.page, data: data.page.data.map(notificationRow)}};

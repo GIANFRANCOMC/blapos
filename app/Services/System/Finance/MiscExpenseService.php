@@ -13,6 +13,37 @@ use Illuminate\Support\Facades\{DB};
 
 final class MiscExpenseService {
 
+    public static function paginateWorkspace(array $filters, int $userId, ?string $cursor = null): CashCursorPaginator {
+        $filters = array_replace($filters, CashRegisterAccess::workspaceCursorContext($userId));
+        $filters["word"] = $filters["search"] ?? "";
+
+        return self::paginate($filters, $userId, 10, $cursor, "workspaceExpenses");
+    }
+
+    public static function detail(int $expenseId, int $userId, ?int $registerId = null): MiscExpense {
+        if($registerId !== null) CashRegisterAccess::findVisible($userId, $registerId);
+
+        $expense = self::filteredQuery($registerId === null ? [] : ["cash_register_id" => $registerId], CompanyReferenceDataService::forUser($userId))
+            ->addSelect(["payment_method_id", "description", "observation", "created_at", "created_by", "canceled_at", "canceled_by"])
+            ->with(["paymentMethod:id,name", "createdByUser" => fn($users) => $users->select(["id", "name"])->setEagerLoads([]),
+                "canceledByUser" => fn($users) => $users->select(["id", "name"])->setEagerLoads([])])
+            ->findOrFail($expenseId);
+        foreach(["branch", "currency", "responsibleUser", "createdByUser", "canceledByUser"] as $relation) $expense->getRelation($relation)?->setAppends([]);
+
+        return $expense;
+    }
+
+    public static function createWorkspace(int $userId, array $data): MiscExpense {
+        $source = $data["cash_source"] ?? null;
+        if(!in_array($source, ["register", "unlinked"], true)
+            || ($source === "register" && (empty($data["cash_session_id"]) || !empty($data["branch_id"])))
+            || ($source === "unlinked" && !empty($data["cash_session_id"]))) {
+            throw new DomainException("Selecciona Desde caja con un turno abierto o Sin caja sin un turno asociado.");
+        }
+
+        return self::create($userId, $data);
+    }
+
     public static function paginateRegister(int $registerId, array $filters, int $userId, ?string $cursor = null): CashCursorPaginator {
 
         $filters = array_replace($filters, CashRegisterAccess::cursorContext($userId, $registerId));
@@ -74,7 +105,7 @@ final class MiscExpenseService {
                 "cashSession.register:id,name",
                 "currency:id,code,sign",
                 "category:id,name",
-                "responsibleUser:id,name",
+                "responsibleUser" => fn($users) => $users->select(["id", "name"])->setEagerLoads([]),
             ]);
 
         if($references !== null) {
@@ -137,6 +168,9 @@ final class MiscExpenseService {
             $query->whereHas("cashSession", fn($sessions) => $sessions->where("cash_register_id", (int) $filters["cash_register_id"]));
         }
 
+        if(($filters["cash_source"] ?? null) === "register") $query->whereNotNull("cash_session_id");
+        if(($filters["cash_source"] ?? null) === "unlinked") $query->whereNull("cash_session_id");
+
         return $query
             ->when($filters["date_from"] ?? null, fn($query, $date) => $query->where("expense_date", ">=", $date))
             ->when($filters["date_to"] ?? null, fn($query, $date) => $query->where("expense_date", "<=", $date))
@@ -163,12 +197,11 @@ final class MiscExpenseService {
             if($cashSessionId) {
 
                 $cashSession = CashSession::query()
-                    ->when($registerId === null, fn($query) => $query->where("status", "open"))
                     ->when($registerId !== null, fn($query) => $query->where("cash_register_id", $registerId))
                     ->lockForUpdate()
                     ->findOrFail($cashSessionId);
-                if($registerId !== null && $cashSession->status !== "open") {
-                    throw new DomainException("Este turno ya se cerró. Actualiza la ficha antes de registrar el gasto.");
+                if($cashSession->status !== "open") {
+                    throw new DomainException("Este turno ya se cerró. Selecciona un turno abierto antes de registrar el gasto.");
                 }
                 CashRegisterAccess::assertAccess($userId, (int) $cashSession->cash_register_id);
                 self::assertBranchAccess($userId, (int) $cashSession->branch_id);
@@ -237,7 +270,7 @@ final class MiscExpenseService {
 
         return DB::transaction(function() use ($expenseId, $userId, $registerId) {
 
-            $expense = MiscExpense::query()
+            $expense = self::filteredQuery([], CompanyReferenceDataService::forUser($userId))->setEagerLoads([])
                 ->whereKey($expenseId)
                 ->when($registerId !== null, fn($query) => $query->whereHas("cashSession", fn($sessions) => $sessions->where("cash_register_id", $registerId)))
                 ->lockForUpdate()

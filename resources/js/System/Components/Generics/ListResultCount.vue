@@ -1,5 +1,5 @@
 <template>
-    <p v-if="!loading" class="fg-help fg-result-count" aria-live="polite" aria-atomic="true">
+    <p v-if="!loading && total > 0" class="fg-help fg-result-count" aria-live="polite" aria-atomic="true">
         Mostrando {{ formatNumber(from) }}–{{ formatNumber(to) }} de {{ formatNumber(total) }} {{ total === 1 ? singular : plural }}
     </p>
 </template>

@@ -58,7 +58,7 @@
                             <button
                                 type="button"
                                 class="fg-button fg-button--success"
-                                :disabled="saving || !canOperate || Boolean(activeAttendance)"
+                                :disabled="loading || saving || !canOperate || Boolean(activeAttendance)"
                                 @click="checkIn">
                                 <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
                                 <span>Registrar ingreso</span>
@@ -66,7 +66,7 @@
                             <button
                                 type="button"
                                 class="fg-button fg-button--danger"
-                                :disabled="saving || !activeAttendance"
+                                :disabled="loading || saving || !activeAttendance"
                                 @click="checkOut">
                                 <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
                                 <span>Registrar salida</span>
@@ -75,10 +75,14 @@
                     </div>
                 </div>
 
+                <header class="fg-list-heading">
+                    <h2 class="fg-section-title">Jornadas registradas</h2>
+                    <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
+                </header>
                 <Loader v-if="loading" label="Buscando jornadas…"/>
                 <template v-else>
-                    <div class="table-responsive">
-                        <table class="table fg-entity-table mb-0">
+                    <ResponsiveTable>
+                        <table class="fg-table fg-entity-table mb-0">
                             <thead>
                                 <tr>
                                     <th>Colaborador</th>
@@ -174,7 +178,7 @@
                                 </tr>
                             </tbody>
                         </table>
-                    </div>
+                    </ResponsiveTable>
                     <FgEmptyState v-if="!records.data.length" title="No hay jornadas en este periodo" description="Prueba con otras fechas o una sucursal diferente."/>
 
                 </template>
@@ -185,6 +189,8 @@
 </template>
 
 <script>
+import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
@@ -195,7 +201,7 @@ import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
 
 export default {
-    components: {FgEmptyState, FgPageHeader, SearchButton},
+    components: {ListOrderSelect, ResponsiveTable, FgEmptyState, FgPageHeader, SearchButton},
     mixins: [InitialPageMixin],
     data() {
         return {
@@ -203,6 +209,9 @@ export default {
             options: {branches: [], users: [], statuses: []},
             filters: {branch: null, user: null, weekStart: this.currentMonday()},
             appliedFilters: {branch: null, user: null, weekStart: ""},
+            sortDirection: "desc",
+            sortOptions: [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguas primero"}],
+            activeAttendance: null,
             records: {data: [], links: []},
             summary: {},
             loading: false,
@@ -218,9 +227,6 @@ export default {
         },
         userOptions() {
             return this.options.users.map(record => ({...record, label: record.name}));
-        },
-        activeAttendance() {
-            return this.records.data.find(record => record.status === "active" && record.user_id === this.appliedFilters.user?.id) || null;
         },
         canOperate() {
             return Boolean(this.appliedFilters.branch && this.appliedFilters.user);
@@ -256,7 +262,13 @@ export default {
         searchAttendance() {
             if(this.loading) return;
             this.appliedFilters = {...this.filters};
+            this.activeAttendance = null;
             return this.refresh();
+        },
+        changeSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;
+            this.sortDirection = direction;
+            return this.getRecords();
         },
         async getRecords(url = null) {
             url = typeof url === "object" ? url?.url : url;
@@ -269,10 +281,14 @@ export default {
                     data: {
                         branch_id: this.appliedFilters.branch?.id,
                         user_id: this.appliedFilters.user?.id,
-                        date_from: this.appliedFilters.weekStart
+                        date_from: this.appliedFilters.weekStart,
+                        sort_direction: this.sortDirection
                     }
                 });
-                if(Requests.valid({result})) this.records = result.data.data;
+                if(Requests.valid({result})) {
+                    this.records = result.data.data;
+                    this.activeAttendance = result.data.active_attendance;
+                }
             } finally {
                 this.loading = false;
             }
@@ -447,6 +463,7 @@ export default {
             url.searchParams.set("branch_id", this.appliedFilters.branch?.id || "");
             url.searchParams.set("user_id", this.appliedFilters.user?.id || "");
             url.searchParams.set("date_from", this.appliedFilters.weekStart || "");
+            url.searchParams.set("sort_direction", this.sortDirection);
             window.location.href = `${url.pathname}${url.search}`;
         },
         async finishAction(result) {

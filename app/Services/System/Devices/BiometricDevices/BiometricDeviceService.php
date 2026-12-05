@@ -298,7 +298,9 @@ class BiometricDeviceService {
 
         }
 
-        return $query->orderBy("name", "ASC")
+        $direction = ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc";
+
+        return $query->orderBy("name", $direction)->orderBy("id", $direction)
             ->paginate($perPage);
 
     }
@@ -328,11 +330,13 @@ class BiometricDeviceService {
 
         }
 
+        $direction = ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc";
         return BiometricDeviceEvent::query()
             ->where("biometric_device_id", $deviceId)
             ->when($filters["processing_status"] ?? null, fn($query, $status) => $query->where("processing_status", $status))
             ->when($filters["event_type"] ?? null, fn($query, $eventType) => $query->where("event_type", $eventType))
-            ->orderByDesc("occurred_at")
+            ->orderBy("occurred_at", $direction)
+            ->orderBy("id", $direction)
             ->paginate($perPage);
 
     }

@@ -65,7 +65,7 @@
                                 <FgSelect :input-id="customerFormModalId + '-document-type'" v-model="entityForms.data.identity_document_type" :options="identityDocumentTypes" :clearable="false" :searchable="false" :disabled="isSaving || !customerValidation.ready"/>
                             </FgField>
                             <InputText data-validation-field="document_number" v-model="entityForms.data.document_number" v-bind="customerFields.document_number.attrs" :title="MODULE.texts.form.documentNumber" has-text-bottom :text-bottom-info="entityForms.errors?.document_number" :disabled="isSaving || !customerValidation.ready">
-                                <template #default><button v-if="isDocumentTypeSearchable" class="fg-link" type="button" :disabled="isSaving || isSearchingDocument" title="Buscar datos del documento" @click="searchDocumentNumber">{{ isSearchingDocument ? 'Buscando…' : 'Buscar' }}</button></template>
+                                <template #default><SearchButton v-if="isDocumentTypeSearchable" button-class="fg-link" :disabled="isSaving" :loading="isSearchingDocument" title="Buscar datos del documento" @click="searchDocumentNumber"/></template>
                             </InputText>
                         </div>
                         <InputText data-validation-field="name" v-model="entityForms.data.name" v-bind="customerFields.name.attrs" :title="MODULE.texts.form.name" placeholder="Nombre o razón social del cliente" has-text-bottom :text-bottom-info="entityForms.errors?.name" :disabled="isSaving || !customerValidation.ready"/>
@@ -112,7 +112,7 @@
             <div class="fg-entity-form-section">
                     <p class="fg-entity-table__meta mb-3">Cliente: <span v-text="forms[entity].registerBiometric.data.customer_name"></span></p>
                     <div class="row g-3">
-                        <InputSlot
+                        <InputSlot data-validation-field="biometric_device_id"
                             hasDiv
                             :title="MODULE.texts.form.biometricDevice"
                             :titleClass="[config.forms.classes.title]"
@@ -131,7 +131,7 @@
                                     :searchable="true"/>
                             </template>
                         </InputSlot>
-                        <InputSlot
+                        <InputSlot data-validation-field="device_user_id"
                             hasDiv
                             :title="MODULE.texts.form.deviceUserId"
                             :titleClass="[config.forms.classes.title]"
@@ -149,7 +149,7 @@
                                     min="1"/>
                             </template>
                         </InputSlot>
-                        <InputSlot
+                        <InputSlot data-validation-field="finger_index"
                             hasDiv
                             :title="MODULE.texts.form.fingerIndex"
                             :titleClass="[config.forms.classes.title]"
@@ -194,6 +194,7 @@ import {createFileExportTask, emptyFileExportProgress, isFileExportActive} from 
 import {downloadCatalogList} from "@System/Components/Catalogs/downloadCatalogList.js";
 import FormModal from "@System/Components/Generics/FormModal.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
+import SearchButton from "@/Shared/SearchButton.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import ActionsDropdown from "@System/Components/Generics/ActionsDropdown.vue";
@@ -213,7 +214,7 @@ import "../../../../../css/System/fg/modules/customer-directory.css";
 export default {
     mixins: [InitialPageMixin],
     name: "CustomersMain",
-    components: {FgEmptyState, FgPageHeader, CustomerSectionNavigation, FileImportModal, FileExportStatus, FormModal, FgButton, FgSelect, FgListLoading, RecordListSection, CursorPaginator, CustomerFilters, CustomerDirectoryTable, CustomerDetailModal, FgField, ActionsDropdown},
+    components: {FgEmptyState, FgPageHeader, CustomerSectionNavigation, FileImportModal, FileExportStatus, FormModal, FgButton, SearchButton, FgSelect, FgListLoading, RecordListSection, CursorPaginator, CustomerFilters, CustomerDirectoryTable, CustomerDetailModal, FgField, ActionsDropdown},
     data() {
 
         const crudModule = initCrudModule({

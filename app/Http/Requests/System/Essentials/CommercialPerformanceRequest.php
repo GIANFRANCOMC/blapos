@@ -14,6 +14,7 @@ final class CommercialPerformanceRequest extends AnalyticsPeriodRequest {
         return parent::rules() + [
             "type" => ["nullable", Rule::in(array_column(SaleBody::getTypes(), "code"))],
             "include_evolution" => ["sometimes", "boolean"],
+            "sort_direction" => ["nullable", Rule::in(["asc", "desc"])],
         ];
 
     }

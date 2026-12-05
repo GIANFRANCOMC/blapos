@@ -64,6 +64,17 @@ test("la URL de cursor conserva filtros aplicados, codifica el token y no modifi
     assert.equal(new URL(errorLocationUrl("/httpErrors", centralErrorContext(), emptyErrorFilters()), "https://platform.blapos.test").search, "");
 });
 
+test("las URLs restauran el orden ascendente y conservan las referencias anteriores con el orden predeterminado", () => {
+    const olderFirst = {code: "503", sort_direction: "asc"};
+    const link = errorLocationUrl("/httpErrors", tenantA, olderFirst, "older-first-cursor");
+    const url = new URL(link, "https://platform.blapos.test");
+    assert.equal(url.searchParams.get("sort_direction"), "asc");
+    assert.deepEqual(errorLocationState(url).filters, {...emptyErrorFilters(), ...olderFirst});
+    assert.equal(errorLocationState(url).cursor, "older-first-cursor");
+    assert.equal(errorLocationUrl("/httpErrors", centralErrorContext(), {sort_direction: "desc"}), "/httpErrors");
+    assert.deepEqual(normalizeErrorFilters({sort_direction: "unknown"}), emptyErrorFilters());
+});
+
 test("cambiar de origen o desmontar invalida cualquier respuesta anterior", () => {
     const request = createLatestRequest();
     const first = request.start();

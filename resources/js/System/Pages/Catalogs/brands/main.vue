@@ -11,12 +11,14 @@
         :filter-options="filterByOptions"
         :placeholder="searchPlaceholder"
         :applied-word="entityList.appliedFilters?.word?.trim()"
+        :sort-direction="sortDirection"
         :records="entityList.records"
         :initial-loading="initialLoading"
         :loading="entityList.extras.loading"
         :exporting="isExporting"
         :failed="listFailed"
         @search="handleSearch"
+        @sort="changeSort"
         @page="listEntity"
         @retry="listEntity({})"
         @add="openModal()"
@@ -66,24 +68,27 @@
             <form class="fg-stack" @submit.prevent="saveEntity">
                 <div class="fg-section-heading"><h3 class="fg-section-title">Datos de la marca</h3><span class="fg-help"><span class="fg-required">*</span> Obligatorios</span></div>
                 <div class="fg-grid">
-                    <InternalCodeInput v-model="brandForm.data.internal_code" v-bind="internalCodeInputProps(brandForm.data)" title="Código interno" is-required show-char-counter has-text-bottom :text-bottom-info="brandForm.errors?.internal_code" :disabled="isSaving">
+                    <InternalCodeInput v-model="brandForm.data.internal_code" v-bind="internalCodeInputProps(brandForm.data)" title="Código interno" is-required show-char-counter has-text-bottom :text-bottom-info="brandForm.errors?.internal_code" :disabled="isSaving" data-validation-field="internal_code">
                         <template v-if="!isUpdate" #action><button type="button" class="fg-link" :disabled="isSaving" title="Generar un nuevo código interno para la marca" @click="generateInternalCode($event)">Generar</button></template>
                     </InternalCodeInput>
-                    <InputText v-model="brandForm.data.name" title="Nombre de la marca" :placeholder="placeholders.names.brand" has-text-bottom :text-bottom-info="brandForm.errors?.name" :disabled="isSaving" is-required show-char-counter maxlength="100"/>
+                    <InputText v-model="brandForm.data.name" title="Nombre de la marca" :placeholder="placeholders.names.brand" has-text-bottom :text-bottom-info="brandForm.errors?.name" :disabled="isSaving" is-required show-char-counter maxlength="100" data-validation-field="name"/>
                 </div>
                 <div class="fg-grid">
-                    <InputText v-model="brandForm.data.description" title="Descripción" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="brandForm.errors?.description" :disabled="isSaving" show-char-counter maxlength="250"/>
-                    <FgField label="Estado" required :error="brandForm.errors?.status">
+                    <InputText v-model="brandForm.data.description" title="Descripción" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="brandForm.errors?.description" :disabled="isSaving" show-char-counter maxlength="250" data-validation-field="description"/>
+                    <FgField label="Estado" required :error="brandForm.errors?.status" data-validation-field="status">
                         <FgSelect v-model="brandForm.data.status" :options="statuses" :disabled="isSaving" :clearable="false" :searchable="false"/>
                     </FgField>
                 </div>
-                <InputText v-model="brandForm.data.website_url" title="Sitio oficial" has-text-bottom :text-bottom-info="brandForm.errors?.website_url" :disabled="isSaving" placeholder="https://" maxlength="500"/>
+                <InputText v-model="brandForm.data.website_url" title="Sitio oficial" has-text-bottom :text-bottom-info="brandForm.errors?.website_url" :disabled="isSaving" placeholder="https://" maxlength="500" data-validation-field="website_url"/>
             </form>
         </template>
     </FormModal>
 </template>
 
 <script>
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
+import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import FgCatalogList from "@System/Components/Catalogs/FgCatalogList.vue";
@@ -148,10 +153,9 @@ const MODULE = {
     ]
 };
 
-
 export default {
     name: "BrandsMain",
-    mixins: [InternalCodePrefixMixin],
+    mixins: [EntityFormFeedback, LatestListRequestMixin, InternalCodePrefixMixin],
     components: {
         FgSelect,
         FgField,
@@ -183,6 +187,7 @@ export default {
             placeholders: catalogFormPlaceholders,
             isExporting: false,
             listFailed: false,
+            sortDirection: "asc",
             initialLoading: true
         };
 
@@ -229,18 +234,25 @@ export default {
             return Requests.valid({result: response});
 
         },
+        changeSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;
+            this.sortDirection = direction;
+            return this.listEntity({});
+        },
         handleSearch() {
             this.entityList.appliedFilters = {...this.entityList.filters};
             return this.listEntity({});
         },
         async listEntity(params = null) {
+            const ticket = this.beginEntityListRequest();
 
             const emptyRecords = {total: 0, data: [], links: []};
             const filters = (this.entityList.appliedFilters ??= {...this.entityList.filters});
             const filterData = {
                 per_page: MODULE.perPage,
                 filter_by: filters.filter_by?.code,
-                word: filters.word
+                word: filters.word,
+                sort_direction: this.sortDirection
             };
 
             this.entityList.extras.loading = true;
@@ -277,22 +289,25 @@ export default {
                 const response = await Requests.get({
                     route: requestUrl,
                     data: requestData,
-                    showAlert: true
-                });
+                    showAlert: true, signal: ticket.signal});
+                if(!ticket.current()) return;
 
                 this.listFailed = !response?.bool;
                 this.entityList.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
 
             }catch(error) {
+                if(!ticket.current()) return;
 
                 this.listFailed = true;
                 this.entityList.records = emptyRecords;
 
             }finally {
+                if(!ticket.current()) return;
 
                 this.entityList.extras.loading = false;
                 this.$nextTick(() => Alerts.tooltips({}));
 
+                this.entityListRequest.finish(ticket);
             }
 
         },
@@ -305,7 +320,8 @@ export default {
                     route: this.routeActions.export,
                     filters: {
                         filter_by: this.entityList.appliedFilters?.filter_by?.code,
-                        word: this.entityList.appliedFilters?.word || ""
+                        word: this.entityList.appliedFilters?.word || "",
+                        sort_direction: this.sortDirection
                     },
                     fileName: "marcas.xlsx"
                 });
@@ -369,8 +385,13 @@ export default {
 
             if(this.isSaving) return;
 
-            this.brandForm.errors = {};
+            const entityForms = this.brandForm;
+            this.isSaving = true;
+            let feedback;
             try {
+                feedback = await this.beginEntityFeedback("Validando marca…");
+                if(!feedback.active) return;
+                entityForms.errors = {};
 
                 const formData = Utils.cloneJson(this.brandForm.data);
                 const validation = Forms.validateFormData(
@@ -380,15 +401,10 @@ export default {
                 );
 
                 if(!validation.bool) {
-
-                    this.brandForm.errors = validation.errors;
-                    Alerts.generateAlert({
-                        type: "error",
-                        headerTitle: "Revisa los campos indicados",
-                        messages: Forms.getDescriptiveErrors(validation.errors, this.MODULE.errorLabels)
-                    });
+                    entityForms.errors = validation.errors;
+                    this.isSaving = false;
+                    await this.presentEntityErrors(entityForms.errors, {feedback});
                     return;
-
                 }
 
                 const data = Forms.prepareFormData(formData, MODULE.fieldConfig);
@@ -397,12 +413,15 @@ export default {
                 const isUpdate = this.isDefined(id);
                 const method = isUpdate ? "patch" : "post";
                 const route = this.routeActions[isUpdate ? "update" : "store"];
-                this.isSaving = true;
-                Alerts.loading({title: isUpdate ? "Guardando cambios" : "Guardando marca"});
-                const result = await Requests[method]({route, data, id}).finally(Alerts.close);
+                const result = await Requests[method]({route, data, id});
 
+                if(!feedback.active) return;
                 if(Requests.valid({result})) {
+                    await feedback.close();
+                    this.isSaving = false;
+                    await this.$nextTick();
 
+                    Alerts.modals({type: "hide", id: entityForms.extras.modals.default.id});
                     Alerts.showMessage({
                         type: "success",
                         title: isUpdate ? "Cambios guardados" : "Marca guardada",
@@ -414,16 +433,20 @@ export default {
 
                 }else {
 
-                    Forms.handleFormResponseErrors({
-                        result,
-                        formErrorsObject: this.brandForm.errors,
-                        config: this.config,
-                        errorLabels: this.MODULE.errorLabels
-                    });
+                    const hasValidationErrors = result?.code === 422 && getValidationIssues(result?.errors).length > 0;
+                    if(!hasValidationErrors) await feedback.close();
+                    Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config,
+                        errorLabels: this.MODULE.errorLabels, showAlert: !hasValidationErrors});
+                    if(hasValidationErrors) {
+                        this.isSaving = false;
+                        await this.presentEntityErrors(entityForms.errors, {feedback});
+                    }
 
                 }
 
             }catch(error) {
+                await feedback?.close();
+                if(this.entityFeedbackAbort?.signal.aborted) return;
 
                 Alerts.generateAlert({
                     type: "error",
@@ -432,6 +455,7 @@ export default {
                 });
 
             }finally {
+                await feedback?.close();
 
                 this.isSaving = false;
 

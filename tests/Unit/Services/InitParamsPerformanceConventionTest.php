@@ -49,7 +49,6 @@ final class InitParamsPerformanceConventionTest extends TestCase {
 
         $knownLegacyUsages = [
             "Assets/AssetManagementConfigService.php:assets",
-            "Catalogs/Recipes/RecipeConfigService.php:saleItems",
             "Customers/Tracking/TrackingAttendanceConfigService.php:activeCustomers",
             "Customers/Tracking/TrackingSubscriptionConfigService.php:activeCustomers",
             "Customers/Tracking/TrackingSubscriptionConfigService.php:subscriptionItems",

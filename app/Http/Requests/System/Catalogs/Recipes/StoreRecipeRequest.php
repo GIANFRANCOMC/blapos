@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Requests\System\Catalogs\Recipes;
 
 use App\Http\Requests\System\Base\{CompanyFormRequest};
+use App\Http\Requests\System\Concerns\ValidatesCatalogImages;
 use App\Rules\System\Defaults\{ExistsInTenant};
 
 class StoreRecipeRequest extends CompanyFormRequest {
+
+    use ValidatesCatalogImages;
 
     public function rules(): array {
 
@@ -21,6 +24,7 @@ class StoreRecipeRequest extends CompanyFormRequest {
         );
 
         return [
+            ...$this->catalogImageRules(),
             "item_id" => ["required", "integer", new ExistsInTenant("items", [], "El item principal no pertenece a la empresa.")],
             "yield_quantity" => ["required", "numeric", "gt:0", "max:{$maxValue}", $decimalRule],
             "waste_percentage" => ["nullable", "numeric", "min:0", "max:100", $decimalRule],

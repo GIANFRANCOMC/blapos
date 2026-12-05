@@ -1,7 +1,7 @@
 const COMMON_IDENTITY = {title: "Identificación"};
 const COMMON_INTERNAL_CODE = {title: "Código interno", align: "fg-align-center"};
 const COMMON_STATUS = {title: "Estado", align: "fg-align-center"};
-const COMMON_ACTIONS = {title: "Acciones", align: "fg-align-center"};
+const COMMON_ACTIONS = {title: "Acciones", align: "fg-align-center", hideHeading: true};
 
 const offeringColumns = title => [
     {...COMMON_INTERNAL_CODE, width: "22%"},

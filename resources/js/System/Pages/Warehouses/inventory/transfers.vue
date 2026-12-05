@@ -1,8 +1,8 @@
 <template>
     <InventoryListing ref="inventoryListing" :page="page" v-model:filters="filters" :options="listingOptions"
         :initial-loading="initialLoading" :loading="isCurrentViewLoading" :records="currentRecords"
-        :exporting="exporting" :applied-filters="appliedFilters" :applied-warehouse="Boolean(appliedFilters.warehouse?.code)" :error="listError"
-        @search="searchCurrentView" @clear="clearFilters" @export="exportCurrentView" @page="listCurrentView" @retry="retryInventoryList">
+        :exporting="exporting" :applied-filters="appliedFilters" :sort-direction="sortDirection" :sort-options="inventorySortOptions" :applied-warehouse="Boolean(appliedFilters.warehouse?.code)" :error="listError"
+        @sort="changeInventorySort" @search="searchCurrentView" @clear="clearFilters" @export="exportCurrentView" @page="listCurrentView" @retry="retryInventoryList">
         <template #actions>
             <FgButton v-if="canOperateTransfers" icon="fa-solid fa-plus" :disabled="initialLoading || isCurrentViewLoading" data-bs-toggle="modal" data-bs-target="#inventoryTransferModal" @click="prepareTransfer">Registrar traslado</FgButton>
         </template>

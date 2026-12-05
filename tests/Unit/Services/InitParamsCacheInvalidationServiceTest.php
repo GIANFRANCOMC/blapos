@@ -13,7 +13,10 @@ use App\Services\System\Catalogs\Services\{ServiceConfigService};
 use App\Services\System\Catalogs\Subscriptions\{SubscriptionConfigService};
 use App\Services\System\Customers\Tracking\{TrackingAttendanceConfigService, TrackingSubscriptionConfigService};
 use App\Services\System\Devices\BiometricDevices\{BiometricDeviceConfigService};
+use App\Services\System\Finance\{CashRegisterConfigService};
 use App\Services\System\Organizations\Branches\{BranchConfigService};
+use App\Services\System\Organizations\Roles\{RoleConfigService};
+use App\Services\System\Organizations\Users\{UserConfigService};
 use App\Services\System\Sales\{SaleConfigService};
 use App\Services\System\Warehouses\StockManagement\{StockManagementConfigService};
 use Illuminate\Support\Facades\{Cache};
@@ -112,6 +115,22 @@ class InitParamsCacheInvalidationServiceTest extends TestCase {
 
         InitParamsCacheInvalidationService::invalidate("unknown");
 
+    }
+
+    public function test_cash_register_changes_invalidate_assignment_catalogs_for_cached_users_without_clearing_branch_configuration(): void {
+        $keys = [];
+        foreach([95, 96] as $scopeSeed) {
+            $actorKeys = [];
+            foreach([CashRegisterConfigService::class, SaleConfigService::class, RoleConfigService::class, UserConfigService::class] as $service) $actorKeys[] = $service::cacheKey("main", $this->userId($scopeSeed));
+            $this->seedCache($actorKeys, $scopeSeed);
+            array_push($keys, ...$actorKeys);
+        }
+        $unrelated = BranchConfigService::cacheKey();
+        Cache::put($unrelated, "branch-reference", 3600);
+        InitParamsCacheInvalidationService::invalidate(InitParamsCacheInvalidationService::CASH_REGISTERS);
+        $this->assertCacheKeysWereForgotten($keys);
+        $this->assertSame("branch-reference", Cache::get($unrelated));
+        Cache::forget($unrelated);
     }
 
     public function test_all_registered_resources_can_be_invalidated(): void {

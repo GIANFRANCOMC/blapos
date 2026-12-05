@@ -279,12 +279,27 @@ final class PlatformHttpErrorExportTest extends TestCase {
 
     }
 
+    public function test_export_keeps_the_applied_ascending_order_across_batches(): void {
+        $newest = $this->record('a', ['occurred_at' => '2026-12-01 12:00:10.000000']);
+        $firstTie = $this->record('a', ['occurred_at' => '2026-12-01 12:00:05.000000']);
+        $oldest = $this->record('a', ['occurred_at' => '2026-12-01 12:00:00.000000']);
+        $lastTie = $this->record('a', ['occurred_at' => $firstTie['occurred_at']]);
+        $job = $this->create(['sort_direction' => 'asc'], $this->tenantA);
+        $this->assertSame('asc', $job['filters']['sort_direction']);
+        $this->finish($job['id']);
+        $csv = $this->csv($job['id']);
+        $this->assertSame(
+            [$oldest['uuid'], $firstTie['uuid'], $lastTie['uuid'], $newest['uuid']],
+            array_column($csv['rows'], $this->uuidColumn($csv['header']))
+        );
+    }
+
     public function test_creation_rejects_page_tokens_unknown_parameters_and_invalid_filters(): void {
 
         foreach([
             ['cursor' => 'list-token'], ['per_page' => 2], ['tenant' => $this->tenantA->public_id], ['database' => $this->databases['a']],
             ['uuid' => 'partial-reference'], ['code' => 399], ['code' => 600], ['date_from' => 'not-a-day'],
-            ['date_from' => '2026-12-02', 'date_to' => '2026-12-01'],
+            ['date_from' => '2026-12-02', 'date_to' => '2026-12-01'], ['sort_direction' => 'unknown'],
         ] as $filters) $this->request('POST', $this->createUrl($this->tenantA), $filters)->assertUnprocessable();
         $this->assertSame([], $this->factory->databases);
         $this->assertSame(0, DB::connection('landlord')->table('http_error_exports')->count());

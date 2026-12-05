@@ -2,6 +2,8 @@
 
 Se encuentra en **Equipo y activos → Control de acceso**.
 
+El directorio ordena los dispositivos filtrados por nombre y el historial de un dispositivo ordena los eventos por fecha. Ambas consultas aplican el orden antes de paginar.
+
 ## Backend
 
 - Marca y modelo son catalogos separados por empresa.
@@ -30,3 +32,7 @@ El contrato firmado se documenta en `docs/backend/guest/modules/04_biometric_dev
 ## Criterio Operativo
 
 El dispositivo no se crea automaticamente como activo patrimonial porque puede ser alquilado, estar en comodato o ser administrado por un tercero. La duda queda documentada: si el negocio decide tratar todo dispositivo biometrico como activo fijo, se debe crear una regla configurable para generar el registro en `assets` al guardar el dispositivo. Por ahora, el estado operativo por defecto es `active`, pero no crea activo patrimonial.
+
+## Estándar compartido de interfaz · 2026-12-04
+
+Este apartado adopta los patrones aplicables de Clientes: feedback de campos, conservación del borrador, botones de guardado y controles FG. La [revisión transversal](../../../frontend/calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra los cambios concretos y su evidencia. Se conservan rutas, validación del servidor, permisos, precisión y aislamiento del tenant. Las pruebas funcionales se distinguen de la evidencia histórica de escala; nuevas mediciones permanecen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).

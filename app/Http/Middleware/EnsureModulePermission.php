@@ -18,11 +18,18 @@ class EnsureModulePermission {
 
         }
 
-        if(!RolePermissionService::canAccessRoute(
+        $routeName = $request->route()?->getName();
+        $routeContext = config("permissions.route_contexts", [])[$routeName] ?? null;
+        $context = $routeContext === null
+            ? $request->input("source_channel")
+            : $request->input($routeContext["input"], $routeContext["default"]);
+        $validContext = is_string($context) || ($context === null && $routeContext === null);
+
+        if(!$validContext || !RolePermissionService::canAccessRoute(
             $user,
-            $request->route()?->getName(),
+            $routeName,
             $request->method(),
-            $request->input("source_channel")
+            $context
         )) {
 
             if($request->expectsJson()) {

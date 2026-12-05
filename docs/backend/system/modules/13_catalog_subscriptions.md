@@ -47,3 +47,12 @@ Administra ítems `subscription` que, al venderse, generan una membresía real p
 - En Detalle, la etiqueta Cupos aparece cuando el control de cupos está activado y muestra el límite entero configurado en la membresía. Comparte el formato del listado de Servicios.
 - Al activar el control, Cantidad de cupos muestra el asterisco y exige un entero entre 1 y 1 000 000.
 - Al vender una membresia limitada se consume cupo segun la cantidad vendida. Al anular la venta se repone el cupo consumido.
+
+## Estándar compartido de interfaz · 2026-12-04
+
+Este apartado adopta los patrones aplicables de Clientes: feedback de campos, conservación del borrador, botones de guardado y controles FG. La [revisión transversal](../../../frontend/calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra los cambios concretos y su evidencia. Se conservan rutas, validación del servidor, permisos, precisión y aislamiento del tenant. Las pruebas funcionales se distinguen de la evidencia histórica de escala; nuevas mediciones permanecen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).
+
+
+## Imágenes por enlace
+
+El editor y el listado utilizan `items.image_urls`. En alta o edición se validan el formato, los duplicados y el máximo vigente por empresa. Omitir el campo conserva la galería y enviar `[]` la vacía. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)

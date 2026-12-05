@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\System\Assets;
 
 use App\Helpers\System\{Numbers, Utilities};
-use App\Models\System\Assets\{AssetAssignment, AssetAssignmentLog, BranchAsset};
+use App\Models\System\Assets\{Asset, AssetAssignment, AssetAssignmentLog, BranchAsset};
 use App\Models\System\Organizations\{Branch};
 use Illuminate\Pagination\{LengthAwarePaginator};
 use Illuminate\Support\Facades\{DB};
@@ -22,14 +22,22 @@ class AssetManagementService {
      * @param  int  $branchId Branch ID
      * @param  int  $perPage Items per page
      */
-    public static function getBranchAssetsList(int $branchId, int $perPage): LengthAwarePaginator {
-
-        $branchAssets = BranchAsset::where("branch_id", $branchId)
+    public static function getBranchAssetsList(int $branchId, int $perPage, string $sortDirection = "asc"): LengthAwarePaginator {
+        $direction = $sortDirection === "desc" ? "desc" : "asc";
+        $assetName = Asset::query()->select("name")->whereColumn("assets.id", "branch_assets.asset_id");
+        return BranchAsset::where("branch_id", $branchId)
             ->with(["asset"])
+            ->orderBy($assetName, $direction)
+            ->orderBy("id", $direction)
             ->paginate($perPage);
+    }
 
-        return $branchAssets;
-
+    public static function getAssignedAssetIds(int $branchId): array {
+        return BranchAsset::query()
+            ->where("branch_id", $branchId)
+            ->whereIn("status", ["active", "maintenance"])
+            ->pluck("asset_id")
+            ->all();
     }
 
     /**

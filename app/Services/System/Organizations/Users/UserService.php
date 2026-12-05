@@ -491,7 +491,9 @@ class UserService {
 
         }
 
-        return $query->orderBy("name", "ASC");
+        $direction = ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc";
+
+        return $query->orderBy("name", $direction)->orderBy("id", $direction);
 
     }
 

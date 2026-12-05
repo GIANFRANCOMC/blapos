@@ -31,6 +31,28 @@ final class CatalogReferenceTransferTest extends TestCase {
 
     }
 
+    public function test_catalog_reference_order_applies_to_all_filtered_records_and_the_export(): void {
+
+        foreach(["Zeta", "Alfa", "Medio", "Otro"] as $index => $name) {
+            $values = ["internal_code" => "ORDER-".$index, "name" => ($index < 3 ? "Ordenado " : "").$name, "status" => "active"];
+            Brand::query()->create($values);
+            Category::query()->create($values);
+        }
+
+        $descending = ["filter_by" => "name", "word" => "Ordenado", "sort_direction" => "desc"];
+        foreach(["brands" => BrandService::class, "categories" => CategoryService::class] as $resource => $service) {
+            $page = $service::getPaginatedList($descending, 1);
+            $this->assertSame(3, $page->total());
+            $this->assertSame(["Ordenado Zeta"], $page->getCollection()->pluck("name")->all());
+            $this->assertStringContainsString("sort_direction=desc", $page->nextPageUrl());
+            $this->assertStringContainsString("word=Ordenado", $page->nextPageUrl());
+            $this->assertSame(["Ordenado Medio"], $service::getFilteredListQuery($descending)->forPage(2, 1)->pluck("name")->all());
+            $this->assertSame(["Ordenado Alfa"], $service::getPaginatedList(array_replace($descending, ["sort_direction" => "asc"]), 1)->getCollection()->pluck("name")->all());
+            $this->assertSame(["Ordenado Zeta", "Ordenado Medio", "Ordenado Alfa"], (new CatalogReferenceListExport($resource, $descending))->query()->pluck("name")->all());
+        }
+
+    }
+
     public function test_catalog_usage_counts_active_items_by_type_and_respects_company_modules(): void {
 
         $category = Category::query()->create(["internal_code" => "USAGE-CATEGORY", "name" => "Uso de prueba", "status" => "active"]);

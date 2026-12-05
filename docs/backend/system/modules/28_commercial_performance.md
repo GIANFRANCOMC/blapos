@@ -8,6 +8,7 @@ En **Analítica → Indicadores → Rendimiento comercial** se pueden consultar 
 - **Sucursal.** «Todas las sucursales permitidas» reúne el ámbito de la cuenta. Las sucursales inactivas autorizadas se identifican en el selector para permitir consultas históricas.
 - **Tipo de ítem.** Se pueden consultar todos los tipos o filtrar por producto, servicio o plan de membresía.
 - **Resultados.** Los cambios en los campos se aplican con **Buscar**. **Limpiar** restablece los filtros iniciales y confirma la acción. La tabla conserva su consulta hasta la siguiente búsqueda. Al paginar se usan los filtros de la búsqueda aplicada y el gráfico permanece visible. La tabla muestra hasta diez filas por página y el total de resultados una vez finalizada la carga.
+- **Ordenado por.** Ordena todos los resultados filtrados por nombre de ítem en ambas direcciones y vuelve a la primera página.
 - **Gráfico.** Cada moneda tiene su propio gráfico y escala. Los días sin ventas de esa moneda se muestran en cero. **Ver importes por fecha** ofrece los mismos valores en una tabla accesible con teclado. Los importes presentados siguen la precisión configurada para el tenant.
 
 La interfaz reutiliza los campos, selectores, botones y estados de carga FG, así como la tabla adaptable y su paginador. Los filtros pasan a varias filas cuando falta espacio y el desplazamiento horizontal queda en la tabla. El gráfico se dibuja con los colores de FG y usa las cadenas decimales del servidor para los valores de cada día. [Patrones de interfaz FG](../../../frontend/figma/IMPLEMENTACION_FG.md).

@@ -120,6 +120,12 @@ final class CommercialPerformanceTest extends TestCase {
             ->assertJsonCount(1, "data.items.data")->assertJsonPath("data.items.data.0.name", "Servicio 11")
             ->assertJsonPath("data.evolution", null);
 
+        $order = ["type" => "service", "sort_direction" => "desc", "include_evolution" => 0];
+        $this->getJson($this->listUrl($order))
+            ->assertOk()->assertJsonPath("data.items.total", 11)->assertJsonPath("data.items.data.0.name", "Servicio 11");
+        $this->getJson($this->listUrl($order + ["page" => 2]))
+            ->assertOk()->assertJsonPath("data.items.total", 11)->assertJsonPath("data.items.data.0.name", "Servicio 01");
+
     }
 
     public function test_role_needs_its_own_permission_and_sees_only_authorized_branches(): void {
@@ -173,6 +179,8 @@ final class CommercialPerformanceTest extends TestCase {
             ->assertUnprocessable()->assertJsonValidationErrors("to");
         $this->getJson($this->listUrl(["from" => "2026-02-30"]))
             ->assertUnprocessable()->assertJsonValidationErrors("from");
+        $this->getJson($this->listUrl(["sort_direction" => "unknown"]))
+            ->assertUnprocessable()->assertJsonValidationErrors("sort_direction");
 
     }
 

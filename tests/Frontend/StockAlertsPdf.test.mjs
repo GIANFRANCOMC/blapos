@@ -62,7 +62,7 @@ test("PDF y Excel usan una consulta plana, permisos y descargas con Swal sin nav
     assert.match(excel, /implements FromQuery[\s\S]*?stockAlertsReportQuery[\s\S]*?function map\(/);
     assert.match(pdf, /new CPDF\("a4", "landscape"\)[\s\S]*?foreach\(\$alerts as \$alert\)[\s\S]*?drawRow[\s\S]*?page_text/);
     assert.match(state, /async downloadStockAlerts\(format\)[\s\S]*?Alerts\.loading[\s\S]*?Requests\.download[\s\S]*?Alerts\.close\(\)/);
-    assert.match(state, /type: "alertsExport"[\s\S]*?data: \{\s*warehouse_id: warehouseId,\s*export: format,\s*product_search: this\.appliedAlertProductSearch,\s*minimum_status: this\.appliedAlertMinimumStatus\s*\}/);
+    assert.match(state, /type: "alertsExport"[\s\S]*?data: \{\s*warehouse_id: warehouseId,\s*export: format,\s*product_search: this\.appliedAlertProductSearch,\s*minimum_status: this\.appliedAlertMinimumStatus,\s*sort_direction: this\.alertSortDirection\s*\}/);
     assert.match(page, /@download="downloadStockAlerts"/);
     assert.match(page, /v-model:product-search="alertProductSearch"[\s\S]*?@search="searchStockAlerts"/);
 });

@@ -57,7 +57,7 @@ class TrackingAttendanceService {
 
         }
 
-        return $query->paginate($perPage);
+        return $query->paginate($perPage)->appends([...$filters, "per_page" => $perPage]);
 
     }
 
@@ -123,8 +123,11 @@ class TrackingAttendanceService {
 
         self::applyFilters($query, $filters);
 
+        $direction = $filters["sort_direction"] ?? null;
+        if(in_array($direction, ["asc", "desc"], true)) $query->orderBy("start_date", $direction);
+
         return $query
-            ->orderByDesc("id")
+            ->orderBy("id", $direction === "asc" ? "asc" : "desc")
             ->with(["branch", "customer", "biometricDevice", "corrections"]);
 
     }

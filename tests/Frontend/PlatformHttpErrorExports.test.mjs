@@ -68,6 +68,16 @@ test("el contrato verifica tarea, fuente, filtros, progreso y descarga privada d
     assert.throws(() => validate(job(), {expectedId: otherId}), {code: "PLATFORM_EXPORT_RESPONSE_INVALID"});
 });
 
+test("exportar congela el orden ascendente y valida el orden devuelto por el servidor", () => {
+    const applied = {...filters, sort_direction: "asc", cursor: "page-two"};
+    const captured = snapshot(tenantA, applied);
+    applied.sort_direction = "desc";
+    const ascending = {...filters, sort_direction: "asc"};
+    assert.deepEqual(captured.filters, ascending);
+    assert.equal(validate(job({filters: ascending}), {snapshot: captured}).filters.sort_direction, "asc");
+    assert.throws(() => validate(job(), {snapshot: captured}), {code: "PLATFORM_EXPORT_RESPONSE_INVALID"});
+});
+
 test("start envía una copia mínima y conserva el origen inicial al cambiar el listado de A a B", async () => {
     const waiting = deferred();
     const calls = [];

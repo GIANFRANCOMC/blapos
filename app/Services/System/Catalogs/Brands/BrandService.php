@@ -86,7 +86,7 @@ final class BrandService {
         int $perPage = 15
     ): LengthAwarePaginator {
 
-        return self::getFilteredListQuery($filters)->paginate($perPage);
+        return self::getFilteredListQuery($filters)->paginate($perPage)->appends([...$filters, "per_page" => $perPage]);
 
     }
 
@@ -128,7 +128,8 @@ final class BrandService {
 
         }
 
-        return $query->orderBy("name");
+        $direction = ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc";
+        return $query->orderBy("name", $direction)->orderBy("id", $direction);
 
     }
 

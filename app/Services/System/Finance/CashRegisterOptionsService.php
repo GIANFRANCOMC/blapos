@@ -73,4 +73,10 @@ final class CashRegisterOptionsService {
 
     }
 
+    public static function movementLabel(string $type, ?string $origin = null): string {
+        if($origin === "sale_refund") return "Reembolso";
+
+        return collect(self::movementTypes())->firstWhere("id", $type)["label"] ?? $type;
+    }
+
 }

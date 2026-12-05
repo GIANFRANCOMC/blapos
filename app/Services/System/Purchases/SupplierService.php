@@ -12,7 +12,7 @@ use Illuminate\Support\{Arr};
 
 final class SupplierService {
 
-    public static function paginate(string $word, int $perPage): LengthAwarePaginator {
+    public static function paginate(string $word, int $perPage, string $sortDirection = "asc"): LengthAwarePaginator {
 
         $query = Supplier::query()
             ->with(["contacts", "bankAccounts"])
@@ -32,7 +32,7 @@ final class SupplierService {
 
         }
 
-        $page = $query->orderBy("name")->paginate($perPage);
+        $page = $query->orderBy("name", $sortDirection === "desc" ? "desc" : "asc")->orderBy("id")->paginate($perPage);
         $totals = PurchaseHeader::query()
             ->join("currencies", "currencies.id", "=", "purchase_headers.currency_id")
             ->whereIn("purchase_headers.supplier_id", $page->getCollection()->modelKeys())

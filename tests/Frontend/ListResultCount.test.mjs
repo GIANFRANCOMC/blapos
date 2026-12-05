@@ -35,7 +35,7 @@ test("el scroll horizontal de las tablas se mantiene local incluso con el menú 
     assert.match(cashStyles, /\.fg-cash-table__actions\s*\{[^}]*inline-size: 1%;[^}]*white-space: nowrap;/);
     assert.match(cashStyles, /\.fg-cash-table__actions \.fg-button\s*\{[^}]*flex: 0 0 auto;[^}]*inline-size: max-content;[^}]*max-inline-size: none;[^}]*white-space: nowrap;/);
 
-    const cashPages = ["cash_registers/main.vue", "cash_registers/CashRegisterHistoryPanel.vue", "cash_registers/CashRegisterSummaryPanel.vue", "cash_registers/CashRegisterRecordsPanel.vue", "misc_expenses/main.vue", "cash_shared/CashPageSkeleton.vue"];
+    const cashPages = ["cash_registers/main.vue", "cash_registers/CashRegisterHistoryPanel.vue", "cash_registers/CashRegisterSummaryPanel.vue", "cash_registers/CashRegisterRecordsPanel.vue", "cash_shared/CashPageSkeleton.vue"];
     for(const page of cashPages) {
         const file = `resources/js/System/Pages/Finance/${page}`;
         const {descriptor} = parse(read(file));
@@ -54,7 +54,7 @@ test("el scroll horizontal de las tablas se mantiene local incluso con el menú 
         }
         walkCash(parseTemplate(descriptor.template.content));
         assert.ok(tables > 0, `${file}: falta tabla`);
-        if(["cash_registers/main.vue", "misc_expenses/main.vue"].includes(page)) {
+        if(["cash_registers/main.vue", "cash_registers/CashRegisterRecordsPanel.vue"].includes(page)) {
             const actionCells = nodes.filter(node => node.tag === "td" && node.props.some(prop => prop.name === "class" && /\bfg-cash-table__actions\b/.test(prop.value?.content)));
             assert.ok(actionCells.length, `${file}: falta celda de acciones con ancho intrínseco`);
             assert.ok(nodes.some(node => node.tag === "th" && node.props.some(prop => prop.name === "class" && /\bfg-cash-table__actions\b/.test(prop.value?.content))), `${file}: la cabecera debe compartir el ancho de acciones`);
@@ -114,7 +114,7 @@ test("control de stock muestra el total filtrado a la derecha del paginador", ()
  const page=read("resources/js/System/Pages/Warehouses/inventory/InventoryListing.vue"),paginator=read("resources/js/System/Components/Paginator.vue"),count=read("resources/js/System/Components/Generics/ListResultCount.vue");
  assert.match(page,/<Paginator\s+v-if="showResults"[^>]*:pagination="records"[^>]*:loading="loading"/);
  assert.match(paginator,/<ListResultCount[^>]*:pagination="pagination"[^>]*:loading="loading"[^>]*:singular="singular"[^>]*:plural="plural"/);
- assert.match(paginator,/<div v-if="!loading" class="fg-pagination"/);
+ assert.match(paginator,/<div v-if="!loading && pagination.data\?.length" class="fg-pagination"/);
  assert.match(count,/Mostrando/);
  assert.match(count,/formatNumber\(total\)/);
  assert.match(count,/aria-live="polite"/);
@@ -126,19 +126,19 @@ function component(file, dependencies = {}) {
  const {descriptor}=parse(read(file));
  const script=descriptor.script.content.replace(/^import .*;\s*$/gm,"").replace("export default","return");
  const result=new Function(...Object.keys(dependencies),script)(...Object.values(dependencies));
- result.render=new Function("Vue",compile(descriptor.template.content,{mode:"function"}).code)(Vue);
+ result.render=new Function("Vue",compile(descriptor.template.content,{mode:"function",prefixIdentifiers:true}).code)(Vue);
  return result;
 }
 
-test("el pie heredado se oculta al cargar y conserva su total, incluso con cero resultados", async () => {
+test("los pies se ocultan al cargar o quedar vacíos y conservan recuperación del cursor", async () => {
     const ListResultCount = component("resources/js/System/Components/Generics/ListResultCount.vue", {normalizeNumber, separatorNumber});
     const Paginator = component("resources/js/System/Components/Paginator.vue", {ListResultCount});
     const links = [{url: null, label: "Anterior"}, {url: "/items?page=1", label: "1", active: true}, {url: null, label: "Siguiente"}];
     for(const [total, loading, pageLinks] of [[0, false, []], [1, false, links], [75, false, links], [75, true, links]]) {
         const html = await renderToString(Vue.createSSRApp(Paginator, {
-            pagination: {total, data: [{id: 1}]}, loading, links: pageLinks
+            pagination: {total, data: total ? [{id: 1}] : []}, loading, links: pageLinks
         }));
-        if(loading) {
+        if(loading || total === 0) {
             assert.doesNotMatch(html, /fg-pagination|Mostrando|<button/);
             continue;
         }
@@ -173,6 +173,10 @@ test("el pie heredado se oculta al cargar y conserva su total, incluso con cero 
         }
         assert.doesNotMatch(html, /999|Primera|Última|aria-current="page"/);
         assert.equal(/Volver al inicio/.test(html), state.hasCursor && (Boolean(state.failed) || state.data.length === 0));
+        if(state.data.length === 0 || state.failed) {
+            assert.doesNotMatch(html, /Mostrando 0|Anterior|Siguiente/);
+            continue;
+        }
         const previous = html.match(/<button\b([^>]*)>\s*Anterior\s*<\/button>/)?.[1];
         const next = html.match(/<button\b([^>]*)>\s*Siguiente\s*<\/button>/)?.[1];
         assert.ok(previous !== undefined && next !== undefined, "ofrece navegación anterior y siguiente");
@@ -201,7 +205,6 @@ test("los listados conservan su contrato de paginación fuera de la superficie d
                     assert.ok(node.props.some(p => p.name === "bind" && p.arg?.content === name), `${file}: falta ${name}`);
                 }
                 for(const parent of [...parents, node]) {
-                    assert.ok(!parent.props?.some(p => ["if", "else-if"].includes(p.name) && /\.total\s*>|\.data\??\.length/.test(p.exp?.content)), `${file}: pie oculto sin resultados`);
                     assert.ok(!parent.props?.some(p => p.name === "class" && /table-responsive|fg-record-list__surface|\bmt-[1-5]\b|d-none/.test(p.value?.content)), `${file}: pie dentro de superficie de tabla, scroll o espaciado adicional`);
                 }
             }
@@ -237,11 +240,12 @@ test("Guest y el listado central de Platform ocultan su navegación mientras con
     assert.match(visible, /<nav/);
 
     const platform = parse(read("resources/js/Platform/pages/TenantIndex.vue")).descriptor;
-    let footer;
-    function walk(node) {
-        if(node.props?.some(prop => prop.name === "class" && prop.value?.content === "platform-pagination")) footer = node;
-        for(const child of node.children || []) walk(child);
+    let footerCondition;
+    function walk(node, ancestorCondition) {
+        const condition = node.props?.find(prop => prop.name === "if")?.exp.content ?? ancestorCondition;
+        if(node.props?.some(prop => prop.name === "class" && prop.value?.content === "platform-pagination")) footerCondition = condition;
+        for(const child of node.children || []) walk(child, condition);
     }
     walk(parseTemplate(platform.template.content));
-    assert.match(footer.props.find(prop => prop.name === "if").exp.content, /!loading/);
+    assert.match(footerCondition, /!loading/);
 });

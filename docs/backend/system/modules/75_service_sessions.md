@@ -6,6 +6,8 @@ Controla atenciones con inicio y fin reales para barberías, salones, clínicas,
 
 Servicios en curso se encuentra en **Operaciones y clientes → Servicios y asistencias**. La definición de servicios y precios está en **Catálogo comercial → Oferta comercial**.
 
+El listado **Atenciones registradas** permite invertir el orden de registro y conserva los filtros de la consulta al volver a la primera página.
+
 ## Backend
 
 - Tablas principales: `service_sessions` y `service_session_items`.

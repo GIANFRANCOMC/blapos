@@ -39,7 +39,7 @@ class BookComplaintController extends BaseController {
      */
     public function list(Request $request) {
 
-        $filters = array_merge($this->getFilters($request), $request->only([
+        $filters = array_merge($this->getSortableFilters($request), $request->only([
             "status",
             "type",
             "branch_id",

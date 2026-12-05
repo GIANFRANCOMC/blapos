@@ -11,12 +11,14 @@
         :filter-options="filterByOptions"
         :placeholder="searchPlaceholder"
         :applied-word="entityList.appliedFilters?.word?.trim()"
+        :sort-direction="sortDirection"
         :records="entityList.records"
         :initial-loading="initialLoading"
         :loading="entityList.extras.loading"
         :exporting="isExporting"
         :failed="listFailed"
         @search="handleSearch"
+        @sort="changeSort"
         @page="listEntity"
         @retry="listEntity({})"
         @add="openModal()"
@@ -59,14 +61,14 @@
             <form class="fg-stack" @submit.prevent="saveEntity">
                 <div class="fg-section-heading"><h3 class="fg-section-title">Datos de la categoría</h3><span class="fg-help"><span class="fg-required">*</span> Obligatorios</span></div>
                 <div class="fg-grid">
-                    <InternalCodeInput v-model="forms[entity].createUpdate.data.internal_code" v-bind="internalCodeInputProps(forms[entity].createUpdate.data)" title="Código interno" is-required show-char-counter has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.internal_code" :disabled="isSaving">
+                    <InternalCodeInput v-model="forms[entity].createUpdate.data.internal_code" v-bind="internalCodeInputProps(forms[entity].createUpdate.data)" title="Código interno" is-required show-char-counter has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.internal_code" :disabled="isSaving" data-validation-field="internal_code">
                         <template v-if="!isUpdate" #action><button type="button" class="fg-link" :disabled="isSaving" :title="MODULE.texts.form.generateCodeTooltip" @click="generateCodeAction($event)">Generar</button></template>
                     </InternalCodeInput>
-                    <InputText v-model="forms[entity].createUpdate.data.name" title="Nombre de la categoría" :placeholder="placeholders.names.category" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.name" :disabled="isSaving" is-required show-char-counter maxlength="50"/>
+                    <InputText v-model="forms[entity].createUpdate.data.name" title="Nombre de la categoría" :placeholder="placeholders.names.category" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.name" :disabled="isSaving" is-required show-char-counter maxlength="50" data-validation-field="name"/>
                 </div>
                 <div class="fg-grid">
-                    <InputText v-model="forms[entity].createUpdate.data.description" title="Descripción" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.description" :disabled="isSaving" show-char-counter maxlength="100"/>
-                    <FgField label="Estado" required :error="forms[entity].createUpdate.errors?.status">
+                    <InputText v-model="forms[entity].createUpdate.data.description" title="Descripción" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.description" :disabled="isSaving" show-char-counter maxlength="100" data-validation-field="description"/>
+                    <FgField label="Estado" required :error="forms[entity].createUpdate.errors?.status" data-validation-field="status">
                         <FgSelect v-model="forms[entity].createUpdate.data.status" :options="statuses" :disabled="isSaving" :clearable="false" :searchable="false"/>
                     </FgField>
                 </div>
@@ -76,6 +78,9 @@
 </template>
 
 <script>
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
+import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import FgCatalogList from "@System/Components/Catalogs/FgCatalogList.vue";
@@ -174,10 +179,9 @@ const MODULE = {
     filterOptions: FILTER_OPTIONS
 };
 
-
 export default {
     name: "CategoriesMain",
-    mixins: [InternalCodePrefixMixin],
+    mixins: [EntityFormFeedback, LatestListRequestMixin, InternalCodePrefixMixin],
     components: {
         FgSelect,
         FgField,
@@ -210,6 +214,7 @@ export default {
             placeholders: catalogFormPlaceholders,
             isExporting: false,
             listFailed: false,
+            sortDirection: "asc",
             initialLoading: true
         };
 
@@ -252,11 +257,12 @@ export default {
         },
         // List
         async listEntity(params = null) {
+            const ticket = this.beginEntityListRequest();
 
             const entityList   = this.lists[this.entity];
             const emptyRecords = {total: 0, data: [], links: []};
             const filters      = (entityList.appliedFilters ??= {...entityList.filters});
-            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word};
+            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
 
             entityList.extras.loading = true;
             this.listFailed = false;
@@ -288,22 +294,31 @@ export default {
 
                 }
 
-                const response = await Requests.get({route: requestUrl, data: requestData, showAlert: true});
+                const response = await Requests.get({route: requestUrl, data: requestData, showAlert: true, signal: ticket.signal});
+                if(!ticket.current()) return;
                 this.listFailed = !response?.bool;
 
                 entityList.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
 
             }catch(error) {
+                if(!ticket.current()) return;
                 this.listFailed = true;
 
                 entityList.records = emptyRecords;
 
             }finally {
+                if(!ticket.current()) return;
 
                 entityList.extras.loading = false;
 
+                this.entityListRequest.finish(ticket);
             }
 
+        },
+        changeSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;
+            this.sortDirection = direction;
+            return this.listEntity({});
         },
         handleSearch() {
             this.entityList.appliedFilters = {...this.entityList.filters};
@@ -318,7 +333,8 @@ export default {
                     route: this.routeActions.export,
                     filters: {
                         filter_by: this.entityList.appliedFilters?.filter_by?.code,
-                        word: this.entityList.appliedFilters?.word || ""
+                        word: this.entityList.appliedFilters?.word || "",
+                        sort_direction: this.sortDirection
                     },
                     fileName: "categorias.xlsx"
                 });
@@ -375,23 +391,21 @@ export default {
             if(this.isSaving) return;
 
             const entityForms = this.forms[this.entity].createUpdate;
-
-            entityForms.errors = {};
+            this.isSaving = true;
+            let feedback;
             try {
+                feedback = await this.beginEntityFeedback("Validando categoría…");
+                if(!feedback.active) return;
+                entityForms.errors = {};
 
                 const formData   = Utils.cloneJson(entityForms.data);
                 const validation = this.validateFormData(formData);
 
                 if(!validation.bool) {
-
                     entityForms.errors = validation.errors;
-                    Alerts.generateAlert({
-                        type: "error",
-                        headerTitle: "Revisa los campos indicados",
-                        messages: Forms.getDescriptiveErrors(validation.errors, this.MODULE.errorLabels)
-                    });
+                    this.isSaving = false;
+                    await this.presentEntityErrors(entityForms.errors, {feedback});
                     return;
-
                 }
 
                 const preparedData  = Forms.prepareFormData(formData, this.MODULE.formFieldConfig);
@@ -400,12 +414,15 @@ export default {
                 const isUpdate      = this.isDefined(id);
                 const requestMethod = isUpdate ? "patch" : "post";
                 const route         = this.routeActions[isUpdate ? "update" : "store"];
-                this.isSaving = true;
-                Alerts.loading({title: isUpdate ? "Guardando cambios" : "Guardando categoría"});
-                const result        = await Requests[requestMethod]({route, data: preparedData, id}).finally(Alerts.close);
+                const result        = await Requests[requestMethod]({route, data: preparedData, id});
 
+                if(!feedback.active) return;
                 if(Requests.valid({result})) {
+                    await feedback.close();
+                    this.isSaving = false;
+                    await this.$nextTick();
 
+                    Alerts.modals({type: "hide", id: entityForms.extras.modals.default.id});
                     Alerts.showMessage({
                         type: "success",
                         title: isUpdate ? "Cambios guardados" : "Categoría guardada",
@@ -421,20 +438,25 @@ export default {
 
                 }else {
 
-                    Forms.handleFormResponseErrors({
-                        result,
-                        formErrorsObject: entityForms.errors,
-                        config: this.config,
-                        errorLabels: this.MODULE.errorLabels
-                    });
+                    const hasValidationErrors = result?.code === 422 && getValidationIssues(result?.errors).length > 0;
+                    if(!hasValidationErrors) await feedback.close();
+                    Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config,
+                        errorLabels: this.MODULE.errorLabels, showAlert: !hasValidationErrors});
+                    if(hasValidationErrors) {
+                        this.isSaving = false;
+                        await this.presentEntityErrors(entityForms.errors, {feedback});
+                    }
 
                 }
 
             }catch(error) {
+                await feedback?.close();
+                if(this.entityFeedbackAbort?.signal.aborted) return;
 
                 Alerts.generateAlert({type: "error", messages: [error], msgContent: this.config.messages.catchError});
 
             }finally {
+                await feedback?.close();
 
                 this.isSaving = false;
 

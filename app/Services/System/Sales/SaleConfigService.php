@@ -51,7 +51,7 @@ final class SaleConfigService extends BaseConfigService {
     public static function cacheKey(string $page = "main", ?int $userId = null): string {
         $key = parent::cacheKey($page, $userId);
 
-        return strtolower(trim($page)) === "pos" ? $key.":paged-catalog" : $key;
+        return strtolower(trim($page)) === "pos" ? $key.":paged-catalog:v2" : $key;
     }
 
     protected static function buildConfig(string $page, ?int $userId = null): stdClass {
@@ -145,7 +145,7 @@ final class SaleConfigService extends BaseConfigService {
                 "records" => $cashSessions->latest("opened_at")->get(),
             ]),
             "quotations" => self::data([
-                "records" => QuotationHeader::query()
+                "records" => $isPos ? [] : QuotationHeader::query()
                     ->whereIn("status", ["draft", "sent", "accepted"])
                     ->with("holder:id,name,document_number")
                     ->latest("id")

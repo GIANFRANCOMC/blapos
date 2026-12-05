@@ -8,6 +8,7 @@
 
 - El listado muestra el código interno centrado. El código de barras, cuando existe, se muestra junto al nombre del platillo.
 - El usuario selecciona el item vendible que representa el platillo.
+- El selector del platillo y los de insumos consultan opciones del tenant por nombre, código interno o código de barras. `GET /options/recipes/{items|ingredients}` devuelve hasta 25 resultados por página y requiere acceso a Recetas. Al editar se muestran las selecciones guardadas aunque estén fuera de la página actual de resultados.
 - Define rendimiento y merma esperada.
 - Registra insumos base del platillo, por ejemplo pollo, masa, queso o condimentos.
 - Registra toppings/extras con precio adicional y, si corresponde, insumos propios.
@@ -61,3 +62,12 @@ Se agrega `cash_session_inventory_counts` para registrar conteos fisicos al cier
 - `GET /recipes/waste-records` consulta mermas reales por receta, almacén, insumo y fecha.
 - `POST /recipes/{id}/waste-records` registra la merma, su costo histórico y el movimiento de inventario en una sola transacción.
 - Actualizar, eliminar, calcular costo y registrar merma resuelven la receta y el almacén dentro de la conexión tenant; un ID de otra base no puede atravesar el contexto.
+
+## Estándar compartido de interfaz · 2026-12-04
+
+Este apartado adopta los patrones aplicables de Clientes: feedback de campos, conservación del borrador, botones de guardado y controles FG. La [revisión transversal](../../../frontend/calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra los cambios concretos y su evidencia. Se conservan rutas, validación del servidor, permisos, precisión y aislamiento del tenant. Las pruebas funcionales se distinguen de la evidencia histórica de escala; nuevas mediciones permanecen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).
+
+
+## Imágenes del platillo
+
+El editor modifica la misma galería del producto vinculado, dentro de la transacción de la receta. Omitir `image_urls` conserva la galería actual y enviar `[]` la vacía. Cambiar de producto carga la galería de ese nuevo ítem. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)

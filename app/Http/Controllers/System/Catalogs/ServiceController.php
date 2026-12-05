@@ -46,7 +46,7 @@ class ServiceController extends BaseController {
      */
     public function list(Request $request) {
 
-        $filters = $this->getFilters($request);
+        $filters = $this->getSortableFilters($request);
         $perPage = $this->getPerPage($request, Utilities::$per_page_default);
 
         return ServiceService::getPaginatedList($filters, $perPage);
@@ -56,7 +56,7 @@ class ServiceController extends BaseController {
     public function export(Request $request): BinaryFileResponse {
 
         return Excel::download(
-            new OfferingListExport(Item::TYPE_SERVICE, $this->getFilters($request)),
+            new OfferingListExport(Item::TYPE_SERVICE, $this->getSortableFilters($request)),
             "servicios_".now()->format("Y-m-d_His").".xlsx"
         );
 
@@ -198,6 +198,7 @@ class ServiceController extends BaseController {
             "internal_code" => $request->input("internal_code"),
             "name" => $request->input("name"),
             "description" => $request->input("description"),
+            ...($request->exists("image_urls") ? ["image_urls" => $request->validated("image_urls")] : []),
             "price" => $request->input("price"),
             "price_includes_tax" => $request->boolean("price_includes_tax"),
             "igv_exempt" => $request->boolean("igv_exempt"),

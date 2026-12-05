@@ -82,8 +82,10 @@ function historyPayload(response, id) {
     return data;
 }
 
-export async function fetchCustomerHistory({baseRoute, id, filters, link = null}, signal, transport = axios) {
-    const request = cursorRequest(endpoint(baseRoute, id, "history"), link, {...customerHistoryFilters(filters), per_page: 10});
+export async function fetchCustomerHistory({baseRoute, id, filters, sortDirection, link = null}, signal, transport = axios) {
+    const applied = {...customerHistoryFilters(filters), per_page: 10};
+    if(sortDirection === "asc") applied.sort_direction = "asc";
+    const request = cursorRequest(endpoint(baseRoute, id, "history"), link, applied);
     const response = await transport.get(request.route, {params: request.data, signal, timeout: 20000, headers: {Accept: "application/json"}});
     const payload = historyPayload(response, id);
     const page = payload.page;

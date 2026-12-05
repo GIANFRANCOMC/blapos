@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {parse, compileTemplate} from "@vue/compiler-sfc";
+import * as imageHelpers from "../../resources/js/Shared/catalogImages.js";
 import * as productConfig from "../../resources/js/System/Components/Catalogs/Products/productFormConfig.js";
 import {getValidationIssues, validationField} from "../../resources/js/Shared/ValidationFeedback.js";
 
@@ -14,7 +15,7 @@ function loadEditor(overrides = {}) {
         const names = specifier.startsWith("{") ? specifier.slice(1, -1).split(",") : [specifier.replace(/^\* as /, "")];
         for(const name of names) dependencies[name.trim()] = {};
     }
-    Object.assign(dependencies, productConfig, {getValidationIssues, validationField}, overrides);
+    Object.assign(dependencies, productConfig, imageHelpers, {getValidationIssues, validationField}, overrides);
     const body = script.replace(/^import .+;\s*$/gm, "").replace("export default", "return");
     return new Function(...Object.keys(dependencies), body)(...Object.values(dependencies));
 }
@@ -101,6 +102,7 @@ function savingScenario({validation = {bool: true, errors: {}}, result = {code: 
         validationLabels: productConfig.ERROR_LABELS, routeActions: {update: "products.update"},
         validateFormData: () => validation, internalCodePayload: () => ({}), isDefined: value => value != null,
         getValidationAliases: component.methods.getValidationAliases,
+        async beginEntityFeedback() {calls.loading++; let active=true; return {get active() {return active;}, async close() {if(active) {active=false; calls.closed++;}}};},
         async focusFirstFieldWithErrors() {calls.focused.push({isSaving: this.isSaving, errors: this.productForm.errors});}
     };
     return {component, calls, context, data};

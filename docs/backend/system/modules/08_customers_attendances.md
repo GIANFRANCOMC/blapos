@@ -6,6 +6,8 @@ Registra el ingreso y la salida de clientes. Valida cliente, membresía vigente,
 
 Asistencias de clientes se encuentra en **Operaciones y clientes → Servicios y asistencias**. La consulta de vigencias está en **Operaciones y clientes → Gestión de clientes → Membresías de clientes**.
 
+El registro permite ordenar por fecha de ingreso. El orden se aplica antes de paginar y se conserva al exportar el CSV con los filtros aplicados.
+
 Esta lógica es independiente de `user_attendances`, que controla jornadas laborales de colaboradores.
 
 ## Archivos

@@ -26,9 +26,9 @@
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.identity_document_type_id"
                             xl="6"
-                            lg="6">
+                            lg="6" data-validation-field="identity_document_type_id">
                             <template v-slot:input>
-                                <v-select
+                                <FgSelect
                                     v-model="forms[entity].createUpdate.data.identity_document_type"
                                     :options="identityDocumentTypes"
                                     :class="config.forms.classes.select2"
@@ -48,7 +48,7 @@
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.document_number"
                             xl="6"
-                            lg="6">
+                            lg="6" data-validation-field="document_number">
                             <template v-slot:inputGroupAppend>
                                 <template v-if="isDocumentTypeSearchable">
                                     <SearchButton @click="searchDocumentNumber"/>
@@ -66,7 +66,7 @@
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.legal_name"
                             xl="6"
-                            lg="6"/>
+                            lg="6" data-validation-field="legal_name"/>
                         <InputText
                             v-model="forms[entity].createUpdate.data.commercial_name"
                             hasDiv
@@ -78,7 +78,7 @@
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.commercial_name"
                             xl="6"
-                            lg="6"/>
+                            lg="6" data-validation-field="commercial_name"/>
                         <InputText
                             v-model="forms[entity].createUpdate.data.address"
                             hasDiv
@@ -89,7 +89,7 @@
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.address"
                             xl="12"
-                            lg="12"/>
+                            lg="12" data-validation-field="address"/>
                         <InputText
                             v-model="forms[entity].createUpdate.data.tagline"
                             hasDiv
@@ -100,7 +100,7 @@
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.tagline"
                             xl="12"
-                            lg="12"/>
+                            lg="12" data-validation-field="tagline"/>
                         <InputText
                             v-if="false"
                             v-model="forms[entity].createUpdate.data.description"
@@ -112,7 +112,7 @@
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.description"
                             xl="12"
-                            lg="12"/>
+                            lg="12" data-validation-field="description"/>
                     </div>
                 </div>
                 <div v-show="activeTabId === 'contacts'" id="company-tab-contacts" role="tabpanel" aria-labelledby="company-tab-trigger-contacts">
@@ -127,7 +127,7 @@
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.telephone"
                             xl="6"
-                            lg="6"/>
+                            lg="6" data-validation-field="telephone"/>
                         <InputText
                             v-model="forms[entity].createUpdate.data.email"
                             @input="onEmailInput"
@@ -139,7 +139,7 @@
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.email"
                             xl="6"
-                            lg="6"/>
+                            lg="6" data-validation-field="email"/>
                         <InputText
                             v-model="forms[entity].createUpdate.data.facebook"
                             hasDiv
@@ -148,7 +148,7 @@
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.facebook"
                             xl="6"
-                            lg="6">
+                            lg="6" data-validation-field="facebook">
                             <template v-slot:inputGroupAppend>
                                 <a :href="forms[entity].createUpdate.data.facebook" target="_blank" rel="noopener noreferrer" class="fg-company-settings__visit" v-if="isValidUrl({url: forms[entity].createUpdate.data.facebook})" aria-label="Abrir Facebook">
                                     <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
@@ -163,7 +163,7 @@
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.instagram"
                             xl="6"
-                            lg="6">
+                            lg="6" data-validation-field="instagram">
                             <template v-slot:inputGroupAppend>
                                 <a :href="forms[entity].createUpdate.data.instagram" target="_blank" rel="noopener noreferrer" class="fg-company-settings__visit" v-if="isValidUrl({url: forms[entity].createUpdate.data.instagram})" aria-label="Abrir Instagram">
                                     <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
@@ -178,7 +178,7 @@
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.whatsapp"
                             xl="6"
-                            lg="6">
+                            lg="6" data-validation-field="whatsapp">
                             <template v-slot:inputGroupAppend>
                                 <a :href="forms[entity].createUpdate.data.whatsapp" target="_blank" rel="noopener noreferrer" class="fg-company-settings__visit" v-if="isValidUrl({url: forms[entity].createUpdate.data.whatsapp})" aria-label="Abrir WhatsApp">
                                     <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
@@ -251,7 +251,7 @@
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.slug"
                             xl="6"
-                            lg="6"/>
+                            lg="6" data-validation-field="slug"/>
                         <InputText
                             v-model="forms[entity].createUpdate.data.token_api_misc"
                             hasDiv
@@ -262,7 +262,7 @@
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.token_api_misc"
                             xl="6"
-                            lg="6"/>
+                            lg="6" data-validation-field="token_api_misc"/>
                     </div>
                 </div>
                 </div>
@@ -277,6 +277,9 @@
 </template>
 
 <script>
+import FgSelect from "@System/Components/Figma/FgSelect.vue";
+import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
+import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import SearchButton from "@/Shared/SearchButton.vue";
@@ -390,11 +393,11 @@ const MODULE = {
     brandingItems: BRANDING_ITEMS
 };
 
-
 export default {
+    mixins: [EntityFormFeedback],
     props: {brandingPreviewUrls: {type: Object, required: true}},
     name: "CompaniesMain",
-    components: {FgPageHeader, SearchButton, InitialLoadTransition, CompanySettingsSkeleton},
+    components: {FgSelect, FgPageHeader, SearchButton, InitialLoadTransition, CompanySettingsSkeleton},
     data() {
 
         const crudModule = initCrudModule({
@@ -518,28 +521,23 @@ export default {
 
             const entityForms = this.forms[this.entity].createUpdate;
 
-            Alerts.swals({});
+            let feedback;
 
-            entityForms.errors = {};
             this.isSaving = true;
 
             try {
+                feedback = await this.beginEntityFeedback("Validando empresa…");
+                if(!feedback.active) return;
+                entityForms.errors = {};
 
                 const formData   = Utils.cloneJson(entityForms.data);
                 const validation = this.validateFormData(formData);
 
                 if(!validation.bool) {
-
-                    Alerts.generateAlert({
-                        messages: Utils.getErrors({errors: validation}),
-                        keys: [{column: "section", label: "Sección"}, {column: "msg", label: "Mensaje"}],
-                        msgContent: `<div class="fw-semibold mb-2">${this.config.messages.errorValidate}</div>`,
-                        width: 800
-                    });
-
+                    entityForms.errors = Object.fromEntries(Object.entries(validation).filter(([key]) => key !== "bool").map(([key, values]) => [key, values.map(value => value.msg)]));
                     this.isSaving = false;
+                    await this.presentEntityErrors(entityForms.errors, {feedback});
                     return;
-
                 }
 
                 const preparedData  = this.prepareFormData(formData, this.MODULE.formFieldConfig);
@@ -549,7 +547,9 @@ export default {
                 const route         = this.routeActions["update"];
                 const result        = await Requests[requestMethod]({route, formData: preparedData, id});
 
+                if(!feedback.active) return;
                 if(Requests.valid({result})) {
+                    await feedback.close();
 
                     this.updateFormImages(result.data.company);
                     if(Object.keys(this.brandingPreviewUrls).some(field => this.selectedImageFiles[field])) {
@@ -562,15 +562,24 @@ export default {
 
                 }else {
 
-                    Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config});
+                    const hasValidationErrors = result?.code === 422 && getValidationIssues(result?.errors).length > 0;
+                    if(!hasValidationErrors) await feedback.close();
+                    Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config, showAlert: !hasValidationErrors});
+                    if(hasValidationErrors) {
+                        this.isSaving = false;
+                        await this.presentEntityErrors(entityForms.errors, {feedback});
+                    }
 
                 }
 
             }catch(error) {
+                await feedback?.close();
+                if(this.entityFeedbackAbort?.signal.aborted) return;
 
                 Alerts.generateAlert({type: "error", messages: [error], msgContent: this.config.messages.catchError});
 
             }finally {
+                await feedback?.close();
 
                 this.isSaving = false;
 

@@ -2,7 +2,9 @@
 
 ## Qué hace
 
-Define qué módulos, acciones, sucursales, cajas y almacenes puede utilizar cada colaborador. Se encuentra en **Configuración → Seguridad y acceso**.
+Define qué módulos, acciones, sucursales, cajas y almacenes puede utilizar cada colaborador. Se encuentra en **Configuración → Configuración del negocio**, junto a Maestros internos.
+
+El directorio consulta los perfiles por nombre en ambos sentidos y conserva el texto de la última búsqueda al cambiar el orden o la página.
 
 ## Backend
 
@@ -48,3 +50,7 @@ Los permisos se asignan por ruta de `sub_sections` y acción (`view`, `create`, 
 Inicio utiliza exclusivamente el permiso canónico `home.index`, asociado a `sub_sections.id` 11. Los cinco perfiles lo incluyen para consulta; ninguno recibe acciones de escritura sobre Inicio. `/workspace` conserva su ruta HTTP de compatibilidad y redirige a `/home`, pero no constituye otro submódulo ni debe declararse en las listas de permisos. La retirada de esa referencia antigua del seeder no cambia los permisos efectivos: `home.index` ya estaba presente y la referencia sin fila de catálogo se ignoraba. `DemoPeopleSeederTest` mantiene la comprobación de que todas las rutas declaradas por los perfiles existen en el catálogo.
 
 La ejecución repetida de `AccessProfilesSeeder` añade sólo los perfiles o permisos que falten. Opera sobre la conexión tenant ya resuelta, sin recibir un identificador de empresa. Conserva IDs, nombres personalizados, acciones y estados existentes, alcances restringidos y la ausencia de acceso total en los perfiles limitados. No necesita una conciliación adicional cuando el catálogo ya contiene `home.index`. Si una base local anterior conserva `workspace.index` en el catálogo, primero se aplica el [diseño canónico de navegación](../../../frontend/patrones/00_menu_order.md) al tenant explícito; esa operación conserva el ID del submódulo y las decisiones de permisos. No se crea una entrada duplicada ni se corrigen datos de otro tenant.
+
+## Estándar compartido de interfaz · 2026-12-04
+
+Este apartado adopta los patrones aplicables de Clientes: feedback de campos, conservación del borrador, botones de guardado y controles FG. La [revisión transversal](../../../frontend/calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra los cambios concretos y su evidencia. Se conservan rutas, validación del servidor, permisos, precisión y aislamiento del tenant. Las pruebas funcionales se distinguen de la evidencia histórica de escala; nuevas mediciones permanecen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).

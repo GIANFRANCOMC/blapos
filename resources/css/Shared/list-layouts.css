@@ -43,7 +43,7 @@
     min-height: var(--fg-control-height);
     padding-block: 0.32rem;
 }
-.fg-filter-bar__actions .fg-button:not(.fg-button--search, .fg-button--icon) {
+.fg-filter-bar__actions .fg-button:not(.fg-button--icon) {
     padding-inline: 0.66rem;
 }
 @media (max-width: 575.98px) {

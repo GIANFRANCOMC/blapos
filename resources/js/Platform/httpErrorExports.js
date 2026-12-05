@@ -17,8 +17,8 @@ export function errorExportRetryDelay(error, now = Date.now()) {
 }
 
 export function errorExportFilters(filters) {
-    const {uuid, code, date_from, date_to} = normalizeErrorFilters(filters);
-    return {uuid, code, date_from, date_to};
+    const {uuid, code, date_from, date_to, sort_direction} = normalizeErrorFilters(filters);
+    return {uuid, code, date_from, date_to, ...(sort_direction ? {sort_direction} : {})};
 }
 
 export function errorExportSnapshot(context, filters, endpoint) {

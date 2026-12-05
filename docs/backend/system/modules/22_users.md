@@ -4,6 +4,8 @@
 
 Administra usuarios internos, perfiles, alcance operativo y seguridad de acceso de cada empresa. Se encuentra en **Equipo y activos → Personal**.
 
+El directorio y el Excel usan el mismo filtro aplicado y orden global por nombre. El historial de acceso ordena por fecha antes de paginar y conserva los filtros de evento, resultado y periodo de la última búsqueda.
+
 ## Archivos
 
 - Ruta: `routes/System/Organizations/User.php`
@@ -63,3 +65,7 @@ Administra usuarios internos, perfiles, alcance operativo y seguridad de acceso 
 - Las selecciones se guardan en `user_branches`, `user_cash_registers` y `user_warehouses`.
 - El alcance efectivo es la intersección entre perfil y colaborador.
 - Crear o editar sucursales, cajas o almacenes invalida las configuraciones dependientes para no conservar opciones antiguas.
+
+## Estándar compartido de interfaz · 2026-12-04
+
+Este apartado adopta los patrones aplicables de Clientes: feedback de campos, conservación del borrador, botones de guardado y controles FG. La [revisión transversal](../../../frontend/calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra los cambios concretos y su evidencia. Se conservan rutas, validación del servidor, permisos, precisión y aislamiento del tenant. Las pruebas funcionales se distinguen de la evidencia histórica de escala; nuevas mediciones permanecen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).

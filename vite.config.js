@@ -80,7 +80,6 @@ export default defineConfig({
                 'resources/js/System/Pages/Finance/accounts_receivable/main.js',
                 'resources/js/System/Pages/Finance/accounts_payable/main.js',
                 'resources/js/System/Pages/Finance/cash_registers/main.js',
-                'resources/js/System/Pages/Finance/misc_expenses/main.js',
 
                 // System Pages - Sales
                 'resources/js/System/Pages/Sales/sales/list.js',

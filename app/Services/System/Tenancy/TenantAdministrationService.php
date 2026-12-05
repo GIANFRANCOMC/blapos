@@ -28,7 +28,7 @@ final class TenantAdministrationService {
 
     }
 
-    public function paginate(string $search = "", ?string $status = null, int $perPage = 20): LengthAwarePaginator {
+    public function paginate(string $search = "", ?string $status = null, int $perPage = 20, string $sortDirection = "asc"): LengthAwarePaginator {
 
         return TenantDatabase::query()
             ->select([
@@ -52,7 +52,8 @@ final class TenantAdministrationService {
                 });
 
             })
-            ->orderBy("slug")
+            ->orderBy("slug", $sortDirection === "desc" ? "desc" : "asc")
+            ->orderBy("id")
             ->paginate(min(50, max(10, $perPage)))
             ->withQueryString();
 

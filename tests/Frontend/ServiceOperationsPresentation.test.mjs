@@ -10,7 +10,7 @@ test("servicios en curso conserva sus acciones y distingue su interfaz de restau
 
     assert.equal(parse(source, {filename: "service_operations/main.vue"}).errors.length, 0);
     assert.match(source, /fg-service-page--sessions/);
-    assert.match(source, /navbarItem\(this\.isRestaurant \? "menu-parent-sales" : "menu-parent-operations", \{addClass: "open"\}\)/);
+    assert.match(source, /navbarItem\("menu-parent-operations", \{addClass: "open"\}\)/);
     assert.match(source, /class="fg-service-list"/);
     assert.match(source, /class="fg-service-list__table fg-table fg-record-table"/);
     assert.match(source, /<TableActionsDropdown/);
@@ -20,7 +20,7 @@ test("servicios en curso conserva sus acciones y distingue su interfaz de restau
     assert.doesNotMatch(source, /\bbr-/);
     assert.match(source, /<FormModal[\s\S]*modal-id="fgServiceSessionModal"/);
     assert.doesNotMatch(source, /config\.forms/);
-    assert.match(source, /v-if="isRestaurant" class="fg-badge" :class="preparationStatusClass/);
+    assert.match(source, /v-if="isRestaurant && selectedSession.status !== 'canceled'" class="fg-badge" :class="preparationStatusClass/);
     assert.match(source, /<StatusBadge v-else :status="item.status"/);
     assert.match(source, /v-if="canEditSession" class="fg-service-add-item"/);
     assert.match(styles, /\.fg-service-toolbar--sessions/);
@@ -29,7 +29,7 @@ test("servicios en curso conserva sus acciones y distingue su interfaz de restau
     assert.match(styles, /\.fg-service-detail__header\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\) auto/);
     assert.match(source, /<Teleport to="body">\s*<div v-if="selectedSession" class="fg-service-detail-backdrop"/);
     assert.match(source, /<FgField label="Motivo o nota"[^>]*v-slot="\{id, describedBy\}">/);
-    assert.match(source, /<FgButton v-if="selectedSession.status === 'in_progress'"[^>]*@click="changeSessionStatus\('complete'\)">Finalizar sin venta/);
+    assert.match(source, /<FgButton v-if="canEditSession && selectedSession.status === 'in_progress'"[^>]*@click="changeSessionStatus\('complete'\)">Finalizar sin venta/);
     assert.match(source, /@click="changePreparationStatus\(item, nextPreparationAction\(item\).status\)"/);
 
 });

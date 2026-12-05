@@ -46,7 +46,7 @@ class UserController extends BaseController {
      */
     public function list(Request $request) {
 
-        $filters = $this->getFilters($request);
+        $filters = $this->getSortableFilters($request);
         $perPage = $this->getPerPage($request, Utilities::$per_page_default);
 
         return UserService::getPaginatedList($filters, $perPage);
@@ -56,7 +56,7 @@ class UserController extends BaseController {
     public function export(Request $request): BinaryFileResponse {
 
         return Excel::download(
-            new UserListExport($this->getFilters($request)),
+            new UserListExport($this->getSortableFilters($request)),
             "colaboradores_".now()->format("Y-m-d_His").".xlsx"
         );
 
@@ -187,13 +187,15 @@ class UserController extends BaseController {
 
         }
 
+        $direction = ($this->getSortableFilters($request)["sort_direction"] ?? null) === "asc" ? "asc" : "desc";
         $events = AuthenticationEvent::query()
             ->where("user_id", $user->id)
             ->when($request->input("event_type"), fn($query, $eventType) => $query->where("event_type", $eventType))
             ->when($request->input("result"), fn($query, $result) => $query->where("result", $result))
             ->when($request->input("date_from"), fn($query, $date) => $query->where("occurred_at", ">=", Utilities::startOfDay($date)))
             ->when($request->input("date_to"), fn($query, $date) => $query->where("occurred_at", "<=", Utilities::endOfDay($date)))
-            ->latest("occurred_at")
+            ->orderBy("occurred_at", $direction)
+            ->orderBy("id", $direction)
             ->paginate($this->getPerPage($request));
 
         return response()->json([

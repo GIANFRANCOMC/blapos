@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\System\Finance;
 
 use App\Http\Controllers\System\Base\{BaseController};
-use App\Http\Requests\System\Finance\{CashRegisterContextRequest, CashRegisterSessionsRequest, StoreCashRegisterRequest};
+use App\Http\Requests\System\Finance\{CashRegisterContextRequest, CashRegisterSessionsRequest};
 use App\Services\System\Base\{CompanyReferenceDataService};
 use App\Services\System\Finance\{CashPageActions, CashRegisterAccess, CashRegisterConfigService, CashRegisterOptionsService, CashRegisterService, CashSessionService};
-use Illuminate\Http\{JsonResponse};
+use Illuminate\Http\{JsonResponse, Request};
 
 final class CashRegisterController extends BaseController {
 
@@ -36,17 +36,24 @@ final class CashRegisterController extends BaseController {
         $params->config = clone $params->config;
         $params->config->actions = $actions;
         $params->config->tabs = CashPageActions::tabsForActor($this->getAuthUser());
+        $params->config->workspace = CashPageActions::workspaceForActor($this->getAuthUser());
+        $params->config->movementSources = CashPageActions::movementSourcesForActor($this->getAuthUser());
+        $params->config->movementActions = CashPageActions::movementActionsForActor($this->getAuthUser());
         $params->config->statuses = CashRegisterOptionsService::statuses();
 
         return response()->json($params);
 
     }
 
-    public function list(): JsonResponse {
+    public function list(Request $request): JsonResponse {
 
         return response()->json([
             "bool" => true,
-            "data" => $this->service->listRegisters($this->getUserId(), CashPageActions::forActor($this->getAuthUser(), "registers")),
+            "data" => $this->service->listRegisters(
+                $this->getUserId(),
+                CashPageActions::forActor($this->getAuthUser(), "registers"),
+                $request->input("sort_direction") === "desc" ? "desc" : "asc"
+            ),
         ]);
 
     }
@@ -68,32 +75,6 @@ final class CashRegisterController extends BaseController {
             "paymentMethods" => CompanyReferenceDataService::forUser($this->getUserId())->paymentMethodOptionsFor("sale"),
             "statuses" => CashRegisterOptionsService::statuses(),
         ]]);
-
-    }
-
-    public function store(StoreCashRegisterRequest $request): JsonResponse {
-
-        try {
-
-            $register = $this->service->createRegister(
-                $this->getUserId(),
-                $request->validated()
-            );
-
-            return response()->json([
-                "bool" => true,
-                "msg" => "Caja registrada correctamente.",
-                "data" => $register->only(["id", "status"]),
-            ]);
-
-        }catch(\Throwable $exception) {
-
-            return response()->json([
-                "bool" => false,
-                "msg" => $exception->getMessage(),
-            ], 422);
-
-        }
 
     }
 

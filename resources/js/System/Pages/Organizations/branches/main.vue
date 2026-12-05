@@ -1,6 +1,10 @@
 <template>
-    <Breadcrumb :list="breadcrumbTitles"/>
-    <FgPageHeader title="Sucursales" description="Administra las sedes de tu empresa y consulta sus datos de operación."/>
+    <FgPageHeader title="Sucursales" description="Administra las sedes de tu empresa y consulta sus datos de operación.">
+        <template #actions>
+            <button v-if="branchActions.create" type="button" class="fg-button" :disabled="initialLoading" @click="openModal()"><i class="fa-solid fa-plus" aria-hidden="true"/><span>Agregar sucursal</span></button>
+
+        </template>
+    </FgPageHeader>
 
     <InitialLoadTransition>
         <CatalogListSkeleton v-if="initialLoading" kind="branches" label="sucursales"/>
@@ -17,7 +21,7 @@
                 :filter-by-title="MODULE.texts.filters.filterBy"
                 :search-title="MODULE.texts.filters.search"
                 :add-button-text="MODULE.texts.actions.add"
-                :show-add-button="true"
+                :show-add-button="false" show-clear-button
                 :title-class="[config.forms.classes.title]"
                 :select-class="config.forms.classes.select2"
                 @search="handleSearch"
@@ -43,6 +47,10 @@
             </FiltersSection>
 
             <section v-if="seriesAudit.visible" class="fg-entity-list fg-branch-series-audit">
+                <header class="fg-list-heading px-3">
+                    <h2 class="fg-section-title">Auditoría de series</h2>
+                    <ListOrderSelect :model-value="seriesAudit.sortDirection" :options="seriesAudit.sortOptions" :disabled="seriesAudit.loading" @update:modelValue="changeSeriesAuditSort"/>
+                </header>
                 <div class="fg-branch-series-audit__summary">
                     <span>
                         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
@@ -53,8 +61,8 @@
                     </strong>
                 </div>
                 <Loader v-if="seriesAudit.loading"/>
-                <div v-else-if="seriesAudit.records.total > 0" class="table-responsive">
-                    <table class="table fg-entity-table mb-0">
+                <ResponsiveTable v-else-if="seriesAudit.records.total > 0">
+                    <table class="fg-table fg-entity-table mb-0">
                         <thead class="fg-table-header-surface">
                             <tr>
                                 <th>Fecha</th>
@@ -85,15 +93,19 @@
                         </tbody>
                     </table>
 
-                </div>
+                </ResponsiveTable>
                 <WithoutData v-else type="image" text="Sin movimientos de series" description="No se registran emisiones ni anulaciones con los filtros actuales."/>
                 <Paginator :links="seriesAudit.records.links" :pagination="seriesAudit.records" :loading="seriesAudit.loading" @clickPage="loadSeriesAudit"/>
             </section>
 
             <!-- Records -->
+            <header class="fg-list-heading">
+                <h2 class="fg-section-title">{{ listTitle }}</h2>
+                <ListOrderSelect :model-value="sortDirection" :disabled="entityList.extras.loading" @update:modelValue="changeSort"/>
+            </header>
             <section class="fg-entity-list fg-branches-list" aria-label="Listado de sucursales">
-                <div class="table-responsive">
-                    <table class="table fg-entity-table fg-entity-table--directory mb-0">
+                <ResponsiveTable>
+                    <table class="fg-table fg-entity-table fg-entity-table--directory mb-0 fg-record-table" role="table">
                         <colgroup>
                             <col style="width: 20%;">
                             <col style="width: 18%;">
@@ -103,50 +115,60 @@
                             <col style="width: 8%;">
                             <col style="width: 6%;">
                         </colgroup>
-                        <thead class="fg-table-header-surface">
-                            <tr>
-                                <th>Identificación</th>
-                                <th>Sucursal</th>
-                                <th>Ubicación</th>
-                                <th>Contacto</th>
-                                <th class="text-center">Aforo</th>
-                                <th class="text-center">Estado</th>
-                                <th class="text-center"><span class="visually-hidden">Acciones</span></th>
+                        <thead class="fg-table-header-surface" role="rowgroup">
+                            <tr role="row">
+                                <th role="columnheader" scope="col">Identificación</th>
+                                <th role="columnheader" scope="col">Sucursal</th>
+                                <th role="columnheader" scope="col">Ubicación</th>
+                                <th role="columnheader" scope="col">Contacto</th>
+                                <th class="text-center" role="columnheader" scope="col">Aforo</th>
+                                <th class="text-center" role="columnheader" scope="col">Estado</th>
+                                <th class="text-center" role="columnheader" scope="col"><span class="visually-hidden">Acciones</span></th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <tr class="fg-table__state" v-if="entityList.extras.loading">
-                                <td colspan="7" class="py-4"><Loader/></td>
+                        <tbody role="rowgroup">
+                            <tr class="fg-table__state" v-if="entityList.extras.loading" role="row">
+                                <td colspan="7" class="py-4" role="cell"><FgListLoading label="Buscando sucursales…"/></td>
                             </tr>
-                            <template v-else-if="entityList.records.total > 0">
-                                <tr v-for="record in entityList.records.data" :key="record.id">
-                                    <td class="fg-entity-table__identification-cell">
-                                        <div class="fg-entity-identifiers fg-entity-identifiers--plain">
-                                            <div class="fg-entity-identifier">
-                                                <span class="fg-entity-identifier__label colon-at-end">Cód. interno</span>
-                                                <span class="fg-copy-value">
-                                                    <span class="fg-entity-code" v-text="record.internal_code || '—'"></span>
-                                                    <CopyButton v-if="record.internal_code" :value="record.internal_code" label="Código interno"/>
-                                                </span>
-                                            </div>
+                            <tr v-else-if="entityList.extras.loadFailed" class="fg-table__state" role="row"><td colspan="7" role="cell"><FgEmptyState state="error" title="No se pudieron cargar las sucursales" description="Vuelve a intentar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Volver a intentar</button></FgEmptyState></td></tr>
+                        <template v-else-if="entityList.records.total > 0">
+                                <tr v-for="record in entityList.records.data" :key="record.id" role="row">
+                                    <td class="fg-entity-table__identification-cell" role="cell">
+                                        <span class="fg-record-table__label" aria-hidden="true">Código interno</span>
+                                        <div class="fg-record-table__value">
+                                            <span class="fg-copy-value">
+                                                <span class="fg-entity-code" v-text="record.internal_code || '—'"></span>
+                                                <CopyButton v-if="record.internal_code" :value="record.internal_code" label="Código interno"/>
+                                            </span>
                                         </div>
                                     </td>
-                                    <td>
+                                    <td role="cell" class="fg-record-table__identity">
                                         <span class="fg-entity-table__name" v-text="record.name"></span>
                                     </td>
-                                    <td>
-                                        <span class="fg-branches-list__primary" v-text="record.address || 'Sin dirección'"></span>
-                                        <span v-if="record.reference" class="fg-entity-table__meta" v-text="record.reference"></span>
+                                    <td role="cell">
+                                        <span class="fg-record-table__label" aria-hidden="true">Ubicación</span>
+                                        <div class="fg-record-table__value">
+                                            <span class="fg-branches-list__primary" v-text="record.address || 'Sin dirección'"></span>
+                                            <span v-if="record.reference" class="fg-entity-table__meta" v-text="record.reference"></span>
+                                        </div>
                                     </td>
-                                    <td>
-                                        <span class="fg-branches-list__primary" v-text="record.telephone || 'Sin teléfono'"></span>
-                                        <span v-if="record.email" class="fg-entity-table__meta" v-text="record.email"></span>
+                                    <td role="cell">
+                                        <span class="fg-record-table__label" aria-hidden="true">Contacto</span>
+                                        <div class="fg-record-table__value">
+                                            <span class="fg-branches-list__primary" v-text="record.telephone || 'Sin teléfono'"></span>
+                                            <span v-if="record.email" class="fg-entity-table__meta" v-text="record.email"></span>
+                                        </div>
                                     </td>
-                                    <td class="text-center" v-text="record.capacity ?? '—'"></td>
-                                    <td class="text-center"><StatusBadge :status="record.status" :formatted-status="record.formatted_status"/></td>
-                                    <td class="text-center">
+                                    <td class="text-center" role="cell">
+                                        <span class="fg-record-table__label" aria-hidden="true">Aforo</span>
+                                        <span class="fg-record-table__value" v-text="record.capacity ?? '—'"></span>
+                                    </td>
+                                    <td class="text-center fg-record-table__state" role="cell"><StatusBadge :status="record.status" :formatted-status="record.formatted_status"/></td>
+                                    <td class="text-center fg-record-table__actions" role="cell">
                                         <TableActionsDropdown :label="`Acciones de ${record.name}`">
-                                            <li>
+                                            <li v-if="cashRegisterActions.view"><button type="button" class="dropdown-item" @click="$refs.cashRegisters.open(record, $event.currentTarget)">Gestionar cajas</button></li>
+                                            <li v-if="restaurantLayoutActions.view"><button type="button" class="dropdown-item" @click="$refs.restaurantLayout.open(record, $event.currentTarget)">Pisos y mesas</button></li>
+                                            <li v-if="branchActions.update">
                                                 <button type="button" class="dropdown-item" @click="openModal(record)">
                                                     <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                                     <span>Editar sucursal</span>
@@ -162,12 +184,12 @@
                                     </td>
                                 </tr>
                             </template>
-                            <tr class="fg-table__state" v-else>
-                                <td colspan="7"><FgEmptyState :title="entityList.appliedFilters?.word ? 'No hay coincidencias' : 'Aún no hay sucursales registradas'" :description="entityList.appliedFilters?.word ? 'Prueba con otros filtros.' : undefined"/></td>
+                            <tr class="fg-table__state" v-else role="row">
+                                <td colspan="7" role="cell"><FgEmptyState :title="entityList.appliedFilters?.word ? 'No hay coincidencias' : 'Aún no hay sucursales registradas'" :description="entityList.appliedFilters?.word ? 'Prueba con otros filtros.' : undefined"/></td>
                             </tr>
                         </tbody>
                     </table>
-                </div>
+                </ResponsiveTable>
             </section>
 
             <!-- Pagination -->
@@ -175,23 +197,26 @@
         </main>
     </InitialLoadTransition>
 
+    <BranchCashRegistersModal ref="cashRegisters"/>
+    <BranchRestaurantLayoutModal ref="restaurantLayout" :allowed="restaurantLayoutActions.view"/>
     <!-- Modal: Create/Update -->
     <FormModal
         :modal-id="forms[entity].createUpdate.extras.modals.default.id"
-        :title="isUpdate ? 'EDITAR SUCURSAL' : 'AGREGAR SUCURSAL'"
-        modal-class="fg-entity-modal--tabbed"
+        :title="isUpdate ? 'Editar sucursal' : 'Agregar sucursal'"
+        modal-class="fg-modal--editor"
         modal-size="modal-lg"
-        :show-submit="false">
+        @submit="saveEntity" :close-disabled="isSaving" :submit-disabled="isSaving" :submit-button-text="isSaving ? 'Guardando…' : isUpdate ? 'Guardar cambios' : 'Guardar sucursal'">
         <template #body>
-            <AppTabs
+            <div class="fg-editor">
+            <SectionNavigation
                 v-model="activeFormTab"
                 :tabs="formTabs"
                 :has-errors="tabHasErrors"
                 id-prefix="branch"
                 shared-controls-id="branch-form-panel"
-                variant="descriptive"
+
                 label="Secciones de la sucursal"/>
-            <form class="fg-entity-form-section fg-branch-form-section" @submit.prevent="saveEntity">
+            <form class="fg-editor__panel" @submit.prevent="saveEntity">
                 <div id="branch-form-panel" class="row g-3" role="tabpanel" :aria-labelledby="`branch-tab-trigger-${activeFormTab}`">
                             <InternalCodeInput
                                 v-show="activeFormTab === 'general'"
@@ -205,12 +230,8 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.internal_code"
                                 xl="4"
-                                lg="4">
-                                <template v-slot:inputGroupAppend v-if="!isUpdate">
-                                    <button type="button" class="fg-input-action" @click="generateCodeAction" data-bs-toggle="tooltip" data-bs-placement="top" :title="MODULE.texts.form.generateCodeTooltip">
-                                        <i class="fa fa-rotate"></i>
-                                    </button>
-                                </template>
+                                lg="4" data-validation-field="internal_code">
+                                <template #action v-if="!isUpdate"><button type="button" class="fg-link" :disabled="isSaving" @click="generateCodeAction">Generar</button></template>
                             </InternalCodeInput>
                             <InputText
                                 v-show="activeFormTab === 'general'"
@@ -224,7 +245,7 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.name"
                                 xl="8"
-                                lg="8"/>
+                                lg="8" data-validation-field="name"/>
                             <InputText
                                 v-show="activeFormTab === 'location'"
                                 v-model="forms[entity].createUpdate.data.address"
@@ -236,7 +257,7 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.address"
                                 xl="6"
-                                lg="6"/>
+                                lg="6" data-validation-field="address"/>
                             <InputText
                                 v-show="activeFormTab === 'location'"
                                 v-model="forms[entity].createUpdate.data.reference"
@@ -248,7 +269,7 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.reference"
                                 xl="6"
-                                lg="6"/>
+                                lg="6" data-validation-field="reference"/>
                             <InputText
                                 v-show="activeFormTab === 'contact'"
                                 v-model="forms[entity].createUpdate.data.telephone"
@@ -260,7 +281,7 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.telephone"
                                 xl="4"
-                                lg="4"/>
+                                lg="4" data-validation-field="telephone"/>
                             <InputText
                                 v-show="activeFormTab === 'contact'"
                                 v-model="forms[entity].createUpdate.data.email"
@@ -272,7 +293,7 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.email"
                                 xl="8"
-                                lg="8"/>
+                                lg="8" data-validation-field="email"/>
                             <InputNumber
                                 v-show="activeFormTab === 'general'"
                                 v-model="forms[entity].createUpdate.data.capacity"
@@ -284,7 +305,7 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.capacity"
                                 xl="4"
-                                lg="4">
+                                lg="4" data-validation-field="capacity">
                                 <template v-slot:default>
                                     <i class="fa fa-info-circle cursor-pointer text-i-help me-1" data-bs-toggle="tooltip" data-bs-placement="top" :title="MODULE.texts.form.capacityTooltip"></i>
                                 </template>
@@ -300,7 +321,7 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.map_url"
                                 xl="12"
-                                lg="12"/>
+                                lg="12" data-validation-field="map_url"/>
                             <InputSlot
                                 v-show="activeFormTab === 'general'"
                                 hasDiv
@@ -310,9 +331,9 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.status"
                                 xl="4"
-                                lg="4">
+                                lg="4" data-validation-field="status">
                                 <template v-slot:input>
-                                    <v-select
+                                    <FgSelect
                                         v-model="forms[entity].createUpdate.data.status"
                                         :options="statuses"
                                         :class="config.forms.classes.select2"
@@ -322,20 +343,19 @@
                             </InputSlot>
                 </div>
             </form>
-        </template>
-        <template #footer>
-            <button
-                type="button"
-                :class="['fg-button', isUpdate ? 'fg-button--secondary' : 'fg-button']"
-                @click="saveEntity"
-                :disabled="isSaving">
-                <span v-text="MODULE.texts.modal.save"></span>
-            </button>
+            </div>
         </template>
     </FormModal>
 </template>
 
 <script>
+import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
+import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import FgSelect from "@System/Components/Figma/FgSelect.vue";
+import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
+import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
@@ -349,8 +369,10 @@ import * as Utils from "@System/Helpers/Utils.js";
 import InternalCodePrefixMixin from "@System/Mixins/InternalCodePrefixMixin.js";
 import InternalCodeInput from "@System/Components/Catalogs/InternalCodeInput.vue";
 import CatalogListSkeleton from "@System/Components/Catalogs/CatalogListSkeleton.vue";
-import AppTabs from "@/Shared/AppTabs.vue";
+import SectionNavigation from "@/Shared/SectionNavigation.vue";
 import FormModal from "@System/Components/Generics/FormModal.vue";
+import BranchCashRegistersModal from "./BranchCashRegistersModal.vue";
+import BranchRestaurantLayoutModal from "./BranchRestaurantLayoutModal.vue";
 
 const FORM_TABS = [
     {id: "general", label: "SUCURSAL", description: "Identidad y aforo", icon: "fa-solid fa-building", fields: ["internal_code", "name", "capacity", "status"]},
@@ -364,8 +386,7 @@ const MODULE_CONFIG = {
     pageTitle: "Sucursales",
     pageTitleSingular: "Sucursal",
     internalCodeEntity: "branch",
-    breadcrumbParent: "Configuración",
-    perPage: 15
+    perPage: 10
 };
 
 const FORM_FIELDS = {
@@ -464,11 +485,10 @@ const MODULE = {
     filterOptions: FILTER_OPTIONS
 };
 
-
 export default {
     name: "BranchesMain",
-    mixins: [InternalCodePrefixMixin],
-    components: {FgEmptyState, FgPageHeader, ActionsDropdown, InternalCodeInput, InitialLoadTransition, AppTabs, CatalogListSkeleton, FormModal},
+    mixins: [EntityFormFeedback, LatestListRequestMixin, InternalCodePrefixMixin],
+    components: {ListOrderSelect, ResponsiveTable, FgListLoading, FgSelect, FgEmptyState, FgPageHeader, ActionsDropdown, InternalCodeInput, InitialLoadTransition, SectionNavigation, CatalogListSkeleton, FormModal, BranchCashRegistersModal, BranchRestaurantLayoutModal},
     data() {
 
         const crudModule = initCrudModule({
@@ -482,15 +502,21 @@ export default {
         crudModule.forms[MODULE.config.entity].createUpdate.data = Forms.initFormData(MODULE.formFields);
 
         return {
+            sortDirection: "asc",
             ...crudModule,
             MODULE: MODULE,
             isInitialized: false,
             isSaving: false,
+            cashRegisterActions: {view: false, create: false, update: false},
+            restaurantLayoutActions: {view: false, create: false, update: false},
+            branchActions: {create: false, update: false},
             activeFormTab: FORM_TABS[0].id,
             initialLoading: true,
             seriesAudit: {
                 visible: false,
                 loading: false,
+                sortDirection: "desc",
+                sortOptions: [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguos primero"}],
                 records: {total: 0, data: [], links: []},
                 gaps: []
             }
@@ -526,6 +552,9 @@ export default {
             if(response?.data?.config) {
 
                 this.options.statuses = response.data.config.statuses;
+                this.cashRegisterActions = {view: response.data.config.cashRegisterActions?.view === true, create: response.data.config.cashRegisterActions?.create === true, update: response.data.config.cashRegisterActions?.update === true};
+                this.restaurantLayoutActions = {view: response.data.config.restaurantLayoutActions?.view === true, create: response.data.config.restaurantLayoutActions?.create === true, update: response.data.config.restaurantLayoutActions?.update === true};
+                this.branchActions = {create: response.data.config.actions?.create === true, update: response.data.config.actions?.update === true};
                 this.options.internal_code_prefixes = response.data.config.internal_code_prefixes ?? {};
 
             }
@@ -535,13 +564,15 @@ export default {
         },
         // List
         async listEntity(params = null) {
+            const ticket = this.beginEntityListRequest();
 
             const entityList   = this.lists[this.entity];
             const emptyRecords = {total: 0, data: [], links: []};
             const filters      = (entityList.appliedFilters ??= {...entityList.filters});
-            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word};
+            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
 
             entityList.extras.loading = true;
+            entityList.extras.loadFailed = false;
             this.entityList.records = Requests.emptyPagination();
 
             try {
@@ -570,20 +601,31 @@ export default {
 
                 }
 
-                const response = await Requests.get({route: requestUrl, data: requestData, showAlert: true});
+                const response = await Requests.get({route: requestUrl, data: requestData, showAlert: true, signal: ticket.signal});
+                if(!ticket.current()) return;
+                entityList.extras.loadFailed = !response?.bool;
 
                 entityList.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
 
             }catch(error) {
+                if(!ticket.current()) return;
+                entityList.extras.loadFailed = true;
 
                 entityList.records = emptyRecords;
 
             }finally {
+                if(!ticket.current()) return;
 
                 entityList.extras.loading = false;
 
+                this.entityListRequest.finish(ticket);
             }
 
+        },
+        changeSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;
+            this.sortDirection = direction;
+            return this.listEntity({});
         },
         handleSearch() {
             this.entityList.appliedFilters = {...this.entityList.filters};
@@ -602,6 +644,11 @@ export default {
             Alerts.tooltips({time: 250});
 
         },
+        changeSeriesAuditSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.seriesAudit.sortDirection) return;
+            this.seriesAudit.sortDirection = direction;
+            return this.loadSeriesAudit();
+        },
         async loadSeriesAudit(params = null) {
 
             this.seriesAudit.loading = true;
@@ -613,7 +660,7 @@ export default {
                 const url = this.isDefined(params) && typeof params === "object" ? params.url : params;
                 const response = await Requests.get({
                     route: url || this.routeActions.seriesAudit,
-                    data: {per_page: 10},
+                    data: {per_page: 10, sort_direction: this.seriesAudit.sortDirection},
                     showAlert: true
                 });
 
@@ -631,7 +678,7 @@ export default {
 
             const result = await Requests.download({
                 route: this.routeActions.seriesAuditExport,
-                data: {},
+                data: {sort_direction: this.seriesAudit.sortDirection},
                 fileName: "auditoria-correlativos.csv",
                 showAlert: true
             });
@@ -647,6 +694,7 @@ export default {
         },
         // Forms
         openModal(record = null) {
+            if(!(this.isDefined(record) ? this.branchActions.update : this.branchActions.create)) return;
 
             const entityForms = this.forms[this.entity].createUpdate;
 
@@ -692,33 +740,25 @@ export default {
         },
         async saveEntity() {
 
-            if(this.isSaving) return;
+            if(this.isSaving || !(this.isUpdate ? this.branchActions.update : this.branchActions.create)) return;
 
             const entityForms = this.forms[this.entity].createUpdate;
 
-            Alerts.swals({});
-
-            entityForms.errors = {};
             this.isSaving = true;
-
+            let feedback;
             try {
+                feedback = await this.beginEntityFeedback("Validando sucursal…");
+                if(!feedback.active) return;
+                entityForms.errors = {};
 
                 const formData   = Utils.cloneJson(entityForms.data);
                 const validation = this.validateFormData(formData);
 
                 if(!validation.bool) {
-
                     entityForms.errors = validation.errors;
-                    this.focusFirstErrorTab(validation.errors);
-
-                    Alerts.generateAlert({
-                        type: "error",
-                        messages: Forms.getDescriptiveErrors(validation.errors, this.MODULE.errorLabels),
-                        msgContent: this.config.messages.errorValidate
-                    });
                     this.isSaving = false;
+                    await this.presentEntityErrors(entityForms.errors, {feedback});
                     return;
-
                 }
 
                 const preparedData  = Forms.prepareFormData(formData, this.MODULE.formFieldConfig);
@@ -729,7 +769,11 @@ export default {
                 const route         = this.routeActions[isUpdate ? "update" : "store"];
                 const result        = await Requests[requestMethod]({route, data: preparedData, id});
 
+                if(!feedback.active) return;
                 if(Requests.valid({result})) {
+                    await feedback.close();
+                    this.isSaving = false;
+                    await this.$nextTick();
 
                     Alerts.modals({type: "hide", id: entityForms.extras.modals.default.id});
                     Alerts.generateAlert({type: "success", msgContent: result.data.msg});
@@ -743,21 +787,25 @@ export default {
 
                 }else {
 
-                    Forms.handleFormResponseErrors({
-                        result,
-                        formErrorsObject: entityForms.errors,
-                        config: this.config,
-                        errorLabels: this.MODULE.errorLabels
-                    });
-                    this.focusFirstErrorTab(entityForms.errors);
+                    const hasValidationErrors = result?.code === 422 && getValidationIssues(result?.errors).length > 0;
+                    if(!hasValidationErrors) await feedback.close();
+                    Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config,
+                        errorLabels: this.MODULE.errorLabels, showAlert: !hasValidationErrors});
+                    if(hasValidationErrors) {
+                        this.isSaving = false;
+                        await this.presentEntityErrors(entityForms.errors, {feedback});
+                    }
 
                 }
 
             }catch(error) {
+                await feedback?.close();
+                if(this.entityFeedbackAbort?.signal.aborted) return;
 
                 Alerts.generateAlert({type: "error", messages: [error], msgContent: this.config.messages.catchError});
 
             }finally {
+                await feedback?.close();
 
                 this.isSaving = false;
 
@@ -817,6 +865,10 @@ export default {
         },
     },
     computed: {
+        listTitle() {
+            const word = this.entityList.appliedFilters?.word?.trim();
+            return word ? "Resultados de «" + word + "»" : "Sucursales registradas";
+        },
         formTabs() {
 
             return FORM_TABS;
@@ -835,14 +887,6 @@ export default {
         entityList() {
 
             return this.lists[this.entity];
-
-        },
-        breadcrumbTitles() {
-
-            return [
-                {title: this.MODULE.config.breadcrumbParent},
-                this.config.entity.page
-            ];
 
         },
         statuses() {

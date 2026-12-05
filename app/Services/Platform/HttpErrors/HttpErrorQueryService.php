@@ -38,10 +38,12 @@ final class HttpErrorQueryService {
             [$where, $bindings] = $this->predicates($normalized, $snapshot);
 
             $previous = ($cursor["direction"] ?? "next") === "previous";
+            $ascending = ($normalized["sort_direction"] ?? "desc") === "asc";
+            $readAscending = $ascending !== $previous;
 
             if($cursor !== null) {
 
-                $operator = $previous ? ">" : "<";
+                $operator = $readAscending ? ">" : "<";
                 $where[] = "(occurred_at".$operator."? OR (occurred_at=? AND id".$operator."?))";
                 $bindings[] = $cursor["position"]["occurred_at"];
                 $bindings[] = $cursor["position"]["occurred_at"];
@@ -49,7 +51,7 @@ final class HttpErrorQueryService {
 
             }
 
-            $order = $previous ? "ASC" : "DESC";
+            $order = $readAscending ? "ASC" : "DESC";
             $records = $this->rows($pdo, "SELECT ".self::LIST_COLUMNS." FROM http_exceptions WHERE ".implode(" AND ", $where)
                 ." ORDER BY occurred_at ".$order.",id ".$order." LIMIT ".($perPage + 1), $bindings);
 
@@ -115,10 +117,12 @@ final class HttpErrorQueryService {
         if(!hash_equals($sourceFingerprint, $this->sourceFingerprint($tenant))) throw new HttpErrorExportFailure("source_changed");
         $pdo = null;
         [$where, $bindings] = $this->predicates($filters, $snapshot);
+        $ascending = ($filters["sort_direction"] ?? "desc") === "asc";
 
         if($position !== null) {
 
-            $where[] = "(occurred_at<? OR (occurred_at=? AND id<?))";
+            $operator = $ascending ? ">" : "<";
+            $where[] = "(occurred_at".$operator."? OR (occurred_at=? AND id".$operator."?))";
             array_push($bindings, $position["occurred_at"], $position["occurred_at"], $position["id"]);
 
         }
@@ -126,8 +130,9 @@ final class HttpErrorQueryService {
         try {
 
             $pdo = $this->connection($tenant);
+            $order = $ascending ? "ASC" : "DESC";
             $records = $this->rows($pdo, "SELECT ".self::LIST_COLUMNS.",exception_class,source_file,source_line FROM http_exceptions WHERE ".implode(" AND ", $where)
-                ." ORDER BY occurred_at DESC,id DESC LIMIT ".max(1, min(1000, $limit)), $bindings);
+                ." ORDER BY occurred_at ".$order.",id ".$order." LIMIT ".max(1, min(1000, $limit)), $bindings);
 
             return ["data" => array_map(fn(array $record) => $this->serialize($record, true), $records),
                 "position" => $records === [] ? $position : $this->position($records[array_key_last($records)])];
@@ -340,13 +345,15 @@ final class HttpErrorQueryService {
 
     private function filters(array $filters): array {
 
+        // Keep the implicit descending fingerprint compatible with existing cursor URLs.
+        $sort = ($filters["sort_direction"] ?? null) === "asc" ? ["sort_direction" => "asc"] : [];
         return [
             "uuid" => empty($filters["uuid"]) ? null : strtolower(trim((string) $filters["uuid"])),
             "code" => isset($filters["code"]) && $filters["code"] !== "" ? (int) $filters["code"] : null,
             "from_utc" => empty($filters["date_from"]) ? null : CarbonImmutable::parse($filters["date_from"], $this->timezone())->startOfDay()->utc()->format("Y-m-d H:i:s.u"),
             "until_utc" => empty($filters["date_to"]) ? null : CarbonImmutable::parse($filters["date_to"], $this->timezone())->startOfDay()->addDay()->utc()->format("Y-m-d H:i:s.u"),
             "timezone" => $this->timezone(),
-        ];
+        ] + $sort;
 
     }
 

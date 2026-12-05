@@ -25,7 +25,7 @@ test("los filtros adicionales de stock comparten consulta, paginación y exporta
     assert.match(state, /\{code: "configured", label: "Con mínimo configurado"\}/);
     assert.match(state, /\{code: "unconfigured", label: "Sin mínimo configurado"\}/);
     assert.match(controller, /"minimum_status" => \["nullable", "in:configured,unconfigured"\]/);
-    assert.match(state, /product_search: productSearch,\s*situation,\s*\.\.\.this\.currentStockAdvancedFilters\(this\.appliedFilters\)/);
+    assert.match(state, /product_search: productSearch,\s*situation,\s*sort_direction: this\.sortDirection,\s*\.\.\.this\.currentStockAdvancedFilters\(this\.appliedFilters\)/);
     assert.match(controller, /getPaginatedList\([\s\S]*?\$this->stockFilters\(\$request\)/);
     assert.match(controller, /getPaginatedConsolidatedStock\([\s\S]*?\$this->stockFilters\(\$request\)/);
     const exportMethod = controller.slice(controller.indexOf("public function export("));

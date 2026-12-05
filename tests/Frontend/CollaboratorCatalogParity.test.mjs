@@ -8,12 +8,13 @@ test("colaboradores reutiliza tabla, menú y modal con pestañas sin perder acce
     const source = readFileSync(new URL("../../resources/js/System/Pages/Organizations/users/main.vue", import.meta.url), "utf8");
 
     assert.equal(parse(source, {filename: "users/main.vue"}).errors.length, 0);
-    assert.match(source, /class="table fg-entity-table fg-entity-table--directory mb-0"/);
+    assert.match(source, /<ResponsiveTable>\s*<table[^>]*class="[^"]*\bfg-table\b[^"]*\bfg-record-table\b[^"]*" role="table"/);
+    assert.match(source, /fg-record-table__label" aria-hidden="true">Contacto/);
     assert.match(source, /class="fg-users-list__stack"/);
     assert.doesNotMatch(source, /br-users-profile-label/);
-    assert.match(source, /<CopyButton v-if="record\.document_number" :value="record\.document_number" label="Número de documento"\/>/);
-    assert.match(source, /<CopyButton :value="record.email"/);
-    assert.match(source, /<CopyButton :value="record.phone_number"/);
+    assert.match(source, /fg-record-table__label" aria-hidden="true">Documento<\/span>\s*<div class="fg-record-table__value fg-record-codes">\s*<small v-if="record\.identity_document_type\?\.code \|\| record\.identity_document_type\?\.name"[^>]*><\/small>\s*<span>\{\{ record\.document_number \|\| '—' \}\}<\/span>/);
+    assert.match(source, /<span v-text="record.email"/);
+    assert.match(source, /<span v-text="record.phone_number"/);
     assert.match(source, /edit: "Editar colaborador"/);
     assert.match(source, /changePassword: "Cambiar contraseña"/);
     assert.match(source, /accessHistory: "Historial de acceso"/);
@@ -21,8 +22,8 @@ test("colaboradores reutiliza tabla, menú y modal con pestañas sin perder acce
     assert.match(source, /@click="openPasswordModal\(record\)"/);
     assert.match(source, /@click="openAuthenticationEvents\(record\)"/);
     assert.match(source, /<FormModal/);
-    assert.match(source, /<AppTabs/);
-    assert.match(source, /variant="descriptive"/);
+    assert.match(source, /<SectionNavigation/);
+    assert.match(source, /label="Secciones del colaborador"/);
     assert.match(source, /<CatalogReferenceImportModal/);
     assert.match(source, /@download="downloadRecords"/);
     assert.match(source, /@import="openImportModal"/);
@@ -33,7 +34,7 @@ test("colaboradores reutiliza tabla, menú y modal con pestañas sin perder acce
     assert.match(source, /v-show="activeFormTab === 'access'"/);
     assert.match(source, /v-show="activeFormTab === 'collaborator'"/);
     assert.match(source, /v-show="activeFormTab === 'contact'"/);
-    assert.match(source, /focusFirstTabWithErrors\(entityForms.errors\)/);
+    assert.match(source, /presentEntityErrors\(entityForms.errors, \{feedback\}\)/);
     assert.match(source, /:textBottomInfo="forms\[entity\]\.createUpdate\.errors\?\.branch_ids"/);
     assert.match(source, /:textBottomInfo="forms\[entity\]\.createUpdate\.errors\?\.cash_register_ids"/);
     assert.match(source, /:textBottomInfo="forms\[entity\]\.createUpdate\.errors\?\.warehouse_ids"/);

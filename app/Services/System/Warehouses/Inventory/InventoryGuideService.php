@@ -74,7 +74,7 @@ final class InventoryGuideService {
             ->when($filters["guide_type"] ?? null, fn($query, $type) => $query->where("guide_type", $type))
             ->when($filters["date_from"] ?? null, fn($query, $date) => $query->where("issue_date", ">=", Utilities::startOfDay($date)))
             ->when($filters["date_to"] ?? null, fn($query, $date) => $query->where("issue_date", "<=", Utilities::endOfDay($date)))
-            ->orderByDesc("id");
+            ->orderBy("id", ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc");
 
     }
 

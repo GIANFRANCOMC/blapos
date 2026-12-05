@@ -41,10 +41,21 @@
 .fg-cash-detail__workspace [role="tabpanel"] { min-inline-size: 0; }
 .fg-cash-detail__panel-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--fg-space-2); }
 .fg-cash-detail__panel-actions .fg-button { flex: 0 0 auto; white-space: nowrap; }
-.fg-cash-detail__editor { display: grid; gap: var(--fg-space-5); min-inline-size: 0; }
+.fg-cash-workspace-tabs { padding: 0; background: transparent; margin-block-end: var(--fg-space-4); }
+.fg-cash-workspace-tabs .fg-tabs__list { flex-direction: row; gap: var(--fg-space-2); inline-size: max-content; max-inline-size: 100%; overflow-x: auto; }
+.fg-cash-workspace-tabs .fg-tabs__item { flex: 0 0 auto; inline-size: auto; min-inline-size: 100px; justify-content: center; padding: var(--fg-space-2) var(--fg-space-4); }
+.fg-cash-workspace-tabs .fg-tabs__item::before { inset: auto var(--fg-space-2) 0; inline-size: auto; block-size: 3px; }
+.fg-cash-movements-toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: var(--fg-space-3); }
+.fg-cash-movements-toolbar > .fg-field { flex: 0 1 260px; min-inline-size: 180px; }
+.fg-cash-movements-toolbar .fg-button { flex: 0 0 auto; white-space: nowrap; }
+.fg-cash-movements-toolbar .fg-cash-detail__panel-actions { margin-inline-start: auto; }
+.fg-cash-detail__record-link { display: block; border: 0; padding: 0; background: transparent; text-align: start; }
+.fg-cash-expense-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--fg-space-4); margin: 0; }
+.fg-cash-expense-detail dt { color: var(--fg-muted); font-size: var(--fg-help-size); font-weight: var(--fg-label-weight); }
+.fg-cash-expense-detail dd { margin: var(--fg-space-1) 0 0; overflow-wrap: anywhere; }
 .fg-cash-detail__editor-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fg-space-3); }
 .fg-cash-detail__editor-heading h3 { margin: 0; font-size: var(--fg-section-size); font-weight: var(--fg-label-weight); }
-.fg-cash-detail__editor-actions { display: flex; justify-content: flex-end; gap: var(--fg-space-2); padding-block-start: var(--fg-space-3); border-block-start: 1px solid var(--fg-border); }
+.fg-cash-transaction-modal { --fg-modal-width: 800px; }
 .fg-cash-detail-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--fg-space-3); margin: 0; }
 .fg-cash-detail-summary > div { display: grid; align-content: start; gap: var(--fg-space-1); min-inline-size: 0; padding: var(--fg-space-3); border: 1px solid var(--fg-border); border-radius: var(--fg-radius); background: var(--fg-surface); }
 .fg-cash-detail-summary dt { color: var(--fg-muted); font-size: var(--fg-help-size); font-weight: var(--fg-label-weight); }
@@ -59,23 +70,25 @@
 .fg-cash-history__filters .fg-button { flex: 0 0 auto; white-space: nowrap; }
 .fg-cash-history__table { min-inline-size: 48rem; }
 .fg-cash-history__table--state { min-inline-size: 0; }
-.fg-cash-history__table :is(th, td) { padding: var(--fg-space-2) var(--fg-space-3); }
-.fg-cash-history__table td { vertical-align: middle; }
 .fg-cash-history__table small { display: block; color: var(--fg-muted); font-size: var(--fg-help-size); margin-block-start: var(--fg-space-1); }
 @media (min-width: 1024px) {
     .fg-theme .fg-cash-history__filters { grid-template-columns: minmax(90px, 1.1fr) minmax(90px, 1fr) 105px 105px minmax(100px, 1fr) max-content; }
     .fg-theme .fg-cash-detail__filters--expenses { grid-template-columns: minmax(120px, 1.4fr) minmax(110px, 1fr) 105px 105px max-content; }
     .fg-cash-history__filters .fg-filter-bar__actions { grid-column: auto; flex-wrap: nowrap; margin-block-start: calc(18px + var(--fg-field-gap)); }
+    .fg-theme .fg-cash-history__filters--global { grid-template-columns: repeat(4, minmax(160px, 1fr)); }
+    .fg-cash-history__filters--global .fg-filter-bar__actions { flex-wrap: wrap; inline-size: auto; }
+    .fg-cash-history__filters--global.fg-cash-detail__filters--expenses .fg-filter-bar__actions { grid-column: 3 / span 2; }
 }
 @media (max-width: 767.98px) {
     .fg-cash-history-modal .modal-dialog { inline-size: auto; margin: var(--fg-space-2); block-size: calc(100svh - var(--fg-space-4)); min-block-size: 0; }
     .fg-cash-detail__workspace { display: flex; flex-direction: column; gap: var(--fg-space-3); }
     .fg-cash-detail-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fg-cash-history__table .fg-cash-table__actions .fg-button { min-block-size: var(--fg-control-height); }
 }
 @media (max-width: 359.98px) {
     .fg-theme .fg-cash-history__filters { grid-template-columns: minmax(0, 1fr); }
+    .fg-theme .fg-cash-history__filters--global { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.fg-cash-table > tbody > tr:nth-child(even):not(.fg-table__state, :hover) > td { background: var(--fg-canvas); }
 .fg-cash-filters:not(.modal) {
     padding: var(--fg-space-4);
     border: 1px solid var(--fg-border);

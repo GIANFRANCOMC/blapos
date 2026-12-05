@@ -37,6 +37,7 @@
                                     <tr role="row" v-for="record in entityList.records.data" :key="record.id">
                                         <td role="cell"><span class="fg-record-table__label" aria-hidden="true">Identificación</span><div class="fg-record-table__value"><div class="fg-product-codes"><span>{{ record.internal_code }}</span><small v-if="record.barcode">{{ record.barcode }}</small></div></div></td>
                                         <td role="cell" class="fg-record-table__identity"><div class="fg-product-cell">
+                                            <CatalogImage v-if="record.image_urls?.[0]" :src="record.image_urls[0]" class="fg-catalog-cover"/>
                                             <button v-if="productActions.view" type="button" :class="['fg-stock-trigger', {'fg-stock-trigger--warning': stockByProduct[record.id].code !== 'healthy'}]" :title="stockInventoryActionText(record)" :aria-label="stockInventoryActionText(record)" @click="openInventoryModal(record)"><i class="fa-solid fa-box" aria-hidden="true"/></button>
                                             <div class="fg-product-cell__copy"><span class="fg-product-name">{{ record.name }}</span><ExpandableText v-if="record.description" :text="record.description"/></div>
                                         </div></td>
@@ -48,8 +49,8 @@
                                         </TableActionsDropdown></td>
                                     </tr>
                                 </template>
-                                <tr role="row" v-else class="fg-table__state"><td role="cell" colspan="5"><FgEmptyState :title="listFailed ? 'No se pudo cargar el listado' : entityList.appliedFilters?.word?.trim() ? 'No encontramos productos con esta búsqueda' : 'Aún no hay productos registrados'" :description="listFailed ? 'Vuelve a intentar la consulta.' : entityList.appliedFilters?.word?.trim() ? 'Prueba con otro término o limpia los filtros.' : productActions.create || productActions.import ? 'Agrega un producto o importa un archivo para empezar.' : 'Los productos aparecerán aquí cuando estén registrados.'">
-                                    <div v-if="listFailed || entityList.appliedFilters?.word?.trim() || productActions.create || productActions.import" class="fg-empty__actions"><FgButton v-if="listFailed" @click="listEntity({})">Volver a intentar</FgButton><FgButton v-else-if="entityList.appliedFilters?.word?.trim()" tone="secondary" @click="clearProductFilters">Limpiar filtros</FgButton><template v-else><FgButton v-if="productActions.create" icon="fa-solid fa-plus" @click="openModal()">Agregar producto</FgButton><FgButton v-if="productActions.import" tone="secondary" @click="openImportModal">Importar productos</FgButton></template></div>
+                                <tr role="row" v-else class="fg-table__state"><td role="cell" colspan="5"><FgEmptyState :state="listFailed ? 'error' : 'empty'" :title="listFailed ? 'No se pudo cargar el listado' : Number(entityList.records.current_page) > 1 ? 'Esta página ya no tiene productos' : entityList.appliedFilters?.word?.trim() ? 'No encontramos productos con esta búsqueda' : 'Aún no hay productos registrados'" :description="listFailed ? 'Vuelve a intentar la consulta.' : Number(entityList.records.current_page) > 1 ? 'Vuelve al inicio para consultar los productos disponibles con los filtros aplicados.' : entityList.appliedFilters?.word?.trim() ? 'Prueba con otro término o limpia los filtros.' : productActions.create || productActions.import ? 'Agrega un producto o importa un archivo para empezar.' : 'Los productos aparecerán aquí cuando estén registrados.'">
+                                    <div v-if="listFailed || (Number(entityList.records.current_page) > 1) || (!entityList.appliedFilters?.word?.trim() && (productActions.create || productActions.import))" class="fg-empty__actions"><FgButton v-if="listFailed" @click="listEntity({})">Volver a intentar</FgButton><FgButton v-else-if="Number(entityList.records.current_page) > 1" tone="secondary" @click="listEntity({})">Volver al inicio</FgButton><template v-else><FgButton v-if="productActions.create" icon="fa-solid fa-plus" @click="openModal()">Agregar producto</FgButton><FgButton v-if="productActions.import" tone="secondary" @click="openImportModal">Importar productos</FgButton></template></div>
                                 </FgEmptyState></td></tr>
                             </tbody>
                         </table>
@@ -64,6 +65,7 @@
     </main>
 </template>
 <script>
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import Paginator from "@System/Components/Paginator.vue";
 import StatusBadge from "@System/Components/Generics/StatusBadge.vue";
@@ -77,6 +79,7 @@ import ActionsDropdown from "@System/Components/Generics/ActionsDropdown.vue";
 
 import {downloadCatalogList} from "@System/Components/Catalogs/downloadCatalogList.js";
 import CatalogPriceCell from "@System/Components/Catalogs/CatalogPriceCell.vue";
+import CatalogImage from "@System/Components/Catalogs/CatalogImage.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import ExpandableText from "@System/Components/Generics/ExpandableText.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
@@ -123,8 +126,9 @@ const MODULE = {
 };
 
 export default {
+    mixins: [LatestListRequestMixin],
     name: "ProductsMain",
-    components: {ResponsiveTable, FgListLoading, Paginator, StatusBadge,FgSelect,FgButton, FgField, FgFilterActions, FgEmptyState, ActionsDropdown,
+    components: {CatalogImage, ResponsiveTable, FgListLoading, Paginator, StatusBadge,FgSelect,FgButton, FgField, FgFilterActions, FgEmptyState, ActionsDropdown,
         CatalogPriceCell,
         ExpandableText,
         InitialLoadTransition,
@@ -199,6 +203,7 @@ export default {
                 this.options.timezone = response.data.config.timezone;
                 this.options.warehouses = response.data.config.warehouses;
                 this.options.internal_code_prefixes = response.data.config.internal_code_prefixes ?? {};
+                this.options.catalog_image_limit = response.data.config.catalog_image_limit ?? 10;
 
             }
 
@@ -206,6 +211,7 @@ export default {
 
         },
         async listEntity(params = null) {
+            const ticket = this.beginEntityListRequest();
 
             const emptyRecords = {total: 0, data: [], links: []};
             const filterData = this.getListFilters({includePagination: true});
@@ -242,22 +248,25 @@ export default {
                 const response = await Requests.get({
                     route: requestUrl,
                     data: requestData,
-                    showAlert: true
-                });
+                    showAlert: true, signal: ticket.signal});
+                if(!ticket.current()) return;
 
                 this.listFailed = !response?.bool;
                 this.entityList.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
 
             }catch(error) {
+                if(!ticket.current()) return;
 
                 this.listFailed = true;
                 this.entityList.records = emptyRecords;
 
             }finally {
+                if(!ticket.current()) return;
 
                 this.entityList.extras.loading = false;
                 this.$nextTick(() => Alerts.tooltips({}));
 
+                this.entityListRequest.finish(ticket);
             }
 
         },

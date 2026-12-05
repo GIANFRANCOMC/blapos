@@ -39,7 +39,7 @@ final class CashRegisterDetailTenantTest extends TestCase {
             $refs = $this->refs[$source];
             $register = $refs['history_register_id'];
             $tabs = $this->getJson($this->url($source, '/initParams'))->assertOk()->json('config.tabs');
-            $this->assertTabs(['summary' => true, 'history' => true, 'movements' => true, 'expenses' => true], $tabs);
+            $this->assertTabs(['summary' => true, 'history' => true, 'movements' => true], $tabs);
             foreach($this->filters($refs)as$kind => $filter) {
                 $query = http_build_query(['filter' => $filter, 'per_page' => 10]);
                 $path = '/'.$register.'/'.$kind;
@@ -75,7 +75,7 @@ final class CashRegisterDetailTenantTest extends TestCase {
             $this->getJson($this->url($source, '/'.$refs['outsider_register_id'].'/summary'))->assertNotFound();
             $this->getJson($this->url($source, '/'.$register.'/summary').'?cursor=not-a-summary-cursor')->assertUnprocessable();
             $this->getJson($this->url($source, '/'.$register.'/summary').'?'.http_build_query(['filter' => $summaryFilter + ['cash_register_id' => $refs['cycle_register_id']]]))->assertUnprocessable();
-            foreach(['/movements', '/movements/initParams', '/movements/list', '/movements/export', '/summary', '/summary/initParams', '/summary/data'] as $retired) $this->getJson($this->url($source, $retired))->assertNotFound();
+            foreach(['/miscExpenses', '/miscExpenses/initParams', '/miscExpenses/list', '/movements/list', '/summary', '/summary/initParams', '/summary/data'] as $retired) $this->getJson($this->url($source, $retired))->assertNotFound();
             $export = $this->get($this->url($source, '/'.$register.'/movements/export').'?'.http_build_query(['filter' => $this->filters($refs)['movements']]))->assertOk();
             $this->assertStringContainsString('attachment', $export->headers->get('content-disposition'));
             $rows = $this->csvRows($export->streamedContent());
@@ -85,9 +85,11 @@ final class CashRegisterDetailTenantTest extends TestCase {
                 $this->assertSame('income', $row[3]);
                 $this->assertMoney($source === 'b' && $row[5] === 'HIST-QA B 23' ? 2100 : 2000, $row[7]);
             }
-            $global = $this->getJson($this->url($source, '/miscExpenses/list').'?'.http_build_query(['word' => 'HIST-QA', 'status' => 'active', 'date_from' => now()->subDays(2)->toDateString(), 'date_to' => now()->subDays(2)->toDateString(), 'per_page' => 100]))->assertOk()->assertJsonCount(24, 'data');
-            $this->assertContains($refs['global_expense_id'], array_column($global->json('data'), 'id'));
-            foreach(['historyOnly' => ['summary' => false, 'history' => true, 'movements' => false, 'expenses' => false], 'movementOnly' => ['summary' => false, 'history' => false, 'movements' => true, 'expenses' => false], 'expenseOnly' => ['summary' => false, 'history' => false, 'movements' => false, 'expenses' => true], 'viewer' => ['summary' => false, 'history' => false, 'movements' => false, 'expenses' => false], 'summaryOnly' => ['summary' => true, 'history' => false, 'movements' => false, 'expenses' => false]]as$actor => $expectedTabs) {
+            $global = $this->getJson($this->url($source, '/movements/expenses').'?'.http_build_query(['filter' => ['search' => 'HIST-QA', 'status' => 'active', 'date_from' => now()->subDays(2)->toDateString(), 'date_to' => now()->subDays(2)->toDateString()], 'per_page' => 10]))->assertOk()->assertJsonCount(10, 'data.data');
+            $globalIds = [...$refs['expense_ids'], $refs['global_expense_id']];
+            rsort($globalIds);
+            $this->walk($global, $globalIds, [10, 10, 4]);
+            foreach(['historyOnly' => ['summary' => false, 'history' => true, 'movements' => false], 'movementOnly' => ['summary' => false, 'history' => false, 'movements' => true], 'expenseOnly' => ['summary' => false, 'history' => false, 'movements' => true], 'viewer' => ['summary' => false, 'history' => false, 'movements' => false], 'summaryOnly' => ['summary' => true, 'history' => false, 'movements' => false]]as$actor => $expectedTabs) {
                 $this->login($source, $actor);
                 $before = $this->snapshot();
                 $config = $this->getJson($this->url($source, '/initParams'))->assertOk();
@@ -96,16 +98,16 @@ final class CashRegisterDetailTenantTest extends TestCase {
                 $this->assertFalse($config->json('config.actions.operate'));
                 $directory = $this->getJson($this->url($source, '/list'))->assertOk()->assertJsonCount(2, 'data');
                 if($actor !== 'viewer')foreach($directory->json('data')as$row)foreach(['open_session', 'is_open', 'current_amount']as$key)$this->assertArrayNotHasKey($key, $row);
-                foreach(['summary' => 'summary', 'sessions' => 'history', 'movements' => 'movements', 'miscExpenses' => 'expenses']as$kind => $tab) {
+                foreach(['summary' => 'summary', 'sessions' => 'history', 'movements' => 'ledger', 'movements/expenses' => 'expenses']as$kind => $tab) {
                     foreach(['', '/initParams']as$suffix) {
                         $response = $this->getJson($this->url($source, '/'.$register.'/'.$kind.$suffix));
-                        if($expectedTabs[$tab])$response->assertOk();
+                        if(in_array($tab, ['ledger', 'expenses'], true) ? $config->json('config.movementSources.'.$tab) : $expectedTabs[$tab])$response->assertOk();
                         else$response->assertForbidden();
                     }
                 }
                 $this->postJson($this->url($source, '/'.$register.'/movements'), [])->assertForbidden();
-                $this->postJson($this->url($source, '/'.$register.'/miscExpenses'), [])->assertForbidden();
-                $this->patchJson($this->url($source, '/'.$register.'/miscExpenses/'.$refs['expense_ids'][0].'/cancel'), [])->assertForbidden();
+                $this->postJson($this->url($source, '/'.$register.'/movements/expenses'), [])->assertForbidden();
+                $this->patchJson($this->url($source, '/'.$register.'/movements/expenses/'.$refs['expense_ids'][0].'/cancel'), [])->assertForbidden();
                 $this->getJson($this->url($source, '/'.$register.'/movements/export'))->assertForbidden();
                 $this->assertSame($before, $this->snapshot());
             }
@@ -126,21 +128,21 @@ final class CashRegisterDetailTenantTest extends TestCase {
             $this->assertSame($session, $params->json('data.openSession.id'));
             $before = $this->snapshot();
             $this->postJson($this->url($source, '/'.$refs['history_register_id'].'/movements'), ['cash_session_id' => $session, 'movement_type' => 'income', 'amount' => '1.00'])->assertUnprocessable();
-            $this->postJson($this->url($source, '/'.$refs['history_register_id'].'/miscExpenses'), $this->expense($refs, $session))->assertUnprocessable();
+            $this->postJson($this->url($source, '/'.$refs['history_register_id'].'/movements/expenses'), $this->expense($refs, $session))->assertUnprocessable();
             $this->postJson($this->url($source, '/'.$refs['outsider_register_id'].'/movements'), ['cash_session_id' => $session, 'movement_type' => 'income', 'amount' => '1.00'])->assertNotFound();
             $this->assertSame($before, $this->snapshot());
             foreach([['income', '25.75', 2575], ['expense', '10.25', -1025]]as[$type,$amount,$cents]) {
                 $id = $this->postJson($this->url($source, $prefix.'/movements'), ['cash_session_id' => $session, 'payment_method_id' => $refs['payment_method_id'], 'movement_type' => $type, 'amount' => $amount, 'reference' => 'CYCLE-SCOPED '.strtoupper($source).' '.$type])->assertOk()->assertJsonPath('bool', true)->json('data.id');
                 $this->assertMoney($cents, DB::table('cash_movements')->where('id', $id)->value('amount'));
             }
-            $expense = (int) $this->postJson($this->url($source, $prefix.'/miscExpenses'), $this->expense($refs, $session))->assertCreated()->assertJsonPath('bool', true)->json('data.id');
+            $expense = (int) $this->postJson($this->url($source, $prefix.'/movements/expenses'), $this->expense($refs, $session))->assertCreated()->assertJsonPath('bool', true)->json('data.id');
             $this->assertMoney(10300, $this->getJson($summaryUrl)->assertOk()->json('data.totals.expected'));
             $this->assertMoney(10300, $this->getJson($this->url($source, '/sessions/'.$session.'/closePreview'))->assertOk()->json('data.expected_amount'));
             $before = $this->snapshot();
-            $this->patchJson($this->url($source, '/'.$refs['history_register_id'].'/miscExpenses/'.$expense.'/cancel'), [])->assertNotFound();
-            $this->patchJson($this->url($source, $prefix.'/miscExpenses/'.$refs['global_expense_id'].'/cancel'), [])->assertNotFound();
+            $this->patchJson($this->url($source, '/'.$refs['history_register_id'].'/movements/expenses/'.$expense.'/cancel'), [])->assertNotFound();
+            $this->patchJson($this->url($source, $prefix.'/movements/expenses/'.$refs['global_expense_id'].'/cancel'), [])->assertNotFound();
             $this->assertSame($before, $this->snapshot());
-            $this->patchJson($this->url($source, $prefix.'/miscExpenses/'.$expense.'/cancel'), [])->assertOk()->assertJsonPath('data.status', 'canceled');
+            $this->patchJson($this->url($source, $prefix.'/movements/expenses/'.$expense.'/cancel'), [])->assertOk()->assertJsonPath('data.status', 'canceled');
             $this->assertMoney(11550, $this->getJson($summaryUrl)->assertOk()->json('data.totals.expected'));
             $this->assertMoney(11550, $this->getJson($this->url($source, '/sessions/'.$session.'/closePreview'))->assertOk()->json('data.expected_amount'));
             $csv = $this->get($this->url($source, $prefix.'/movements/export').'?'.http_build_query(['filter' => ['movement_type' => 'income', 'date_from' => now()->toDateString(), 'date_to' => now()->toDateString()]]))->assertOk()->streamedContent();
@@ -161,7 +163,7 @@ final class CashRegisterDetailTenantTest extends TestCase {
             $this->assertSame('canceled', DB::table('cash_movements')->where('origin_type', 'misc_expense')->where('origin_id', $expense)->value('status'));
             $before = $this->snapshot();
             $this->postJson($this->url($source, $prefix.'/movements'), ['cash_session_id' => $session, 'movement_type' => 'income', 'amount' => '1.00'])->assertUnprocessable();
-            $this->postJson($this->url($source, $prefix.'/miscExpenses'), $this->expense($refs, $session))->assertUnprocessable();
+            $this->postJson($this->url($source, $prefix.'/movements/expenses'), $this->expense($refs, $session))->assertUnprocessable();
             $this->assertSame($before, $this->snapshot());
             $completed[$source] = $before;
         }
@@ -171,14 +173,14 @@ final class CashRegisterDetailTenantTest extends TestCase {
         }
     }
 
-    private function walk($first, array $expected): void {
+    private function walk($first, array $expected, array $sizes = [10, 10, 3]): void {
         $pages = [$first];
         while($pages[array_key_last($pages)]->json('data.next_page_url')) {
             auth('web')->forgetUser();
             $pages[] = $this->getJson($pages[array_key_last($pages)]->json('data.next_page_url'))->assertOk();
             if(count($pages) > 3)$this->fail('Expected exactly three finite synthetic pages.');
         }
-        $this->assertSame([10, 10, 3], array_map(static fn($page) => count($page->json('data.data')), $pages));
+        $this->assertSame($sizes, array_map(static fn($page) => count($page->json('data.data')), $pages));
         $actual = array_merge(...array_map(static fn($page) => array_column($page->json('data.data'), 'id'), $pages));
         $this->assertSame($expected, $actual);
         $last = $pages[2];
@@ -191,11 +193,11 @@ final class CashRegisterDetailTenantTest extends TestCase {
     private function filters(array $refs): array {
         $dates = ['date_from' => now()->subDays(2)->toDateString(), 'date_to' => now()->subDays(2)->toDateString()];
 
-        return['sessions' => $dates + ['search' => 'HIST-QA', 'status' => 'closed', 'payment_method_id' => $refs['payment_method_id']], 'movements' => $dates + ['search' => 'HIST-QA', 'movement_type' => 'income', 'payment_method_id' => $refs['payment_method_id']], 'miscExpenses' => $dates + ['search' => 'HIST-QA', 'status' => 'active']];
+        return['sessions' => $dates + ['search' => 'HIST-QA', 'status' => 'closed', 'payment_method_id' => $refs['payment_method_id']], 'movements' => $dates + ['search' => 'HIST-QA', 'movement_type' => 'income', 'payment_method_id' => $refs['payment_method_id']], 'movements/expenses' => $dates + ['search' => 'HIST-QA', 'status' => 'active']];
     }
     private function assertTabs(array $expected, mixed $actual): void {
         $this->assertIsArray($actual);
-        $this->assertCount(4, $actual);
+        $this->assertCount(3, $actual);
         foreach($expected as $key => $value) {
             $this->assertArrayHasKey($key, $actual);
             $this->assertSame($value, $actual[$key]);

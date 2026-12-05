@@ -15,7 +15,7 @@ final class RolePermissionService {
 
     private const CACHE_TTL = 1800;
 
-    private const CACHE_PREFIX = "role_permissions:v5";
+    private const CACHE_PREFIX = "role_permissions:v7";
 
     private const AUTHENTICATED_ROUTE_PREFIXES = ["account", "workspace", "helpers", "logout"];
     private const START_ROUTES = ["home.index", "home.data"];
@@ -65,6 +65,14 @@ final class RolePermissionService {
         if($moduleActions !== [] && !in_array(strtoupper($httpMethod), ["GET", "HEAD"], true)) return false;
         $routeModules = config("permissions.route_modules", []);
         $candidates = $routeModules[$routeName] ?? null;
+        $contextPolicy = config("permissions.route_contexts", [])[$routeName] ?? null;
+        if($contextPolicy !== null) {
+            if(!in_array(strtoupper($httpMethod), ["GET", "HEAD"], true)) return false;
+            $page = strtolower(trim($context ?? $contextPolicy["default"]));
+            $moduleActions = $contextPolicy["permissions"][$page ?: $contextPolicy["default"]] ?? null;
+            if(!is_array($moduleActions) || $moduleActions === []) return false;
+            $candidates = array_keys($moduleActions);
+        }
 
         if($routeName === "sales.store" && $context === "pos") {
 
@@ -181,10 +189,10 @@ final class RolePermissionService {
 
     }
 
-    /** NULL permissions predate the separate history grant and must not acquire it implicitly. */
+    /** Legacy NULL grants must not acquire later scoped actions implicitly. */
     public static function legacyActionCodes(): array {
 
-        return array_values(array_diff(self::actionCodes(), ["history", "notifications", "retryNotification"]));
+        return array_values(array_diff(self::actionCodes(), ["history", "notifications", "retryNotification", "refund"]));
 
     }
 
@@ -399,7 +407,7 @@ final class RolePermissionService {
             "is_full_access" => (bool) $role->is_full_access,
             "is_unrestricted" => (bool) $role->is_full_access && $limits === [],
             "catalog_routes" => SubSection::query()
-                ->where("status", "active")
+                // An inactive entry still owns its route; never borrow another module's prefix grants.
                 ->where("dom_route", "!=", "")
                 ->pluck("dom_route")
                 ->values()

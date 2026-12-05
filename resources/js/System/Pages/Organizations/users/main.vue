@@ -1,6 +1,14 @@
 <template>
     <Breadcrumb :list="breadcrumbTitles"/>
-    <FgPageHeader title="Colaboradores" description="Administra las cuentas del equipo y los accesos que tienen asignados."/>
+    <FgPageHeader title="Colaboradores" description="Administra las cuentas del equipo y los accesos que tienen asignados.">
+        <template #actions>
+            <button type="button" class="fg-button" :disabled="initialLoading" @click="openModal()"><i class="fa-solid fa-plus" aria-hidden="true"/><span>Agregar colaborador</span></button>
+            <ActionsDropdown type="button" text="Acciones" label="Acciones de colaboradores" :disabled="initialLoading">
+                <li><button type="button" class="fg-menu__item" @click="openImportModal">Importar colaboradores</button></li>
+                <li><button type="button" class="fg-menu__item" :disabled="isExporting" @click="downloadRecords">Exportar colaboradores</button></li>
+            </ActionsDropdown>
+        </template>
+    </FgPageHeader>
 
     <InitialLoadTransition>
         <CatalogListSkeleton v-if="initialLoading" kind="users" label="colaboradores"/>
@@ -17,9 +25,9 @@
                 :filter-by-title="MODULE.texts.filters.filterBy"
                 :search-title="MODULE.texts.filters.search"
                 :add-button-text="MODULE.texts.actions.add"
-                :show-add-button="true"
-                :show-download-button="true"
-                :show-import-button="true"
+                :show-add-button="false" show-clear-button
+                :show-download-button="false"
+                :show-import-button="false"
                 :group-secondary-actions="true"
                 import-button-text="Cargar masivamente"
                 download-button-text="Descargar Excel"
@@ -42,9 +50,13 @@
                 @imported="listEntity({})"/>
 
             <!-- Records -->
+            <header class="fg-list-heading">
+                <h2 class="fg-section-title">{{ listTitle }}</h2>
+                <ListOrderSelect :model-value="sortDirection" :disabled="entityList.extras.loading" @update:modelValue="changeSort"/>
+            </header>
             <section class="fg-entity-list fg-users-list" aria-label="Listado de colaboradores">
-              <div class="table-responsive">
-                <table class="table fg-entity-table fg-entity-table--directory mb-0">
+              <ResponsiveTable>
+                <table class="fg-table fg-entity-table fg-entity-table--directory mb-0 fg-record-table" role="table">
                     <colgroup>
                         <col style="width: 20%;">
                         <col style="width: 20%;">
@@ -53,64 +65,67 @@
                         <col style="width: 9%;">
                         <col style="width: 6%;">
                     </colgroup>
-                    <thead class="fg-table-header-surface">
-                        <tr>
-                            <th>Identificación</th>
-                            <th>Colaborador</th>
-                            <th>Acceso</th>
-                            <th>Contacto</th>
-                            <th class="text-center">Estado</th>
-                            <th><span class="visually-hidden">Acciones</span></th>
+                    <thead class="fg-table-header-surface" role="rowgroup">
+                        <tr role="row">
+                            <th role="columnheader" scope="col">Identificación</th>
+                            <th role="columnheader" scope="col">Colaborador</th>
+                            <th role="columnheader" scope="col">Acceso</th>
+                            <th role="columnheader" scope="col">Contacto</th>
+                            <th class="text-center" role="columnheader" scope="col">Estado</th>
+                            <th role="columnheader" scope="col"><span class="visually-hidden">Acciones</span></th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <tr class="fg-table__state" v-if="entityList.extras.loading">
-                            <td colspan="6" class="py-4">
-                                <Loader/>
+                    <tbody role="rowgroup">
+                        <tr class="fg-table__state" v-if="entityList.extras.loading" role="row">
+                            <td colspan="6" class="py-4" role="cell">
+                                <FgListLoading label="Buscando colaboradores…"/>
                             </td>
                         </tr>
+                        <tr v-else-if="entityList.extras.loadFailed" class="fg-table__state" role="row"><td colspan="6" role="cell"><FgEmptyState state="error" title="No se pudieron cargar los colaboradores" description="Vuelve a intentar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Volver a intentar</button></FgEmptyState></td></tr>
                         <template v-else-if="entityList.records.total > 0">
-                            <tr v-for="record in entityList.records.data" :key="record.id">
-                                <td class="fg-entity-table__identification-cell">
-                                    <div class="fg-entity-identifiers fg-entity-identifiers--plain">
-                                        <div class="fg-entity-identifier">
-                                            <span class="fg-entity-identifier__label colon-at-end" v-text="record.identity_document_type?.code?.toUpperCase() || record.identity_document_type?.name || 'Documento'"></span>
-                                            <span class="fg-copy-value">
-                                                <span class="fg-entity-code" v-text="record.document_number || '—'"></span>
-                                                <CopyButton v-if="record.document_number" :value="record.document_number" label="Número de documento"/>
-                                            </span>
-                                        </div>
+                            <tr v-for="record in entityList.records.data" :key="record.id" role="row">
+                                <td class="fg-entity-table__identification-cell" role="cell">
+                                    <span class="fg-record-table__label" aria-hidden="true">Documento</span>
+                                    <div class="fg-record-table__value fg-record-codes">
+                                        <small v-if="record.identity_document_type?.code || record.identity_document_type?.name" v-text="record.identity_document_type?.code?.toUpperCase() || record.identity_document_type?.name"></small>
+                                        <span>{{ record.document_number || '—' }}</span>
                                     </div>
                                 </td>
-                                <td>
+                                <td role="cell" class="fg-record-table__identity">
                                     <div class="fg-users-list__stack">
                                         <span class="fg-entity-table__name" v-text="record.name"></span>
                                     </div>
                                 </td>
-                                <td>
-                                    <div class="fg-users-list__stack">
-                                        <span class="fg-users-list__role" v-text="record?.role?.name || 'Sin perfil'"></span>
-                                        <span class="fg-entity-table__meta" v-text="branchAccessLabel(record)"></span>
+                                <td role="cell">
+                                    <span class="fg-record-table__label" aria-hidden="true">Acceso</span>
+                                    <div class="fg-record-table__value">
+                                        <div class="fg-users-list__stack">
+                                            <span class="fg-users-list__role" v-text="record?.role?.name || 'Sin perfil'"></span>
+                                            <span class="fg-entity-table__meta" v-text="branchAccessLabel(record)"></span>
+                                        </div>
                                     </div>
                                 </td>
-                                <td>
-                                    <div class="fg-users-list__stack">
-                                        <span v-if="isDefined(record.email)" class="fg-copy-value">
-                                            <a :href="`mailto:${record.email}`" class="fg-entity-table__meta fg-users-contact__link" v-text="record.email"></a>
-                                            <CopyButton :value="record.email" label="Correo electrónico"/>
-                                        </span>
-                                        <span v-else class="fg-entity-table__meta">Sin correo electrónico</span>
-                                        <span v-if="isDefined(record.phone_number)" class="fg-copy-value">
-                                            <a :href="`tel:${record.phone_number}`" class="fg-entity-table__meta fg-users-contact__link" v-text="record.phone_number"></a>
-                                            <CopyButton :value="record.phone_number" label="Celular"/>
-                                        </span>
-                                        <span v-else class="fg-entity-table__meta">Sin celular</span>
+                                <td role="cell">
+                                    <span class="fg-record-table__label" aria-hidden="true">Contacto</span>
+                                    <div class="fg-record-table__value">
+                                        <div class="fg-users-list__stack">
+                                            <span v-if="isDefined(record.email)" class="fg-copy-value">
+                                                <a :href="`mailto:${record.email}`" class="fg-entity-table__meta fg-users-contact__link" v-text="record.email"></a>
+                                                <span v-text="record.email"/>
+                                            </span>
+                                            <span v-else class="fg-entity-table__meta">Sin correo electrónico</span>
+                                            <span v-if="isDefined(record.phone_number)" class="fg-copy-value">
+                                                <a :href="`tel:${record.phone_number}`" class="fg-entity-table__meta fg-users-contact__link" v-text="record.phone_number"></a>
+                                                <span v-text="record.phone_number"/>
+                                            </span>
+                                            <span v-else class="fg-entity-table__meta">Sin celular</span>
+                                        </div>
                                     </div>
                                 </td>
-                                <td class="text-center">
+                                <td class="text-center fg-record-table__state" role="cell">
                                     <StatusBadge class="flex-shrink-none" :status="record.status" :formatted-status="record.formatted_status"/>
                                 </td>
-                                <td class="text-center">
+                                <td class="text-center fg-record-table__actions" role="cell">
                                     <TableActionsDropdown :label="`Acciones de ${record.name}`">
                                         <li>
                                             <button type="button" class="dropdown-item" @click="openModal(record)">
@@ -134,14 +149,14 @@
                                 </td>
                             </tr>
                         </template>
-                        <tr class="fg-table__state" v-else>
-                            <td colspan="6" class="py-4">
+                        <tr class="fg-table__state" v-else role="row">
+                            <td colspan="6" class="py-4" role="cell">
                                 <FgEmptyState :title="entityList.appliedFilters?.word ? 'No hay coincidencias' : 'Aún no hay colaboradores registrados'" :description="entityList.appliedFilters?.word ? 'Prueba con otros filtros.' : undefined"/>
                             </td>
                         </tr>
                     </tbody>
                 </table>
-              </div>
+              </ResponsiveTable>
             </section>
 
             <!-- Pagination -->
@@ -154,7 +169,7 @@
         <template #body>
                     <p v-if="authenticationEvents.user" class="fg-entity-table__meta mb-3" v-text="authenticationEvents.user.name"></p>
                     <form class="fg-filter-bar fg-filter-bar--compact fg-auth-events__filters" role="search"
-                        aria-label="Filtrar historial de acceso" @submit.prevent="listAuthenticationEvents({})">
+                        aria-label="Filtrar historial de acceso" @submit.prevent="searchAuthenticationEvents">
                         <div class="row align-items-end g-2">
                             <div class="col-12 col-sm-6 col-lg-3">
                                 <FgField label="Evento" v-slot="{id}">
@@ -187,15 +202,19 @@
                             <div class="col-auto">
                                 <div class="fg-filter-bar__actions">
                                     <SearchButton
-                                        :disabled="authenticationEvents.loading"
-                                        @click="listAuthenticationEvents({})"/>
+                                        type="submit"
+                                        :disabled="authenticationEvents.loading"/>
                                 </div>
                             </div>
                         </div>
                     </form>
 
-                    <div class="table-responsive fg-entity-table-wrap">
-                        <table class="table fg-entity-table mb-0">
+                    <header class="fg-list-heading">
+                        <h2 class="fg-section-title">Eventos de acceso registrados</h2>
+                        <ListOrderSelect :model-value="authenticationEvents.sortDirection" :options="authenticationEvents.sortOptions" :disabled="authenticationEvents.loading" @update:modelValue="changeAuthenticationSort"/>
+                    </header>
+                    <ResponsiveTable class="fg-entity-table-wrap">
+                        <table class="fg-table fg-entity-table mb-0">
                             <thead>
                                 <tr>
                                     <th style="width: 18%;">Fecha</th>
@@ -207,7 +226,7 @@
                             </thead>
                             <tbody>
                                 <tr class="fg-table__state" v-if="authenticationEvents.loading">
-                                    <td colspan="5" class="text-center py-4"><Loader/></td>
+                                    <td colspan="5"><FgListLoading label="Buscando accesos del colaborador…"/></td>
                                 </tr>
                                 <template v-else-if="authenticationEvents.records.total > 0">
                                     <tr v-for="event in authenticationEvents.records.data" :key="event.id">
@@ -235,7 +254,7 @@
                                 </tr>
                             </tbody>
                         </table>
-                    </div>
+                    </ResponsiveTable>
 
                     <Paginator :links="authenticationEvents.records.links" :pagination="authenticationEvents.records" :loading="authenticationEvents.loading" @clickPage="listAuthenticationEvents"/>
         </template>
@@ -244,22 +263,22 @@
     <!-- Modal: Create/Update -->
     <FormModal
         :modal-id="collaboratorFormModalId"
-        :title="isUpdate ? 'EDITAR COLABORADOR' : 'AGREGAR COLABORADOR'"
+        :title="isUpdate ? 'Editar colaborador' : 'Agregar colaborador'"
         modal-size="modal-lg"
-        modal-class="fg-entity-modal--tabbed"
-        :submit-button-class="isUpdate ? 'fg-button--edit' : ''"
+        modal-class="fg-modal--editor"
         :submit-disabled="isSaving"
-        @submit="saveEntity">
+        @submit="saveEntity" :close-disabled="isSaving" :submit-button-text="isSaving ? 'Guardando…' : isUpdate ? 'Guardar cambios' : 'Guardar colaborador'">
         <template #body>
-            <AppTabs
+            <div class="fg-editor">
+            <SectionNavigation
                 v-model="activeFormTab"
                 :tabs="collaboratorFormTabs"
                 :has-errors="tabHasErrors"
                 :id-prefix="collaboratorFormModalId"
                 :controls-prefix="collaboratorFormModalId"
                 label="Secciones del colaborador"
-                variant="descriptive"/>
-            <form @submit.prevent="saveEntity">
+                />
+            <form class="fg-editor__panel" @submit.prevent="saveEntity">
                 <section
                     v-show="activeFormTab === 'access'"
                     :id="`${collaboratorFormModalId}-tab-access`"
@@ -275,9 +294,9 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.role_id || forms[entity].createUpdate.errors?.role"
                                 xl="12"
-                                lg="12">
+                                lg="12" data-validation-field="role_id">
                                 <template v-slot:input>
-                                    <v-select
+                                    <FgSelect
                                         v-model="forms[entity].createUpdate.data.role"
                                         :options="roles"
                                         :class="config.forms.classes.select2"
@@ -294,7 +313,7 @@
                                         <template #selected-option="{label}">
                                             <span class="fg-select-selected-text" :title="label">{{ label }}</span>
                                         </template>
-                                    </v-select>
+                                    </FgSelect>
                                 </template>
                             </InputSlot>
                             <InputSlot
@@ -304,9 +323,9 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.branch_ids"
                                 xl="12"
-                                lg="12">
+                                lg="12" data-validation-field="branch_ids">
                                 <template v-slot:input>
-                                    <v-select
+                                    <FgSelect
                                         v-model="forms[entity].createUpdate.data.branches"
                                         :options="branches"
                                         :class="config.forms.classes.select2"
@@ -322,7 +341,7 @@
                                         <template #selected-option="{label}">
                                             <span class="fg-select-selected-text" :title="label">{{ label }}</span>
                                         </template>
-                                    </v-select>
+                                    </FgSelect>
                                 </template>
                             </InputSlot>
                             <InputSlot
@@ -332,9 +351,9 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.cash_register_ids"
                                 xl="6"
-                                lg="6">
+                                lg="6" data-validation-field="cash_register_ids">
                                 <template v-slot:input>
-                                    <v-select
+                                    <FgSelect
                                         v-model="forms[entity].createUpdate.data.cashRegisters"
                                         :options="cashRegisters"
                                         :class="config.forms.classes.select2"
@@ -347,7 +366,7 @@
                                         <template #selected-option="{label}">
                                             <span class="fg-select-selected-text" :title="label">{{ label }}</span>
                                         </template>
-                                    </v-select>
+                                    </FgSelect>
                                 </template>
                             </InputSlot>
                             <InputSlot
@@ -357,9 +376,9 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.warehouse_ids"
                                 xl="6"
-                                lg="6">
+                                lg="6" data-validation-field="warehouse_ids">
                                 <template v-slot:input>
-                                    <v-select
+                                    <FgSelect
                                         v-model="forms[entity].createUpdate.data.warehouses"
                                         :options="warehouses"
                                         :class="config.forms.classes.select2"
@@ -372,7 +391,7 @@
                                         <template #selected-option="{label}">
                                             <span class="fg-select-selected-text" :title="label">{{ label }}</span>
                                         </template>
-                                    </v-select>
+                                    </FgSelect>
                                 </template>
                             </InputSlot>
                             <div v-if="!isUpdate" class="form-group col-xl-6 col-lg-6 col-md-12 col-sm-12">
@@ -399,9 +418,9 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.identity_document_type_id || forms[entity].createUpdate.errors?.identity_document_type"
                                 xl="6"
-                                lg="6">
+                                lg="6" data-validation-field="identity_document_type_id">
                                 <template v-slot:input>
-                                    <v-select
+                                    <FgSelect
                                         v-model="forms[entity].createUpdate.data.identity_document_type"
                                         :options="identityDocumentTypes"
                                         :class="config.forms.classes.select2"
@@ -421,12 +440,8 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.document_number"
                                 xl="6"
-                                lg="6">
-                                <template v-slot:inputGroupPrepend v-if="!isUpdate">
-                                    <template v-if="isDocumentTypeSearchable">
-                                        <SearchButton @click="searchDocumentNumber"/>
-                                    </template>
-                                </template>
+                                lg="6" data-validation-field="document_number">
+                                <template #default v-if="!isUpdate && isDocumentTypeSearchable"><SearchButton button-class="fg-link" :disabled="isSaving" aria-label="Buscar número de documento" @click="searchDocumentNumber"/></template>
                             </InputText>
                             <InputText
                                 v-model="forms[entity].createUpdate.data.name"
@@ -439,7 +454,7 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.name"
                                 xl="6"
-                                lg="6"/>
+                                lg="6" data-validation-field="name"/>
                             <InputSlot
                                 hasDiv
                                 :title="MODULE.texts.form.status"
@@ -448,9 +463,9 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.status"
                                 xl="6"
-                                lg="6">
+                                lg="6" data-validation-field="status">
                                 <template v-slot:input>
-                                    <v-select
+                                    <FgSelect
                                         v-model="forms[entity].createUpdate.data.status"
                                         :options="statuses"
                                         :class="config.forms.classes.select2"
@@ -479,7 +494,7 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.email"
                                 xl="6"
-                                lg="6"/>
+                                lg="6" data-validation-field="email"/>
                             <InputText
                                 v-model="forms[entity].createUpdate.data.phone_number"
                                 hasDiv
@@ -490,7 +505,7 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.phone_number"
                                 xl="6"
-                                lg="6"/>
+                                lg="6" data-validation-field="phone_number"/>
                             <InputSlot
                                 hasDiv
                                 :title="MODULE.texts.form.gender"
@@ -498,9 +513,9 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.gender"
                                 xl="6"
-                                lg="6">
+                                lg="6" data-validation-field="gender">
                                 <template v-slot:input>
-                                    <v-select
+                                    <FgSelect
                                         v-model="forms[entity].createUpdate.data.gender"
                                         :options="genders"
                                         :class="config.forms.classes.select2"
@@ -516,10 +531,11 @@
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.birthdate"
                                 xl="6"
-                                lg="6"/>
+                                lg="6" data-validation-field="birthdate"/>
                         </div>
                 </section>
             </form>
+            </div>
         </template>
     </FormModal>
 
@@ -528,38 +544,46 @@
         title="CAMBIAR CONTRASEÑA"
         modal-size="modal-md"
         :keyboard="false"
-        submit-button-text="Guardar contraseña"
         submit-button-class="fg-button"
-        :submit-disabled="passwordModal.saving"
+        :submit-disabled="passwordModal.saving" :close-disabled="passwordModal.saving"
+        :submit-button-text="passwordModal.saving ? 'Guardando…' : 'Guardar contraseña'"
         @submit="savePassword">
         <template #body>
                     <p v-if="passwordModal.user" class="fg-entity-table__meta mb-3" v-text="passwordModal.user.name"></p>
                     <div class="row g-3">
                         <div class="form-group col-12">
-                            <label class="form-label">Nueva contraseña</label>
+                            <label class="form-label" :for="passwordModal.id + '-password'">Nueva contraseña</label>
                             <label class="text-danger ms-1 fw-bold">*</label>
                             <div class="input-group">
                                 <input
+                                    data-validation-field="password"
+                                    :id="passwordModal.id + '-password'"
+                                    :aria-invalid="Boolean(passwordModal.errors.password)"
+                                    :aria-describedby="passwordModal.errors.password ? passwordModal.id + '-password-error' : undefined"
                                     v-model.trim="passwordModal.form.password"
                                     type="password"
                                     class="form-control"
                                     maxlength="20"
                                     autocomplete="new-password">
                             </div>
-                            <small class="text-danger">{{ errorMessage(passwordModal.errors?.password) }}</small>
+                            <small :id="passwordModal.id + '-password-error'" class="text-danger" role="alert">{{ errorMessage(passwordModal.errors?.password) }}</small>
                         </div>
                         <div class="form-group col-12">
-                            <label class="form-label">Confirmar contraseña</label>
+                            <label class="form-label" :for="passwordModal.id + '-password_confirmation'">Confirmar contraseña</label>
                             <label class="text-danger ms-1 fw-bold">*</label>
                             <div class="input-group">
                                 <input
+                                    data-validation-field="password_confirmation"
+                                    :id="passwordModal.id + '-password_confirmation'"
+                                    :aria-invalid="Boolean(passwordModal.errors.password_confirmation)"
+                                    :aria-describedby="passwordModal.errors.password_confirmation ? passwordModal.id + '-password_confirmation-error' : undefined"
                                     v-model.trim="passwordModal.form.password_confirmation"
                                     type="password"
                                     class="form-control"
                                     maxlength="20"
                                     autocomplete="new-password">
                             </div>
-                            <small class="text-danger">{{ errorMessage(passwordModal.errors?.password_confirmation) }}</small>
+                            <small :id="passwordModal.id + '-password_confirmation-error'" class="text-danger" role="alert">{{ errorMessage(passwordModal.errors?.password_confirmation) }}</small>
                         </div>
                     </div>
                     <p class="fg-entity-table__meta mb-0">Este cambio cerrará las sesiones activas.</p>
@@ -568,6 +592,14 @@
 </template>
 
 <script>
+import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
+import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
+import ActionsDropdown from "@System/Components/Generics/ActionsDropdown.vue";
+import {downloadCatalogList} from "@System/Components/Catalogs/downloadCatalogList.js";
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
+import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
@@ -582,11 +614,10 @@ import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
 import CatalogListSkeleton from "@System/Components/Catalogs/CatalogListSkeleton.vue";
 import { validateOnlyDigits } from "@System/Helpers/ValidationHelpers.js";
-import AppTabs from "@/Shared/AppTabs.vue";
+import SectionNavigation from "@/Shared/SectionNavigation.vue";
 import CatalogReferenceImportModal from "@System/Components/Catalogs/References/CatalogReferenceImportModal.vue";
 import FormModal from "@System/Components/Generics/FormModal.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
-import CopyButton from "@System/Components/CopyButton.vue";
 
 const MODULE_CONFIG = {
     entity: "users",
@@ -594,7 +625,7 @@ const MODULE_CONFIG = {
     pageTitle: "Colaboradores",
     pageTitleSingular: "Colaborador",
     breadcrumbParent: "Equipo y activos",
-    perPage: 15
+    perPage: 10
 };
 
 const FORM_FIELDS = {
@@ -735,10 +766,10 @@ const MODULE = {
     filterOptions: FILTER_OPTIONS
 };
 
-
 export default {
+    mixins: [EntityFormFeedback, LatestListRequestMixin],
     name: "UsersMain",
-    components: {FgField, FgSelect, FgEmptyState, FgPageHeader, SearchButton, InitialLoadTransition, AppTabs, CatalogReferenceImportModal, FormModal, TableActionsDropdown, CopyButton, CatalogListSkeleton},
+    components: {ListOrderSelect, ResponsiveTable, FgListLoading, ActionsDropdown, FgField, FgSelect, FgEmptyState, FgPageHeader, SearchButton, InitialLoadTransition, SectionNavigation, CatalogReferenceImportModal, FormModal, TableActionsDropdown, CatalogListSkeleton},
     data() {
 
         const crudModule = initCrudModule({
@@ -752,6 +783,7 @@ export default {
         crudModule.forms[MODULE.config.entity].createUpdate.data = Forms.initFormData(MODULE.formFields);
 
         return {
+            sortDirection: "asc",
             ...crudModule,
             MODULE: MODULE,
             isInitialized: false,
@@ -763,6 +795,9 @@ export default {
                 modalId: Utils.uuid(),
                 loading: false,
                 user: null,
+                appliedFilters: null,
+                sortDirection: "desc",
+                sortOptions: [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguos primero"}],
                 records: {total: 0, data: [], links: []},
                 filters: {
                     eventType: AUTHENTICATION_EVENT_TYPES[0],
@@ -827,13 +862,15 @@ export default {
         },
         // List
         async listEntity(params = null) {
+            const ticket = this.beginEntityListRequest();
 
             const entityList   = this.lists[this.entity];
             const emptyRecords = {total: 0, data: [], links: []};
             const filters      = (entityList.appliedFilters ??= {...entityList.filters});
-            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word};
+            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
 
             entityList.extras.loading = true;
+            entityList.extras.loadFailed = false;
             this.entityList.records = Requests.emptyPagination();
 
             try {
@@ -862,20 +899,31 @@ export default {
 
                 }
 
-                const response = await Requests.get({route: requestUrl, data: requestData, showAlert: true});
+                const response = await Requests.get({route: requestUrl, data: requestData, showAlert: true, signal: ticket.signal});
+                if(!ticket.current()) return;
+                entityList.extras.loadFailed = !response?.bool;
 
                 entityList.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
 
             }catch(error) {
+                if(!ticket.current()) return;
+                entityList.extras.loadFailed = true;
 
                 entityList.records = emptyRecords;
 
             }finally {
+                if(!ticket.current()) return;
 
                 entityList.extras.loading = false;
 
+                this.entityListRequest.finish(ticket);
             }
 
+        },
+        changeSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;
+            this.sortDirection = direction;
+            return this.listEntity({});
         },
         handleSearch() {
             this.entityList.appliedFilters = {...this.entityList.filters};
@@ -888,47 +936,21 @@ export default {
 
         },
         async downloadRecords() {
-
-            if(this.isExporting) {
-
-                return;
-
-            }
-
-            const confirmed = await Alerts.confirmDownload({resource: "el listado de colaboradores"});
-
-            if(!confirmed) {
-
-                return;
-
-            }
-
+            if(this.isExporting || this.initialLoading) return;
             this.isExporting = true;
-            Alerts.swals({type: "default", title: "Preparando reporte de colaboradores"});
-
             try {
-
-                await Requests.download({
-                    route: this.routeActions.export,
-                    data: {
-                        filter_by: this.entityList.appliedFilters?.filter_by?.code,
-                        word: this.entityList.appliedFilters?.word || ""
-                    },
-                    fileName: "colaboradores.xlsx",
-                    showAlert: true
-                });
-
-            }finally {
-
-                Alerts.swals({show: false});
+                await downloadCatalogList({resource: "colaboradores", route: this.routeActions.export,
+                    filters: {filter_by: this.entityList.appliedFilters?.filter_by?.code, word: this.entityList.appliedFilters?.word || "", sort_direction: this.sortDirection},
+                    fileName: "colaboradores.xlsx"});
+            } finally {
                 this.isExporting = false;
-
             }
-
         },
         async openAuthenticationEvents(record) {
 
             this.authenticationEvents.user = record;
+            this.authenticationEvents.appliedFilters = null;
+            this.authenticationEvents.sortDirection = "desc";
             this.authenticationEvents.records = {total: 0, data: [], links: []};
             this.authenticationEvents.filters = {
                 eventType: AUTHENTICATION_EVENT_TYPES[0],
@@ -941,17 +963,29 @@ export default {
             await this.listAuthenticationEvents({});
 
         },
+        searchAuthenticationEvents() {
+            if(this.authenticationEvents.loading) return;
+            this.authenticationEvents.appliedFilters = {...this.authenticationEvents.filters};
+            return this.listAuthenticationEvents();
+        },
+        changeAuthenticationSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.authenticationEvents.sortDirection) return;
+            this.authenticationEvents.sortDirection = direction;
+            return this.listAuthenticationEvents();
+        },
         async listAuthenticationEvents(params = null) {
 
             const userId = this.authenticationEvents.user?.id;
             if(!userId) return;
 
             const url = this.isDefined(params) && typeof params === "object" ? params.url : params;
+            const applied = (this.authenticationEvents.appliedFilters ??= {...this.authenticationEvents.filters});
             const filters = {
-                event_type: this.authenticationEvents.filters.eventType?.code || "",
-                result: this.authenticationEvents.filters.result?.code || "",
-                date_from: this.authenticationEvents.filters.dateFrom || "",
-                date_to: this.authenticationEvents.filters.dateTo || ""
+                event_type: applied.eventType?.code || "",
+                result: applied.result?.code || "",
+                date_from: applied.dateFrom || "",
+                date_to: applied.dateTo || "",
+                sort_direction: this.authenticationEvents.sortDirection
             };
             let route = url || `${this.routeActions.consult}/${userId}/authentication-events`;
             let data = filters;
@@ -1061,46 +1095,46 @@ export default {
 
         },
         async savePassword() {
-
             if(this.passwordModal.saving || !this.passwordModal.user?.id) return;
-
-            this.passwordModal.errors = {};
-
-            if(!this.passwordModal.form.password) {
-                this.passwordModal.errors.password = "Campo obligatorio.";
-                return;
-            }
-
-            if(this.passwordModal.form.password !== this.passwordModal.form.password_confirmation) {
-                this.passwordModal.errors.password_confirmation = "Debe coincidir con la nueva contraseña.";
-                return;
-            }
-
             this.passwordModal.saving = true;
-            Alerts.swals({type: "loading", message: "Actualizando contraseña"});
-
-            const result = await Requests.patch({
-                route: `${this.routeActions.store}/${this.passwordModal.user.id}/password`,
-                data: this.passwordModal.form
-            });
-
-            this.passwordModal.saving = false;
-            Alerts.swals({show: false});
-
-            if(Requests.valid({result})) {
-                Alerts.modals({type: "hide", id: this.passwordModal.id});
-                Alerts.generateAlert({type: "success", msgContent: "Contraseña actualizada. Las sesiones activas fueron revocadas."});
-                return;
+            let feedback;
+            const labels = {password: "Nueva contraseña", password_confirmation: "Confirmar contraseña"};
+            try {
+                feedback = await this.beginEntityFeedback("Validando contraseña…");
+                if(!feedback.active) return;
+                this.passwordModal.errors = {};
+                if(!this.passwordModal.form.password) this.passwordModal.errors.password = ["Completa este dato."];
+                if(this.passwordModal.form.password !== this.passwordModal.form.password_confirmation) this.passwordModal.errors.password_confirmation = ["Debe coincidir con la nueva contraseña."];
+                if(Object.keys(this.passwordModal.errors).length) {
+                    this.passwordModal.saving = false;
+                    await this.presentEntityErrors(this.passwordModal.errors, {feedback, labels, modalId: this.passwordModal.id});
+                    return;
+                }
+                const result = await Requests.patch({route: `${this.routeActions.store}/${this.passwordModal.user.id}/password`, data: this.passwordModal.form});
+                if(!feedback.active) return;
+                if(Requests.valid({result})) {
+                    await feedback.close();
+                    this.passwordModal.saving = false;
+                    await this.$nextTick();
+                    Alerts.modals({type: "hide", id: this.passwordModal.id});
+                    Alerts.generateAlert({type: "success", msgContent: "Contraseña actualizada. Las sesiones activas fueron revocadas."});
+                    return;
+                }
+                this.passwordModal.errors = result?.errors || result?.data?.errors || {};
+                if(result?.code === 422 && Object.keys(this.passwordModal.errors).length) {
+                    this.passwordModal.saving = false;
+                    await this.presentEntityErrors(this.passwordModal.errors, {feedback, labels, modalId: this.passwordModal.id});
+                } else {
+                    await feedback.close();
+                    Alerts.generateAlert({type: "error", msgContent: result?.data?.msg || "No pudimos confirmar el cambio de contraseña. Comprueba el acceso antes de repetirlo."});
+                }
+            } catch {
+                await feedback?.close();
+                if(!this.entityFeedbackAbort?.signal.aborted) Alerts.generateAlert({type: "error", msgContent: "No pudimos confirmar el cambio de contraseña. Comprueba el acceso antes de repetirlo."});
+            } finally {
+                await feedback?.close();
+                this.passwordModal.saving = false;
             }
-
-            this.passwordModal.errors = result?.errors || result?.data?.errors || {};
-            Alerts.generateAlert({
-                type: "error",
-                messages: Object.values(this.passwordModal.errors).flat().length
-                    ? Object.values(this.passwordModal.errors).flat()
-                    : [result?.data?.msg || "No se pudo cambiar la contraseña."]
-            });
-
         },
         errorMessage(error) {
 
@@ -1132,24 +1166,21 @@ export default {
 
             const entityForms = this.forms[this.entity].createUpdate;
 
-            Alerts.swals({});
-
-            entityForms.errors = {};
             this.isSaving = true;
-
+            let feedback;
             try {
+                feedback = await this.beginEntityFeedback("Validando colaborador…");
+                if(!feedback.active) return;
+                entityForms.errors = {};
 
                 const formData   = Utils.cloneJson(entityForms.data);
                 const validation = this.validateFormData(formData);
 
                 if(!validation.bool) {
-
                     entityForms.errors = validation.errors;
-                    this.focusFirstTabWithErrors(validation.errors);
-                    Alerts.generateAlert({messages: Utils.getErrors({errors: validation.errors}), msgContent: this.config.messages.errorValidate});
                     this.isSaving = false;
+                    await this.presentEntityErrors(entityForms.errors, {feedback});
                     return;
-
                 }
 
                 const preparedData  = Forms.prepareFormData(formData, this.MODULE.formFieldConfig);
@@ -1165,7 +1196,11 @@ export default {
                 const route         = this.routeActions[isUpdate ? "update" : "store"];
                 const result        = await Requests[requestMethod]({route, data: preparedData, id});
 
+                if(!feedback.active) return;
                 if(Requests.valid({result})) {
+                    await feedback.close();
+                    this.isSaving = false;
+                    await this.$nextTick();
 
                     Alerts.modals({type: "hide", id: entityForms.extras.modals.default.id});
                     Alerts.generateAlert({type: "success", msgContent: result.data.msg});
@@ -1179,16 +1214,25 @@ export default {
 
                 }else {
 
-                    Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config});
-                    this.focusFirstTabWithErrors(entityForms.errors);
+                    const hasValidationErrors = result?.code === 422 && getValidationIssues(result?.errors).length > 0;
+                    if(!hasValidationErrors) await feedback.close();
+                    Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config,
+                        errorLabels: this.MODULE.errorLabels, showAlert: !hasValidationErrors});
+                    if(hasValidationErrors) {
+                        this.isSaving = false;
+                        await this.presentEntityErrors(entityForms.errors, {feedback});
+                    }
 
                 }
 
             }catch(error) {
+                await feedback?.close();
+                if(this.entityFeedbackAbort?.signal.aborted) return;
 
                 Alerts.generateAlert({type: "error", messages: [error], msgContent: this.config.messages.catchError});
 
             }finally {
+                await feedback?.close();
 
                 this.isSaving = false;
 
@@ -1314,6 +1358,10 @@ export default {
         }
     },
     computed: {
+        listTitle() {
+            const word = this.entityList.appliedFilters?.word?.trim();
+            return word ? "Resultados de «" + word + "»" : "Colaboradores registrados";
+        },
         collaboratorFormTabs() {
 
             return COLLABORATOR_FORM_TABS;

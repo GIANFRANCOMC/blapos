@@ -9,13 +9,15 @@ La cabecera de Productos es la referencia para los [CRUD sencillos](CRUD_SIMPLE.
 | Productos | Código interno, código de barras cuando existe, nombre, precio de venta y estado. El icono junto al nombre abre el inventario. Los límites de precio se despliegan desde la misma celda. |
 | Servicios y Membresías | Código interno, nombre, duración, precio y estado. Los cupos y la comisión aparecen en Detalle cuando corresponden. Los límites de precio usan el mismo componente de Productos. |
 | Categorías y Marcas | El nombre tiene más espacio. **En uso** muestra el total de registros activos y permite consultar el conteo por cada tipo de catálogo habilitado. **Sin uso** identifica un total de cero. Marcas conserva el estado del sitio oficial en su propia columna. |
-| Recetas y platillos | Código, platillo, fórmula, rendimiento y estado. La edición está en el menú de fila. El formulario usa las pestañas Datos, Insumos, Extras y Sabores. |
+| Recetas y platillos | Código, platillo, fórmula, rendimiento y estado. La edición está en el menú de fila. El formulario usa las pestañas Datos, Imágenes, Insumos, Extras y Sabores. |
 
 Los códigos se muestran como texto seleccionable. En Productos, **Descargar código de barras** está disponible desde el menú de fila cuando existe un código de barras.
 
 Las descripciones se muestran en una línea dentro de su columna. Si se recortan, **Ver más** las expande dentro de la misma celda. **Limpiar filtros** restablece los campos y confirma mediante Toastr. La tabla conserva el resultado aplicado hasta que se pulse **Buscar**. La búsqueda sin coincidencias tiene un mensaje distinto del estado sin registros.
 
-Servicios, Membresías, Categorías y Marcas usan [FgCatalogList](../../../resources/js/System/Components/Catalogs/FgCatalogList.vue) con la cabecera, filtros, acciones, tabla, estados y paginación de la interfaz FG de Productos. Cada listado conserva sus filtros y columnas. Las columnas de estas vistas se declaran en [catalogColumns.js](../../../resources/js/System/Components/Catalogs/catalogColumns.js), que también consume `CatalogListSkeleton`. El orden seleccionable de Productos usa su propia consulta.
+Servicios, Membresías, Categorías, Marcas y Recetas usan [FgCatalogList](../../../resources/js/System/Components/Catalogs/FgCatalogList.vue) con la cabecera, filtros, acciones, tabla, estados y paginación de la interfaz FG de Productos. Cada listado conserva sus filtros y columnas. Las columnas de estas vistas se declaran en [catalogColumns.js](../../../resources/js/System/Components/Catalogs/catalogColumns.js), que también consume `CatalogListSkeleton`.
+
+**Ordenado por** aparece junto al título del listado. Productos, servicios, planes, categorías y marcas se ordenan por nombre. Recetas permite invertir el orden de registro. Al cambiar el orden, el servidor consulta todo el conjunto con los filtros ya aplicados y devuelve la primera página. Las descargas en Excel conservan ese mismo orden.
 
 [ResponsiveTable](../../../resources/js/Shared/ResponsiveTable.vue) agrega una parada de teclado cuando hay columnas que requieren desplazamiento horizontal. En ese caso, una línea inferior indica el foco del área de desplazamiento. Si la tabla cabe, Tab y Mayús + Tab pasan entre sus controles.
 
@@ -40,4 +42,12 @@ La acción **Importar** identifica los registros y muestra qué se está procesa
 
 La [skill de frontend](../../../.agents/skills/blapos-frontend/SKILL.md#consulta-antes-de-cambios-drásticos) indica cuándo consultar al usuario antes de alterar la navegación, los pasos o el alcance de un flujo. Reutiliza los patrones de Shared para ajustes de presentación y conserva en el CSS del módulo las composiciones específicas, como la edición de insumos y variantes de una receta.
 
-Para extender el patrón, reutiliza `FgCatalogList` y los componentes [CatalogPriceCell](../../../resources/js/System/Components/Catalogs/CatalogPriceCell.vue), [CatalogUsageBreakdown](../../../resources/js/System/Components/Catalogs/CatalogUsageBreakdown.vue) y [AppTabs](../../../resources/js/Shared/AppTabs.vue). Para la lógica de cada entidad, consulta las [fichas de System](../../backend/system/modules).
+Para extender el patrón, reutiliza `FgCatalogList`, [CatalogPriceCell](../../../resources/js/System/Components/Catalogs/CatalogPriceCell.vue), [CatalogUsageBreakdown](../../../resources/js/System/Components/Catalogs/CatalogUsageBreakdown.vue) y [SectionNavigation](../../../resources/js/Shared/SectionNavigation.vue) para los editores con secciones, como Clientes. `AppTabs` sigue siendo su primitiva de teclado y conserva otros usos de pestañas. La [adopción transversal](../calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra validación, filtros, estados y exportación compacta. Para la lógica de cada entidad, consulta las [fichas de System](../../backend/system/modules).
+
+## Imágenes por enlace
+
+Productos, Servicios, Planes de membresía y Recetas y platillos tienen la sección **Imágenes**, con una vista previa por enlace. Se pueden añadir, cambiar de orden y quitar enlaces. La primera imagen se muestra como portada en los listados y en los puntos de venta. La galería se puede recorrer desde el detalle de POS venta y desde el pedido en POS restaurante. Una URL con una imagen inaccesible muestra el icono de reemplazo.
+
+Usa enlaces directos HTTP o HTTPS de hasta 2048 caracteres y preferiblemente HTTPS en páginas seguras. La galería puede quedar vacía. El navegador carga las imágenes desde su origen y Blapos guarda las direcciones. Un platillo comparte la galería de su ítem de venta. [Configuración del máximo por empresa](../../backend/system/modules/90_master_data.md#pantalla-administrativa)
+
+La verificación en navegador usó datos sintéticos en los cuatro editores, Maestros internos y ambos POS. Se comprobó el límite de tres enlaces, el guardado de una portada reordenada, el enlace duplicado, la imagen inaccesible y la segunda foto de la galería. La sección Imágenes ajustó su ancho a 390 px y el detalle de POS venta mantuvo sus controles a 750 px. Las pruebas funcionales ejercitan la persistencia, la invalidación de la caché, las validaciones y el aislamiento de dos tenants. La actualización de instalaciones existentes requiere la migración de `items.image_urls` en cada base tenant. [Guía de instalación](../../backend/despliegue/INSTALACION.md)

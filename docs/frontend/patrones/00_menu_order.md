@@ -25,16 +25,16 @@ Para una instalación ya poblada, `php artisan tenant:navigation-sync demo --app
 
 ## Mapa de mundos
 
-La distribución base tiene nueve destinos, con Inicio en el isotipo del navbar y ocho mundos en el riel lateral. **Operaciones y clientes** es el primer mundo e incorpora Cajas y Gastos varios en un único grupo **Caja y gastos**. El isotipo lleva a `/home`, donde se muestran los accesos frecuentes y la ficha de la empresa. Los mundos agrupan las tareas por propósito. [Ubicación de Inicio y controles del panel](TENANT_NAVIGATION.md#modelo-visual).
+La distribución base tiene nueve destinos, con Inicio en el isotipo del navbar y ocho mundos en el riel lateral. **Operaciones y clientes** es el primer mundo; empieza por **Punto de venta**, con POS venta y POS restaurante, e incorpora únicamente Gestión de cajas en el grupo **Caja y gastos**. El isotipo lleva a `/home`, donde se muestran los accesos frecuentes y la ficha de la empresa. Los mundos agrupan las tareas por propósito. [Ubicación de Inicio y controles del panel](TENANT_NAVIGATION.md#modelo-visual).
 
 | Mundo | Grupo | Páginas |
 | --- | --- | --- |
 | Inicio | — | Inicio |
-| Operaciones y clientes | Servicios y asistencias | Servicios en curso, Asistencias de clientes |
-| | Gestión de clientes | Clientes, Membresías de clientes, Libro de reclamaciones |
-| | Caja y gastos | Cajas, Gastos varios |
+| Operaciones y clientes | Punto de venta | POS venta, POS restaurante |
+| | Servicios y asistencias | Servicios en curso, Asistencias de clientes |
+| | Caja y gastos | Gestión de cajas |
+| | Gestión de clientes | Membresías de clientes, Libro de reclamaciones, Clientes |
 | Ventas | Registro de ventas | Nueva venta, Listado de ventas |
-| | Punto de venta | POS venta, POS restaurante |
 | | Cotizaciones | Nueva cotización, Listado de cotizaciones |
 | | Entregas y cobros | Entregas pendientes, Cuentas por cobrar |
 | Compras | Registro de compras | Nueva compra, Compras registradas |
@@ -52,16 +52,19 @@ La distribución base tiene nueve destinos, con Inicio en el isotipo del navbar 
 | Analítica | Indicadores | Resumen del negocio, Rendimiento comercial, Rotación y reposición, Reportes |
 | Configuración | Preferencias | Mi cuenta, Favoritos |
 | | Empresa y sedes | Mi empresa, Sucursales |
-| | Seguridad y acceso | Perfiles de acceso |
-| | Configuración del negocio | Maestros internos |
+| | Configuración del negocio | Perfiles de acceso, Maestros internos |
 
-**Operaciones y clientes** pone primero las tareas del día en **Servicios y asistencias**. **Gestión de clientes** reúne Clientes, Membresías de clientes y Libro de reclamaciones. Dentro de **Clientes → Ver ficha**, Actividad y Notificaciones conservan sus permisos propios, sin accesos independientes en el menú, buscador o favoritos. A continuación, **Caja y gastos** reúne únicamente Cajas y Gastos varios. Resumen, Aperturas y cierres y Movimientos se consultan dentro de **Cajas → Ver ficha**. Caja deja de ser un mundo independiente. **Equipo y activos** agrupa el trabajo con personal, bienes y dispositivos biométricos. Los perfiles y permisos se consultan en **Configuración → Seguridad y acceso**.
+**Operaciones y clientes** prioriza **Punto de venta**, con POS venta y POS restaurante, seguido por las tareas del día en **Servicios y asistencias**. Después, **Caja y gastos** contiene únicamente Gestión de cajas, por encima de **Gestión de clientes**. Gestión de cajas ofrece Cajas y Movimientos; la ficha de una caja reúne Resumen, Aperturas y cierres y Movimientos. Dentro de Movimientos se elige Movimientos de caja o Gastos, según permisos. **Gestión de clientes** reúne Clientes, Membresías de clientes y Libro de reclamaciones. Dentro de **Clientes → Ver ficha**, Actividad y Notificaciones conservan sus permisos propios, sin accesos independientes en el menú, buscador o favoritos. Caja deja de ser un mundo independiente. **Equipo y activos** agrupa el trabajo con personal, bienes y dispositivos biométricos.
+
+En **Gestión de clientes**, la migración `2026_12_05_000003_move_customers_to_end_of_management_group` coloca **Clientes** al final del grupo y conserva el orden relativo de las otras páginas. Actualiza su proyección de orden para la empresa y conserva las rutas, los permisos y las preferencias.
+
+**Configuración → Configuración del negocio** reúne **Perfiles de acceso** y **Maestros internos** en ese orden. La migración `2026_12_05_000002_group_roles_and_master_data_navigation` conserva las páginas 72 y 73 y actualiza su orden en el grupo 21. El grupo 32 queda inactivo si está vacío. La operación conserva las habilitaciones, los permisos y las preferencias asociados a cada página.
 
 El 2026-12-02 se retiró el antiguo ID **41** (`sc_customers-history`) y se mantuvo Clientes en el **40**. El ID retirado queda reservado en `removed_items`; no se recicla ni se crea otra opción con la misma ruta. Una migración normal traslada el permiso efectivo a `customers.history`, fusiona favoritos/visibilidad con OR y suma métricas antes de borrar las proyecciones anteriores. Un perfil de historial sólo conserva acceso al directorio mínimo y al historial, sin heredar CRUD. [Contrato del historial integrado](../../backend/system/modules/06_customers_history.md).
 
 Se aplicó el cambio de grupos de Operaciones y clientes en la demo local. Se comprobó el orden del menú en escritorio y a 320 px y se abrieron Asistencias de clientes y Membresías de clientes. La comparación del catálogo y su proyección confirmó que los IDs, rutas, permisos y estados de habilitación de estas opciones se conservaron.
 
-POS restaurante se encuentra en **Ventas → Punto de venta**. **Catálogo comercial** define la oferta, incluidos los planes de membresía. Las vigencias asignadas se consultan en **Operaciones y clientes → Gestión de clientes → Membresías de clientes**. **Inventario** registra existencias, traslados y costos. **Analítica** reúne indicadores y reportes del negocio.
+Ambos POS se encuentran en **Operaciones y clientes → Punto de venta**. **Ventas** conserva el registro de ventas, las cotizaciones, las entregas y los cobros. **Catálogo comercial** define la oferta, incluidos los planes de membresía. Las vigencias asignadas se consultan en **Operaciones y clientes → Gestión de clientes → Membresías de clientes**. **Inventario** registra existencias, traslados y costos. **Analítica** reúne indicadores y reportes del negocio.
 
 El riel utiliza iconos y etiquetas de la base de datos. El panel contextual muestra grupos compactos y resalta la página actual. Mundo, grupo y página permanecen en la navegación; ningún apartado añade un breadcrumb al contenido. Los submódulos sin grupo aparecen primero. El riel se centra cuando cabe y usa desplazamiento vertical cuando debe mostrar más mundos.
 
@@ -87,11 +90,19 @@ El grupo **Indicadores** ubica **Rendimiento comercial** en el orden 2 y **Rotac
 
 Las notificaciones de membresías se consultan desde **Clientes → Ver ficha → Notificaciones**. El apartado independiente y su ruta `tracking_notifications` se retiraron. La consolidación traslada sus permisos efectivos, favoritos y métricas a Clientes sin conceder acceso a su CRUD. Libro de reclamaciones conserva el ID45, sus rutas y permisos al cambiar al grupo Gestión de clientes. La migración normal del catálogo y el seeder aplican esta composición; no hay un comando nuevo de activación.
 
-La composición vigente de **Operaciones y clientes**, sección **2**, usa el grupo **7 · Caja y gastos**, orden **3**: **Cajas (100)** y **Gastos varios (109)**. Sus activadores abren `menu-parent-operations`. La migración normal del catálogo reúne los dos grupos anteriores, conservando las extensiones locales; no necesita un comando nuevo.
+La composición vigente de **Operaciones y clientes**, sección **2**, usa el grupo **2 · Punto de venta** primero, seguido por **9 · Servicios y asistencias**, **7 · Caja y gastos** y **11 · Gestión de clientes**, en los órdenes 1, 2, 3 y 4. Caja y gastos tiene una sola entrada: **Gestión de cajas (100)**. Su activador abre `menu-parent-operations` y conserva `/cashRegisters`. La migración normal `2026_12_04_000008_integrate_expenses_into_cash_movements_navigation` conserva las identidades 100/109, los grants, las preferencias y los datos financieros; 109 se resuelve como módulo interno, sin otro enlace público. `2026_12_04_000009_move_cash_register_configuration_to_branches` actualiza el nombre de 100 sin cambiar esos permisos. No se añade un comando nuevo.
 
-**Cajas → Ver ficha** reúne **Resumen → Aperturas y cierres → Movimientos → Gastos**. Se abre la primera pestaña autorizada y cada sección consulta sólo la caja elegida, bajo demanda. Resumen conserva el agregado completo del periodo; los otros tres listados conservan filtros y cursores. El ID101 queda reservado como retirado en el catálogo; su migración anterior preservó los permisos efectivos del historial.
+La migración normal `2026_12_04_000010_move_points_of_sale_to_operations` traslada el grupo **2** y los POS **32/105**, recalcula el orden empresarial y renueva la caché del tenant migrado. Conserva rutas, IDs, habilitaciones, permisos, favoritos y métricas. Los grupos locales mantienen su orden relativo después de Punto de venta. Si el mundo Ventas estaba inactivo, sus POS permanecen inactivos para no ampliar el acceso. El seeder crea directamente esta composición en bases nuevas; los activadores Vue resaltan Operaciones y clientes.
 
-Los IDs **102 y 103** permanecen como identidades internas de permisos de Movimientos y Resumen, sin páginas independientes ni accesos en sidebar, buscador, Inicio o Favoritos. No se convierten en grants de Cajas. Gastos varios conserva su consulta global y los gastos sin sesión. Las operaciones financieras de apertura, previsualización del arqueo y cierre conservan sus APIs. No se eliminan cajas, turnos, movimientos, gastos ni sus tablas. [Revisión de la consolidación](../calidad/CASH_REGISTER_SUMMARY_REVIEW.md).
+La migración normal `2026_12_04_000011_reorder_cash_before_customer_management` coloca **Caja y gastos** inmediatamente antes de **Gestión de clientes** y recalcula el orden empresarial de los grupos afectados. Conserva el orden relativo de los demás grupos, incluidas las extensiones locales, sin cambiar identidades, rutas, estados, grants, favoritos o métricas. Sólo renueva la caché de la base migrada; las bases nuevas reciben el orden vigente desde el seeder. La migración010 ya aplicada permanece intacta.
+
+Se aplicó la migración010 a Demo y se comprobó el menú calculado, las identidades y 21 tablas protegidas. La revisión visual queda pendiente por acceso del navegador. [Pruebas y límites del traslado de POS](../calidad/POINT_OF_SALE_NAVIGATION_REVIEW.md).
+
+**Cajas → Ver ficha** reúne **Resumen → Aperturas y cierres → Movimientos**. Se abre la primera pestaña autorizada y cada sección consulta sólo la caja elegida, bajo demanda. Movimientos permite consultar los movimientos de caja y sus gastos con fuentes, filtros y cursores independientes. Los gastos sin caja permanecen en **Cajas → Movimientos → Gastos**, con el filtro de afectación. El ID101 queda reservado como retirado en el catálogo; su migración anterior preservó los permisos efectivos del historial.
+
+El alta y la edición manual de cajas se realizan exclusivamente en **Sucursales → Gestionar cajas**, fijadas a la sucursal elegida. Requieren el acceso a Sucursales y el permiso propio `100:create` o `100:update`; operar o consultar una caja no concede su configuración. **Gestión de cajas** conserva apertura, arqueo, cierre y consulta. Registrar movimiento y Registrar gasto abren modales sobre el listado o la ficha, sin reemplazar su contenido ni descartar filtros o cursor. [Revisión de los formularios y configuración](../calidad/CASH_TRANSACTION_MODAL_REVIEW.md).
+
+Los IDs **102, 103 y 109** permanecen como identidades internas de permisos de Movimientos, Resumen y Gastos, sin páginas independientes ni accesos en sidebar, buscador, Inicio o Favoritos. No se convierten en grants de Cajas. Un perfil con sólo `109:view` entra directamente a Movimientos → Gastos, sin cargar el directorio, el ledger ni saldos. Registrar gasto requiere `109:create`; anularlo requiere `109:operate`. Las operaciones financieras de apertura, previsualización del arqueo y cierre conservan sus APIs. No se eliminan cajas, turnos, movimientos, gastos ni sus tablas. [Revisión de la integración](../calidad/CASH_EXPENSE_INTEGRATION_REVIEW.md).
 
 No existen archivos `.sql` de Caja en el repositorio ni en sus archivos ignorados. La retirada solicitada corresponde al antiguo mundo de navegación persistido; no elimina el respaldo y restauración genéricos de tenants ni las migraciones y consultas financieras.
 
@@ -99,7 +110,7 @@ No existen archivos `.sql` de Caja en el repositorio ni en sus archivos ignorado
 - `role_sub_sections` restringe opciones y acciones para perfiles sin acceso total.
 - `user_preferences`, mediante `config_companies_sub_sections`, conserva favoritos y visibilidad individual.
 - Una preferencia nunca puede habilitar un módulo que la organización o el rol no tengan permitido.
-- Durante la etapa reiniciable los módulos operativos se habilitan por defecto para cada organización.
+- Los módulos vigentes se habilitan por defecto. La migración `2026_12_05_000004_enable_system_modules` habilita los módulos del catálogo activo en la empresa del tenant migrado y conserva su orden, los permisos de los perfiles y las preferencias. Platform permite cambiar la selección después de aplicar la migración.
 
 ## Incorporación de una opción
 
@@ -113,7 +124,7 @@ No existen archivos `.sql` de Caja en el repositorio ni en sus archivos ignorado
 
 ## Caché
 
-La clave de menú usa el namespace del tenant, una revisión compartida y el rol: `tenant:{namespace}:company_sections:v5:revision:{nonce}:role:{roleId|all}`. La versión incorpora entradas de navegación compartidas, como Cajas para consultar las pestañas autorizadas de Movimientos o Gastos; no transforma esos accesos en grants del CRUD de Cajas. `NavigationCacheRevision` identifica la conexión física sin incluir credenciales en la clave; una invalidación desde CLI renueva la misma revisión que leen HTTP y los alias de esa base. Los permisos también incorporan esa revisión. Al confirmar la sincronización se rota el nonce y se limpian las claves conocidas del contexto anterior. Una revisión ausente o expulsada de caché recibe un nonce nuevo y no reutiliza un valor fijo que pudiera recuperar un menú obsoleto. Las capacidades de acciones de cada página se calculan para el actor actual fuera del catálogo cacheado.
+La clave de menú usa el namespace del tenant, una revisión compartida y el rol: `tenant:{namespace}:company_sections:v10:revision:{nonce}:role:{roleId|all}`. La versión incorpora entradas de navegación compartidas, como Gestión de cajas para consultar las pestañas autorizadas de Movimientos o Gastos; no transforma esos accesos en grants del CRUD de Cajas. Los POS se muestran sólo cuando el perfil puede abrir su página: configurar pisos y mesas desde Sucursales no concede acceso al POS restaurante. `NavigationCacheRevision` identifica la conexión física sin incluir credenciales en la clave; una invalidación desde CLI renueva la misma revisión que leen HTTP y los alias de esa base. Los permisos también incorporan esa revisión. Al confirmar la sincronización se rota el nonce y se limpian las claves conocidas del contexto anterior. Una revisión ausente o expulsada de caché recibe un nonce nuevo y no reutiliza un valor fijo que pudiera recuperar un menú obsoleto. Las capacidades de acciones de cada página se calculan para el actor actual fuera del catálogo cacheado.
 
 ## Verificación del riel y la barra móvil
 

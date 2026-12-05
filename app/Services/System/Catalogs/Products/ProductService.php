@@ -29,6 +29,7 @@ class ProductService {
      * Allowed fields for record creation and update
      */
     private const ALLOWED_FIELDS = [
+        "image_urls",
         "internal_code",
         "barcode",
         "brand_id",

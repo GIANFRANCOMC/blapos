@@ -84,10 +84,11 @@ test("Productos conserva su confirmación, alcance, loader y resultado al compar
         const harness = downloadHarness();
         await harness.download({resource: "productos", route: "/products/export", filters: {word}, fileName: "productos.xlsx", total: 24});
         const confirmation = harness.events[0];
-        assert.equal(confirmation.title, "¿Exportar productos?");
+        assert.equal(confirmation.title, "Exportar productos");
         assert.equal(confirmation.confirmButtonText, "Exportar productos");
         assert.equal(confirmation.actionIcon, "export");
-        assert.equal(confirmation.scope, `24 productos · ${word ? "Resultados de búsqueda" : "Listado completo"}`);
+        assert.equal(confirmation.scope, undefined);
+        assert.equal(confirmation.showConfirmIcon, false);
         assert.equal(confirmation.text, word ? "El Excel incluye todos los resultados de la búsqueda «Arroz»." : "El Excel incluye el listado completo de productos.");
         assert.deepEqual(harness.requests, [{route: "/products/export", data: {word}, fileName: "productos.xlsx", showAlert: true}]);
         assert.deepEqual(harness.events.map(event => event.kind), ["confirm", "loading", "close", "toast"]);
@@ -100,7 +101,7 @@ test("el alcance explícito comunica filtros sin llamar listado completo a un es
     const scope = {label: "Filtros aplicados", description: "Clientes activos. Orden: Nombre Z–A."};
     await harness.download({resource: "clientes", route: "/customers/export", filters: {word: "", status: "active"}, fileName: "clientes.xlsx", scope});
     assert.equal(harness.events[0].text, scope.description);
-    assert.equal(harness.events[0].scope, scope.label);
+    assert.equal(harness.events[0].scope, undefined);
     assert.deepEqual(harness.requests[0].data, {word: "", status: "active"});
 });
 

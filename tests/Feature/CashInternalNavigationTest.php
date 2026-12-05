@@ -35,21 +35,23 @@ final class CashInternalNavigationTest extends TestCase {
         $this->withoutMiddleware([ResolveTenant::class, TrustHosts::class, EnsureTenantSession::class, EnsureAuthenticatedSession::class]);
     }
 
-    public function test_public_navigation_has_two_cash_entries_while_permission_administration_keeps_internal_modules(): void {
-        $this->assertSame(["cash_movements.index", "cash_summary.index"], config("permissions.internal_modules"));
+    public function test_public_navigation_has_one_cash_entry_while_permission_administration_keeps_internal_modules(): void {
+        $this->assertSame(["cash_movements.index", "cash_summary.index", "misc_expenses.index"], config("permissions.internal_modules"));
         $catalog = CompanySectionService::getSections((int) $this->admin->role_id)->flatMap->subSections;
         $navigation = CompanySectionService::getNavigationSections((int) $this->admin->role_id)->flatMap->subSections;
         $this->assertEqualsCanonicalizing([100, 102, 103, 109], $catalog->whereIn("id", [100, 102, 103, 109])->pluck("id")->all());
-        $this->assertSame([100, 109], $navigation->whereIn("id", [100, 102, 103, 109])->pluck("id")->all());
+        $this->assertSame([100], $navigation->whereIn("id", [100, 102, 103, 109])->pluck("id")->all());
         $this->assertDatabaseHas("menu_groups", ["id" => 7, "name" => "Caja y gastos", "section_id" => 2]);
         $this->assertDatabaseMissing("menu_groups", ["id" => 8]);
-        foreach([102, 103] as $id) $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => $id, "status" => "active"]);
+        foreach([102, 103, 109] as $id) $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => $id, "status" => "active"]);
         $sections = collect(RoleConfigService::getInitParams("main", (int) $this->admin->id)->config->sections->records)->flatMap->subSections;
         $this->assertTrue($sections->contains("id", 102));
         $this->assertTrue($sections->contains("id", 103));
+        $this->assertTrue($sections->contains("id", 109));
         foreach(["cash_movements.index", "cash_movements.initParams", "cash_movements.list", "cash_movements.store", "cash_movements.export", "cash_summary.index", "cash_summary.initParams", "cash_summary.data"] as $route) $this->assertFalse(Route::has($route));
-        foreach(["/cashRegisters/movements", "/cashRegisters/movements/initParams", "/cashRegisters/movements/list", "/cashRegisters/movements/export", "/cashRegisters/summary", "/cashRegisters/summary/initParams", "/cashRegisters/summary/data"] as $path) $this->getJson($path)->assertNotFound();
-        $this->postJson("/cashRegisters/movements", [])->assertNotFound();
+        foreach(["/cashRegisters/movements/list", "/cashRegisters/summary", "/cashRegisters/summary/initParams", "/cashRegisters/summary/data", "/cashRegisters/miscExpenses", "/cashRegisters/miscExpenses/initParams", "/cashRegisters/miscExpenses/list"] as $path) $this->getJson($path)->assertNotFound();
+        $this->getJson("/cashRegisters/movements")->assertOk();
+        $this->getJson("/cashRegisters/movements/expenses")->assertOk();
         $this->artisan("system:doctor")->assertSuccessful();
     }
 
@@ -75,7 +77,7 @@ final class CashInternalNavigationTest extends TestCase {
         $this->assertNotContains("#", $workspace->pluck("url")->all());
         $this->actingAs($actor);
         $this->get("/cashRegisters")->assertOk()->assertDontSee('data-search-label="Movimientos"', false)->assertDontSee('data-search-label="Resumen de caja"', false)->assertDontSee('data-search-label="Gastos varios"', false);
-        $this->getJson("/cashRegisters/initParams")->assertOk()->assertJsonPath("config.tabs", ["summary" => true, "history" => false, "movements" => false, "expenses" => false])
+        $this->getJson("/cashRegisters/initParams")->assertOk()->assertJsonPath("config.tabs", ["summary" => true, "history" => false, "movements" => false])
             ->assertJsonPath("config.actions", ["view" => false, "history" => false, "create" => false, "operate" => false]);
         $this->getJson("/cashRegisters/list")->assertOk()->assertJsonMissingPath("data.0.current_amount")->assertJsonMissingPath("data.0.open_session");
         $this->assertSame($saved, DB::table("user_preferences")->where("user_id", $actor->id)->value("value"));
@@ -121,6 +123,38 @@ final class CashInternalNavigationTest extends TestCase {
         }catch(RuntimeException) {
             $this->assertSame($before, DB::table("sub_sections")->orderBy("id")->get()->toJson());
             $this->assertDatabaseHas("menu_groups", ["id" => 8, "slug" => "local-reserved-conflict"]);
+        }
+    }
+
+    public function test_expense_integration_migration_preserves_local_layout_grants_favorites_and_all_cash_data(): void {
+        DB::table("sub_sections")->whereIn("id", [100, 109])->update(["description" => "Descripción anterior"]);
+        DB::table("sub_sections")->where("id", 109)->update(["order" => 19]);
+        DB::table("companies_sub_sections")->where("sub_section_id", 109)->update(["status" => "inactive"]);
+        DB::table("user_preferences")->insert(["user_id" => $this->admin->id, "slug" => "config_companies_sub_sections", "value" => json_encode(["sub_sections" => [["sub_section_id" => 109, "is_favorite" => true]]]), "status" => "active"]);
+        DB::table("user_navigation_metrics")->insert(["user_id" => $this->admin->id, "sub_section_id" => 109, "visit_count" => 37]);
+        $before = [];
+        foreach(["roles", "role_sub_sections", "companies_sub_sections", "menu_groups", "user_preferences", "user_navigation_metrics", "cash_registers", "cash_sessions", "cash_movements", "cash_session_payments", "misc_expenses"] as $table) $before[$table] = DB::table($table)->orderBy("id")->get()->toJson();
+        $modules = DB::table("sub_sections")->orderBy("id")->get()->map(fn($row) => collect((array) $row)->except(["description", "updated_at"])->all())->all();
+        $migration = require database_path("migrations/2026_12_04_000008_integrate_expenses_into_cash_movements_navigation.php");
+        $migration->up();
+        foreach($before as $table => $snapshot) $this->assertSame($snapshot, DB::table($table)->orderBy("id")->get()->toJson(), $table);
+        $this->assertSame($modules, DB::table("sub_sections")->orderBy("id")->get()->map(fn($row) => collect((array) $row)->except(["description", "updated_at"])->all())->all());
+        $this->assertStringContainsString("gastos con caja o sin caja", DB::table("sub_sections")->where("id", 100)->value("description"));
+        $layout = DB::table("sub_sections")->orderBy("id")->get()->toJson();
+        $migration->up();
+        $migration->down();
+        $this->assertSame($layout, DB::table("sub_sections")->orderBy("id")->get()->toJson());
+    }
+
+    public function test_expense_integration_migration_rejects_reserved_identity_conflicts_atomically(): void {
+        DB::table("sub_sections")->where("id", 100)->update(["description" => "Descripción anterior"]);
+        DB::table("sub_sections")->where("id", 109)->update(["dom_route" => "local.expense.index"]);
+        $before = DB::table("sub_sections")->orderBy("id")->get()->toJson();
+        try {
+            (require database_path("migrations/2026_12_04_000008_integrate_expenses_into_cash_movements_navigation.php"))->up();
+            $this->fail("A different local identity must remain untouched.");
+        }catch(RuntimeException) {
+            $this->assertSame($before, DB::table("sub_sections")->orderBy("id")->get()->toJson());
         }
     }
 

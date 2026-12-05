@@ -227,8 +227,8 @@ final class InventoryTransferService {
             }))
             ->when($filters["date_from"] ?? null, fn(Builder $query, $date) => $query->where("created_at", ">=", Utilities::startOfDay($date)))
             ->when($filters["date_to"] ?? null, fn(Builder $query, $date) => $query->where("created_at", "<=", Utilities::endOfDay($date)))
-            ->orderByDesc("created_at")
-            ->orderByDesc("id");
+            ->orderBy("created_at", ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc")
+            ->orderBy("id", ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc");
 
         foreach(["source_warehouse_id", "destination_warehouse_id"] as $column) {
             $id = (int) ($filters[$column] ?? 0);

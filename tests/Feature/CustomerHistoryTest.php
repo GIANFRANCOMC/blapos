@@ -59,6 +59,24 @@ final class CustomerHistoryTest extends TestCase {
 
     }
 
+    public function test_activity_sort_uses_the_filtered_history_and_binds_the_cursor(): void {
+
+        for($index = 0; $index < 13; $index++) $this->event("attendances");
+        $this->event("sales");
+        $filters = ["type" => "attendances"];
+        $newest = $this->getJson($this->url($filters))->assertOk();
+        $newestNext = $this->getJson($newest->json("data.page.next_page_url"))->assertOk();
+        $oldest = $this->getJson($this->url($filters + ["sort_direction" => "asc"]))->assertOk();
+        $oldestNext = $this->getJson($oldest->json("data.page.next_page_url"))->assertOk();
+        $newestIds = [...array_column($newest->json("data.page.data"), "id"), ...array_column($newestNext->json("data.page.data"), "id")];
+        $oldestIds = [...array_column($oldest->json("data.page.data"), "id"), ...array_column($oldestNext->json("data.page.data"), "id")];
+        $this->assertCount(13, $oldestIds);
+        $this->assertSame(array_reverse($newestIds), $oldestIds);
+        $this->getJson($oldestNext->json("data.page.prev_page_url"))->assertOk()->assertJsonPath("data.page.data", $oldest->json("data.page.data"));
+        $this->getJson($this->url($filters + ["cursor" => $oldest->json("data.page.next_cursor")]))->assertUnprocessable();
+
+    }
+
     public function test_mixed_history_walks_ties_both_ways_without_unbounded_models_count_or_offset(): void {
 
         $expected = [];

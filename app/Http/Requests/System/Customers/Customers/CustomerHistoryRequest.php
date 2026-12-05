@@ -25,6 +25,7 @@ final class CustomerHistoryRequest extends CompanyFormRequest {
             "start_date" => ["nullable", "required_if:period_type,custom", "prohibited_unless:period_type,custom", "date_format:Y-m-d"],
             "end_date" => ["nullable", "required_if:period_type,custom", "prohibited_unless:period_type,custom", "date_format:Y-m-d", "after_or_equal:start_date"],
             "per_page" => ["nullable", "integer", Rule::in([10])],
+            "sort_direction" => ["sometimes", Rule::in(["asc", "desc"])],
             "cursor" => $this->routeIs("customers.historySummary") ? ["prohibited"] : ["nullable", "string", "max:4096"],
             "company_id" => ["prohibited"],
             "tenant_id" => ["prohibited"],

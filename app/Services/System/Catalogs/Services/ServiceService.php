@@ -26,6 +26,7 @@ class ServiceService {
      * Allowed fields for record creation and update
      */
     private const ALLOWED_FIELDS = [
+        "image_urls",
         "internal_code",
         "name",
         "description",
@@ -355,7 +356,7 @@ class ServiceService {
      */
     public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator {
 
-        return self::getFilteredListQuery($filters)->paginate($perPage);
+        return self::getFilteredListQuery($filters)->paginate($perPage)->appends([...$filters, "per_page" => $perPage]);
 
     }
 
@@ -412,7 +413,8 @@ class ServiceService {
 
         }
 
-        return $query->orderBy("name", "ASC");
+        $direction = ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc";
+        return $query->orderBy("name", $direction)->orderBy("id", $direction);
 
     }
 

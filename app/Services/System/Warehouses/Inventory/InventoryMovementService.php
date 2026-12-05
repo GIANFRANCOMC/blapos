@@ -284,7 +284,7 @@ final class InventoryMovementService {
     ): LengthAwarePaginator {
 
         $page = self::getKardexQuery($filters, $stockItems)
-            ->orderByDesc("id")
+            ->orderBy("id", ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc")
             ->paginate($perPage ?? Utilities::$per_page_default);
 
         $originTypes = $filters["origin_types"] ?? [];

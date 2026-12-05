@@ -1,7 +1,7 @@
 import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Requests from "@System/Helpers/Requests.js";
 
-export async function downloadCatalogList({resource, route, filters, fileName, total = null, scope = null, compactConfirmation = false, performDownload = null}) {
+export async function downloadCatalogList({resource, route, filters, fileName, total = null, scope = null, compactConfirmation = true, performDownload = null}) {
     if(performDownload !== null && typeof performDownload !== "function") throw new TypeError("invalid_catalog_download_action");
     const appliedFilters = {...filters};
     const word = appliedFilters.word?.trim();

@@ -41,13 +41,13 @@ test("Sucursales y Usuarios muestran su tabla esqueleto hasta terminar initParam
         assert.ok(branches[1].props.some(prop => prop.type === 7 && prop.name === "else"), route);
         assert.match(page, /await this\.initParams\(\)[\s\S]*?finally \{[\s\S]*?this\.initialLoading = false[\s\S]*?await this\.listEntity\(\{\}\)/, route);
         assert.match(page, /this\.\$nextTick\(\(\) => Alerts\.tooltips\(\{\}\)\)/, route);
-        assert.match(page, /<tr class="fg-table__state" v-if="entityList\.extras\.loading">[\s\S]*?<Loader\/>/, route);
+        assert.match(page, /<tr class="fg-table__state" v-if="entityList\.extras\.loading"[^>]*>[\s\S]*?<FgListLoading label="Buscando [^"]+"\/>/, route);
         assert.doesNotMatch(page, /Alerts\.swals\(\{type: "initParams"\}\)/, route);
         assert.doesNotMatch(entry, /catalog-list-skeleton\.css/, route);
         const columns = readFileSync(new URL("../../resources/js/System/Components/Catalogs/catalogColumns.js", import.meta.url), "utf8");
         assert.match(columns, new RegExp(`${route}: \\[`, "m"));
     }
 
-    assert.match(skeleton, /fg-catalog-skeleton__table/);
+    assert.match(skeleton, /class="fg-table fg-record-table fg-catalog-skeleton__table"/);
     assert.match(skeleton, /:colspan="columns.length"><FgListLoading/);
 });

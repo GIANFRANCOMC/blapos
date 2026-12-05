@@ -6,7 +6,8 @@ namespace Tests\Unit\Architecture;
 
 use App\Contracts\System\Tenancy\{TenantAwareJob};
 use App\Http\Requests\System\Customers\Customers\{CustomerHistoryRequest, CustomerNotificationRequest, CustomerRelatedRequest};
-use App\Http\Requests\System\Finance\{CashRegisterContextRequest};
+use App\Http\Requests\System\Finance\{CashRegisterContextRequest, CashWorkspaceRequest};
+use App\Http\Requests\System\Organizations\Branches\{BranchRestaurantLayoutRequest};
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ReflectionClass;
@@ -44,6 +45,8 @@ final class TenantRuntimeArchitectureTest extends TestCase {
             realpath(app_path("Http/Requests/System/Customers/Customers/CustomerNotificationRequest.php")) => CustomerNotificationRequest::class,
             realpath(app_path("Http/Requests/System/Customers/Customers/CustomerRelatedRequest.php")) => CustomerRelatedRequest::class,
             realpath(app_path("Http/Requests/System/Finance/CashRegisterContextRequest.php")) => CashRegisterContextRequest::class,
+            realpath(app_path("Http/Requests/System/Finance/CashWorkspaceRequest.php")) => CashWorkspaceRequest::class,
+            realpath(app_path("Http/Requests/System/Organizations/Branches/BranchRestaurantLayoutRequest.php")) => BranchRestaurantLayoutRequest::class,
         ];
 
         foreach($this->phpFiles(app_path("Http")) as $file) {

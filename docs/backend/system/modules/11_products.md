@@ -383,3 +383,14 @@ El seeder es idempotente por `type + internal_code`: si se vuelve a ejecutar, co
 - `items.expires_at` es opcional para productos. Al vencer, el backend inactiva el producto al listar catalogo o referencias comerciales y bloquea ventas con datos obsoletos.
 - Productos no usa cupos comerciales; su disponibilidad se controla mediante `warehouse_items` e inventario/Kardex.
 - El formulario de productos muestra fecha de vencimiento junto a datos y precio. Si no se informa, el producto no vence automaticamente.
+
+## Estándar compartido de interfaz · 2026-12-04
+
+Este apartado adopta los patrones aplicables de Clientes: feedback de campos, conservación del borrador, botones de guardado y controles FG. La [revisión transversal](../../../frontend/calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra los cambios concretos y su evidencia. Se conservan rutas, validación del servidor, permisos, precisión y aislamiento del tenant. Las pruebas funcionales se distinguen de la evidencia histórica de escala; nuevas mediciones permanecen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).
+
+
+## Imágenes por enlace
+
+El editor y el listado utilizan `items.image_urls`. En alta o edición se validan el formato, los duplicados y el máximo vigente por empresa. Omitir el campo conserva la galería y enviar `[]` la vacía. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)
+
+El 5 de diciembre de 2026 se corrigió un 500 al editar una galería en la demo local. La base del tenant todavía no tenía `items.image_urls`. Se aplicó la migración puntual y se confirmó que el catálogo conservó sus 20 100 ítems. Productos, Servicios, Planes de membresía y Recetas y platillos requieren esa migración antes de habilitar la versión que escribe galerías. [Orden de actualización](../../despliegue/INSTALACION.md#actualización-posterior)

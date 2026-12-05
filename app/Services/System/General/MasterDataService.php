@@ -30,11 +30,13 @@ final class MasterDataService {
         "company-settings" => ["model" => CompanySetting::class],
     ];
 
-    public static function list(string $resource) {
+    public static function list(string $resource, ?string $direction = null) {
 
         if($resource === "automatic") {
 
-            return AutomaticMasterDataService::list();
+            $records = AutomaticMasterDataService::list();
+            return $direction === null ? $records
+                : collect($records)->sortBy("name", SORT_NATURAL | SORT_FLAG_CASE, $direction === "desc")->values()->all();
 
         }
 
@@ -43,7 +45,11 @@ final class MasterDataService {
             ? app(TenantCompanyContext::class)->get()->settings()
             : $definition["model"]::query();
 
-        return $query->orderBy(self::orderColumn($resource))->get();
+        $direction = $direction === "desc" ? "desc" : "asc";
+        return $query->orderBy(self::orderColumn($resource), $direction)
+            ->when($resource === "company-settings", fn($query) => $query->orderBy("key", $direction))
+            ->orderBy("id")
+            ->get();
 
     }
 
@@ -83,6 +89,7 @@ final class MasterDataService {
 
                     $data = self::validateDecimalPrecisionSetting($record, $data);
                     self::validateDefaultAttendanceLimitSetting($data);
+                    self::validateCatalogImageLimitSetting($data);
 
                 }
 
@@ -378,6 +385,15 @@ final class MasterDataService {
 
         }
 
+    }
+
+    private static function validateCatalogImageLimitSetting(array $data): void {
+        if($data["group"] !== CompanySettingService::CATALOG || $data["key"] !== CompanySettingService::MAX_IMAGES_PER_ITEM) return;
+        if($data["value_type"] !== "integer") throw ValidationException::withMessages(["value_type" => "El máximo de imágenes debe usar un valor entero."]);
+        $value = $data["value"] ?? null;
+        if((!is_int($value) && !is_string($value)) || filter_var($value, FILTER_VALIDATE_INT, ["options" => ["min_range" => 1, "max_range" => 10]]) === false) {
+            throw ValidationException::withMessages(["value" => "Ingresa un máximo de imágenes entre 1 y 10."]);
+        }
     }
 
     private static function normalizeSettingValue(mixed $value, string $type): ?string {

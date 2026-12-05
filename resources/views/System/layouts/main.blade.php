@@ -71,7 +71,7 @@
         : (request()->routeIs("home.index") ? null : $navigationSections->first());
     $hasNavigationContext = fn($section) => $section && ($section->has_sub_menu || $section->slug === "sc_workspace")
         && $section->subSections->count() > 1;
-    $showNavigationContext = $hasNavigationContext($navigationSections->firstWhere("id", $activeNavigationSection?->id));
+    $showNavigationContext = !request()->routeIs("sales.pos") && $hasNavigationContext($navigationSections->firstWhere("id", $activeNavigationSection?->id));
     $favoritesEnabled = \App\Services\System\General\AutomaticMasterDataService::enabled(
         \App\Services\System\General\AutomaticMasterDataService::MENU_FAVORITES
     ) && $allowedNavigationPages->contains("dom_route", "favorites.index");

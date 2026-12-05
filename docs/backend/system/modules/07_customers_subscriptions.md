@@ -6,6 +6,8 @@ Lista y administra las membresías asignadas a clientes por venta o por registro
 
 Membresías de clientes se encuentra en **Operaciones y clientes → Gestión de clientes**. Los planes disponibles para vender se configuran en **Catálogo comercial → Oferta comercial → Planes de membresía**.
 
+El listado permite ordenar por fecha de inicio con la opción **Ordenado por**. Cambiar el orden conserva los filtros aplicados y vuelve a la primera página. El servidor ordena el conjunto completo antes de paginar.
+
 ## Archivos
 
 - Ruta: `routes/System/Customers/TrackingSubscription.php`

@@ -39,6 +39,10 @@ final class CompanySettingService {
 
     public const REPORTS = "reports";
 
+    public const CATALOG = "catalog";
+    public const MAX_IMAGES_PER_ITEM = "max_images_per_item";
+    public const CATALOG_IMAGE_HARD_LIMIT = 10;
+
     private const DEFAULT_INTERNAL_CODE_PREFIXES = [
         self::TRANSFER_REFERENCE_PREFIX_KEY => self::DEFAULT_TRANSFER_REFERENCE_PREFIX,
         "product" => "PROD",
@@ -126,6 +130,7 @@ final class CompanySettingService {
             self::EXTERNAL_API => self::DEFAULT_EXTERNAL_API,
             self::LOYALTY => self::DEFAULT_LOYALTY,
             self::REPORTS => self::DEFAULT_REPORTS,
+            self::CATALOG => [self::MAX_IMAGES_PER_ITEM => self::CATALOG_IMAGE_HARD_LIMIT],
             Numbers::SETTINGS_GROUP => Numbers::DEFAULTS,
             default => []
         };
@@ -179,6 +184,13 @@ final class CompanySettingService {
 
         return array_key_exists($key, $values) ? $values[$key] : $default;
 
+    }
+
+    public static function catalogImageLimit(): int {
+        $value = self::value(self::CATALOG, self::MAX_IMAGES_PER_ITEM, self::CATALOG_IMAGE_HARD_LIMIT);
+        if(!is_int($value) && !is_string($value)) return self::CATALOG_IMAGE_HARD_LIMIT;
+        $limit = filter_var($value, FILTER_VALIDATE_INT, ["options" => ["min_range" => 1, "max_range" => self::CATALOG_IMAGE_HARD_LIMIT]]);
+        return $limit === false ? self::CATALOG_IMAGE_HARD_LIMIT : $limit;
     }
 
     public static function clearCache(): void {

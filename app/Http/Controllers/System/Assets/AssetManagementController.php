@@ -34,21 +34,25 @@ class AssetManagementController extends BaseController {
     /**
      * Get paginated list of branch assets
      */
-    public function list(Request $request): LengthAwarePaginator {
+    public function list(Request $request): JsonResponse {
 
         $branchId = intval($request->input("branch_id"));
+        $direction = $this->getSortableFilters($request)["sort_direction"] ?? "asc";
 
         $branch = AssetManagementService::validateBranch($branchId);
 
         if(!Utilities::isDefined($branch)) {
 
-            return new LengthAwarePaginator([], 0, 1, 1, ["path" => ""]);
+            return response()->json(new LengthAwarePaginator([], 0, 1, 1, ["path" => ""]));
 
         }
 
         $perPage = $this->getPerPage($request, Utilities::$per_page_max);
 
-        return AssetManagementService::getBranchAssetsList($branch->id, $perPage);
+        return response()->json(
+            AssetManagementService::getBranchAssetsList($branch->id, $perPage, $direction)->toArray()
+            + ["assigned_asset_ids" => AssetManagementService::getAssignedAssetIds($branch->id)]
+        );
 
     }
 

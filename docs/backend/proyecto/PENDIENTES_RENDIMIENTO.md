@@ -48,8 +48,36 @@ Se preparó una base aislada con 2.000.000 de clientes antes de aplicar la prior
 
 **Pendiente de benchmarking**. La ficha incorpora Resumen como primera pestaña autorizada, con agregado completo y filtros fijados a una caja; Movimientos y Resumen dejan de tener páginas independientes. Se conservan los permisos internos y el directorio mínimo. Quedan pendientes planes del agregado y distribución por método con millones de turnos/movimientos, búsquedas sin fechas, cambios de método, memoria y bytes, retorno a pestañas e invalidación tras operaciones concurrentes. La validación funcional de dos tenants y la revisión de menú/ficha no acreditan escala. [Revisión de la consolidación](../../frontend/calidad/CASH_REGISTER_SUMMARY_REVIEW.md). Las cifras anteriores permanecen ligadas a sus revisiones.
 
+### Gastos dentro de Movimientos · 2026-12-04
+
+**Pendiente de benchmarking**. Cajas incorpora una vista global de Movimientos con fuentes independientes de movimientos y gastos, diez filas por cursor, proyecciones específicas, detalle por ID y filtros conservados. Registrar gasto reutiliza la transacción vigente; un gasto sin caja no genera ledger ni modifica un saldo. Quedan pendientes planes SQL y distribución por caja/sucursal, filtros sin fechas y de afectación, cursores profundos, exportación, caché de opciones, memoria/transporte y concurrencia de registro/anulación/cierre a escala. La prueba funcional aislada y la revisión visual no acreditan millones de registros ni alta disponibilidad medida. [Revisión de la integración](../../frontend/calidad/CASH_EXPENSE_INTEGRATION_REVIEW.md). Ejecutar sólo al retomar esa etapa.
+
+### Modales financieros y configuración de cajas en Sucursales · 2026-12-04
+
+**Pendiente de benchmarking**. Registrar movimiento/gasto mantiene las consultas, cursores y servicios financieros, con formularios modales y opciones bajo demanda. El alta y la edición manual de cajas pasan a Sucursales con autorización conjunta y contexto fijado en el servidor. Falta medir apertura/cierre de modales, opciones de turnos, retorno al cursor, carga de cajas por sucursal, bloqueos de configuración y operaciones concurrentes a escala. La verificación funcional en bases aisladas no acredita millones ni alta disponibilidad medida. [Revisión del flujo](../../frontend/calidad/CASH_TRANSACTION_MODAL_REVIEW.md). No ejecutar como requisito automático de esta entrega.
+
+### Pisos y mesas configurados desde Sucursales · 2026-12-04
+
+**Pendiente de benchmarking**. La configuración física se consulta dentro de una sucursal, con proyecciones específicas y selección de piso en la interfaz; POS conserva lectura y atención. Quedan pendientes planes SQL del listado de pisos y mesas, transporte/memoria del plano, cambios de piso, escrituras simultáneas de configuración y apertura de atención, y caché por actor/tenant. La sincronización visible cada30 segundos y al recuperar foco requiere medir carga con múltiples terminales, transporte y recuperación tras desconexión a escala; sus pruebas actuales son funcionales. La prueba de permisos, aislamiento, integridad y la revisión visual no acreditan una campaña de escala. [Revisión del traslado](../../frontend/calidad/BRANCH_RESTAURANT_LAYOUT_REVIEW.md) · [Sincronización con POS](../../frontend/calidad/RESTAURANT_LAYOUT_SYNC_REVIEW.md). Ejecutar estas mediciones sólo cuando el usuario retome rendimiento; conservar las evidencias históricas de operaciones del restaurante.
+
+### Ciclo completo de POS restaurante · 2026-12-04
+
+**Pendiente de benchmarking**. La [validación funcional y visual](../../frontend/calidad/RESTAURANT_POS_CYCLE_REVIEW.md) cubre abrir mesa, pedidos, cocina y cobro con efectivo y tarjeta, stock/costo, saldos, permisos, tenant y rollback. Quedan pendientes las mediciones con múltiples terminales, aperturas simultáneas, pedidos modificados durante la revisión del cobro, doble cobro concurrente, venta frente a cierre de caja, bloqueos, latencia, memoria y transporte a escala. La repetición secuencial y las comprobaciones con dos tenants no acreditan concurrencia multiproceso ni millones de registros. Ejecutar esas campañas sólo cuando el usuario retome rendimiento; conservar las evidencias anteriores.
+
+### Cancelación de atenciones y anulación de ventas de restaurante · 2026-12-04
+
+**Pendiente de benchmarking**. La [validación funcional y visual](../../frontend/calidad/RESTAURANT_POS_REVERSAL_REVIEW.md) comprueba cierre de detalles/pausas, mesa reutilizada, permisos/tenant, reposición configurable y ausencia de reembolso automático. El bloqueo atención → detalle y la recarga de venta dentro de la transacción protegen el estado actual; los reintentos secuenciales no acreditan concurrencia multiproceso. Quedan pendientes carreras de cocina frente a cancelación, cobro frente a cancelación, doble anulación simultánea, reposición frente a otras escrituras de inventario, esperas/deadlocks, latencia, memoria y coste de auditoría con distribuciones representativas. Ejecutar sólo cuando el usuario retome rendimiento; conservar las evidencias anteriores sin trasladar sus cifras a este flujo.
+
+### Reembolso explícito de ventas anuladas de restaurante · 2026-12-04
+
+**Pendiente de benchmarking**. El flujo registra un reembolso total con detalle por pago, salida compensatoria en turno abierto, token de revisión, bloqueo transaccional y unicidad por venta/pago. La [validación funcional](../../frontend/calidad/RESTAURANT_POS_REFUND_REVIEW.md) comprueba permisos, tenant, históricos, saldos y ausencia de nuevos efectos de stock. Quedan pendientes planes de las proyecciones y conciliación por método, selección de turnos con distribución desigual, carreras de doble reembolso y cierre de caja, esperas/deadlocks, latencia, memoria y coste de índices/auditoría a escala. Los reintentos secuenciales no acreditan concurrencia multiproceso. Ejecutar sólo cuando el usuario retome rendimiento y conservar las métricas históricas en su revisión original.
+
 ## Evidencia histórica conservada
 
 Los informes de [Caja](../system/benchmarks) y las revisiones de [errores HTTP](../seguridad/ERROR_REFERENCES.md) conservan sus datasets, escenarios, hashes y límites. Se deben citar por fecha y revisión del código. No se trasladan sus cifras a Clientes u otro módulo, ni se convierten muestreos de servicios o barridos SQL en recorridos HTTP o exportaciones completas.
 
 Los hallazgos y mediciones que una campaña nueva no pueda completar permanecen aquí con el motivo y la siguiente acción concreta. La entrega debe distinguir claramente **funcionalidad comprobada**, **escala comprobada** y **trabajo pendiente**.
+
+## Adopción del estándar de Clientes · 2026-12-04
+
+La [revisión transversal de interfaz](../../frontend/calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra pruebas funcionales y de presentación de los catálogos y directorios afectados. No acredita nuevas mediciones de escala. Se conserva la evidencia histórica de cada módulo y quedan pendientes, para cuando se solicite retomar rendimiento, las mediciones de sus consultas, importaciones y exportaciones bajo los límites de negocio vigentes.

@@ -64,7 +64,7 @@ class StockManagementService {
     ) {
 
         return self::applyStockFilters(
-            self::applySituationFilter(self::stockQuery($warehouseId, $search), $situation, $warehouseId),
+            self::applySituationFilter(self::stockQuery($warehouseId, $search, ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc"), $situation, $warehouseId),
             $filters,
             $warehouseId
         )
@@ -80,7 +80,7 @@ class StockManagementService {
     ): Collection {
 
         return self::applyStockFilters(
-            self::applySituationFilter(self::stockQuery($warehouseId, $search), $situation, $warehouseId),
+            self::applySituationFilter(self::stockQuery($warehouseId, $search, ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc"), $situation, $warehouseId),
             $filters,
             $warehouseId
         )
@@ -97,7 +97,7 @@ class StockManagementService {
 
         return self::applyStockFilters(
             self::applySituationFilter(
-                self::consolidatedStockQuery($search, $allowedWarehouseIds),
+                self::consolidatedStockQuery($search, $allowedWarehouseIds, ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc"),
                 $situation,
                 null,
                 $allowedWarehouseIds
@@ -121,7 +121,7 @@ class StockManagementService {
 
         return self::applyStockFilters(
             self::applySituationFilter(
-                self::consolidatedStockQuery($search, $allowedWarehouseIds),
+                self::consolidatedStockQuery($search, $allowedWarehouseIds, ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc"),
                 $situation,
                 null,
                 $allowedWarehouseIds
@@ -137,7 +137,8 @@ class StockManagementService {
 
     private static function consolidatedStockQuery(
         string $search,
-        ?array $allowedWarehouseIds
+        ?array $allowedWarehouseIds,
+        string $sortDirection
     ): Builder {
 
         return Item::query()
@@ -168,7 +169,7 @@ class StockManagementService {
                 });
 
             })
-            ->orderBy("name");
+            ->orderBy("name", $sortDirection)->orderBy("id");
 
     }
 
@@ -201,7 +202,8 @@ class StockManagementService {
 
     private static function stockQuery(
         int $warehouseId,
-        string $search = ""
+        string $search = "",
+        string $sortDirection = "asc"
     ): Builder {
 
         $query = Item::query()
@@ -233,7 +235,7 @@ class StockManagementService {
 
         }
 
-        return $query->orderBy("name");
+        return $query->orderBy("name", $sortDirection)->orderBy("id");
 
     }
 
@@ -488,13 +490,13 @@ class StockManagementService {
 
     }
 
-    public static function getProductTraceability(int $warehouseId, int $itemId, int $perPage) {
+    public static function getProductTraceability(int $warehouseId, int $itemId, int $perPage, string $direction = "desc") {
 
         return InventoryMovementService::getKardexQuery(["warehouse_id" => $warehouseId, "item_id" => $itemId])
             ->setEagerLoads([])
             ->with("user:id,name")
             ->select(["id", "warehouse_id", "item_id", "user_id", "movement_type", "origin_type", "quantity_before", "quantity_change", "quantity_after", "reason", "created_at", "metadata"])
-            ->orderByDesc("id")
+            ->orderBy("id", $direction === "asc" ? "asc" : "desc")
             ->paginate($perPage)
             ->through(static fn($movement): array => [
                 "id" => $movement->id,
@@ -520,7 +522,7 @@ class StockManagementService {
     public static function getKardexReport(array $filters): Collection {
 
         return InventoryMovementService::getKardexQuery($filters, self::stockItemFilterQuery($filters))
-            ->orderByDesc("id")
+            ->orderBy("id", ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc")
             ->get();
 
     }
@@ -554,7 +556,8 @@ class StockManagementService {
             $warehouseId,
             $status,
             (string) ($filters["product_search"] ?? ""),
-            (string) ($filters["minimum_status"] ?? "")
+            (string) ($filters["minimum_status"] ?? ""),
+            (string) ($filters["sort_direction"] ?? "desc")
         )->paginate($perPage);
 
         if($status !== "open") {
@@ -588,11 +591,17 @@ class StockManagementService {
 
     }
 
-    public static function stockAlertsQuery(int $warehouseId, string $status = "open", string $productSearch = "", string $minimumStatus = ""): Builder|QueryBuilder {
+    public static function stockAlertsQuery(
+        int $warehouseId,
+        string $status = "open",
+        string $productSearch = "",
+        string $minimumStatus = "",
+        string $direction = "desc"
+    ): Builder|QueryBuilder {
 
         if($status === "open") {
 
-            return self::stockAlertsReportQuery($warehouseId, $productSearch, $minimumStatus);
+            return self::stockAlertsReportQuery($warehouseId, $productSearch, $minimumStatus, $direction);
 
         }
 
@@ -621,15 +630,20 @@ class StockManagementService {
                 "warehouseItem.item.measurementUnit:id,abbreviation",
             ])
             ->when($status === "resolved", fn($query) => $query->with("resolvedBy:id,name"))
-            ->orderByDesc("inventory_stock_alerts.detected_at")
-            ->orderByDesc("inventory_stock_alerts.id");
+            ->orderBy("inventory_stock_alerts.detected_at", $direction === "asc" ? "asc" : "desc")
+            ->orderBy("inventory_stock_alerts.id", $direction === "asc" ? "asc" : "desc");
 
         return self::filterAlertMinimum($query, $minimumStatus, Numbers::sqlRound("inventory_stock_alerts.minimum_stock"));
 
     }
 
     /** Filas planas para exportación: evita hidratar modelos, accessors y relaciones por alerta. */
-    public static function stockAlertsReportQuery(int $warehouseId, string $productSearch = "", string $minimumStatus = ""): QueryBuilder {
+    public static function stockAlertsReportQuery(
+        int $warehouseId,
+        string $productSearch = "",
+        string $minimumStatus = "",
+        string $direction = "desc"
+    ): QueryBuilder {
 
         $quantity = Numbers::sqlRound("SUM(quantity)");
         $minimum = Numbers::sqlRound("SUM(minimum_stock)");
@@ -676,7 +690,8 @@ class StockManagementService {
         $query = self::filterAlertProducts($query, $productSearch, "products");
 
         return self::filterAlertMinimum($query, $minimumStatus, "COALESCE(stock.minimum_stock, 0)")
-            ->orderByDesc("detected.detected_at")
+            ->when($direction === "asc", fn($query) => $query->orderByRaw("detected.detected_at IS NULL"))
+            ->orderBy("detected.detected_at", $direction === "asc" ? "asc" : "desc")
             ->orderBy("products.name")
             ->orderBy("products.id");
 

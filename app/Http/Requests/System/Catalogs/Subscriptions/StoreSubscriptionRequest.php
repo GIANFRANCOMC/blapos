@@ -6,12 +6,15 @@ namespace App\Http\Requests\System\Catalogs\Subscriptions;
 
 use App\Helpers\System\{Numbers};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
+use App\Http\Requests\System\Concerns\ValidatesCatalogImages;
 use App\Http\Requests\System\Concerns\{ValidatesCatalogCommission, ValidatesInternalCodePrefix};
 use App\Rules\System\Catalogs\{DelimitedArrayTextLength};
 use App\Rules\System\Defaults\{ExistsInTenant, UniqueInTenant};
 use Illuminate\Validation\{Validator};
 
 class StoreSubscriptionRequest extends CompanyFormRequest {
+
+    use ValidatesCatalogImages;
 
     use ValidatesCatalogCommission, ValidatesInternalCodePrefix;
 
@@ -43,6 +46,7 @@ class StoreSubscriptionRequest extends CompanyFormRequest {
         $maxValue = is_numeric($maximumPrice) && (float) $maximumPrice > 0 ? $maximumPrice : $companyMaximum;
 
         $validations = [
+            ...$this->catalogImageRules(),
             "internal_code" => ["bail", "required", "string", "max:50", $this->internalCodeWhitespaceRule(), $this->internalCodePrefixRule(), new UniqueInTenant("items", "internal_code", null, ["type" => "subscription"], "código interno")],
             "name" => "required|string|max:100",
             "description" => "nullable|string|max:100",

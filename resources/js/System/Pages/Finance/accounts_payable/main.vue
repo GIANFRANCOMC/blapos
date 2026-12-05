@@ -57,6 +57,10 @@
                         <button type="button" class="fg-button fg-button--secondary" @click="loadAccounts()">Reintentar</button>
                     </FgEmptyState>
                     <template v-else-if="accounts.data?.length">
+                        <div class="fg-list-heading">
+                            <h2 class="fg-section-title">{{ appliedFilters?.search?.trim() ? 'Resultados de «' + appliedFilters.search.trim() + '»' : 'Cuentas por pagar registradas' }}</h2>
+                            <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:model-value="changeSort"/>
+                        </div>
                         <ResponsiveTable class="fg-sales-table-scroll">
                             <table role="table" class="fg-table fg-record-table fg-receivables-table mb-0">
                                 <thead role="rowgroup" class="fg-table-header-surface">
@@ -129,8 +133,8 @@
                     <FgEmptyState v-else-if="detailError" title="No se pudo cargar el cronograma" description="Vuelve a intentar para consultar las cuotas de esta compra.">
                         <button type="button" class="fg-button fg-button--secondary" @click="openDetail(selectedAccount)">Reintentar</button>
                     </FgEmptyState>
-                    <div v-else class="table-responsive">
-                        <table class="table fg-entity-table mb-0">
+                    <ResponsiveTable v-else>
+                        <table class="fg-table fg-entity-table mb-0">
                             <thead class="fg-table-header-surface">
                                 <tr><th>Cuota</th><th>Vencimiento</th><th class="text-end">Importe</th><th class="text-end">Pagado</th><th class="text-end">Pendiente</th><th>Estado</th></tr>
                             </thead>
@@ -145,7 +149,7 @@
                                 </tr>
                             </tbody>
                         </table>
-                    </div>
+                    </ResponsiveTable>
                 </section>
             </section>
         </div>
@@ -153,6 +157,7 @@
 </template>
 
 <script>
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
@@ -168,10 +173,12 @@ import SearchInput from "@System/Components/Generics/SearchInput.vue";
 
 export default {
     mixins: [InitialPageMixin],
-    components: {FgPageHeader, FgEmptyState, FgListLoading, FgResponsiveFilters, FgField, ResponsiveTable, SearchInput},
+    components: {ListOrderSelect, FgPageHeader, FgEmptyState, FgListLoading, FgResponsiveFilters, FgField, ResponsiveTable, SearchInput},
     name: "AccountsPayableMain",
     data() {
         return {
+            sortDirection: "priority",
+            sortOptions: [{code: "priority", label: "Prioridad de pago"}, {code: "asc", label: "Vencimiento más próximo"}, {code: "desc", label: "Vencimiento más lejano"}],
             config: Requests.config({entity: "accounts_payable"}),
             accounts: {data: [], links: []},
             summary: {accounts: 0, overdue_accounts: 0, amounts: []},
@@ -202,6 +209,11 @@ export default {
         await this.loadInitialParams(() => this.loadAccounts());
     },
     methods: {
+        changeSort(direction) {
+            if(this.loading || direction === this.sortDirection || !["priority", "asc", "desc"].includes(direction)) return;
+            this.sortDirection = direction;
+            return this.loadAccounts();
+        },
         searchAccounts() {
             if(this.loading.list) return;
             this.appliedFilters = {...this.filters};
@@ -216,7 +228,7 @@ export default {
             try {
                 this.accounts = Requests.emptyPagination();
                 this.summary = {accounts: 0, overdue_accounts: 0, amounts: []};
-                const result = await Requests.get({route: pageUrl || this.config.routes.list, data: this.appliedFilters});
+                const result = await Requests.get({route: pageUrl || this.config.routes.list, data: {...this.appliedFilters, sort_direction: this.sortDirection}});
 
                 this.listError = !Requests.valid({result});
                 if(this.listError) return;

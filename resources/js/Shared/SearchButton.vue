@@ -1,15 +1,18 @@
 <template>
     <button
         ref="button"
-        type="button"
-        class="fg-button fg-button--search waves-effect waves-light"
+        :type="type"
         :class="buttonClass"
-        title="Buscar"
-        aria-label="Buscar"
+        :title="label"
+        :aria-label="label"
+        :disabled="disabled || loading"
+        :aria-busy="loading || undefined"
         data-bs-toggle="tooltip"
         data-bs-placement="top"
         @click="search">
-        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <i v-if="loading" class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+        <i v-else class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <span>{{ label }}</span>
     </button>
 </template>
 
@@ -19,10 +22,11 @@ import {tooltipOptionsFor} from "@System/Helpers/TooltipOptions.js";
 export default {
     name: "SearchButton",
     props: {
-        buttonClass: {
-            type: String,
-            default: ""
-        }
+        type: {type: String, default: "button"},
+        buttonClass: {type: String, default: "fg-button"},
+        label: {type: String, default: "Buscar"},
+        disabled: Boolean,
+        loading: Boolean
     },
     emits: ["click"],
     mounted() {

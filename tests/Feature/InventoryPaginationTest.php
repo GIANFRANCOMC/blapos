@@ -57,6 +57,18 @@ final class InventoryPaginationTest extends TestCase {
         $stockDefault = $controller->list($defaultRequest);
         $this->assertSame(10, $stockDefault->perPage());
         $this->assertCount(10, $stockDefault->items());
+
+        $stockFilters = ["warehouse_id" => $warehouseId, "product_search" => "PROD-00001"];
+        $expectedNames = DB::table("items")
+            ->where("internal_code", "like", "%PROD-00001%")
+            ->orderByDesc("name")->orderBy("id")->pluck("name")->all();
+        $this->assertCount(10, $expectedNames);
+        $descendingFilters = $stockFilters + ["sort_direction" => "desc"];
+        $descending = $controller->list(Request::create("/inventory/list", "GET", $descendingFilters + ["per_page" => 5]));
+        $this->assertSame(10, $descending->total());
+        $this->assertSame(array_slice($expectedNames, 0, 5), $descending->getCollection()->pluck("name")->all());
+        $this->assertSame($expectedNames, (new InventoryReportExport("stock", $descendingFilters))->collection()->pluck("name")->all());
+
         $movementsDefault = $controller->movements($defaultRequest);
         $this->assertSame(10, $movementsDefault->perPage());
         $this->assertCount(min(10, $movementCount), $movementsDefault->items());

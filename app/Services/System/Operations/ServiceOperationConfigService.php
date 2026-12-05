@@ -11,6 +11,15 @@ final class ServiceOperationConfigService extends BaseConfigService {
 
     protected const USER_SCOPED_CACHE = true;
 
+    /** The reference cache must never retain the actor's mutable action capabilities. */
+    public static function getInitParams(string $page, int $userId): stdClass {
+        $params = clone parent::getInitParams($page, $userId);
+        $params->config = clone $params->config;
+        $params->config->actions = ServiceOperationActions::forActor($userId);
+
+        return $params;
+    }
+
     protected static function getCachePrefix(): string {
 
         return "service_operations";

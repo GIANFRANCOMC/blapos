@@ -28,12 +28,12 @@ export function config({entity = "", type = "", extras = null}) {
 
 }
 
-export function get({route = "", data = {}, showAlert = false}) {
+export function get({route = "", data = {}, showAlert = false, signal}) {
 
 	return new Promise((resolve, reject) => {
 
         let requestUrl    = currentQueryRoute(route, data),
-            requestConfig = {timeout: DEFAULT_GET_TIMEOUT_MS};
+            requestConfig = {timeout: DEFAULT_GET_TIMEOUT_MS, ...(signal ? {signal} : {})};
 
         let params = {...data};
 
@@ -43,12 +43,22 @@ export function get({route = "", data = {}, showAlert = false}) {
 		.get(requestUrl, requestConfig)
 		.then(response => {
 
+            if(signal?.aborted) {
+                resolve({bool: false, cancelled: true});
+                return;
+            }
+
             applyGeneralConfig(response.data?.config?.generalConfig);
 
 			resolve({data: response.data, bool: true});
 
 		})
         .catch(error => {
+
+            if(signal?.aborted || error?.code === "ERR_CANCELED") {
+                resolve({bool: false, cancelled: true});
+                return;
+            }
 
             const status = error?.response?.status;
             const errorData = error?.response?.data;
@@ -77,7 +87,7 @@ export function get({route = "", data = {}, showAlert = false}) {
 		})
 		.finally(() => {
 
-			Alerts.tooltips({});
+			if(!signal?.aborted) Alerts.tooltips({});
 
 		});
 
@@ -432,7 +442,6 @@ export function generateRoutes({entity, requestRoute}) {
     const resourcePaths = {
         cash_registers: "cashRegisters",
         "cash-sessions": "cashRegisters/sessions",
-        misc_expenses: "cashRegisters/miscExpenses"
     };
     const resourcePath = resourcePaths[entity] || entity;
     const baseRoutes = {

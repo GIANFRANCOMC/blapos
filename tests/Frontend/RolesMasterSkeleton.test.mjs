@@ -16,9 +16,9 @@ test("Roles cubre solo los parámetros iniciales con un skeleton proporcional", 
     assert.match(page, /<RolesSkeleton v-if="initialLoading"\/>[\s\S]*?<main v-else class="fg-entity fg-roles">/);
     assert.match(page, /await this\.initParams\(\)[\s\S]*?finally \{[\s\S]*?this\.initialLoading = false[\s\S]*?await this\.listRoles\(\{\}\)/);
     assert.doesNotMatch(page, /Alerts\.swals\(\{type: "initParams"\}\)/);
-    assert.match(page, /<tr class="fg-table__state" v-if="loading">[\s\S]*?<Loader\/>/);
+    assert.match(page, /<tr class="fg-table__state" v-if="loading"[^>]*>[\s\S]*?<FgListLoading label="Buscando perfiles de acceso…"\/>/);
     assert.match(skeleton, /role="status" aria-live="polite" aria-label="Cargando perfiles de acceso"/);
-    assert.match(skeleton, /fg-filter-bar[\s\S]*?fg-entity-list[\s\S]*?colspan="5" class="py-4"><Loader\/>/);
+    assert.match(skeleton, /fg-filter-bar[\s\S]*?class="fg-table fg-entity-table mb-0 fg-record-table"[\s\S]*?colspan="5"><FgListLoading label="Cargando perfiles de acceso…"\/>/);
     assert.match(readSharedSkeleton(), /height: var\(--fg-control-height, 36px\)/);
     assert.match(readSharedSkeleton(), /@media \(prefers-reduced-motion: reduce\)/);
     assert.match(entry, /Organizations\/roles\/skeleton\.css/);
@@ -47,7 +47,7 @@ test("la documentación general define el skeleton inicial como estándar", () =
 
     assert.match(general, /### Carga inicial con skeleton/);
     assert.match(general, /InitialPageMixin.*PageSkeleton/);
-    assert.match(general, /Loader.*fg-table__state/);
+    assert.match(general, /FgListLoading.*fg-table__state/);
     assert.match(general, /liberar `initialLoading` en el `finally`/);
     assert.match(guide, /ESTANDARES_UI\.md#carga-inicial-con-skeleton/);
 });

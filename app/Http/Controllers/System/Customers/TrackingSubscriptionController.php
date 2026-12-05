@@ -45,7 +45,7 @@ class TrackingSubscriptionController extends BaseController {
             "start_date" => $request->input("start_date"),
             "end_date" => $request->input("end_date"),
             "status" => $request->input("status"),
-        ];
+        ] + $request->validate(["sort_direction" => ["sometimes", "in:asc,desc"]]);
 
         $perPage = $this->getPerPage($request, Utilities::$per_page_default);
 

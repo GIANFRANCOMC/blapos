@@ -14,10 +14,13 @@ final class AccountsPayableService {
 
     public function paginate(int $userId, array $filters, int $perPage): LengthAwarePaginator {
 
-        $paginator = $this->query($userId, $filters)
-            ->with($this->listRelations())
-            ->orderByRaw("CASE WHEN status IN ('paid', 'canceled') THEN 1 ELSE 0 END")
-            ->orderBy("due_date")
+        $query = $this->query($userId, $filters)->with($this->listRelations());
+        $direction = $filters["sort_direction"] ?? null;
+        if(!in_array($direction, ["asc", "desc"], true)) {
+            $query->orderByRaw("CASE WHEN status IN ('paid', 'canceled') THEN 1 ELSE 0 END");
+        }
+
+        $paginator = $query->orderBy("due_date", $direction === "desc" ? "desc" : "asc")
             ->orderByDesc("id")
             ->paginate($perPage);
 

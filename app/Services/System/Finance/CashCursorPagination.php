@@ -24,6 +24,8 @@ final class CashCursorPagination {
         "registerExpenses" => "expense_date",
         "movements" => "occurred_at",
         "miscExpenses" => "expense_date",
+        "workspaceMovements" => "occurred_at",
+        "workspaceExpenses" => "expense_date",
     ];
 
     private const FILTERS = [
@@ -33,6 +35,8 @@ final class CashCursorPagination {
         "registerExpenses" => ["search", "branch_id", "cash_register_id", "status", "date_from", "date_to", "_scope"],
         "movements" => ["search", "branch_id", "cash_register_id", "cash_session_id", "user_id", "payment_method_id", "movement_type", "date_from", "date_to"],
         "miscExpenses" => ["word", "branch_id", "status", "date_from", "date_to"],
+        "workspaceMovements" => ["search", "branch_id", "cash_register_id", "cash_session_id", "user_id", "payment_method_id", "movement_type", "date_from", "date_to", "_scope"],
+        "workspaceExpenses" => ["search", "branch_id", "status", "cash_source", "date_from", "date_to", "_scope"],
     ];
 
     public static function paginate(Builder $query, string $entity, array $filters, int $perPage, ?int $actorId, ?string $token = null, ?Closure $fetch = null): CashCursorPaginator {
@@ -42,8 +46,9 @@ final class CashCursorPagination {
         $filters = self::normalizedFilters($entity, $filters);
         $cursor = self::decode($token, $entity, $filters, $perPage, $actorId);
         $previous = $cursor?->pointsToPreviousItems() ?? false;
-        $direction = $previous ? "asc" : "desc";
-        $operator = $previous ? ">" : "<";
+        $ascending = ($filters["sort_direction"] ?? null) === "asc";
+        $direction = $ascending !== $previous ? "asc" : "desc";
+        $operator = $direction === "asc" ? ">" : "<";
         $dateColumn = $query->getModel()->qualifyColumn($date);
         $idColumn = $query->getModel()->qualifyColumn("id");
         $query = (clone $query)->reorder()->orderBy($dateColumn, $direction)->orderBy($idColumn, $direction);
@@ -66,6 +71,7 @@ final class CashCursorPagination {
         if(in_array($entity, ["registerSessions", "registerMovements", "registerExpenses"], true)) {
             unset($parameters["filter"]["cash_register_id"], $parameters["filter"]["branch_id"], $parameters["filter"]["_scope"]);
         }
+        unset($parameters["filter"]["_scope"]);
 
         $parameters["per_page"] = $perPage;
 
@@ -159,7 +165,7 @@ final class CashCursorPagination {
 
     private static function normalizedFilters(string $entity, array $filters): array {
 
-        $normalized = [];
+        $normalized = ($filters["sort_direction"] ?? null) === "asc" ? ["sort_direction" => "asc"] : [];
 
         foreach(self::FILTERS[$entity] ?? [] as $key) {
 
@@ -196,7 +202,7 @@ final class CashCursorPagination {
 
         }
 
-        $dateOnly = in_array($entity, ["miscExpenses", "registerExpenses"], true);
+        $dateOnly = in_array($entity, ["miscExpenses", "registerExpenses", "workspaceExpenses"], true);
         $format = $dateOnly ? "!Y-m-d" : "!Y-m-d H:i:s";
 
         if(!preg_match($dateOnly ? "/\\A[0-9]{4}-[0-9]{2}-[0-9]{2}\\z/" : "/\\A[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?\\z/", $date)) {

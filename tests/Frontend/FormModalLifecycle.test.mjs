@@ -11,6 +11,17 @@ const {descriptor, errors} = parse(source); assert.deepEqual(errors, []);
 const options = new Function(descriptor.script.content.replace("export default", "return"))();
 const render = new Function("Vue", compile(descriptor.template.content, {mode: "function", prefixIdentifiers: true}).code)(Vue);
 
+test("FormModal bloquea el cierre durante el envío y vuelve a admitirlo al terminar", () => {
+    const calls = [];
+    const event = {preventDefault: () => calls.push("prevented")};
+    const vm = {closeDisabled: true, $emit: (...args) => calls.push(args)};
+    options.methods.onHide.call(vm, event);
+    assert.deepEqual(calls, ["prevented"]);
+    vm.closeDisabled = false;
+    options.methods.onHide.call(vm, event);
+    assert.deepEqual(calls, ["prevented", ["hide", event]]);
+});
+
 test("FormModal distingue hide inmediato de hidden final y entrega el evento original sin fabricar cierres", async () => {
     const emitted = [];
     let modal;

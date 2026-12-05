@@ -8,7 +8,7 @@
         tabindex="-1"
         role="dialog"
         aria-modal="true"
-        v-on="{ 'hide.bs.modal': event => $emit('hide', event), 'hidden.bs.modal': event => $emit('hidden', event) }"
+        v-on="{ 'hide.bs.modal': onHide, 'hidden.bs.modal': event => $emit('hidden', event) }"
         :aria-labelledby="titleId">
         <div class="modal-dialog modal-dialog-centered" :class="[modalSize, dialogClass]" role="document">
             <div :class="'fg-modal__content'">
@@ -42,7 +42,7 @@
                             v-if="showSubmit"
                             type="button"
                             :class="['fg-button', submitButtonClass]"
-                            :disabled="submitDisabled"
+                            :disabled="submitDisabled || closeDisabled"
                             @click="$emit('submit')">
                             <i v-if="submitButtonIcon" :class="submitButtonIcon" aria-hidden="true"></i>
                             <span>{{ resolvedSubmitButtonText }}</span>
@@ -132,11 +132,21 @@ export default {
 
             const entity = this.title.trim().match(/^(?:AGREGAR|EDITAR|CREAR|REGISTRAR)\s+(.+)$/i)?.[1];
 
+            if(/^EDITAR\s/i.test(this.title.trim())) return "Guardar cambios";
             return entity ? `Guardar ${entity.toLocaleLowerCase("es-PE")}` : "Guardar";
 
         },
         titleId() {
             return `${this.modalId}-title`;
+        }
+    },
+    methods: {
+        onHide(event) {
+            if(this.closeDisabled) {
+                event.preventDefault();
+                return;
+            }
+            this.$emit("hide", event);
         }
     }
 };

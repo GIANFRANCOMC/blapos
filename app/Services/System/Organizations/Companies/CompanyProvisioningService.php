@@ -253,6 +253,7 @@ final class CompanyProvisioningService {
             ],
             ["group" => "loyalty", "key" => "enabled", "value" => "false", "description" => "Activa el calculo de puntos para clientes en ventas confirmadas. Requiere reglas activas en loyalty_point_rules.", "value_type" => "boolean"],
             ["group" => "loyalty", "key" => "reverse_points_on_sale_cancellation", "value" => "true", "description" => "Revierte puntos ganados cuando se anula la venta que los origino.", "value_type" => "boolean"],
+            ["group" => CompanySettingService::CATALOG, "key" => CompanySettingService::MAX_IMAGES_PER_ITEM, "value" => "10", "description" => "Máximo de imágenes por ítem de catálogo: de 1 a 10 enlaces. La primera imagen es la portada.", "value_type" => "integer"],
             ["group" => "reports", "key" => "sale_share_ttl_minutes", "value" => "4320", "description" => "Tiempo de vigencia, en minutos, de los enlaces firmados para compartir o imprimir comprobantes de venta fuera de la sesion autenticada.", "value_type" => "integer"],
             ["group" => "inventory", "key" => "stock_alert_email_enabled", "value" => "false", "description" => "Activa el correo al abrir una alerta de stock mínimo.", "value_type" => "boolean"],
             ["group" => "inventory", "key" => "stock_alert_email_to", "value" => null, "description" => "Correo destino de las alertas de stock; usa el correo de la empresa cuando queda vacío.", "value_type" => "string"],

@@ -77,26 +77,23 @@ body.platform-body { margin: 0; background: radial-gradient(circle at 88% 0%, #e
 .form-control, .form-select, .input-group-text { border-color: #d8e0ea; }
 .form-control:focus, .form-select:focus { border-color: #75b5df; box-shadow: 0 0 0 .18rem rgba(11, 99, 169, .1); }
 
-.platform-toolbar { min-height: 66px; padding: 13px 16px; border-bottom: 1px solid var(--platform-border); display: flex; align-items: center; gap: .7rem; }
-.platform-search { min-width: 260px; max-width: 480px; flex: 1; position: relative; }
-.platform-search > i { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: #98a2b3; font-size: var(--fg-help-size); }
-.platform-search .form-control { width: 100%; padding-inline: 2.2rem; }
-.platform-search input:focus { border-color: #75b5df; box-shadow: 0 0 0 .18rem rgba(11, 99, 169, .08); }
-.platform-search__clear { position: absolute; right: .38rem; top: 50%; display: grid; place-items: center; width: 1.65rem; height: 1.65rem; padding: 0; border: 0; background: transparent; color: #64748b; transform: translateY(-50%); }
-.platform-search__clear:hover, .platform-search__clear:focus-visible { color: #0b63a9; }
-.platform-filter { width: 175px; }
-.platform-table th { padding: .7rem 1rem; color: var(--platform-muted); background: #fbfcfe; border-bottom-color: var(--platform-border); text-transform: uppercase; letter-spacing: .035em; }
-.platform-table td { padding: .8rem 1rem; border-bottom-color: #eef1f5; color: #344054; }
-.platform-table tbody tr { transition: background-color .14s ease; }
-.platform-table tbody tr:not(.fg-table__state):not(:has(.fg-empty, .fg-loader)):hover { background: #f8fbfe; }
-.platform-table code { color: #475467; background: #f3f5f8; padding: .2rem .4rem; border-radius: 5px; font-size: var(--fg-help-size); }
-.platform-table a { color: var(--platform-primary); text-decoration: none; }
-.platform-tenant-name { border: 0; background: none; display: inline-flex; align-items: center; gap: .55rem; color: #1d2939; padding: 0; }
-.platform-tenant-name span { width: 28px; height: 28px; display: grid; place-items: center; color: var(--platform-primary); background: var(--platform-primary-soft); border-radius: 8px; font-size: var(--fg-help-size); font-weight: var(--fg-title-weight); }
-.platform-tenant-name strong { font-size: var(--fg-body-size); }
-.platform-manage-button { display: inline-flex; align-items: center; gap: .45rem; color: var(--platform-primary); border: 1px solid #cfe3f3; background: #fff; border-radius: 9px; padding: .42rem .62rem; font-size: var(--fg-body-size); font-weight: var(--fg-label-weight); transition: .16s ease; }
-.platform-manage-button:hover { color: #fff; border-color: var(--platform-primary); background: var(--platform-primary); box-shadow: 0 5px 13px rgba(11, 99, 169, .15); }
-.platform-manage-button__arrow { margin-left: .12rem; font-size: var(--fg-micro-size); opacity: .7; }
+.platform-tenant-filters.fg-filters { grid-template-columns: minmax(0, 1fr) minmax(10rem, 16rem) auto; }
+.platform-tenant-filters > * { min-inline-size: 0; }
+.platform-tenant-filters .fg-filter-bar__actions { flex-wrap: wrap; }
+.platform-tenant-list { margin-block-start: var(--fg-space-4); }
+.platform-tenant-table code { color: var(--fg-text); font-size: var(--fg-help-size); overflow-wrap: anywhere; }
+.platform-tenant-table a { color: var(--fg-primary); overflow-wrap: anywhere; }
+.platform-tenant-name { display: inline-flex; align-items: center; gap: var(--fg-space-2); max-inline-size: 100%; padding: 0; border: 0; background: transparent; text-align: start; }
+.platform-tenant-name span { flex: 0 0 28px; block-size: 28px; display: grid; place-items: center; color: var(--fg-primary); background: var(--fg-primary-soft); border-radius: var(--fg-radius); font-size: var(--fg-help-size); font-weight: var(--fg-label-weight); }
+.platform-tenant-name strong { min-inline-size: 0; overflow-wrap: anywhere; }
+.platform-tenant-name:hover strong { color: var(--fg-primary); text-decoration: underline; }
+.platform-tenant-table .fg-record-table__actions .fg-button { white-space: nowrap; }
+@media (min-width: 768px) {
+  .platform-tenant-table { min-inline-size: 840px; }
+}
+@media (max-width: 767.98px) {
+  .platform-tenant-table .platform-provisioning-stage { max-inline-size: 16ch; }
+}
 .platform-status { display: inline-flex; align-items: center; padding: .25rem .55rem; border-radius: 999px; }
 .platform-status--active { color: var(--platform-success); background: #e9f8f0; }
 .platform-status--inactive { color: #475467; background: #f2f4f7; }
@@ -104,7 +101,7 @@ body.platform-body { margin: 0; background: radial-gradient(circle at 88% 0%, #e
 .platform-status--provisioning { color: #9a6700; background: #fff7d6; }
 .platform-status--provisioning_failed { color: #9f1d20; background: #fff0f0; }
 .platform-status--maintenance { color: #775306; background: #fff7d6; }
-.platform-pagination { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; color: var(--platform-muted); font-size: var(--fg-body-size); }
+.platform-pagination { display: flex; align-items: center; justify-content: space-between; color: var(--fg-muted); font-size: var(--fg-body-size); }
 .platform-pagination div { display: flex; align-items: center; gap: .65rem; }
 .platform-pagination button { width: 30px; height: 30px; border: 1px solid var(--platform-border); border-radius: 8px; color: #475467; background: #fff; }
 .platform-pagination button:disabled { opacity: .4; }
@@ -218,9 +215,7 @@ body.platform-body { margin: 0; background: radial-gradient(circle at 88% 0%, #e
   .platform-heading, .platform-heading--detail { align-items: stretch; flex-direction: column; }
   .platform-heading > .btn { align-self: flex-start; }
   .platform-kpi-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
-  .platform-toolbar { align-items: stretch; flex-wrap: wrap; }
-  .platform-search { min-width: 100%; }
-  .platform-filter { flex: 1; }
+  .platform-tenant-filters.fg-filters { grid-template-columns: minmax(0, 1fr); }
   .platform-tenant-status-bar { align-items: stretch; flex-direction: column; }
   .platform-tenant-status-bar .btn { align-self: flex-start; }
   .platform-module-grid { grid-template-columns: 1fr; }

@@ -14,6 +14,7 @@ final class StockTurnoverRequest extends AnalyticsPeriodRequest {
         return parent::rules() + [
             "warehouse_id" => ["nullable", "integer", "min:1"],
             "replenishment_only" => ["sometimes", "boolean"],
+            "sort_direction" => ["nullable", "in:priority,asc,desc"],
         ];
 
     }

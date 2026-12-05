@@ -81,8 +81,11 @@ test("Control de stock e Inventario usan la variante desplegable de producto", a
     for(const file of ["stock", "StockAlertsModal", "StockTraceabilityModal", "StockItemEditor", "kardex", "valued-kardex", "TransferDetailModal", "guides"]) {
         assert.match(read(directory + "/" + file + ".vue"), /<ProductIdentity\b[^>]*variant="expandable"/);
     }
-    for(const file of ["Catalogs/products/main.vue", "Catalogs/recipes/main.vue", "Sales/sales/main.vue", "Sales/sales/deliveries.vue", "Sales/pos/main.vue", "Purchases/purchases/main.vue"]) {
+    for(const file of ["Catalogs/products/main.vue", "Catalogs/recipes/main.vue", "Sales/sales/main.vue", "Sales/sales/deliveries.vue", "Purchases/purchases/main.vue"]) {
         assert.doesNotMatch(read("resources/js/System/Pages/" + file), /<ProductIdentity\b[^>]*variant="expandable"/);
+    }
+    for(const file of ["Sales/pos/main.vue", "Sales/pos/PosProductCard.vue"]) {
+        assert.match(read("resources/js/System/Pages/" + file), /<ProductIdentity\b[^>]*variant="expandable"/);
     }
     const withoutCodes = await renderProduct({name: "Producto sin códigos"}, "expandable");
     assert.match(withoutCodes, /Producto sin códigos/);

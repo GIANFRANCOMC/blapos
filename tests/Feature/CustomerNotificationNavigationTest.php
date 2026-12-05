@@ -34,8 +34,9 @@ final class CustomerNotificationNavigationTest extends TestCase {
         $this->assertSame("communications", $layout["retired_groups"][10]);
         $this->assertDatabaseMissing("sub_sections", ["id" => 44]);
         $this->assertDatabaseMissing("menu_groups", ["id" => 10]);
-        $this->assertDatabaseHas("sub_sections", ["id" => 45, "section_id" => 2, "menu_group_id" => 11, "order" => 3, "dom_route" => "book_complaints.index"]);
-        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 45, "sub_section_order" => NavigationOrder::item(2, 3)]);
+        $this->assertDatabaseHas("sub_sections", ["id" => 45, "section_id" => 2, "menu_group_id" => 11, "order" => 2, "dom_route" => "book_complaints.index"]);
+        $this->assertDatabaseHas("menu_groups", ["id" => 11, "section_id" => 2, "order" => 4]);
+        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 45, "sub_section_order" => NavigationOrder::item(4, 2)]);
         $this->assertStringContainsString("notificaciones", DB::table("sub_sections")->where("id", 40)->value("description"));
         $this->assertFalse(Route::has("tracking_notifications.index"));
         foreach(["customers.notifications", "customers.notifications.show", "customers.retryNotification"] as $route) $this->assertTrue(Route::has($route));
@@ -171,7 +172,7 @@ final class CustomerNotificationNavigationTest extends TestCase {
             ["sub_section_id" => 45, "is_favorite" => true, "visible_in_menu" => false],
         ]], $preferences);
         $this->assertEquals($permissionBefore, DB::table("role_sub_sections")->where("role_id", $role)->where("sub_section_id", 45)->first());
-        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 45, "status" => "inactive", "section_order" => NavigationOrder::section(2, 1), "sub_section_order" => NavigationOrder::item(2, 3)]);
+        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 45, "status" => "inactive", "section_order" => NavigationOrder::section(2, 1), "sub_section_order" => NavigationOrder::item(4, 3)]);
         $this->assertDatabaseHas("menu_groups", ["id" => 10, "status" => "inactive"]);
         $metricsBefore = DB::table("user_navigation_metrics")->orderBy("id")->get()->toJson();
         $permissionsBefore = DB::table("role_sub_sections")->orderBy("id")->get()->toJson();
@@ -240,6 +241,7 @@ final class CustomerNotificationNavigationTest extends TestCase {
     private function actions(int $role): ?array {
 
         $record = DB::table("role_sub_sections")->where("role_id", $role)->where("sub_section_id", 40)->first();
+
         return $record === null ? null : json_decode($record->actions, true);
 
     }

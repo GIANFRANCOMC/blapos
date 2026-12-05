@@ -515,6 +515,7 @@ class ReportController extends BaseController {
             "scope" => "nullable|in:sale,purchase,both",
             "date_from" => "nullable|date",
             "date_to" => "nullable|date|after_or_equal:date_from",
+            "sort_direction" => "nullable|in:asc,desc",
         ]);
 
         return response()->json([
@@ -523,7 +524,8 @@ class ReportController extends BaseController {
                 $validated["type"],
                 $validated["scope"] ?? "both",
                 $validated["date_from"] ?? null,
-                $validated["date_to"] ?? null
+                $validated["date_to"] ?? null,
+                $validated["sort_direction"] ?? null
             ),
         ]);
 

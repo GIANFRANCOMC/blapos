@@ -2,6 +2,7 @@
     <FileImportModal
         ref="importModal"
         :modal-id="modalId"
+        upload-title="2. Selecciona el archivo"
         :resource="resource"
         :instructions="`${intro} ${internalCodeImportHelp(internalCodePrefix)}`"
         :help="help"

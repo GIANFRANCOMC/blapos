@@ -24,6 +24,7 @@ final class ListHttpErrorsRequest extends HttpErrorReadRequest {
             "date_from" => ["nullable", "date_format:Y-m-d"],
             "date_to" => array_filter(["nullable", "date_format:Y-m-d", $this->filled("date_from") ? "after_or_equal:date_from" : null]),
             "per_page" => ["nullable", "integer", "between:1,50"],
+            "sort_direction" => ["nullable", "in:asc,desc"],
             "cursor" => ["nullable", "string", "max:4096"],
         ];
 
@@ -38,6 +39,7 @@ final class ListHttpErrorsRequest extends HttpErrorReadRequest {
             "date_from.date_format" => "Ingresa una fecha válida.",
             "date_to.date_format" => "Ingresa una fecha válida.",
             "date_to.after_or_equal" => "La fecha final debe ser igual o posterior a la inicial.",
+            "sort_direction.in" => "Selecciona un orden válido para la fecha.",
             "cursor.max" => "La página no es válida. Vuelve a buscar.",
         ];
 

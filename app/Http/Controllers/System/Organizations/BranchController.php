@@ -8,7 +8,8 @@ use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Organizations\Branches\{StoreBranchRequest, UpdateBranchRequest};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
-use App\Services\System\Organizations\Branches\{BranchConfigService, BranchService, SerieService};
+use App\Services\System\Organizations\Branches\{BranchCashRegisterService, BranchConfigService, BranchRestaurantLayoutService, BranchService, SerieService};
+use App\Services\System\Organizations\Roles\{RolePermissionService};
 use App\Services\System\Tenancy\{TenantCompanyContext};
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\{URL};
@@ -29,7 +30,17 @@ class BranchController extends BaseController {
 
         $page = $this->getPage($request);
 
-        return BranchConfigService::getInitParams($page, $this->getUserId());
+        $params = clone BranchConfigService::getInitParams($page, $this->getUserId());
+        $params->config = clone $params->config;
+        $params->config->cashRegisterActions = BranchCashRegisterService::actions($this->getAuthUser());
+        $params->config->restaurantLayoutActions = BranchRestaurantLayoutService::actions($this->getAuthUser());
+        $params->config->restaurantLayoutRoutes = BranchRestaurantLayoutService::routes();
+        $params->config->actions = [
+            "create" => RolePermissionService::canPerformAction($this->getAuthUser(), "branches.index", "create"),
+            "update" => RolePermissionService::canPerformAction($this->getAuthUser(), "branches.index", "update"),
+        ];
+
+        return $params;
 
     }
 
@@ -40,10 +51,10 @@ class BranchController extends BaseController {
      */
     public function list(Request $request) {
 
-        $filters = $this->getFilters($request);
+        $filters = $this->getSortableFilters($request);
         $perPage = $this->getPerPage($request, Utilities::$per_page_default);
 
-        return BranchService::getPaginatedList($filters, $perPage);
+        return BranchService::getPaginatedList($filters, $perPage, $this->getUserId());
 
     }
 
@@ -131,9 +142,7 @@ class BranchController extends BaseController {
 
     public function seriesAudit(Request $request): JsonResponse {
 
-        $filters = $request->only([
-            "branch_id", "serie_id", "user_id", "source", "action", "date_from", "date_to",
-        ]);
+        $filters = $this->seriesAuditFilters($request);
 
         return response()->json([
             "bool" => true,
@@ -148,9 +157,7 @@ class BranchController extends BaseController {
 
     public function exportSeriesAudit(Request $request) {
 
-        $rows = SerieService::auditQuery($request->only([
-            "branch_id", "serie_id", "user_id", "source", "action", "date_from", "date_to",
-        ]))->cursor();
+        $rows = SerieService::auditQuery($this->seriesAuditFilters($request))->cursor();
 
         return response()->streamDownload(function() use ($rows) {
 
@@ -242,4 +249,8 @@ class BranchController extends BaseController {
 
     }
 
+    private function seriesAuditFilters(Request $request): array {
+        return $request->only(["branch_id", "serie_id", "user_id", "source", "action", "date_from", "date_to"])
+            + $this->getSortableFilters($request);
+    }
 }

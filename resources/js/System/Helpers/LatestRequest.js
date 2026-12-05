@@ -17,3 +17,13 @@ export function createLatestRequest() {
         }
     };
 }
+
+export const LatestListRequestMixin = {
+    beforeUnmount() {this.entityListRequest?.cancel();},
+    methods: {
+        beginEntityListRequest() {
+            this.entityListRequest ??= createLatestRequest();
+            return this.entityListRequest.start();
+        }
+    }
+};

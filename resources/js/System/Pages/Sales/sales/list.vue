@@ -1,7 +1,7 @@
 <template>
     <FgPageHeader title="Listado de ventas" description="Consulta comprobantes y el estado de las ventas.">
         <template #actions>
-            <a class="fg-button" href="/sales/create"><i class="fa-solid fa-plus" aria-hidden="true"></i> Nueva venta</a>
+            <a v-if="actions.create" class="fg-button" href="/sales/create"><i class="fa-solid fa-plus" aria-hidden="true"></i> Nueva venta</a>
         </template>
     </FgPageHeader>
 
@@ -133,6 +133,10 @@
                 </div>
             </FgResponsiveFilters>
 
+            <div class="fg-list-heading">
+                <h2 class="fg-section-title">{{ lists.entity.appliedFilters?.sequential ? 'Resultados de «' + lists.entity.appliedFilters.sequential + '»' : 'Ventas registradas' }}</h2>
+                <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="lists.entity.extras.loading" @update:model-value="changeSort"/>
+            </div>
             <ResponsiveTable class="fg-sales-table-scroll">
                 <table role="table" class="mb-0 fg-table fg-record-table fg-record-table--list">
                     <thead role="rowgroup">
@@ -192,11 +196,13 @@
                                 </td>
                                 <td role="cell" class="fg-record-table__state">
                                     <StatusBadge :status="record.status" :formatted-status="record.formatted_status"/>
+                                    <span v-if="record.refund" class="fg-table-note">Reembolso registrado</span>
                                 </td>
                                 <td role="cell" class="fg-record-table__actions">
-                                    <TableActionsDropdown :label="`Acciones de ${record.serie_sequential}`">
+                                    <TableActionsDropdown :ref="`saleActions-${record.id}`" :label="`Acciones de ${record.serie_sequential}`">
                                         <li><button type="button" class="fg-menu__item" @click="modalActionsEntity({record})">Ver detalle</button></li>
-                                        <li v-if="record.status === 'active'"><button type="button" class="fg-menu__item" @click="cancelRecord({record})">Anular venta</button></li>
+                                        <li v-if="canCancelSale(record)"><button type="button" class="fg-menu__item" :disabled="cancelPending" @click="cancelRecord({record})">Anular venta</button></li>
+                                        <li v-if="canOpenRefund(record)"><button type="button" class="fg-menu__item" @click="openRefund(record, $event)">{{ record.refund ? 'Ver reembolso' : 'Registrar reembolso' }}</button></li>
                                     </TableActionsDropdown>
                                 </td>
                             </tr>
@@ -220,13 +226,17 @@
     </InitialLoadTransition>
     <PrintSale :modalId="forms.entity.createUpdate.extras.modals.actions.id" :data="forms.entity.createUpdate.extras.modals.actions.data">
         <template v-slot:extraGroupAppend>
-            <div v-if="['active'].includes(forms.entity.createUpdate.extras.modals.actions.data?.status)" class="col-xl-3 col-lg-3 col-md-3 col-sm-3">
-                <button class="fg-button fg-button--link fg-icon-danger" type="button" @click="cancelEntity({})">
+            <div v-if="canCancelSale(forms.entity.createUpdate.extras.modals.actions.data)" class="col-xl-3 col-lg-3 col-md-3 col-sm-3">
+                <button class="fg-button fg-button--link fg-icon-danger" type="button" :disabled="cancelPending" @click="cancelEntity({})">
                     <div class="badge bg-danger p-3 rounded mb-1">
                         <i class="fa-solid fa-rectangle-xmark"></i>
                     </div>
                     <span class="d-block fw-semibold text-danger">Anular venta</span>
                 </button>
+            </div>
+            <p v-if="forms.entity.createUpdate.extras.modals.actions.data?.status === 'canceled'" class="fg-help" role="status">{{ forms.entity.createUpdate.extras.modals.actions.data.refund ? 'Venta anulada con reembolso registrado.' : 'Venta anulada. La anulación no registra una devolución de dinero en caja.' }}</p>
+            <div v-if="canOpenRefund(forms.entity.createUpdate.extras.modals.actions.data)" class="col-12 text-center">
+                <button type="button" class="fg-button fg-button--secondary" @click="openRefund(forms.entity.createUpdate.extras.modals.actions.data, $event)">{{ forms.entity.createUpdate.extras.modals.actions.data.refund ? 'Ver reembolso' : 'Registrar reembolso' }}</button>
             </div>
             <div class="row g-2 justify-content-center my-4 px-1 px-md-5">
                 <div class="fg-field-cell col-12">
@@ -258,9 +268,11 @@
             </div>
         </template>
     </PrintSale>
+    <SaleRefundModal ref="refundModal" :allowed="actions.refund" @recorded="refundRecorded" @closed="restoreSaleActionFocus"/>
 </template>
 
 <script>
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
@@ -271,6 +283,7 @@ import * as Utils     from "@System/Helpers/Utils.js";
 import * as DateUtils from "@System/Helpers/DateUtils.js";
 import {createOptionSearch} from "@/Shared/Options.js";
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
+import SaleRefundModal from "./SaleRefundModal.vue";
 
 const MODULE = {
     texts: {
@@ -284,7 +297,7 @@ const MODULE = {
 };
 
 export default {
-    components: {TableActionsDropdown, SearchInput},
+    components: {ListOrderSelect, TableActionsDropdown, SearchInput, SaleRefundModal},
     mixins: [InitialPageMixin, createOptionSearch("customers")],
     mounted: async function() {
 
@@ -294,9 +307,16 @@ export default {
     },
     data() {
         return {
+            sortDirection: "desc",
+            sortOptions: [{code: "desc", label: "Últimos registrados"}, {code: "asc", label: "Primeros registrados"}],
             optionOrigin: "sales-list",
             initialError: false,
             failedList: null,
+            actions: {create: false, cancel: false, refund: false},
+            cancellationPolicy: {restoreStock: false, automaticRefund: false},
+            cancelPending: false,
+            salesDisposed: false,
+            activeListUrl: null,
             lists: {
                 entity: {
                     extras: {
@@ -351,7 +371,15 @@ export default {
             MODULE
         };
     },
+    beforeUnmount() {
+        this.salesDisposed = true;
+    },
     methods: {
+        changeSort(direction) {
+            if(this.lists.entity.extras.loading || direction === this.sortDirection || !["desc", "asc"].includes(direction)) return;
+            this.sortDirection = direction;
+            return this.listEntity({});
+        },
         async initializePage() {
             this.initialLoading = true;
             const ready = await this.loadInitialParams(async () => {
@@ -379,6 +407,9 @@ export default {
             this.options.branches    = initParams.data?.config?.branches;
             this.options.customers   = {records: []};
             this.options.salesHeader = initParams.data?.config?.salesHeader;
+            const actions = initParams.data?.config?.actions;
+            this.actions = {create: actions?.create === true, cancel: actions?.cancel === true, refund: actions?.refund === true};
+            this.cancellationPolicy = {restoreStock: initParams.data?.config?.cancellationPolicy?.restoreStock === true, automaticRefund: false};
 
             return Requests.valid({result: initParams});
 
@@ -389,7 +420,7 @@ export default {
                 this.lists.entity.appliedFilters = {...this.lists.entity.filters};
             }
 
-            const filterJson = this.requestFilters();
+            const filterJson = {...this.requestFilters(), sort_direction: this.sortDirection};
             let requestUrl = url || this.lists.entity.extras.route;
             let requestData = filterJson;
 
@@ -409,7 +440,10 @@ export default {
             try {
                 this.lists.entity.records = Requests.emptyPagination();
                 const response = await Requests.get({route: requestUrl, data: requestData});
-                if(response?.bool && Array.isArray(response.data?.data)) this.lists.entity.records = response.data;
+                if(response?.bool && Array.isArray(response.data?.data)) {
+                    this.lists.entity.records = response.data;
+                    this.activeListUrl = requestUrl;
+                }
                 else this.failedList = {url};
             } finally {
                 this.lists.entity.extras.loading = false;
@@ -444,84 +478,90 @@ export default {
         },
         cancelRecord({record = null}) {
 
+            if(this.cancelPending || !this.canCancelSale(record)) return false;
+
             const whatsapp = record?.holder?.phone_number ?? "";
             const email    = record?.holder?.email ?? "";
 
             this.forms.entity.createUpdate.extras.modals.actions.data = {...record, extras: {}, whatsapp, email};
-            this.cancelEntity({});
+            return this.cancelEntity({});
 
         },
-        cancelEntity({}) {
+        canCancelSale(record) {
+            return this.actions.cancel && !this.salesDisposed && Boolean(record?.id) && record.status === "active";
+        },
+        canOpenRefund(record) {
+            if(this.salesDisposed || !record?.id) return false;
+            return Boolean(record.refund) || (this.actions.refund === true && record.status === "canceled" && (record.restaurant_session_exists === true || record.restaurant_session_exists === 1));
+        },
+        openRefund(record, event) {
+            if(!this.canOpenRefund(record) || this.cancelPending) return false;
+            const parent = event?.currentTarget?.closest('.modal.show');
+            return this.$refs.refundModal?.open(record, {parent, opener: event?.currentTarget});
+        },
+        async refundRecorded({saleId, refund}) {
+            if(this.salesDisposed || !refund?.uuid) return;
+            const detail = this.forms.entity.createUpdate.extras.modals.actions.data;
+            if(String(detail?.id) === String(saleId)) this.forms.entity.createUpdate.extras.modals.actions.data = {...detail, refund};
+            this.lists.entity.records.data = (this.lists.entity.records.data || []).map(record => String(record.id) === String(saleId) ? {...record, refund} : record);
+            await this.listEntity({url: this.activeListUrl});
+        },
+        async cancelEntity({}) {
+            const form = this.forms.entity.createUpdate.extras.modals.actions.data;
+            if(this.cancelPending || !this.canCancelSale(form)) return false;
 
-            const functionName = "cancelEntity";
-
-            this.formErrors({functionName, type: "clear"});
-
-            let form = Utils.cloneJson(this.forms.entity.createUpdate.extras.modals.actions.data);
-
-            const validateForm = this.validateForm({functionName, form});
-
-            Alerts.modals({type: "hide", id: this.forms.entity.createUpdate.extras.modals.actions.id});
-
-            if(validateForm?.bool) {
-
-                let el = this;
-
-                Swal.fire({
-                    allowEscapeKey: false,
+            const id = form.id;
+            const code = form.serie_sequential || "seleccionada";
+            const stockMessage = this.cancellationPolicy.restoreStock
+                ? "Los productos se repondrán en el almacén según la política configurada."
+                : "El stock no se modificará. Si recibes productos, registra su devolución desde Inventario.";
+            this.cancelPending = true;
+            let loading = false, attempted = false;
+            try {
+                const confirmed = await Alerts.confirmAction({
                     title: "¿Anular venta?",
-                    html: `<p class="mb-3">La venta <span class="fw-bold">${form?.serie_sequential ?? ""}</span> quedará anulada.</p>
-                            <div class="fg-sale-cancel-hint">
-                                <p class="fg-sale-cancel-hint__body">
-                                    <span class="fg-sale-cancel-hint__label">Importante.</span>
-                                    Si esta venta incluye <span class="fg-sale-cancel-hint__term">membresías</span>, estas serán <span class="fg-sale-cancel-hint__risk">anuladas</span> automáticamente.
-                                    El inventario se actualizará según la política configurada para la empresa; revisa el mensaje final para confirmar si hubo devolución de stock.
-                                </p>
-                            </div>`,
-                    icon: "warning",
-                    allowOutsideClick: false,
-                    showCancelButton: true,
-                    showCloseButton: true,
-                    closeButtonAriaLabel: "Cerrar confirmación",
-                    confirmButtonText: "Anular venta",
-                    customClass: {
-                        confirmButton: "btn btn-danger waves-effect",
-                        cancelButton: "btn btn-secondary waves-effect ms-3"
-                    }
-                }).then(async function(result) {
-
-                    if(result.isConfirmed) {
-
-                        Alerts.swals({type: "update", entity: "venta"});
-
-                        let cancel = await Requests.patch({route: el.config.entity.routes.cancel, id: form.id});
-
-                        if(Requests.valid({result: cancel})) {
-
-                            Alerts.toastrs({type: "success", subtitle: cancel?.data?.msg});
-                            Alerts.swals({show: false});
-
-                            el.listEntity({});
-
-                        }else {
-
-                            Alerts.toastrs({type: "error", subtitle: cancel?.data?.msg});
-                            Alerts.swals({show: false});
-
-                        }
-
-                    }
-
+                    text: `La venta ${code} quedará anulada. ${stockMessage} Las membresías vinculadas también se anularán. Esta acción no registra una devolución de dinero en caja.`,
+                    actionIcon: "warning",
+                    confirmTone: "danger",
+                    confirmButtonText: "Anular venta"
                 });
+                if(!confirmed || this.salesDisposed || !this.actions.cancel || form.status !== "active" || this.forms.entity.createUpdate.extras.modals.actions.data?.id !== id) return false;
 
-            }else {
+                loading = true;
+                attempted = true;
+                Alerts.swals({title: "Anulando venta", returnFocus: false, formValidation: true});
+                const result = await Requests.patch({route: this.config.entity.routes.cancel, id});
+                if(this.salesDisposed) return false;
+                if(!Requests.valid({result})) {
+                    Alerts.toastrs({type: "error", subtitle: result?.data?.msg || "No fue posible anular la venta. Revisa su estado e inténtalo nuevamente."});
+                    return false;
+                }
 
-                Alerts.generateAlert({messages: Utils.getErrors({errors: validateForm}), msgContent: `<div class="fw-semibold mb-2">${this.config.messages.errorValidate}</div>`});
-
+                const sale = result.data?.sale;
+                if(this.forms.entity.createUpdate.extras.modals.actions.data?.id === id) {
+                    this.forms.entity.createUpdate.extras.modals.actions.data = {...form, ...sale, status: sale?.status || "canceled"};
+                }
+                Alerts.toastrs({type: "success", subtitle: result.data?.msg || "Venta anulada. La anulación no registra una devolución de dinero en caja."});
+                await this.listEntity({url: this.activeListUrl});
+                return true;
+            } catch(error) {
+                if(!this.salesDisposed) Alerts.toastrs({type: "error", subtitle: "No se pudo confirmar la anulación. Revisa el estado de la venta antes de intentarlo otra vez."});
+                return false;
+            } finally {
+                if(loading) Alerts.swals({show: false});
+                this.cancelPending = false;
+                if(attempted && !this.salesDisposed) this.$nextTick(() => this.restoreSaleActionFocus(id));
             }
-
-            Alerts.tooltips({show: false});
-
+        },
+        restoreSaleActionFocus(id) {
+            const modal = document.getElementById(this.forms.entity.createUpdate.extras.modals.actions.id);
+            if(modal?.classList.contains("show")) {
+                modal.querySelector('[aria-label="Cerrar"]')?.focus();
+                return;
+            }
+            const reference = this.$refs[`saleActions-${id}`];
+            const component = Array.isArray(reference) ? reference[0] : reference;
+            component?.$el?.querySelector("button")?.focus();
         },
         clearForm({functionName}) {
 

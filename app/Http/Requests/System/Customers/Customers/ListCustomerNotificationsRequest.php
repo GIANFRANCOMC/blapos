@@ -15,6 +15,7 @@ final class ListCustomerNotificationsRequest extends CustomerNotificationRequest
             "start_date" => ["nullable", "date_format:Y-m-d"],
             "end_date" => ["nullable", "date_format:Y-m-d", Rule::when($this->filled("start_date"), ["after_or_equal:start_date"])],
             "per_page" => ["nullable", "integer", Rule::in([10])],
+            "sort_direction" => ["sometimes", Rule::in(["asc", "desc"])],
             "cursor" => ["nullable", "string", "max:4096"],
         ];
     }

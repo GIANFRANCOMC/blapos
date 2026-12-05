@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\System\Organizations\{User};
-use App\Services\System\Finance\{CashPageActions, CashRegisterConfigService, MiscExpenseConfigService};
+use App\Services\System\Finance\{CashPageActions, CashRegisterConfigService};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
 use Illuminate\Support\Facades\{DB};
 use Tests\Support\{CustomerTransferTenantFixture, HttpTrustState};
@@ -18,7 +18,7 @@ final class CashPageActionsTenantIsolationTest extends TestCase {
     private ?string $loggedSource = null;
     private const PAGES = ["registers" => ["/cashRegisters/initParams", CashRegisterConfigService::class, "config.actions"],
         "movements" => ["/cashRegisters/{register}/movements/initParams", null, "data.actions"],
-        "expenses" => ["/cashRegisters/miscExpenses/initParams", MiscExpenseConfigService::class, "data.actions"]];
+        "expenses" => ["/cashRegisters/movements/expenses/initParams", null, "data.actions"]];
 
     protected function setUp(): void {
         parent::setUp();
@@ -56,11 +56,14 @@ final class CashPageActionsTenantIsolationTest extends TestCase {
     }
 
     public function test_actor_actions_stay_fresh_outside_warm_metadata_without_crossing_tenants_or_granting_mutations(): void {
-        $all = ["registers" => ["view" => true, "history" => true, "create" => true, "operate" => true], "movements" => ["create" => true, "export" => true], "expenses" => ["create" => true, "operate" => true]];
+        $all = ["registers" => ["view" => true, "history" => true, "create" => false, "operate" => true], "movements" => ["create" => true, "export" => true, "createExpense" => true], "expenses" => ["create" => true, "operate" => true]];
         $view = array_map(static fn($actions) => array_map(static fn() => false, $actions), $all);
         $view["registers"]["view"] = true;
         $view["registers"]["history"] = true;
-        foreach($view as $page => $expected) $this->assertSame(array_map(static fn() => false, $expected), CashPageActions::forActor(null, $page));
+        foreach($view as $page => $expected) {
+            unset($expected["createExpense"]);
+            $this->assertSame(array_map(static fn() => false, $expected), CashPageActions::forActor(null, $page));
+        }
         $this->assertSame($this->readers["a"]["id"], $this->readers["b"]["id"]);
         $before = [];
         foreach(["a", "b"] as $source) {
@@ -81,7 +84,9 @@ final class CashPageActionsTenantIsolationTest extends TestCase {
         foreach(self::PAGES as $page => [$path, $class, $field]) {
             $response = $this->read("a", $path)->assertOk()->assertJsonPath($field, $view[$page]);
             if($class === null) {
-                $response->assertJsonPath("data.openSession", null)->assertJsonMissingPath("data.users");
+                $response->assertJsonMissingPath("data.users")->assertJsonMissingPath("data.cashSessions");
+                if($page === "movements") $response->assertJsonPath("data.openSession", null);
+                if($page === "expenses") $this->assertStringContainsString("Tenant ".$this->loggedSource." branch", $response->getContent());
 
                 continue;
             }
@@ -90,22 +95,26 @@ final class CashPageActionsTenantIsolationTest extends TestCase {
             $readerCache[$page] = $class::getInitParams("main", $this->readers["a"]["id"]);
             $this->assertFalse(property_exists($readerCache[$page]->config, "actions"));
         }
-        foreach(["/cashRegisters", "/cashRegisters/sessions/open", "/cashRegisters/sessions/close", "/cashRegisters/{register}/movements", "/cashRegisters/miscExpenses"] as $path) {
+        foreach(["/cashRegisters/sessions/open", "/cashRegisters/sessions/close", "/cashRegisters/{register}/movements", "/cashRegisters/movements/expenses"] as $path) {
             auth("web")->forgetUser();
             $this->postJson($this->url("a", $path), [])->assertForbidden();
         }
         auth("web")->forgetUser();
-        $this->patchJson($this->fixture->url("a", "/cashRegisters/miscExpenses/1/cancel"), [])->assertForbidden();
+        $this->postJson($this->fixture->url("a", "/cashRegisters"), [])->assertStatus(405);
+        auth("web")->forgetUser();
+        $this->patchJson($this->fixture->url("a", "/cashRegisters/movements/expenses/1/cancel"), [])->assertForbidden();
         $this->read("a", "/cashRegisters/{register}/movements/export")->assertForbidden();
 
         auth("web")->forgetUser();
         $this->getJson($this->fixture->url("b", "/cashRegisters/initParams"))->assertUnauthorized();
         $this->login("b", "reader@example.test");
-        $partial = ["registers" => ["view" => true, "history" => true, "create" => false, "operate" => true], "movements" => ["create" => false, "export" => true], "expenses" => ["create" => false, "operate" => true]];
+        $partial = ["registers" => ["view" => true, "history" => true, "create" => false, "operate" => true], "movements" => ["create" => false, "export" => true, "createExpense" => false], "expenses" => ["create" => false, "operate" => true]];
         foreach(self::PAGES as $page => [$path, $class, $field]) {
             $response = $this->read("b", $path)->assertOk()->assertJsonPath($field, $partial[$page]);
             if($class === null) {
-                $response->assertJsonPath("data.openSession", null)->assertJsonMissingPath("data.users");
+                $response->assertJsonMissingPath("data.users")->assertJsonMissingPath("data.cashSessions");
+                if($page === "movements") $response->assertJsonPath("data.openSession", null);
+                if($page === "expenses") $this->assertStringContainsString("Tenant ".$this->loggedSource." branch", $response->getContent());
 
                 continue;
             }
@@ -120,7 +129,7 @@ final class CashPageActionsTenantIsolationTest extends TestCase {
         // Scope invalidation legitimately rebuilds CashRegisterConfigService; warm every base payload again first.
         $grantCache = [];
         foreach(self::PAGES as $page => [, $class]) if($class !== null) $grantCache[$page] = $class::getInitParams("main", $this->readers["a"]["id"]);
-        $created = ["registers" => ["view" => true, "history" => false, "create" => true, "operate" => false], "movements" => ["create" => true, "export" => false], "expenses" => ["create" => true, "operate" => false]];
+        $created = ["registers" => ["view" => true, "history" => false, "create" => false, "operate" => false], "movements" => ["create" => true, "export" => false, "createExpense" => true], "expenses" => ["create" => true, "operate" => false]];
         foreach(self::PAGES as $page => [$path, $class, $field]) {
             $this->read("a", $path)->assertOk()->assertJsonPath($field, $created[$page]);
             if($class === null) continue;

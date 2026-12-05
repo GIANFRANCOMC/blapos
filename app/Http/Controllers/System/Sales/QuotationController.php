@@ -38,6 +38,7 @@ final class QuotationController extends BaseController {
             [
                 "word" => $request->input("word"),
                 "status" => $request->input("status"),
+                "sort_direction" => $request->input("sort_direction"),
             ]
         )->paginate($this->getPerPage($request, Utilities::$per_page_default));
 

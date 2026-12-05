@@ -4,6 +4,8 @@
 
 Registra las jornadas laborales de los colaboradores. Consolida ingreso, salida, pausas, minutos ordinarios, tardanzas y horas extra, con solicitudes de corrección auditables. Se encuentra en **Equipo y activos → Personal**.
 
+El listado y su CSV usan los filtros aplicados y el orden global por fecha de ingreso. La jornada en curso del colaborador se consulta con el mismo alcance de sucursal y aparece aunque quede fuera de la página visible.
+
 ## Tablas
 
 - `user_attendances`: jornada y métricas consolidadas.

@@ -12,9 +12,13 @@
                     <FgField label="Tipo de notificación" :input-id="idPrefix + '-type'"><FgSelect :input-id="idPrefix + '-type'" v-model="draft.type" :options="types" :reduce="option => option.code" :clearable="false" :searchable="false"/></FgField>
                     <FgField class="fg-customer-notifications__date-filter" label="Desde" :input-id="idPrefix + '-from'" :error="filterErrors.start_date"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.start_date" type="date" class="fg-input" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
                     <FgField class="fg-customer-notifications__date-filter" label="Hasta" :input-id="idPrefix + '-to'" :error="filterErrors.end_date"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.end_date" type="date" class="fg-input" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
-                    <div class="fg-filter-bar__actions"><FgButton ref="searchButton" type="submit" :loading="loading">Buscar</FgButton><FgButton tone="secondary" @click="clearFilters">Limpiar filtros</FgButton></div>
+                    <div class="fg-filter-bar__actions"><SearchButton ref="searchButton" type="submit" :loading="loading"/><FgButton tone="secondary" @click="clearFilters">Limpiar filtros</FgButton></div>
                 </form>
-                <RecordListSection title="Notificaciones registradas" :description="embedded ? undefined : 'Fecha de registro · Más reciente primero'">
+                <RecordListSection title="Notificaciones registradas">
+                    <template #heading="{headingId}">
+                        <h2 :id="headingId" class="fg-section-title">Notificaciones registradas</h2>
+                        <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
+                    </template>
                     <template #table><CustomerNotificationsTable :records="page.data" :loading="loading" :failed="Boolean(error)" :error="error" :has-cursor="hasCursor" :has-filters="hasFilters" :can-retry="allowRetry" :retrying-id="retryingId" :compact="embedded" @retry="loadPage(lastLink)" @reset="loadPage()" @detail="openDetail" @retry-notification="retryNotification"/></template>
                     <template v-if="showPagination" #footer><CursorPaginator aria-label="Paginación de notificaciones del cliente" :pagination="page" :loading="loading" :failed="Boolean(error)" :has-cursor="hasCursor" singular="notificación" plural="notificaciones" @navigate="loadPage" @reset="loadPage()"/></template>
                 </RecordListSection>
@@ -30,12 +34,15 @@
 </template>
 <script>
 import FgButton from "@System/Components/Figma/FgButton.vue";
+import SearchButton from "@/Shared/SearchButton.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import RecordListSection from "@System/Components/Generics/RecordListSection.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import CursorPaginator from "@System/Components/CursorPaginator.vue";
+import {CUSTOMER_RECORD_ORDER_OPTIONS} from "./customerRelatedRecords.js";
 import {emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import {createLatestRequest} from "@System/Helpers/LatestRequest.js";
 import {customerHistoryIdentity} from "./customerHistory.js";
@@ -47,10 +54,11 @@ import "../../../../../css/System/fg/modules/customer-notifications.css";
 let notificationSequence = 0;
 export default {
     name: "CustomerNotificationsPanel",
-    components: {FgButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, CustomerNotificationsTable, CustomerNotificationDetail},
+    components: {ListOrderSelect, FgButton, SearchButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, CustomerNotificationsTable, CustomerNotificationDetail},
     props: {customerId: {type: [Number, String], required: true}, customer: {type: Object, default: null}, baseRoute: {type: String, default: "/customers"}, canRetry: Boolean, active: {type: Boolean, default: true}, embedded: Boolean},
     data() {return {
         idPrefix: `customer-notifications-${++notificationSequence}`, identity: null, initialized: false, pageInterrupted: false, detailInterrupted: false,
+        sortDirection: "desc", sortOptions: CUSTOMER_RECORD_ORDER_OPTIONS,
         draft: defaultCustomerNotificationFilters(), applied: defaultCustomerNotificationFilters(), filterErrors: {},
         statuses: [{code: "all", label: "Todos los estados"}], types: [{code: "all", label: "Todas las notificaciones"}],
         page: emptyCursorPagination(), lastLink: null, hadPagination: false, loading: false, error: "", errorStatus: null, sessionExpired: false,
@@ -100,6 +108,11 @@ export default {
             this.pageInterrupted = false; this.detailInterrupted = false;
             return true;
         },
+        changeSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.sortDirection || this.loading) return;
+            this.sortDirection = direction;
+            return this.loadPage();
+        },
         applyFilters() {
             this.filterErrors = customerNotificationFilterErrors(this.draft);
             if(Object.keys(this.filterErrors).length) {
@@ -117,7 +130,7 @@ export default {
             this.hadPagination = Boolean(this.page.data.length) || (this.loading && this.hadPagination);
             this.page = emptyCursorPagination(); this.loading = true; this.error = ""; this.errorStatus = null; this.sessionExpired = false; this.lastLink = link;
             try {
-                const result = await fetchCustomerNotifications({baseRoute: this.baseRoute, id, filters: this.applied, link}, ticket.signal);
+                const result = await fetchCustomerNotifications({baseRoute: this.baseRoute, id, filters: this.applied, sortDirection: this.sortDirection, link}, ticket.signal);
                 if(!ticket.current() || String(id) !== String(this.customerId) || !this.active) return;
                 this.identity = customerHistoryIdentity(result.customer); this.page = result.page;
                 if(Array.isArray(result.available_statuses)) this.statuses = result.available_statuses;

@@ -95,6 +95,8 @@ class SerieService {
 
     public static function auditQuery(array $filters = []) {
 
+        $direction = ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc";
+
         return DB::table("series_correlative_movements as movement")
             ->join("series", "series.id", "=", "movement.serie_id")
             ->join("branches", "branches.id", "=", "series.branch_id")
@@ -120,7 +122,8 @@ class SerieService {
                 "branches.name as branch_name",
                 "users.name as user_name",
             ])
-            ->orderByDesc("movement.occurred_at");
+            ->orderBy("movement.occurred_at", $direction)
+            ->orderBy("movement.id", $direction);
 
     }
 

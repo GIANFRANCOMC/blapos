@@ -38,7 +38,7 @@ final class BrandController extends BaseController {
     public function list(Request $request) {
 
         return BrandService::getPaginatedList(
-            $this->getFilters($request),
+            $this->getSortableFilters($request),
             $this->getPerPage($request, Utilities::$per_page_default)
         );
 
@@ -47,7 +47,7 @@ final class BrandController extends BaseController {
     public function export(Request $request): BinaryFileResponse {
 
         return Excel::download(
-            new CatalogReferenceListExport("brands", $this->getFilters($request)),
+            new CatalogReferenceListExport("brands", $this->getSortableFilters($request)),
             "marcas_".now()->format("Y-m-d_His").".xlsx"
         );
 

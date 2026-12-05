@@ -6,7 +6,7 @@ namespace App\Http\Controllers\System\Operations;
 
 use App\Helpers\System\{ApiResponse};
 use App\Http\Controllers\System\Base\{BaseController};
-use App\Http\Requests\System\Operations\{AddServiceSessionItemRequest, CancelServiceSessionRequest, OpenServiceSessionRequest, PauseServiceSessionRequest, ReassignServiceSessionRequest, StoreServiceFloorRequest, StoreServiceStationRequest, UpdatePreparationStatusRequest, UpdateServiceStationLayoutRequest};
+use App\Http\Requests\System\Operations\{AddServiceSessionItemRequest, CancelServiceSessionRequest, OpenServiceSessionRequest, PauseServiceSessionRequest, ReassignServiceSessionRequest, UpdatePreparationStatusRequest};
 use App\Services\System\Operations\{ServiceOperationConfigService, ServiceOperationService};
 use Illuminate\Http\{JsonResponse, Request};
 use Throwable;
@@ -77,32 +77,9 @@ final class ServiceOperationController extends BaseController {
 
     }
 
-    public function storeFloor(StoreServiceFloorRequest $request): JsonResponse {
-
-        return $this->execute(
-            fn() => ServiceOperationService::createFloor(
-                $this->getUserId(),
-                $request->validated()
-            ),
-            "Piso registrado correctamente."
-        );
-
-    }
-
-    public function updateFloor(StoreServiceFloorRequest $request, int $id): JsonResponse {
-
-        return $this->execute(
-            fn() => ServiceOperationService::updateFloor(
-                $this->getUserId(),
-                $id,
-                $request->validated()
-            ),
-            "Piso actualizado correctamente."
-        );
-
-    }
-
     public function sessions(Request $request): JsonResponse {
+
+        $sort = $request->validate(["sort_direction" => ["nullable", "in:asc,desc"]]);
 
         return response()->json([
             "bool" => true,
@@ -116,7 +93,7 @@ final class ServiceOperationController extends BaseController {
                     "session_type",
                     "date_from",
                     "date_to",
-                ]),
+                ]) + $sort,
                 $this->getPerPage($request)
             ),
         ]);
@@ -146,44 +123,6 @@ final class ServiceOperationController extends BaseController {
 
         return $this->execute(
             fn() => ServiceOperationService::find($id, $this->getUserId())
-        );
-
-    }
-
-    public function storeStation(StoreServiceStationRequest $request): JsonResponse {
-
-        return $this->execute(
-            fn() => ServiceOperationService::createStation(
-                $this->getUserId(),
-                $request->validated()
-            ),
-            "Estación registrada correctamente."
-        );
-
-    }
-
-    public function updateStation(StoreServiceStationRequest $request, int $id): JsonResponse {
-
-        return $this->execute(
-            fn() => ServiceOperationService::updateStation(
-                $this->getUserId(),
-                $id,
-                $request->validated()
-            ),
-            "Mesa actualizada correctamente."
-        );
-
-    }
-
-    public function updateStationLayout(UpdateServiceStationLayoutRequest $request, int $id): JsonResponse {
-
-        return $this->execute(
-            fn() => ServiceOperationService::updateStationLayout(
-                $this->getUserId(),
-                $id,
-                $request->validated()
-            ),
-            "Distribución actualizada correctamente."
         );
 
     }

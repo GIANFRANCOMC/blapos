@@ -28,7 +28,9 @@ Agrupa entidades técnicas de soporte usadas por múltiples módulos.
 - Maestros internos se encuentra en **Configuración → Configuración del negocio**.
 - Recursos administrables: configuraciones, tributos, métodos de pago, documentos de identidad, tipos de comprobante y monedas.
 - El apartado **Automáticos** muestra el valor actual, su condición y su origen. No ofrece edición.
+- **Ordenado por** permite ordenar los registros del recurso activo en ambas direcciones y conserva el texto de búsqueda aplicado.
 - En **Configuraciones**, `subscriptions.default_attendance_limit_per_day` define el límite que se guarda al dejar vacío el campo de asistencias de un plan. Su valor inicial es `1`. Admite un entero de `1` a `1000` o un valor vacío que se guarda como `null`.
+- En **Configuraciones → Límite de imágenes**, `catalog.max_images_per_item` admite un entero de `1` a `10`. El valor predeterminado es `10`. El acceso abre la configuración guardada o prepara su alta. Al reducir el máximo se mantienen las imágenes guardadas y se aplica el límite al modificar una galería. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)
 - En `internal_code_prefixes`, cada clave indica el prefijo de su entidad. El valor se guarda en mayúsculas y sin espacios internos. Si queda vacío, se guarda como `null` y el editor oculta el prefijo. Los cambios se aplican a códigos nuevos o editados explícitamente. Cada código histórico se conserva al guardar otros datos del registro.
 - Cada recurso muestra tipo, alcance e impacto antes de editar o inactivar.
 - La inactivación usa confirmación accesible con descripción del alcance operativo y del impacto esperado.
@@ -51,3 +53,7 @@ Agrupa entidades técnicas de soporte usadas por múltiples módulos.
 
 - Agregar auditoría visual por registro en la UI cuando se consolide el módulo de auditorías.
 - Incorporar filtros por estado y alcance cuando crezca el volumen de maestros.
+
+## Estándar compartido de interfaz · 2026-12-04
+
+Este apartado adopta los patrones aplicables de Clientes: feedback de campos, conservación del borrador, botones de guardado y controles FG. La [revisión transversal](../../../frontend/calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra los cambios concretos y su evidencia. Se conservan rutas, validación del servidor, permisos, precisión y aislamiento del tenant. Las pruebas funcionales se distinguen de la evidencia histórica de escala; nuevas mediciones permanecen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).

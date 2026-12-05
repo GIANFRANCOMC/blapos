@@ -5,6 +5,10 @@
         <template v-else>
             <CustomerRelatedFilters :id-prefix="idPrefix" :draft="draft" :errors="filterErrors" :statuses="statuses" :branches="branches" show-branch date-label-prefix="Registro" :loading="loading" @search="applyFilters" @clear="clearFilters"/>
             <RecordListSection title="Membresías del cliente">
+                <template #heading="{headingId}">
+                    <h2 :id="headingId" class="fg-section-title">Membresías del cliente</h2>
+                    <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
+                </template>
                 <template #table>
                     <CustomerRelatedTable :records="page.data" :columns="['Membresía', 'Vigencia', 'Sucursal', 'Estado', '']" :loading="loading" :failed="Boolean(error)" :error="error" :has-cursor="hasCursor" :has-filters="hasFilters" loading-label="Cargando membresías…" error-title="No se pudieron consultar las membresías" empty-title="Aún no hay membresías para este cliente" filtered-title="No encontramos membresías con estos filtros" empty-description="Aquí aparecerán sus membresías registradas en las sucursales disponibles." @retry="loadPage(lastLink)" @reset="loadPage()">
                         <template v-for="record in page.data" :key="record.id">
@@ -46,6 +50,7 @@ import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import StatusBadge from "@System/Components/Generics/StatusBadge.vue";
 import RecordListSection from "@System/Components/Generics/RecordListSection.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import CursorPaginator from "@System/Components/CursorPaginator.vue";
 import {legibleFormatDate} from "@System/Helpers/DateUtils.js";
 import CustomerRelatedFilters from "./CustomerRelatedFilters.vue";
@@ -56,7 +61,7 @@ import "../../../../../css/System/fg/modules/customer-related.css";
 
 export default {
     name: "CustomerSubscriptionsPanel",
-    components: {FgButton, FgEmptyState, FgListLoading, StatusBadge, RecordListSection, CursorPaginator, CustomerRelatedFilters, CustomerRelatedTable},
+    components: {ListOrderSelect, FgButton, FgEmptyState, FgListLoading, StatusBadge, RecordListSection, CursorPaginator, CustomerRelatedFilters, CustomerRelatedTable},
     mixins: [createCustomerReadOnlyPanel({resource: "subscriptions", label: "las membresías", fetchPage: fetchCustomerSubscriptions, fetchDetail: fetchCustomerSubscription})],
     methods: {
         displayStatus: customerSubscriptionDisplayStatus,

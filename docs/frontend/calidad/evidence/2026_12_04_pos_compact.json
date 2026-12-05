@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-04",
+  "timezone": "America/Lima",
+  "scope": "System / POS venta",
+  "figma": {
+    "file": "9zuzlJYJtAd7bPR7Cn5X3T",
+    "page": "14:1857",
+    "desktop": "17:1877",
+    "mobileCatalog": "17:2839",
+    "mobileTicket": "17:2919",
+    "mixedPayment": "17:2981",
+    "list": "24:2900",
+    "screens": 13,
+    "moduleComposites": 5,
+    "historicalPagePreserved": true
+  },
+  "checks": {
+    "frontendSuite": {
+      "passed": 906,
+      "failed": 0
+    },
+    "finalTargetedFrontend": {
+      "passed": 43,
+      "failed": 0
+    },
+    "backendUnit": {
+      "passed": 148,
+      "assertions": 169964
+    },
+    "directedFeature": {
+      "passed": 5,
+      "assertions": 437
+    },
+    "productionBuild": "passed",
+    "viewports": [
+      [
+        1440,
+        900
+      ],
+      [
+        1280,
+        720
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        320,
+        740
+      ]
+    ],
+    "browserData": "synthetic",
+    "browserWritesToDatabase": false,
+    "temporaryServerStopped": true
+  },
+  "logs": [
+    "storage/app/pos-redesign-qa/frontend-final.log",
+    "storage/app/pos-redesign-qa/final-targeted.log",
+    "storage/app/pos-redesign-qa/backend-unit.log",
+    "storage/app/pos-redesign-qa/backend.log",
+    "storage/app/pos-redesign-qa/collapsed-menu-backend.log",
+    "storage/app/pos-redesign-qa/build-final.log"
+  ],
+  "limits": [
+    "No authenticated demo sale in this delivery",
+    "No physical barcode reader validation",
+    "No full Feature suite or benchmark campaign"
+  ]
+}

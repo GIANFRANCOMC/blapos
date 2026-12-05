@@ -83,7 +83,7 @@ test("copiar usa un icono interactivo por defecto y permite un botón explícito
 test("los tres editores comparten pestañas accesibles y navegables en móvil", () => {
 
  const paths = ["resources/js/System/Components/Catalogs/Products/ProductEditor.vue", ...modules.map(module => module.path)];
- for(const path of paths) assert.match(readFileSync(new URL("../../"+path,import.meta.url),"utf8"), /<AppTabs\s+v-model="activeFormTab"/);
+ for(const path of paths) assert.match(readFileSync(new URL("../../"+path,import.meta.url),"utf8"), /<SectionNavigation\s+v-model="activeFormTab"/);
  const tabs=readFileSync(new URL("../../resources/js/Shared/AppTabs.vue",import.meta.url),"utf8");
  assert.equal(parse(tabs).errors.length,0);
  for(const marker of ['role="tablist"', '@keydown="handleKeydown"', ':aria-controls="sharedControlsId ||', ':aria-selected="modelValue === tab.id"', 'ArrowUp:', 'ArrowDown:', 'Home:', 'End:']) assert.ok(tabs.includes(marker),marker);
@@ -93,14 +93,14 @@ test("los tres editores comparten pestañas accesibles y navegables en móvil", 
 
 });
 
-test("productos, servicios y membresías comparten pestañas descriptivas con iconos", () => {
+test("productos, servicios y membresías comparten navegación de secciones", () => {
 
  const tabs=readFileSync(new URL("../../resources/js/Shared/AppTabs.vue",import.meta.url),"utf8");
  assert.match(tabs, /v-if="tab.icon" :class="tab.icon" aria-hidden="true"/);
  assert.match(tabs, /tab.label/);
  assert.match(tabs, /hasErrors\(tab.id\)/);
  const product=readFileSync(new URL("../../resources/js/System/Components/Catalogs/Products/ProductEditor.vue",import.meta.url),"utf8");
- assert.match(product,/variant="descriptive"/);
+ assert.match(product,/<SectionNavigation/);
  assert.match(product,/fg-product-summary/);
  assert.match(product,/productName \|\| 'Producto sin nombre'/);
  assert.match(product,/productName\(\)\s*\{\s*return this\.productForm\.data\.name\?\.trim\(\)/);

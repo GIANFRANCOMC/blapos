@@ -19,10 +19,26 @@ function searchButton(window = {}) {
     return component;
 }
 
-test("Buscar muestra solo la lupa, conserva un nombre accesible y respeta el estado deshabilitado", async () => {
+test("Buscar muestra la lupa junto al texto visible y respeta el estado deshabilitado", async () => {
     const html = await renderToString(Vue.h(searchButton(), {disabled: true}));
-    assert.match(html, /<button[^>]*type="button"[^>]*title="Buscar"[^>]*aria-label="Buscar"[^>]*data-bs-toggle="tooltip"[^>]*\bdisabled\b[^>]*>/);
-    assert.match(html, />\s*<i class="fa-solid fa-magnifying-glass" aria-hidden="true"><\/i>\s*<\/button>$/);
+    assert.match(html, /<button[^>]*type="button"[^>]*title="Buscar"[^>]*aria-label="Buscar"/);
+    assert.match(html, /\bdisabled\b[^>]*data-bs-toggle="tooltip"/);
+    assert.match(html, />\s*<i class="fa-solid fa-magnifying-glass" aria-hidden="true"><\/i>\s*<span>Buscar<\/span>\s*<\/button>$/);
+    assert.doesNotMatch(html, /fg-button--search/);
+});
+
+test("Buscar conserva el texto visible durante el envío y permite estilos y nombres contextuales", async () => {
+    const component = searchButton();
+    const submitting = await renderToString(Vue.h(component, {type: "submit", loading: true}));
+    assert.match(submitting, /type="submit"[^>]*\bdisabled\b[^>]*aria-busy="true"/);
+    assert.match(submitting, /<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"><\/i><span>Buscar<\/span>/);
+
+    const themed = await renderToString(Vue.h(component, {
+        buttonClass: "fg-button fg-button--secondary",
+        label: "Buscar producto"
+    }));
+    assert.match(themed, /class="fg-button fg-button--secondary"[^>]*aria-label="Buscar producto"/);
+    assert.match(themed, /<i class="fa-solid fa-magnifying-glass" aria-hidden="true"><\/i><span>Buscar producto<\/span>/);
 });
 
 test("Buscar oculta su tooltip antes de ejecutar la acción y lo retira al desmontarse", () => {

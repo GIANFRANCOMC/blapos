@@ -35,38 +35,23 @@ final class UserAttendanceController extends BaseController {
     }
 
     public function list(Request $request) {
-
+        $filters = $this->attendanceFilters($request);
+        $branches = $this->allowedBranchIds();
         return response()->json([
             "bool" => true,
             "data" => UserAttendanceService::getPaginatedList(
-                [
-                    "branch_id" => $request->input("branch_id"),
-                    "user_id" => $request->input("user_id"),
-                    "status" => $request->input("status"),
-                    "date_from" => $request->input("date_from"),
-                    "date_to" => $request->input("date_to"),
-                ],
+                $filters,
                 $this->getPerPage($request),
-                $this->allowedBranchIds()
+                $branches
             ),
+            "active_attendance" => UserAttendanceService::activeAttendanceForList($filters, $branches),
         ]);
 
     }
 
     public function export(Request $request): Response {
 
-        $filters = [
-            "branch_id" => $request->input("branch_id"),
-            "user_id" => $request->input("user_id"),
-            "status" => $request->input("status"),
-            "date_from" => $request->input("date_from"),
-            "date_to" => $request->input("date_to"),
-        ];
-
-        $query = UserAttendanceService::getFilteredQuery(
-            $filters,
-            $this->allowedBranchIds()
-        );
+        $query = UserAttendanceService::getOrderedListQuery($this->attendanceFilters($request), $this->allowedBranchIds());
 
         $limit = max(100, (int) CompanySettingService::value(
             "reports",
@@ -88,7 +73,7 @@ final class UserAttendanceController extends BaseController {
             "Minutos ordinarios", "Tardanza", "Horas extra", "Pausas", "Estado",
         ], ";");
 
-        foreach($query->orderByDesc("checked_in_at")->get() as $attendance) {
+        foreach($query->get() as $attendance) {
 
             fputcsv($handle, [
                 $attendance->work_date?->format("Y-m-d"),
@@ -201,6 +186,11 @@ final class UserAttendanceController extends BaseController {
 
         }
 
+    }
+
+    private function attendanceFilters(Request $request): array {
+        return $request->only(["branch_id", "user_id", "status", "date_from", "date_to"])
+            + $this->getSortableFilters($request);
     }
 
     public function weeklySummary(UserAttendanceSummaryRequest $request): JsonResponse {

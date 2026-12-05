@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\System\Sales;
 
-use App\Helpers\System\{Utilities};
+use App\Helpers\System\{ApiResponse, Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Sales\{CancelSaleRequest, StoreSaleDeliveryRequest, StoreSaleRequest};
 use App\Models\System\Sales\{SaleDelivery};
+use App\Services\System\Organizations\Companies\{CompanySettingService};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
 use App\Services\System\Organizations\{AccessScopeService};
-use App\Services\System\Sales\{SaleConfigService, SaleDeliveryService, SaleService};
+use App\Services\System\Sales\{SaleConfigService, SaleDeliveryService, SaleRefundService, SaleService};
+use Illuminate\Auth\Access\{AuthorizationException};
+use Illuminate\Database\Eloquent\{ModelNotFoundException};
 use Illuminate\Http\{JsonResponse, Request};
 
 class SaleController extends BaseController {
@@ -35,6 +38,20 @@ class SaleController extends BaseController {
             "allowed" => RolePermissionService::canAccessRoute($this->getAuthUser(), "customers.history", "GET"),
         ];
 
+        if($page === "list") {
+
+            $params->config->actions = (object) [
+                "create" => RolePermissionService::canAccessRoute($this->getAuthUser(), "sales.create", "GET"),
+                "cancel" => RolePermissionService::canAccessRoute($this->getAuthUser(), "sales.cancel", "PATCH"),
+                "refund" => SaleRefundService::canRefund($this->getAuthUser()),
+            ];
+            $params->config->cancellationPolicy = (object) [
+                "restoreStock" => (bool) CompanySettingService::value(CompanySettingService::INVENTORY_POLICIES, "restore_stock_on_sale_cancellation", false),
+                "automaticRefund" => false,
+            ];
+
+        }
+
         return $params;
 
     }
@@ -55,6 +72,7 @@ class SaleController extends BaseController {
             "branch_id" => $request->input("branch_id"),
             "holder_id" => $request->input("holder_id"),
             "status" => $request->input("status"),
+            "sort_direction" => $request->input("sort_direction"),
         ];
 
         $perPage = $this->getPerPage($request, Utilities::$per_page_default);
@@ -75,6 +93,7 @@ class SaleController extends BaseController {
             "holder_id" => $request->input("holder_id"),
             "delivery_status" => $request->input("delivery_status"),
             "search" => $request->input("search"),
+            "sort_direction" => $request->input("sort_direction"),
         ];
 
         return SaleDeliveryService::paginatePending(
@@ -137,6 +156,10 @@ class SaleController extends BaseController {
 
             return $this->createdResponse($sale, "created", "sale");
 
+        }catch(\DomainException $e) {
+
+            return ApiResponse::error($e->getMessage(), 422);
+
         }catch(\Exception $e) {
 
             return $this->handleException($e, "create");
@@ -193,12 +216,25 @@ class SaleController extends BaseController {
                 $restorePolicyEnabled => "Venta anulada correctamente. La venta no contenía productos que devolver al inventario.",
                 default => "Venta anulada correctamente. El stock no fue modificado. Si recibes productos devueltos, registra la devolución desde Inventario."
             };
+            $message .= " La anulación no registra una devolución de dinero en caja.";
 
             return response()->json([
                 "bool" => true,
                 "msg" => $message,
                 "sale" => $sale,
             ]);
+
+        }catch(\DomainException $e) {
+
+            return \App\Helpers\System\ApiResponse::error($e->getMessage(), 422);
+
+        }catch(AuthorizationException $e) {
+
+            return $this->errorResponse("unauthorized", [], 403);
+
+        }catch(ModelNotFoundException $e) {
+
+            return $this->notFoundResponse();
 
         }catch(\Exception $e) {
 

@@ -84,6 +84,8 @@ La migración landlord `2026_12_01_000002_create_http_error_exports_table.php` c
 - `taxes`, `payment_methods`, `payment_method_variants`;
 - `loyalty_point_rules`, `loyalty_point_rule_items`.
 
+`items.image_urls` guarda un arreglo JSON opcional de enlaces en orden de presentación. El primer enlace es la portada. `recipe_dishes.item_id` referencia la misma galería del catálogo. El límite se lee de `company_settings` para la empresa del tenant actual.
+
 Estos catálogos pertenecen implícitamente al tenant actual. Las reglas HTTP usan `ExistsInTenant` y `UniqueInTenant`.
 
 ## Sucursales, almacenes e inventario
@@ -242,6 +244,17 @@ La pertenencia se deriva de usuario, sucursal o dispositivo. Los servicios deben
 - tablas estándar Laravel: `password_reset_tokens`, `personal_access_tokens`, `failed_jobs`.
 
 Las bitácoras operativas ya están físicamente aisladas por tenant. No almacenan un `company_id` redundante.
+
+## Reembolsos de ventas de restaurante
+
+La migración estructural `2026_12_04_000012_create_sale_refunds_tables.php` incorpora dos tablas operativas sin `company_id`; la conexión tenant determina su aislamiento.
+
+| Tabla | Responsabilidad y relaciones |
+| --- | --- |
+| `sale_refunds` | Un reembolso total por `sale_header_id` (único), con UUID único, atención, sucursal, moneda, turno original nullable y turno de salida, importe histórico, motivo, actor, nombre del actor al registrar y fecha. No hay estados pendientes: sólo se crea tras la confirmación, dentro de la transacción financiera. |
+| `sale_refund_payments` | Desglose por pago original: cabecera, `sale_payment_id` único, `cash_movement_id` único, método, variante y nombres/referencias guardados como snapshot, importe positivo reembolsado y fecha. |
+
+Los movimientos compensatorios de `cash_movements` usan `origin_type=sale_refund`, `origin_id=sale_refunds.id`, tipo `withdrawal` e importe negativo. Las relaciones no sustituyen los pagos originales ni los movimientos de cobro. El servicio conserva la unicidad, el alcance y la inmutabilidad operativa. [Reglas de reembolso](../../system/modules/03_sales_list.md#reembolso-de-ventas-anuladas-de-restaurante).
 
 ## Reglas para migraciones
 

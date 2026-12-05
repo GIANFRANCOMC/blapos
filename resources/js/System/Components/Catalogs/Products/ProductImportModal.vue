@@ -10,7 +10,7 @@
         :required-fields="{warehouse_id: 'Selecciona el almacén para el stock inicial.'}"
         @imported="$emit('imported', $event)">
         <template #fields="{errors, busy}">
-            <FgField  label="Almacén para el stock inicial" required :input-id="modalId + '-warehouse'" :error="errors.warehouse_id">
+            <FgField data-validation-field="warehouse_id"  label="Almacén para el stock inicial" required :input-id="modalId + '-warehouse'" :error="errors.warehouse_id">
                 <FgSelect :input-id="modalId + '-warehouse'" v-model="warehouse" :options="warehouseOptions" class="fg-select" :clearable="false" :searchable="false" :disabled="busy" @update:model-value="$refs.importModal.clearError('warehouse_id')"/>
             </FgField>
 

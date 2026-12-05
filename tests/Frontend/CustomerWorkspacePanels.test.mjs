@@ -184,10 +184,11 @@ test("el historial embedded no consulta ni reanuda resumen aunque se invoquen lo
 
 test("los paneles embedded mantienen filtros sin Actualizar, rango ni resumen; el historial de Ventas conserva sus controles", async () => {
     const FgButton = {render() {return Vue.h("button", this.$attrs, this.$slots.default?.());}};
+    const SearchButton = {render() {return Vue.h("button", this.$attrs, "Buscar");}};
     const FgField = {props: ["label", "inputId"], render() {return Vue.h("label", {}, [this.label, this.$slots.default?.({id: this.inputId, invalid: false})]);}};
     const FgSelect = {render: () => Vue.h("select")};
     const RecordListSection = {render() {return Vue.h("section", {}, [this.$slots.table?.(), this.$slots.footer?.()]);}};
-    const dependencies = {FgButton, FgField, FgSelect, RecordListSection,
+    const dependencies = {FgButton, SearchButton, FgField, FgSelect, RecordListSection,
         CustomerHistoryTable: {props: ["compact"], render() {return Vue.h("table", {"data-compact": String(this.compact)});}},
         CustomerNotificationsTable: {props: ["compact"], render() {return Vue.h("table", {"data-compact": String(this.compact)});}},
         legibleFormatDate: ({dateString}) => dateString};

@@ -20,7 +20,7 @@ test("el buscador compartido limpia el texto y conserva la búsqueda explícita"
     assert.match(component, /<InputText[\s\S]*?@enterKeyPressed="\$emit\('search'\)"/);
     assert.match(component, /v-if="String\(modelValue \?\? ''\)\.length > 0"/);
     assert.match(component, /clear\(\) \{[\s\S]*?\$emit\("update:modelValue", ""\);[\s\S]*?\$emit\("clear"\);[\s\S]*?this\.focus\(\);/);
-    assert.doesNotMatch(filters, /<SearchInput[^>]*@search=/);
+    assert.match(filters, /<SearchInput[^>]*@search="\$emit\('search'\)"/);
     assert.doesNotMatch(inventory, /<SearchInput[^>]*@(?:search|clear)=/);
     assert.doesNotMatch(component, /this\.\$emit\("search"\)/);
 
@@ -48,7 +48,7 @@ test("los buscadores propios reutilizan SearchInput y el panel central conserva 
         "resources/js/System/Pages/Finance/accounts_payable/main.vue",
         "resources/js/System/Pages/Finance/accounts_receivable/main.vue",
         "resources/js/System/Pages/Finance/cash_shared/CashFilters.vue",
-        "resources/js/System/Pages/Finance/misc_expenses/main.vue",
+        "resources/js/System/Pages/Finance/cash_registers/CashRegisterRecordsPanel.vue",
         "resources/js/System/Pages/General/master_data/main.vue",
         "resources/js/System/Pages/Organizations/roles/main.vue",
         "resources/js/System/Pages/Purchases/purchases/main.vue",
@@ -64,7 +64,9 @@ test("los buscadores propios reutilizan SearchInput y el panel central conserva 
     }
 
     const platform = read("resources/js/Platform/pages/TenantIndex.vue");
-    assert.match(platform, /class="platform-search__clear"[\s\S]*?@click="filters\.search = ''"/);
+    assert.match(platform, /<SearchInput[^>]*v-model="filters\.search"/);
+    assert.match(platform, /<form[^>]*@submit\.prevent="searchTenants"/);
+    assert.match(platform, /<FgFilterActions submit[^>]*@clear="clearTenantFilters"/);
     assert.doesNotMatch(platform, /scheduleSearch|@change="loadTenants/);
 
 });

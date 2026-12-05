@@ -38,9 +38,6 @@
     color: var(--fg-primary);
     text-decoration: underline;
 }
-.fg-users-list .fg-entity-table tbody td {
-    padding-block: 0.72rem;
-}
 .fg-users-list__stack {
     display: grid;
     gap: 0.2rem;

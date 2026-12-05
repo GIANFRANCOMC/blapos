@@ -40,7 +40,7 @@ class BiometricDeviceController extends BaseController {
      */
     public function list(Request $request) {
 
-        $filters = $this->getFilters($request);
+        $filters = $this->getSortableFilters($request);
         $perPage = $this->getPerPage($request, Utilities::$per_page_default);
 
         return BiometricDeviceService::getPaginatedList($filters, $perPage);
@@ -164,6 +164,7 @@ class BiometricDeviceController extends BaseController {
                 [
                     "processing_status" => $request->input("processing_status"),
                     "event_type" => $request->input("event_type"),
+                    "sort_direction" => $this->getSortableFilters($request)["sort_direction"] ?? null,
                 ],
                 $this->getPerPage($request, Utilities::$per_page_default)
             ),

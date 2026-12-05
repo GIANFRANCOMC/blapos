@@ -21,6 +21,10 @@
 
 Al cerrar sesión se registra el evento, se ejecuta logout, se invalida la sesión y se regenera CSRF.
 
+## Permisos de rutas del catálogo
+
+`RolePermissionService` conserva todas las rutas registradas en `sub_sections` como identidades del catálogo, incluidas las inactivas. Sólo los módulos activos, habilitados para la empresa y autorizados por el perfil aportan acciones. Una ruta registrada inactiva nunca toma permisos de otro módulo que comparta su prefijo; por ejemplo, POS venta no puede heredar acciones de Listado de ventas. Los aliases explícitos de API en `config/permissions.php` conservan su contrato. El namespace de caché `role_permissions:v6` descarta las proyecciones anteriores a esta corrección. El catálogo, las habilitaciones y la caché se resuelven dentro del tenant activo.
+
 ## Revocación
 
 `users.session_version` es el contador de revocación. Cambiar la contraseña o inactivar un usuario:

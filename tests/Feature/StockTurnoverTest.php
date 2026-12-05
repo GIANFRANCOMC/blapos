@@ -71,6 +71,25 @@ final class StockTurnoverTest extends TestCase {
 
     }
 
+    public function test_name_order_applies_to_all_filtered_warehouse_items_before_pagination(): void {
+
+        foreach(range(1, 11) as $index) {
+            $name = sprintf("Producto %02d", $index);
+            $this->stock($this->product($name), $this->warehouseId, "0", "1");
+        }
+        $this->stock($this->product("Otro almacén"), $this->otherWarehouseId, "0", "1");
+        $this->stock($this->product("Producto con saldo"), $this->warehouseId, "9", "1");
+
+        $this->actingAs($this->admin);
+        $filters = ["warehouse_id" => $this->warehouseId, "replenishment_only" => 1];
+        $this->getJson($this->listUrl($filters + ["sort_direction" => "desc"]))
+            ->assertOk()->assertJsonPath("data.total", 11)->assertJsonPath("data.data.0.product.name", "Producto 11");
+        $this->getJson($this->listUrl($filters + ["sort_direction" => "desc", "page" => 2]))
+            ->assertOk()->assertJsonPath("data.total", 11)->assertJsonPath("data.data.0.product.name", "Producto 01");
+        $this->getJson($this->listUrl($filters + ["sort_direction" => "asc"]))
+            ->assertOk()->assertJsonPath("data.total", 11)->assertJsonPath("data.data.0.product.name", "Producto 01");
+    }
+
     public function test_counts_only_net_commercial_movements_on_the_inclusive_kardex_dates(): void {
 
         $product = $this->product("Insumo");

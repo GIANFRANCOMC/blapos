@@ -25,20 +25,29 @@
                         <h2 class="fg-section-title">{{ selectedResource.label }}</h2>
                         <p>{{ selectedResource.help }}</p>
                     </div>
-                    <button v-if="selectedResourceCode !== 'automatic'" type="button" class="fg-button" @click="startCreate">
-                        <span>Agregar {{ selectedResource.singular }}</span>
-                    </button>
+                    <div v-if="selectedResourceCode !== 'automatic'" class="d-flex flex-wrap gap-2">
+                        <button v-if="selectedResourceCode === 'company-settings'" type="button" class="fg-button fg-button--secondary" :disabled="loading || saving" @click="editCatalogImageLimit">
+                            Límite de imágenes
+                        </button>
+                        <button type="button" class="fg-button" @click="startCreate">
+                            <span>Agregar {{ selectedResource.singular }}</span>
+                        </button>
+                    </div>
                 </header>
 
                 <section v-if="selectedResourceCode === 'automatic'" class="fg-master-data-automatic" aria-label="Datos automáticos">
                     <div class="fg-master-data__records-head">
                         <div class="fg-master-data-search">
                             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                            <SearchInput v-model.trim="searchTerm" placeholder="Buscar dato automático" aria-label="Buscar dato automático"/>
+                            <SearchInput v-model.trim="searchTerm" placeholder="Buscar dato automático" aria-label="Buscar dato automático" @search="applySearch"/>
                         </div>
                         <SearchButton class="fg-button--small" @click="applySearch"/>
                         <span>{{ filteredRecords.length }} dato{{ filteredRecords.length === 1 ? "" : "s" }}</span>
                     </div>
+                    <header class="fg-list-heading">
+                        <h3 class="fg-section-title">{{ recordsTitle }}</h3>
+                        <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
+                    </header>
                     <Loader v-if="loading"/>
                     <WithoutData v-else-if="filteredRecords.length === 0" type="image" text="Sin datos automáticos" description="No hay datos que coincidan con la búsqueda."/>
                     <div v-else class="fg-master-data-automatic__list">
@@ -61,12 +70,16 @@
                         <div class="fg-master-data__records-head">
                             <div class="fg-master-data-search">
                                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                                <SearchInput v-model.trim="searchTerm" placeholder="Buscar registro" aria-label="Buscar registro"/>
+                                <SearchInput v-model.trim="searchTerm" placeholder="Buscar registro" aria-label="Buscar registro" @search="applySearch"/>
                             </div>
                             <SearchButton class="fg-button--small" @click="applySearch"/>
                             <span>{{ filteredRecords.length }} registro{{ filteredRecords.length === 1 ? "" : "s" }}</span>
                         </div>
 
+                        <header class="fg-list-heading px-3">
+                            <h3 class="fg-section-title">{{ recordsTitle }}</h3>
+                            <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
+                        </header>
                         <Loader v-if="loading"/>
                         <WithoutData v-else-if="filteredRecords.length === 0" type="image" text="Sin registros disponibles" description="Agrega un registro o prueba otra búsqueda."/>
                         <div v-else class="fg-master-data-list">
@@ -106,8 +119,8 @@
 
                         <div class="row g-3">
                             <template v-for="field in activeFields" :key="field.key">
-                                <div :class="field.wrapperClass || 'form-group col-xl-6 col-lg-6 col-md-12 col-sm-12'">
-                                    <label class="form-label" :for="isDecimalPrecision && field.key === 'value' ? 'companyDecimalPrecision' : null">
+                                <div :data-validation-field="field.key" :class="field.wrapperClass || 'form-group col-xl-6 col-lg-6 col-md-12 col-sm-12'">
+                                    <label v-if="!isCatalogImageLimit || field.key !== 'value'" class="form-label" :for="isDecimalPrecision && field.key === 'value' ? 'companyDecimalPrecision' : null">
                                         {{ isDecimalPrecision && field.key === "value" ? "Decimales de operación" : field.label }}<span v-if="field.required || (isDecimalPrecision && field.key === 'value')" class="text-danger ms-1">*</span>
                                     </label>
 
@@ -121,11 +134,18 @@
                                         <small class="fg-master-data-help">Se aplica a cantidades y montos de toda la empresa.</small>
                                     </template>
 
+                                    <FgField v-else-if="isCatalogImageLimit && field.key === 'value'" label="Máximo de imágenes por ítem" input-id="catalogImageLimit" required
+                                        :error="firstError('value')" help="De 1 a 10 enlaces. Puedes reducir el límite sin borrar las imágenes ya guardadas." v-slot="{id, describedBy, invalid}">
+                                        <select :id="id" v-model="form.value" class="form-select" :disabled="saving" :aria-describedby="describedBy" :aria-invalid="invalid || undefined">
+                                            <option v-for="limit in 10" :key="limit" :value="String(limit)">{{ limit }}</option>
+                                        </select>
+                                    </FgField>
+
                                     <template v-else-if="field.type === 'select'">
                                         <v-select
                                             v-model="form[field.key]"
                                             :options="field.options"
-                                            :disabled="isDecimalPrecision && ['status', 'value_type'].includes(field.key)"
+                                            :disabled="(isDecimalPrecision && ['status', 'value_type'].includes(field.key)) || (isCatalogImageLimit && field.key === 'value_type')"
                                             :clearable="false"
                                             :searchable="field.searchable ?? false"
                                             :class="config.forms.classes.select2">
@@ -156,10 +176,10 @@
                                             :type="field.type || 'text'"
                                             :maxlength="field.maxlength || 255"
                                             :step="field.decimal ? decimalStep() : undefined"
-                                            :disabled="(isEditing && isDecimalPrecision && ['group', 'key'].includes(field.key)) || field.disabled?.(form) || false">
+                                            :disabled="((isCatalogImageLimit || (isEditing && isDecimalPrecision)) && ['group', 'key'].includes(field.key)) || field.disabled?.(form) || false">
                                     </template>
 
-                                    <small class="fg-form-error">{{ firstError(field.key) }}</small>
+                                    <small v-if="!isCatalogImageLimit || field.key !== 'value'" class="fg-form-error">{{ firstError(field.key) }}</small>
                                     <small v-if="field.help && field.type !== 'checkbox'" class="fg-master-data-help">{{ field.help }}</small>
                                 </div>
                             </template>
@@ -175,8 +195,8 @@
 
                         <footer>
                             <button type="button" class="fg-button fg-button--secondary" @click="startCreate">Cancelar</button>
-                            <button type="button" :class="['fg-button', isEditing && 'fg-button--edit']" :disabled="saving" @click="saveRecord">
-                                <span>{{ saving ? "Guardando..." : `Guardar ${selectedResource.singular.toLocaleLowerCase('es-PE')}` }}</span>
+                            <button type="button" class="fg-button" :disabled="saving" @click="saveRecord">
+                                <span>{{ saving ? "Guardando..." : isEditing ? "Guardar cambios" : `Guardar ${selectedResource.singular.toLocaleLowerCase('es-PE')}` }}</span>
                             </button>
                         </footer>
                     </section>
@@ -187,6 +207,7 @@
 </template>
 
 <script>
+import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import SearchButton from "@/Shared/SearchButton.vue";
@@ -197,11 +218,26 @@ import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
 import AppTabs from "@/Shared/AppTabs.vue";
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import {normalizePrecision, precisionOptions} from "../../../../Shared/Numbers.js";
 import MasterDataSkeleton from "./MasterDataSkeleton.vue";
+import FgField from "@System/Components/Figma/FgField.vue";
 
 function isDecimalPrecisionSetting(record) {
     return record?.group?.toLowerCase() === "numeric_validation" && record?.key?.toLowerCase() === "decimal_precision";
+}
+
+const CATALOG_IMAGE_SETTING = {
+    group: "catalog",
+    key: "max_images_per_item",
+    value: "10",
+    value_type: "integer",
+    description: "Máximo de imágenes por ítem de catálogo. La primera imagen es la portada.",
+    status: "active"
+};
+
+function isCatalogImageLimitSetting(record) {
+    return record?.group === CATALOG_IMAGE_SETTING.group && record?.key === CATALOG_IMAGE_SETTING.key;
 }
 
 const OPTION = {
@@ -364,7 +400,8 @@ const RESOURCES = [
 ];
 
 export default {
-    components: {FgPageHeader, SearchButton, InitialLoadTransition, AppTabs, SearchInput, MasterDataSkeleton},
+    mixins: [EntityFormFeedback],
+    components: {FgField, FgPageHeader, SearchButton, InitialLoadTransition, AppTabs, SearchInput, ListOrderSelect, MasterDataSkeleton},
     data() {
         return {
             resources: RESOURCES,
@@ -378,6 +415,8 @@ export default {
             saving: false,
             searchTerm: "",
             appliedSearch: "",
+            sortDirection: "asc",
+            listSequence: 0,
             imageFile: null,
             config: {
                 ...Constants.generalConfig,
@@ -422,8 +461,20 @@ export default {
         isDecimalPrecision() {
             return this.selectedResourceCode === "company-settings" && isDecimalPrecisionSetting(this.form);
         },
+        isCatalogImageLimit() {
+            return this.selectedResourceCode === "company-settings" && isCatalogImageLimitSetting(this.form);
+        },
         decimalPrecisionOptions() {
             return precisionOptions();
+        },
+        recordsTitle() {
+            if(this.appliedSearch) return `Resultados de «${this.appliedSearch}»`;
+            return this.selectedResourceCode === "automatic" ? "Datos automáticos" : `Registros de ${this.selectedResource.label.toLocaleLowerCase("es-PE")}`;
+        },
+        sortOptions() {
+            const criterion = this.selectedResourceCode === "company-settings" ? "Grupo y clave" :
+                this.selectedResourceCode === "currencies" ? "Código" : "Nombre";
+            return [{code: "asc", label: `${criterion} A–Z`}, {code: "desc", label: `${criterion} Z–A`}];
         },
         filteredRecords() {
             const term = this.appliedSearch.toLowerCase();
@@ -446,6 +497,11 @@ export default {
         applySearch() {
             this.appliedSearch = this.searchTerm;
         },
+        changeSort(direction) {
+            if(this.loading || this.sortDirection === direction) return;
+            this.sortDirection = direction;
+            return this.loadRecords();
+        },
         async selectResource(resourceCode) {
             if(this.selectedResourceCode === resourceCode) return;
 
@@ -456,6 +512,7 @@ export default {
             await this.loadRecords();
         },
         async loadRecords() {
+            const sequence = ++this.listSequence;
             this.loading = true;
 
             try {
@@ -463,13 +520,15 @@ export default {
 
                 const result = await Requests.get({
                     route: this.resourceRoute(),
+                    data: {sort_direction: this.sortDirection},
                     showAlert: true
                 });
 
+                if(sequence !== this.listSequence) return;
                 this.records = Requests.valid({result}) ? (result.data.data || []) : [];
                 Alerts.tooltips({time: 250});
             } finally {
-                this.loading = false;
+                if(sequence === this.listSequence) this.loading = false;
             }
         },
         startCreate() {
@@ -486,6 +545,16 @@ export default {
             this.imageFile = null;
             this.form = this.mapRecordToForm(record);
             this.$nextTick(() => Alerts.tooltips({time: 250}));
+        },
+        editCatalogImageLimit() {
+            const record = this.records.find(isCatalogImageLimitSetting);
+            if(record) {
+                this.startEdit(record);
+            } else {
+                this.startCreate();
+                this.form = this.mapRecordToForm(CATALOG_IMAGE_SETTING);
+            }
+            this.$nextTick(() => document.getElementById("catalogImageLimit")?.focus());
         },
         emptyForm() {
             const form = {id: null};
@@ -541,22 +610,28 @@ export default {
         },
         async saveRecord() {
             if(this.saving) return;
-            if(!(await this.confirmDeactivationImpact())) return;
-
             this.saving = true;
+            let feedback;
+            try {
+            if(!(await this.confirmDeactivationImpact())) return;
             this.errors = {};
-            Alerts.swals({type: this.isEditing ? "update" : "create", entity: this.selectedResource.singular});
 
+            feedback = await this.beginEntityFeedback("Validando registro…");
+            if(!feedback.active) return;
             const payload = this.preparePayload();
             const request = this.isEditing
                 ? Requests.patch({route: this.resourceRoute(), id: this.form.id, formData: payload instanceof FormData ? payload : null, data: payload instanceof FormData ? {} : payload})
                 : Requests.post({route: this.resourceRoute(), formData: payload instanceof FormData ? payload : null, data: payload instanceof FormData ? {} : payload});
             const result = await request;
 
-            Alerts.swals({show: false});
-            this.saving = false;
 
+
+
+            if(!feedback.active) return;
             if(Requests.valid({result})) {
+                await feedback.close();
+                this.saving = false;
+                await this.$nextTick();
                 if(this.isDecimalPrecision) {
                     Constants.applyGeneralConfig({forms: {inputs: {round: normalizePrecision(payload.value)}}});
                 }
@@ -566,11 +641,22 @@ export default {
                 return;
             }
 
-            this.errors = result.errors || {};
-            Alerts.generateAlert({
-                type: "error",
-                msgContent: result.data?.msg || "Revisa la información ingresada."
-            });
+            this.errors = result?.errors || result?.data?.errors || {};
+            if(result?.code === 422 && Object.keys(this.errors).length) {
+                this.saving = false;
+                await this.presentEntityErrors(this.errors, {feedback, labels: Object.fromEntries(this.activeFields.map(field => [field.key, field.label])),root: document.getElementById("app")});
+            } else {
+                await feedback.close();
+                Alerts.generateAlert({type: "error", msgContent: result?.data?.msg || "No pudimos confirmar el guardado. Consulta el listado antes de volver a guardar."});
+            }
+            } catch {
+                await feedback?.close();
+                if(!this.entityFeedbackAbort?.signal.aborted) Alerts.generateAlert({type: "error", msgContent: "No pudimos confirmar el guardado. Consulta el listado antes de volver a guardar."});
+            } finally {
+                await feedback?.close();
+                this.saving = false;
+            }
+
         },
         async confirmDeactivationImpact() {
             const wasActive = (this.originalRecord?.status || "active") === "active";
@@ -652,6 +738,7 @@ export default {
         recordTitle(record) {
             if(this.selectedResourceCode === "company-settings") {
                 if(isDecimalPrecisionSetting(record)) return "Decimales de operación";
+                if(isCatalogImageLimitSetting(record)) return "Máximo de imágenes por ítem";
                 return `${record.group || ""}.${record.key || ""}`;
             }
 

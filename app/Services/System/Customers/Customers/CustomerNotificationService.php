@@ -20,7 +20,8 @@ final class CustomerNotificationService {
     public function page(int $customerId, array $input, User $actor): array {
         $this->authorize($actor);
         $customer = $this->customer($customerId);
-        $filters = ["status" => $input["status"] ?? "all", "type" => $input["type"] ?? "all", "start_date" => $input["start_date"] ?? null, "end_date" => $input["end_date"] ?? null];
+        $filters = ["status" => $input["status"] ?? "all", "type" => $input["type"] ?? "all", "start_date" => $input["start_date"] ?? null, "end_date" => $input["end_date"] ?? null]
+            + (($input["sort_direction"] ?? null) === "asc" ? ["sort_direction" => "asc"] : []);
         $branches = AccessScopeService::allowedIds($actor, AccessScopeService::BRANCH);
         $context = CustomerNotificationCursor::context($customerId, (int) $actor->id, (int) $actor->session_version, $filters, $branches);
         $cursor = CustomerNotificationCursor::decode($input["cursor"] ?? null, $context);
@@ -29,8 +30,10 @@ final class CustomerNotificationService {
         if($filters["type"] !== "all") $query->where("type", $filters["type"]);
         if($filters["start_date"] !== null) $query->where("created_at", ">=", $filters["start_date"]." 00:00:00");
         if($filters["end_date"] !== null) $query->where("created_at", "<", CarbonImmutable::parse($filters["end_date"])->addDay()->toDateString()." 00:00:00");
-        if($cursor["id"] !== null) $query->where("id", $cursor["previous"] ? ">" : "<", $cursor["id"]);
-        $records = $query->orderBy("id", $cursor["previous"] ? "asc" : "desc")->limit(11)->get();
+        $ascending = ($filters["sort_direction"] ?? null) === "asc";
+        $readAscending = $ascending !== $cursor["previous"];
+        if($cursor["id"] !== null) $query->where("id", $readAscending ? ">" : "<", $cursor["id"]);
+        $records = $query->orderBy("id", $readAscending ? "asc" : "desc")->limit(11)->get();
         $more = $records->count() > 10;
         $records = $records->take(10)->values();
         if($cursor["previous"]) $records = $records->reverse()->values();

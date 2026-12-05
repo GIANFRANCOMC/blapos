@@ -21,7 +21,7 @@ function traceability() {
     const context = {
         filters: {warehouse: {code: 3, label: "Pendiente"}},
         appliedFilters: {warehouse: {code: 2, label: "Central"}}, canUpdateStock: false,
-        loadingTraceability: false, traceabilityRequest: 0, requestVersion: 0,
+        loadingTraceability: false, traceabilityRequest: 0, traceabilitySortDirection: "desc", requestVersion: 0,
         traceabilityRecords: {data: [{id: 99}], total: 1, links: [{url: "?page=2"}]},
         async $nextTick() { events.push("render"); }
     };
@@ -35,7 +35,7 @@ test("Ver trazabilidad consulta el producto y almacén exactos y abre la modal d
     assert.deepEqual(context.traceabilityRecords.data, []);
     assert.equal(context.loadingTraceability, true);
     assert.deepEqual(events, ["loading", "request"]);
-    assert.deepEqual(requests[0], {route: "/traceability", data: {warehouse_id: 2, item_id: 7, per_page: 10}});
+    assert.deepEqual(requests[0], {route: "/traceability", data: {warehouse_id: 2, item_id: 7, per_page: 10, sort_direction: "desc"}});
     const records = {data: [{id: 1, quantity_after: 5}], total: 1, links: []};
     respond({bool: true, data: records});
     await pending;
@@ -51,7 +51,7 @@ test("paginar mantiene el producto, vacía datos y no vuelve a abrir la modal", 
     const pending = context.listTraceability({url: "/traceability?page=2"});
     assert.deepEqual(context.traceabilityRecords.data, []);
     assert.equal(context.traceabilityRecords.total, 0);
-    assert.deepEqual(requests[0].data, {warehouse_id: 2, item_id: 7, per_page: 10});
+    assert.deepEqual(requests[0].data, {warehouse_id: 2, item_id: 7, per_page: 10, sort_direction: "desc"});
     respond({bool: true, data: {data: [], total: 0, links: []}});
     await pending;
     assert.deepEqual(events, ["loading", "request", "close"]);

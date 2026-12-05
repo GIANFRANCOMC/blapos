@@ -312,7 +312,7 @@ final class PlatformHttpErrorsTest extends TestCase {
         $this->assertIsString($token);
         $mutations = [
             ['code' => 404], ['uuid' => (string) Str::uuid()], ['date_from' => '2026-11-30'],
-            ['date_to' => '2026-12-02'], ['per_page' => 3], ['cursor' => substr($token, 0, -3).'xxx'],
+            ['date_to' => '2026-12-02'], ['per_page' => 3], ['sort_direction' => 'asc'], ['cursor' => substr($token, 0, -3).'xxx'],
         ];
 
         foreach($mutations as $mutation) $this->request($url.'?'.http_build_query(array_replace($filter, ['cursor' => $token], $mutation)))->assertUnprocessable()->assertJsonValidationErrors('cursor');
@@ -329,12 +329,53 @@ final class PlatformHttpErrorsTest extends TestCase {
         foreach([
             ['uuid' => 'not-a-uuid'], ['code' => 399], ['code' => 600], ['code' => '500 OR 1=1'],
             ['date_from' => '2026-02-30'], ['date_from' => '2026-12-02', 'date_to' => '2026-12-01'],
-            ['per_page' => 0], ['per_page' => 51], ['cursor' => str_repeat('a', 4097)],
+            ['per_page' => 0], ['per_page' => 51], ['sort_direction' => 'unknown'], ['cursor' => str_repeat('a', 4097)],
         ] as $filter) $this->request('/api/httpErrors?'.http_build_query($filter))->assertUnprocessable();
         $this->request('/api/tenants/'.Str::uuid().'/httpErrors')->assertNotFound();
         $this->request('/api/tenants/not-a-uuid/httpErrors')->assertNotFound();
         $this->assertSame([], $this->factory->databases);
 
+    }
+
+    public function test_ascending_errors_preserve_filters_and_cursor_order_across_tied_dates(): void {
+        $newest = $this->record('a', ['occurred_at' => '2026-12-01 12:00:09.000000']);
+        $tieFirst = $this->record('a', ['occurred_at' => '2026-12-01 12:00:06.000000']);
+        $oldest = $this->record('a', ['occurred_at' => '2026-12-01 12:00:03.000000']);
+        $tieSecond = $this->record('a', ['occurred_at' => $tieFirst['occurred_at']]);
+        $this->record('a', ['status' => 403, 'occurred_at' => $oldest['occurred_at']]);
+        $base = $this->tenantUrl($this->tenantA);
+        $filters = ['sort_direction' => 'asc', 'code' => 500, 'per_page' => 2];
+        $first = $this->request($base.'?'.http_build_query($filters))->assertOk();
+        $this->assertSame([$oldest['uuid'], $tieFirst['uuid']], array_column($first->json('data'), 'uuid'));
+        $second = $this->request($base.'?'.http_build_query($filters + ['cursor' => $first->json('meta.next_cursor')]))->assertOk();
+        $this->assertSame([$tieSecond['uuid'], $newest['uuid']], array_column($second->json('data'), 'uuid'));
+        $previous = $this->request($base.'?'.http_build_query($filters + ['cursor' => $second->json('meta.previous_cursor')]))->assertOk();
+        $this->assertSame($first->json('data'), $previous->json('data'));
+        $descending = array_replace($filters, ['sort_direction' => 'desc']);
+        $this->request($base.'?'.http_build_query($descending + ['cursor' => $first->json('meta.next_cursor')]))
+            ->assertUnprocessable()->assertJsonValidationErrors('cursor');
+    }
+
+    public function test_platform_clients_sort_by_name_before_pagination_and_keep_status_filters(): void {
+        foreach(range(1, 12) as $index) {
+            TenantDatabase::query()->create([
+                'public_id' => (string) Str::uuid(),
+                'slug' => sprintf('listed-%02d', $index),
+                'database_name' => sprintf('blapos_testing_platform_list_%02d', $index),
+                'status' => $index === 12 ? 'suspended' : 'active',
+            ]);
+        }
+
+        $base = '/api/tenants?search=listed&status=active&per_page=10';
+        $asc = $this->request($base)->assertOk()->assertJsonPath('meta.total', 11);
+        $this->assertSame('listed-01', $asc->json('data.0.slug'));
+        $this->assertSame('listed-10', $asc->json('data.9.slug'));
+        $desc = $this->request($base.'&sort_direction=desc')->assertOk();
+        $this->assertSame('listed-11', $desc->json('data.0.slug'));
+        $this->assertSame('listed-02', $desc->json('data.9.slug'));
+        $this->request($base.'&sort_direction=desc&page=2')->assertOk()->assertJsonPath('data.0.slug', 'listed-01')->assertJsonCount(1, 'data');
+        $this->request($base.'&sort_direction=unknown')->assertUnprocessable()->assertJsonValidationErrors('sort_direction');
+        $this->request($base.'&sort_direction=desc', null)->assertRedirect('http://app.blapos.test/login');
     }
 
     public function test_query_parameters_cannot_choose_a_database_company_or_different_tenant(): void {

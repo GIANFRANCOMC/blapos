@@ -17,6 +17,7 @@ Guía de trabajo para construir y revisar interfaces del ERP conservando la iden
 | Consultar Productos implementado y sus flujos | [Productos: experiencia e interfaz](modulos/productos/README.md) · [Estados y mensajes](modulos/productos/ESTADOS_Y_MENSAJES.md) |
 | Consultar el directorio y la ficha de clientes | [Clientes: experiencia y consultas](modulos/clientes/README.md) · [Diseño en Figma](figma/CUSTOMERS.md) |
 | Consultar los diseños de Nueva venta y Listado de ventas | [Ventas en Figma](modulos/ventas/README.md) |
+| Consultar el POS compacto y sus pruebas | [Rediseño y verificación de POS venta](calidad/POS_COMPACT_REVIEW.md) |
 | Consultar Caja y su ruta de optimización | [Caja: experiencia y verificación](modulos/caja/README.md) |
 | Reutilizar el sistema FG global | [Implementación y verificaciones](figma/IMPLEMENTACION_FG.md) · [Biblioteca Componentes: uso y registro](figma/README.md) · [Catálogo](figma/CATALOGO_COMPONENTES.md) · [Fundamentos y diccionario](figma/FUNDAMENTOS_Y_DICCIONARIO.md) · [Mensajes](figma/MENSAJES.md) |
 | Componer navegación, listados, detalle o pantallas transaccionales | [Estructuras](patrones/LAYOUTS.md) |
@@ -29,6 +30,7 @@ Guía de trabajo para construir y revisar interfaces del ERP conservando la iden
 | Revisar teclado, contraste, reflujo y foco | [Accesibilidad](calidad/ACCESSIBILITY.md) |
 | Verificar un cambio antes de entregarlo | [Lista de verificación](calidad/DESIGN_CHECKLIST.md) |
 | Ver la auditoría inicial y el orden propuesto de adopción | [Auditoría](calidad/AUDIT.md) |
+| Consultar la aplicación del estándar de Clientes a otros apartados | [Adopción transversal y verificaciones](calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) |
 | Consultar referencias externas por problema de diseño | [Referencias](references/README.md) |
 
 Los documentos de diseño organizan el acceso a los estándares vigentes. [Generalidades](../backend/desarrollo/GENERALIDADES.md) conserva los contratos transversales de implementación y las reglas de negocio. Las guías de módulo describen su aplicación concreta. El código es la fuente de los valores de los tokens y las API de los componentes. Si hay una discrepancia, comprueba el comportamiento real y actualiza la fuente correspondiente según el alcance del cambio.

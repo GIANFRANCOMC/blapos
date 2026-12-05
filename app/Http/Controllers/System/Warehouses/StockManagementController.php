@@ -159,6 +159,7 @@ class StockManagementController extends BaseController {
             "item_id",
             "movement_type",
             "origin_types",
+            "sort_direction",
             "product_search",
             "date_from",
             "date_to",
@@ -205,6 +206,7 @@ class StockManagementController extends BaseController {
         $filters = $request->validate([
             "warehouse_id" => ["required", "integer", "min:1"],
             "item_id" => ["required", "integer", "min:1"],
+            "sort_direction" => ["nullable", "in:asc,desc"],
         ]);
         $warehouseId = (int) $filters["warehouse_id"];
         if(!StockManagementService::validateWarehouse($warehouseId)
@@ -218,7 +220,8 @@ class StockManagementController extends BaseController {
         return StockManagementService::getProductTraceability(
             $warehouseId,
             (int) $filters["item_id"],
-            $this->inventoryPerPage($request)
+            $this->inventoryPerPage($request),
+            (string) ($filters["sort_direction"] ?? "desc")
         );
 
     }
@@ -230,6 +233,7 @@ class StockManagementController extends BaseController {
             "status" => ["nullable", "in:open,resolved"],
             "product_search" => ["nullable", "string", "max:100"],
             "minimum_status" => ["nullable", "in:configured,unconfigured"],
+            "sort_direction" => ["nullable", "in:asc,desc"],
         ]);
         $warehouseId = (int) $filters["warehouse_id"];
 
@@ -281,22 +285,24 @@ class StockManagementController extends BaseController {
             "export" => ["required", "in:excel,pdf"],
             "product_search" => ["nullable", "string", "max:100"],
             "minimum_status" => ["nullable", "in:configured,unconfigured"],
+            "sort_direction" => ["nullable", "in:asc,desc"],
         ]);
         $warehouse = $this->authorizedAlertWarehouse((int) $data["warehouse_id"]);
         $productSearch = trim((string) ($data["product_search"] ?? ""));
         $minimumStatus = (string) ($data["minimum_status"] ?? "");
+        $direction = (string) ($data["sort_direction"] ?? "desc");
 
         if($data["export"] === "excel") {
 
             return Excel::download(
-                new StockAlertsExport((int) $warehouse->id, $productSearch, $minimumStatus),
+                new StockAlertsExport((int) $warehouse->id, $productSearch, $minimumStatus, $direction),
                 "alertas_stock_{$warehouse->id}_".now()->format("Ymd_His").".xlsx"
             );
 
         }
 
         $company = Company::query()->first(["legal_name", "commercial_name", "document_number"]);
-        $query = StockManagementService::stockAlertsReportQuery((int) $warehouse->id, $productSearch, $minimumStatus);
+        $query = StockManagementService::stockAlertsReportQuery((int) $warehouse->id, $productSearch, $minimumStatus, $direction);
         $alertCount = (clone $query)->reorder()->count();
         $binary = (new StockAlertsPdfRenderer())->render($warehouse, $company, $query->cursor(), $alertCount, now());
         $fileName = "alertas_stock_{$warehouse->id}_".now()->format("Ymd_His").".pdf";
@@ -325,7 +331,7 @@ class StockManagementController extends BaseController {
 
     public function guides(Request $request) {
 
-        $filters = $request->only(["warehouse_id", "guide_type", "date_from", "date_to"]);
+        $filters = $request->only(["warehouse_id", "guide_type", "date_from", "date_to", "sort_direction"]);
         $filters["allowed_warehouse_ids"] = AccessScopeService::allowedIds(
             $this->getAuthUser(),
             AccessScopeService::WAREHOUSE
@@ -428,6 +434,7 @@ class StockManagementController extends BaseController {
         return $request->validate(self::CATALOG_FILTER_RULES + [
             "minimum_status" => ["nullable", "in:configured,unconfigured"],
             "inactive_days" => ["nullable", "integer", "in:30,60,90"],
+            "sort_direction" => ["nullable", "in:asc,desc"],
         ]);
 
     }
@@ -512,6 +519,7 @@ class StockManagementController extends BaseController {
             "item_id",
             "movement_type",
             "origin_types",
+            "sort_direction",
             "product_search",
             "guide_type",
             "date_from",
@@ -614,6 +622,7 @@ class StockManagementController extends BaseController {
             "date_to" => ["nullable", "date_format:Y-m-d"],
             "reference" => ["nullable", "string", "max:40"],
             "transfer_status" => ["nullable", new Enum(InventoryTransferStatus::class)],
+            "sort_direction" => ["nullable", "in:asc,desc"],
         ]);
     }
 

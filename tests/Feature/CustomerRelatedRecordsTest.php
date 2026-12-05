@@ -54,6 +54,13 @@ final class CustomerRelatedRecordsTest extends TestCase {
         $this->assertSame([], array_values(array_filter($queries, static fn($sql) => str_contains(strtolower($sql), "count(*)") || str_contains($sql, "`observation`"))));
         $second = $this->getJson($first->json("data.page.next_page_url"))->assertOk()->assertJsonCount(3, "data.page.data");
         $this->getJson($second->json("data.page.prev_page_url"))->assertOk()->assertJsonPath("data.page.data", $first->json("data.page.data"));
+        $ascending = $this->getJson($this->url("subscriptions")."?sort_direction=asc&status=active")->assertOk();
+        $ascendingNext = $this->getJson($ascending->json("data.page.next_page_url"))->assertOk();
+        $ascendingIds = [...array_column($ascending->json("data.page.data"), "id"), ...array_column($ascendingNext->json("data.page.data"), "id")];
+        $descendingIds = [...array_column($first->json("data.page.data"), "id"), ...array_column($second->json("data.page.data"), "id")];
+        $this->assertSame(array_reverse($descendingIds), $ascendingIds);
+        $this->getJson($ascendingNext->json("data.page.prev_page_url"))->assertOk()->assertJsonPath("data.page.data", $ascending->json("data.page.data"));
+        $this->getJson($this->url("subscriptions")."?status=active&cursor=".urlencode($ascending->json("data.page.next_cursor")))->assertUnprocessable();
         $this->getJson($this->url("subscriptions")."?start_date=2026-12-01&end_date=2026-12-01&type=manual&status=active")->assertOk()->assertJsonCount(10, "data.page.data");
         $this->getJson($this->url("subscriptions")."?start_date=2030-01-01")->assertOk()->assertJsonCount(0, "data.page.data")->assertJsonPath("data.page.has_next_page", false);
         $detail = $this->getJson($this->url("subscriptions")."/".$row["id"])->assertOk()->assertJsonPath("data.as_of_date", now()->toDateString());

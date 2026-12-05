@@ -6,13 +6,11 @@ import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import { createApp } from "vue";
 
 import App from "./main.vue";
-import Breadcrumb from "@System/Components/Breadcrumb.vue";
 import InputNumber from "@System/Components/InputNumber.vue";
 import InputText from "@System/Components/InputText.vue";
 import Paginator from "@System/Components/Paginator.vue";
 
 createApp(App)
-    .component("Breadcrumb", Breadcrumb)
     .component("InputNumber", InputNumber)
     .component("InputText", InputText)
     .component("Paginator", Paginator)

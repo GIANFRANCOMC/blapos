@@ -16,6 +16,8 @@ final class TenantCompanyBoundaryTest extends TestCase {
         "app/Http/Requests/System/Customers/Customers/CustomerNotificationRequest.php" => 1,
         "app/Http/Requests/System/Customers/Customers/CustomerRelatedRequest.php" => 1,
         "app/Http/Requests/System/Finance/CashRegisterContextRequest.php" => 1,
+        "app/Http/Requests/System/Finance/CashWorkspaceRequest.php" => 1,
+        "app/Http/Requests/System/Organizations/Branches/BranchRestaurantLayoutRequest.php" => 1,
         "app/Models/Guest/Branch.php" => 2,
         "app/Models/Guest/Company.php" => 1,
         "app/Models/Guest/CompanySocialMedia.php" => 2,
@@ -178,6 +180,57 @@ final class TenantCompanyBoundaryTest extends TestCase {
 
             $content = file_get_contents($file->getPathname());
 
+            if($file->getFilename() === "2026_12_05_000004_enable_system_modules.php") {
+                preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
+                $this->assertSame(["companies", "companies", "sub_sections", "sub_sections", "companies_sub_sections", "companies_sub_sections"], $tables[1]);
+                $this->assertStringContainsString('->where("sub_sections.status", "active")', $content);
+                $this->assertStringContainsString('["company_id", "sub_section_id"], ["status", "updated_at"]', $content);
+                $this->assertDoesNotMatchRegularExpression('/\b(?:DB::(?:statement|insert|update|delete|unprepared|affectingStatement|raw)|Schema::)|->(?:insert|delete)\s*\(/', $content);
+
+                continue;
+            }
+            if($file->getFilename() === "2026_12_05_000003_move_customers_to_end_of_management_group.php") {
+                // Reorder the customer group and its projection within the current tenant.
+                preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
+                $this->assertSame(["menu_groups", "sub_sections", "sub_sections", "companies_sub_sections"], $tables[1]);
+                $this->assertStringContainsString('private const MANAGEMENT_GROUP = 11;', $content);
+                $this->assertStringContainsString('NavigationOrder::item((int) $group->order, $order)', $content);
+                $this->assertDoesNotMatchRegularExpression('/\b(?:DB::(?:statement|insert|update|delete|unprepared|affectingStatement|raw)|Schema::)|->(?:insert|delete|upsert)\s*\(/', $content);
+
+                continue;
+            }
+            if($file->getFilename() === "2026_12_05_000002_group_roles_and_master_data_navigation.php") {
+                // Group existing pages without granting access or seeding records.
+                preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
+                $this->assertSame(["sub_sections", "menu_groups", "sub_sections", "companies_sub_sections", "menu_groups"], $tables[1]);
+                $this->assertStringContainsString('72 => ["sc_configuration-roles", "roles.index", 1]', $content);
+                $this->assertStringContainsString('73 => ["sc_configuration-master-data", "master_data.index", 2]', $content);
+                $this->assertStringContainsString('NavigationOrder::item((int) $group->order, $order)', $content);
+                $this->assertDoesNotMatchRegularExpression('/\b(?:DB::(?:statement|insert|update|delete|unprepared|affectingStatement|raw)|Schema::)|->(?:insert|delete|upsert)\s*\(/', $content);
+
+                continue;
+            }
+            if($file->getFilename() === "2026_12_04_000011_reorder_cash_before_customer_management.php") {
+                // Only reorder existing navigation and its projection; never change access or business data.
+                preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
+                $this->assertSame(["menu_groups", "sub_sections", "menu_groups", "companies_sub_sections"], $tables[1]);
+                $this->assertStringContainsString('[7 => "cash_operation", 11 => "customer_management"]', $content);
+                $this->assertStringContainsString('NavigationOrder::item($changed[(int) $item->menu_group_id], (int) $item->order)', $content);
+                $this->assertDoesNotMatchRegularExpression('/\b(?:DB::(?:statement|insert|update|delete|unprepared|affectingStatement|raw)|Schema::)|->(?:insert|delete|upsert)\s*\(/', $content);
+
+                continue;
+            }
+            if($file->getFilename() === "2026_12_04_000010_move_points_of_sale_to_operations.php") {
+                // Authorized POS relocation keeps identities and all permission and preference tables intact.
+                preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
+                $this->assertNotEmpty($tables[1]);
+                $this->assertSame([], array_values(array_diff($tables[1], ["menu_groups", "sections", "sub_sections", "menu_categories", "companies_sub_sections"])));
+                $this->assertStringContainsString("private const POS_GROUP = 2", $content);
+                $this->assertStringContainsString('[32 => ["sc_sales-pos", "sales.pos"], 105 => ["sc_restaurant-pos", "restaurant_pos.index"]]', $content);
+                $this->assertDoesNotMatchRegularExpression('/\b(?:DB::(?:statement|insert|update|delete|unprepared|affectingStatement|raw)|Schema::)|->(?:insert|delete|upsert)\s*\(/', $content);
+
+                continue;
+            }
             if($file->getFilename() === "2026_12_03_000005_add_role_module_action_limits.php") {
                 // Read-only guard before dropping security constraints; never seed or rewrite roles.
                 $this->assertSame(1, substr_count($content, 'DB::table("roles")'));
@@ -218,6 +271,25 @@ final class TenantCompanyBoundaryTest extends TestCase {
                 "2026_12_02_000005_merge_customer_history_navigation.php" => ["RETIRED_HISTORY", 41],
                 "2026_12_03_000002_merge_customer_notifications_navigation.php" => ["RETIRED_NOTIFICATIONS", 44],
             ];
+            if($file->getFilename() === "2026_12_04_000009_move_cash_register_configuration_to_branches.php") {
+                preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
+                $this->assertSame(["sub_sections", "sub_sections"], $tables[1]);
+                $this->assertSame(2, substr_count($content, '->where("id", 100)'));
+                $this->assertStringContainsString('->update(["name" => "cash-management", "dom_label" => "Gestión de cajas", "updated_at" => now()])', $content);
+                $this->assertDoesNotMatchRegularExpression('/\b(?:DB::(?:statement|insert|update|delete|unprepared|affectingStatement|raw)|Schema::)|->(?:insert|delete|upsert)\s*\(/', $content);
+
+                continue;
+            }
+            if($file->getFilename() === "2026_12_04_000008_integrate_expenses_into_cash_movements_navigation.php") {
+                preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
+                $this->assertSame(["sub_sections", "sub_sections"], $tables[1]);
+                $this->assertStringContainsString('100 => ["sc_cash-registers", "cash_registers.index"', $content);
+                $this->assertStringContainsString('109 => ["sc_misc-expenses", "misc_expenses.index"', $content);
+                $this->assertSame(1, substr_count($content, '->update(["description" => $description, "updated_at" => now()])'));
+                $this->assertDoesNotMatchRegularExpression('/\b(?:DB::(?:statement|insert|update|delete|unprepared|affectingStatement|raw)|Schema::)|->(?:insert|delete|upsert)\s*\(/', $content);
+
+                continue;
+            }
             if($file->getFilename() === "2026_12_03_000007_consolidate_cash_and_expenses_navigation.php") {
                 preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
                 $this->assertNotEmpty($tables[1]);

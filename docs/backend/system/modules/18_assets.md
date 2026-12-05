@@ -4,6 +4,8 @@
 
 Administra los bienes físicos de la empresa, su clasificación, identificación interna, control patrimonial y número de serie. Se encuentra en **Equipo y activos → Activos**.
 
+El directorio aplica el orden por nombre sobre todos los activos que coinciden con la búsqueda antes de paginar.
+
 ## Backend
 
 - `asset_categories`: nombre, descripcion y estado por empresa.
@@ -35,3 +37,7 @@ Administra los bienes físicos de la empresa, su clasificación, identificación
 ## Criterio Pendiente
 
 La individualizacion de unidades de un bien administrado como stock sigue siendo una decision de negocio: solo debe crearse una tabla de unidades fisicas cuando cada unidad necesite serie, mantenimiento o ciclo de vida propio.
+
+## Estándar compartido de interfaz · 2026-12-04
+
+Este apartado adopta los patrones aplicables de Clientes: feedback de campos, conservación del borrador, botones de guardado y controles FG. La [revisión transversal](../../../frontend/calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra los cambios concretos y su evidencia. Se conservan rutas, validación del servidor, permisos, precisión y aislamiento del tenant. Las pruebas funcionales se distinguen de la evidencia histórica de escala; nuevas mediciones permanecen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).

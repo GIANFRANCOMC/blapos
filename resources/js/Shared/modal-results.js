@@ -1,6 +1,6 @@
 const SUSPENDED_CLASS = "fg-modal-result-hidden";
 const suspendedCounts = new WeakMap();
-const validationStates = new WeakMap();
+const visibleOverlayStates = new WeakMap();
 
 function isResult(options) {
     return ["success", "error"].includes(options.icon)
@@ -38,11 +38,20 @@ function restoreAttribute(element, name, value) {
     else element.setAttribute(name, value);
 }
 
-/** Validation covers the editor without changing its visible or mounted state. */
-function prepareValidationOverlay({modals, instances, focus}) {
+function overlayFocusTarget(element, preferred) {
+    const available = target => target?.isConnected && element.contains(target) && !target.disabled
+        && target.getAttribute?.("aria-disabled") !== "true" && !target.closest?.("[hidden], [inert]")
+        && (!target.getClientRects || target.getClientRects().length > 0);
+    if(available(preferred)) return preferred;
+    return [...(element.querySelectorAll?.("button, [href], input, select, textarea, [tabindex]") || [])]
+        .find(target => target.tabIndex !== -1 && available(target)) || element;
+}
+
+/** Validation and confirmations cover their modal without changing its visible or mounted state. */
+function prepareVisibleOverlay({modals, instances, focus}) {
     focus?.blur?.();
     modals.forEach(element => {
-        let state = validationStates.get(element);
+        let state = visibleOverlayStates.get(element);
         if(!state) {
             const trap = instances.get(element)?._focustrap;
             state = {
@@ -53,7 +62,7 @@ function prepareValidationOverlay({modals, instances, focus}) {
                 ariaModal: element.getAttribute("aria-modal"),
                 focus: element.contains(focus) ? focus : null
             };
-            validationStates.set(element, state);
+            visibleOverlayStates.set(element, state);
             if(state.trapWasActive) trap.deactivate();
         }
         state.count++;
@@ -70,9 +79,9 @@ function prepareValidationOverlay({modals, instances, focus}) {
             restored = true;
             const available = [];
             modals.forEach(element => {
-                const state = validationStates.get(element);
+                const state = visibleOverlayStates.get(element);
                 if(!state || --state.count > 0) return;
-                validationStates.delete(element);
+                visibleOverlayStates.delete(element);
                 element.inert = state.inert;
                 restoreAttribute(element, "inert", state.inertAttribute);
                 restoreAttribute(element, "aria-hidden", state.ariaHidden);
@@ -84,18 +93,18 @@ function prepareValidationOverlay({modals, instances, focus}) {
             const remaining = available.at(-1);
             if(!remaining) return;
             remaining.state.trap.activate();
-            const target = remaining.state.focus;
-            if(target?.isConnected && remaining.element.contains(target)) target.focus({preventScroll: true});
+            overlayFocusTarget(remaining.element, remaining.state.focus)?.focus?.({preventScroll: true});
         }
     };
 }
 
-/** One lifecycle for final results; confirmations, inputs and loaders keep their context. */
+/** One lifecycle for final results and accessible overlays above an existing modal. */
 export function prepareModalResult({options, document, bootstrap}) {
     const Modal = bootstrap?.Modal;
     const validationLoader = options.formValidation === true && options.showConfirmButton === false
         && !options.showCancelButton && !options.showDenyButton && !options.input;
-    if((!isResult(options) && !validationLoader) || !Modal || !document.querySelectorAll) return null;
+    const confirmation = options.showCancelButton === true || options.showDenyButton === true;
+    if((!isResult(options) && !validationLoader && !confirmation) || !Modal || !document.querySelectorAll) return null;
 
     const modals = [...document.querySelectorAll(".modal")]
         .filter(element => element.classList.contains("show") || element.style.display === "block");
@@ -103,8 +112,8 @@ export function prepareModalResult({options, document, bootstrap}) {
 
     const instances = new Map(modals.map(element => [element, Modal.getInstance(element)]));
     const focus = document.activeElement;
-    if(options.formValidation === true && (options.icon === "error" || validationLoader)) {
-        return prepareValidationOverlay({modals, instances, focus});
+    if(confirmation || (options.formValidation === true && (options.icon === "error" || validationLoader))) {
+        return prepareVisibleOverlay({modals, instances, focus});
     }
     const suspended = [...modals, ...document.querySelectorAll(".modal-backdrop")];
     suspended.forEach(element => {
@@ -143,7 +152,7 @@ export function prepareModalResult({options, document, bootstrap}) {
                 }
             });
             const remaining = modals.filter(element => element.classList.contains("show") && !element.inert).at(-1);
-            if(!remaining || suspendedCounts.has(remaining) || validationStates.has(remaining)) return;
+            if(!remaining || suspendedCounts.has(remaining) || visibleOverlayStates.has(remaining)) return;
             instances.get(remaining)?._focustrap?.activate();
             if(focus?.isConnected && remaining.contains(focus)) focus.focus({preventScroll: true});
         }

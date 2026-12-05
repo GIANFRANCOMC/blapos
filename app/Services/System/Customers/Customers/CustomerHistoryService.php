@@ -31,7 +31,8 @@ final class CustomerHistoryService {
         $branches = AccessScopeService::allowedIds($actor, AccessScopeService::BRANCH);
         $context = CustomerHistoryCursor::context($customerId, (int) $actor->id, (int) $actor->session_version, $filters, $branches);
         $decoded = CustomerHistoryCursor::decode($input["cursor"] ?? null, $context);
-        $direction = $decoded["previous"] ? "asc" : "desc";
+        $ascending = ($filters["sort_direction"] ?? null) === "asc";
+        $direction = $ascending !== $decoded["previous"] ? "asc" : "desc";
         $records = $branches === [] ? collect() : $this->window($customerId, $filters, $branches, $direction, $decoded["boundary"]);
         $more = $records->count() > self::SIZE;
         $records = $records->take(self::SIZE)->values();
@@ -112,7 +113,8 @@ final class CustomerHistoryService {
             }
         }
 
-        return ["type" => $type, "period_type" => $period, "from" => $from->format("Y-m-d H:i:s"), "to" => $to->format("Y-m-d H:i:s")];
+        return ["type" => $type, "period_type" => $period, "from" => $from->format("Y-m-d H:i:s"), "to" => $to->format("Y-m-d H:i:s")]
+            + (($input["sort_direction"] ?? null) === "asc" ? ["sort_direction" => "asc"] : []);
 
     }
 
@@ -128,7 +130,7 @@ final class CustomerHistoryService {
         $query = ["type" => $filters["type"], "period_type" => $filters["period_type"], "per_page" => self::SIZE];
         if($filters["period_type"] === "custom") $query += ["start_date" => substr($filters["from"], 0, 10), "end_date" => substr($filters["to"], 0, 10)];
 
-        return $query;
+        return $query + array_intersect_key($filters, ["sort_direction" => true]);
 
     }
 

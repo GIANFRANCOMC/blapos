@@ -142,6 +142,7 @@ export default {
     data() {
         return {
             activeView: this.page,
+            sortDirection: this.page === "stock" ? "asc" : "desc",
             initialLoading: true,
             initializationFailed: false,
             listError: "",
@@ -156,12 +157,14 @@ export default {
             traceabilityRecords: {data: [], total: 0, links: []},
             traceabilityError: "",
             traceabilityRequest: 0,
+            traceabilitySortDirection: "desc",
             downloadingAlerts: false,
             stockAlertsError: "",
             alertProductSearch: "",
             appliedAlertProductSearch: "",
             alertMinimumStatus: STOCK_MINIMUM_OPTIONS[0],
             appliedAlertMinimumStatus: "",
+            alertSortDirection: "desc",
             loadingGuides: false,
             requestVersion: 0,
             savingMovement: false,
@@ -291,6 +294,7 @@ export default {
                         per_page: STOCK_PAGE_SIZE,
                         product_search: productSearch,
                         situation,
+                        sort_direction: this.sortDirection,
                         ...this.currentStockAdvancedFilters(this.appliedFilters)
                     }
                 });
@@ -328,7 +332,8 @@ export default {
                         per_page: STOCK_PAGE_SIZE,
                         status: "open",
                         product_search: this.appliedAlertProductSearch,
-                        minimum_status: this.appliedAlertMinimumStatus
+                        minimum_status: this.appliedAlertMinimumStatus,
+                        sort_direction: this.alertSortDirection
                     }
                 });
 
@@ -373,7 +378,7 @@ export default {
             try {
                 const result = await Requests.get({
                     route: url || Requests.config({entity: "stocks_management", type: "traceability"}),
-                    data: {warehouse_id: warehouseId, item_id: itemId, per_page: STOCK_PAGE_SIZE}
+                    data: {warehouse_id: warehouseId, item_id: itemId, per_page: STOCK_PAGE_SIZE, sort_direction: this.traceabilitySortDirection}
                 });
                 if(sequence !== this.traceabilityRequest || Number(warehouseId) !== Number(this.appliedFilters.warehouse?.code)) return;
                 if(result?.bool) this.traceabilityRecords = result.data;
@@ -391,6 +396,11 @@ export default {
                 if(sequence !== this.traceabilityRequest || Number(warehouseId) !== Number(this.appliedFilters.warehouse?.code)) return;
                 Alerts.modals({id: "inventoryStockTraceabilityModal"});
             }
+        },
+        sortTraceability(direction) {
+            if(this.loadingTraceability || this.traceabilitySortDirection === direction) return;
+            this.traceabilitySortDirection = direction;
+            return this.listTraceability();
         },
         editStock(record, fromAlerts = false) {
             if(!this.canUpdateStock || this.loadingStock || this.loadingAlerts || this.loadingTraceability) return;
@@ -416,6 +426,11 @@ export default {
             this.appliedAlertMinimumStatus = this.alertMinimumStatus?.code || "";
             return this.listStockAlerts({});
         },
+        sortStockAlerts(direction) {
+            if(this.loadingAlerts || this.downloadingAlerts || this.alertSortDirection === direction) return;
+            this.alertSortDirection = direction;
+            return this.listStockAlerts();
+        },
         async downloadStockAlerts(format) {
             const warehouseId = this.appliedFilters.warehouse?.code;
             if(!warehouseId || this.loadingAlerts || this.downloadingAlerts || !this.stockAlerts.total || !["pdf", "excel"].includes(format)) return;
@@ -432,7 +447,8 @@ export default {
                         warehouse_id: warehouseId,
                         export: format,
                         product_search: this.appliedAlertProductSearch,
-                        minimum_status: this.appliedAlertMinimumStatus
+                        minimum_status: this.appliedAlertMinimumStatus,
+                        sort_direction: this.alertSortDirection
                     },
                     fileName: `alertas_stock_${warehouseId}.${format === "pdf" ? "pdf" : "xlsx"}`
                 });
@@ -479,6 +495,7 @@ export default {
             const filters = {
                 warehouse_id: this.appliedFilters.warehouse.code,
                 guide_type: this.appliedFilters.guideType?.code || "",
+                sort_direction: this.sortDirection,
                 date_from: this.appliedFilters.dateFrom,
                 date_to: this.appliedFilters.dateTo
             };
@@ -521,6 +538,11 @@ export default {
             } finally {
                 if(requestVersion === this.requestVersion) this.loadingTransfers = false;
             }
+        },
+        changeInventorySort(direction) {
+            if(this.isCurrentViewLoading || direction === this.sortDirection || !["asc", "desc"].includes(direction)) return;
+            this.sortDirection = direction;
+            return this.listCurrentView({});
         },
         searchCurrentView() {
             const warehouse = this.filters.warehouse?.code;
@@ -587,6 +609,7 @@ export default {
         currentReportFilters() {
             const applied = this.appliedFilters;
             const filters = {
+                sort_direction: this.sortDirection,
                 warehouse_id: applied.warehouse?.code,
                 movement_type: applied.movementType?.code || "",
                 product_search: applied.productSearch,
@@ -1135,6 +1158,10 @@ export default {
         }
     },
     computed: {
+        inventorySortOptions() {
+            if(this.activeView === "stock") return undefined;
+            return [{code: "desc", label: "Últimos registrados"}, {code: "asc", label: "Primeros registrados"}];
+        },
         productSearchPlaceholder: () => inventoryProductPlaceholder,
         currentView() {
             return inventoryViews[this.activeView] || inventoryViews.stock;

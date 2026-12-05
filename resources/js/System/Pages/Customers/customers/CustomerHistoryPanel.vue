@@ -21,7 +21,7 @@
                 </FgField>
             </template>
             <div class="fg-filter-bar__actions">
-                <FgButton type="submit" :loading="loading">Buscar</FgButton>
+                <SearchButton type="submit" :loading="loading"/>
                 <FgButton tone="secondary" @click="clearFilters">Limpiar filtros</FgButton>
             </div>
         </form>
@@ -70,6 +70,10 @@
             <FgEmptyState state="error" title="Historial no disponible" :description="error"><a v-if="sessionExpired" class="fg-button fg-button--secondary" href="/login">Volver a ingresar</a></FgEmptyState>
         </div>
         <RecordListSection v-else title="Actividad del cliente">
+            <template #heading="{headingId}">
+                <h2 :id="headingId" class="fg-section-title">Actividad del cliente</h2>
+                <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
+            </template>
             <template #table><CustomerHistoryTable :records="page.data" :loading="loading" :failed="Boolean(error)" :error="error" :has-cursor="hasCursor" :compact="embedded" @retry="loadPage(lastLink)" @reset="loadPage()"/></template>
             <template v-if="showPagination" #footer>
                 <CursorPaginator aria-label="Paginación del historial del cliente" :pagination="page" :loading="loading" :failed="Boolean(error)" :has-cursor="hasCursor" singular="actividad" plural="actividades" @navigate="loadPage" @reset="loadPage()"/>
@@ -79,12 +83,15 @@
 </template>
 <script>
 import FgButton from "@System/Components/Figma/FgButton.vue";
+import SearchButton from "@/Shared/SearchButton.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import RecordListSection from "@System/Components/Generics/RecordListSection.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import CursorPaginator from "@System/Components/CursorPaginator.vue";
+import {CUSTOMER_RECORD_ORDER_OPTIONS} from "./customerRelatedRecords.js";
 import ExpandableText from "@System/Components/Generics/ExpandableText.vue";
 import {emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import {createLatestRequest} from "@System/Helpers/LatestRequest.js";
@@ -97,11 +104,12 @@ import "../../../../../css/System/fg/modules/customer-history.css";
 let historySequence = 0;
 export default {
     name: "CustomerHistoryPanel",
-    components: {FgButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, ExpandableText, CustomerHistoryTable},
+    components: {ListOrderSelect, FgButton, SearchButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, ExpandableText, CustomerHistoryTable},
     props: {customerId: {type: [Number, String], required: true}, customer: {type: Object, default: null}, baseRoute: {type: String, default: "/customers"}, active: {type: Boolean, default: true}, initialPeriod: {type: String, default: "last_3_months"}, embedded: Boolean},
     data() {
         return {
             idPrefix: `customer-history-${++historySequence}`, identity: null, initialized: false, pageInterrupted: false, summaryInterrupted: false,
+            sortDirection: "desc", sortOptions: CUSTOMER_RECORD_ORDER_OPTIONS,
             draft: defaultCustomerHistoryFilters(this.initialPeriod), applied: defaultCustomerHistoryFilters(this.initialPeriod), filterErrors: {},
             page: emptyCursorPagination(), range: null, lastLink: null, loading: false, hadPagination: false, error: "", errorStatus: null, sessionExpired: false,
             pageRequest: createLatestRequest(), summaryRequest: createLatestRequest(), summary: null, summaryVisible: false, summaryLoading: false, summaryError: ""
@@ -121,8 +129,8 @@ export default {
         showPagination() {return !this.error && (this.loading ? this.hadPagination : Boolean(this.page.data.length));},
         terminalError() {return Boolean(this.error && (this.sessionExpired || [403, 404].includes(this.errorStatus)));},
         rangeLabel() {
-            if(!this.range) return "Actividad ordenada de la más reciente a la más antigua.";
-            return `${this.date(String(this.range.from).slice(0, 10), "date")} – ${this.date(String(this.range.to).slice(0, 10), "date")} · Más reciente primero`;
+            if(!this.range) return "";
+            return `${this.date(String(this.range.from).slice(0, 10), "date")} – ${this.date(String(this.range.to).slice(0, 10), "date")}`;
         }
     },
     methods: {
@@ -166,6 +174,11 @@ export default {
                 this.filterErrors = {};
             }
         },
+        changeSort(direction) {
+            if(!["asc", "desc"].includes(direction) || direction === this.sortDirection || this.loading) return;
+            this.sortDirection = direction;
+            return this.loadPage();
+        },
         applyFilters() {
             this.filterErrors = customerHistoryFilterErrors(this.draft);
             if(Object.keys(this.filterErrors).length) {
@@ -199,7 +212,7 @@ export default {
             this.sessionExpired = false;
             this.lastLink = link;
             try {
-                const result = await fetchCustomerHistory({baseRoute: this.baseRoute, id, filters: this.applied, link}, ticket.signal);
+                const result = await fetchCustomerHistory({baseRoute: this.baseRoute, id, filters: this.applied, sortDirection: this.sortDirection, link}, ticket.signal);
                 if(!ticket.current() || String(id) !== String(this.customerId) || !this.active) return;
                 this.identity = customerHistoryIdentity(result.customer);
                 this.page = result.page;

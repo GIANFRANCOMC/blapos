@@ -1,6 +1,6 @@
 <template>
-    <a
-        href="javascript:void(0)"
+    <button
+        type="button" :disabled="isSaving"
         :class="triggerClasses"
         title="Agregar proveedor"
         data-bs-toggle="tooltip"
@@ -8,13 +8,13 @@
         @click="openModal">
         <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
         <span v-if="triggerLabel" v-text="triggerLabel"></span>
-    </a>
+    </button>
 
     <Teleport to="body">
         <div
             :id="modalId"
             class="modal fade fg-modal fg-quick-create-modal"
-            data-bs-backdrop="static"
+            v-on="{ 'hide.bs.modal': guardEntityFormClose }" data-bs-backdrop="static"
             data-bs-keyboard="false"
             tabindex="-1"
             aria-hidden="true"
@@ -44,14 +44,14 @@
                                     xl="4"
                                     lg="4">
                                     <template #input>
-                                        <v-select
+                                        <FgSelect
                                             v-model="form.documentType"
                                             :options="documentTypes"
                                             :clearable="false"
                                             :searchable="false"/>
                                     </template>
                                 </InputSlot>
-                                <InputText
+                                <InputText data-validation-field="document_number"
                                     v-model="form.documentNumber"
                                     hasDiv
                                     title="Número de documento"
@@ -62,7 +62,7 @@
                                     :textBottomInfo="errors.document_number"
                                     xl="4"
                                     lg="4"/>
-                                <InputText
+                                <InputText data-validation-field="name"
                                     v-model="form.name"
                                     hasDiv
                                     title="Nombre o razón social"
@@ -74,7 +74,7 @@
                                     :textBottomInfo="errors.name"
                                     xl="4"
                                     lg="4"/>
-                                <InputText
+                                <InputText data-validation-field="contact_name"
                                     v-model="form.contactName"
                                     hasDiv
                                     title="Contacto"
@@ -85,7 +85,7 @@
                                     :textBottomInfo="errors.contact_name"
                                     xl="4"
                                     lg="4"/>
-                                <InputText
+                                <InputText data-validation-field="telephone"
                                     v-model="form.telephone"
                                     hasDiv
                                     title="Teléfono"
@@ -96,7 +96,7 @@
                                     :textBottomInfo="errors.telephone"
                                     xl="4"
                                     lg="4"/>
-                                <InputText
+                                <InputText data-validation-field="email"
                                     v-model="form.email"
                                     hasDiv
                                     title="Correo"
@@ -107,7 +107,7 @@
                                     :textBottomInfo="errors.email"
                                     xl="4"
                                     lg="4"/>
-                                <InputText
+                                <InputText data-validation-field="address"
                                     v-model="form.address"
                                     hasDiv
                                     title="Dirección"
@@ -125,7 +125,7 @@
                     <div class="modal-footer fg-modal__footer">
                         <button type="button" class="fg-button fg-button--secondary" @click="closeModal">Cerrar</button>
                         <button type="button" class="fg-button" :disabled="isSaving" @click="saveSupplier">
-                            <span v-text="isSaving ? 'Agregando' : 'Agregar proveedor'"></span>
+                            <span v-text="isSaving ? 'Guardando…' : 'Guardar proveedor'"></span>
                         </button>
                     </div>
                 </div>
@@ -135,6 +135,8 @@
 </template>
 
 <script>
+import FgSelect from "@System/Components/Figma/FgSelect.vue";
+import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Constants from "@System/Helpers/Constants.js";
 import * as Requests from "@System/Helpers/Requests.js";
@@ -153,8 +155,9 @@ const EMPTY_FORM = {
 };
 
 export default {
+    mixins: [EntityFormFeedback],
     name: "AddSupplier",
-    components: {
+    components: {FgSelect,
         InputSlot,
         InputText
     },
@@ -223,47 +226,50 @@ export default {
         },
         async saveSupplier() {
             if(this.isSaving) return;
-
-            this.errors = {};
-
-            if(!this.form.name?.trim()) {
-                this.errors.name = "Campo obligatorio.";
-                return;
-            }
-
             this.isSaving = true;
-            Alerts.swals({type: "loading", message: "Agregando proveedor"});
-
-            const result = await Requests.post({
-                route: this.routes.store,
-                data: {
-                    document_type: this.form.documentType?.code || null,
-                    document_number: this.form.documentNumber || null,
-                    name: this.form.name,
-                    contact_name: this.form.contactName || null,
-                    telephone: this.form.telephone || null,
-                    email: this.form.email || null,
-                    address: this.form.address || null,
-                    status: "active"
+            let feedback;
+            const labels = {document_type: "Tipo de documento", document_number: "Número de documento", name: "Razón social o nombre", contact_name: "Persona de contacto", telephone: "Teléfono", email: "Correo", address: "Dirección"};
+            try {
+                feedback = await this.beginEntityFeedback("Validando proveedor…");
+                if(!feedback.active) return;
+                this.errors = {};
+                if(!this.form.name?.trim()) this.errors.name = ["Completa este dato."];
+                if(Object.keys(this.errors).length) {
+                    this.isSaving = false;
+                    await this.presentEntityErrors(this.errors, {feedback, labels, modalId: this.modalId});
+                    return;
                 }
-            });
-
-            Alerts.swals({show: false});
-            this.isSaving = false;
-
-            if(Requests.valid({result})) {
-                this.closeModal();
-                Alerts.generateAlert({type: "success", msgContent: result.data?.msg || "Proveedor agregado correctamente."});
-                this.$emit("postAction", {response: result});
-                return;
+                const result = await Requests.post({route: this.routes.store, data: {
+                    document_type: this.form.documentType?.code || null,
+                    document_number: this.form.documentNumber || null, name: this.form.name,
+                    contact_name: this.form.contactName || null, telephone: this.form.telephone || null,
+                    email: this.form.email || null, address: this.form.address || null, status: "active"
+                }});
+                if(!feedback.active) return;
+                if(Requests.valid({result})) {
+                    await feedback.close();
+                    this.isSaving = false;
+                    await this.$nextTick();
+                    this.closeModal();
+                    Alerts.generateAlert({type: "success", msgContent: result.data?.msg || "Proveedor guardado."});
+                    this.$emit("postAction", {response: result});
+                    return;
+                }
+                this.errors = result?.errors || result?.data?.errors || {};
+                if(result?.code === 422 && Object.keys(this.errors).length) {
+                    this.isSaving = false;
+                    await this.presentEntityErrors(this.errors, {feedback, labels, modalId: this.modalId});
+                } else {
+                    await feedback.close();
+                    Alerts.generateAlert({type: "error", msgContent: result?.data?.msg || "Consulta los proveedores antes de volver a guardar."});
+                }
+            } catch {
+                await feedback?.close();
+                if(!this.entityFeedbackAbort?.signal.aborted) Alerts.generateAlert({type: "error", msgContent: "Consulta los proveedores antes de volver a guardar."});
+            } finally {
+                await feedback?.close();
+                this.isSaving = false;
             }
-
-            this.errors = result?.errors || result?.data?.errors || {};
-            Alerts.generateAlert({
-                type: "error",
-                messages: Object.values(this.errors).flat(),
-                msgContent: result?.data?.msg || "Revisa los datos del proveedor."
-            });
         }
     }
 };

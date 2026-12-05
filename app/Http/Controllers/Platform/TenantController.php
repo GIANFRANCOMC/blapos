@@ -22,12 +22,14 @@ final class TenantController extends Controller {
             "status" => ["nullable", Rule::in(TenantStatus::values())],
             "page" => ["nullable", "integer", "min:1"],
             "per_page" => ["nullable", "integer", "min:10", "max:50"],
+            "sort_direction" => ["nullable", Rule::in(["asc", "desc"])],
         ]);
 
         $tenants = $administration->paginate(
             trim((string) ($data["search"] ?? "")),
             $data["status"] ?? null,
-            (int) ($data["per_page"] ?? 20)
+            (int) ($data["per_page"] ?? 20),
+            $data["sort_direction"] ?? "asc"
         );
 
         return response()->json([

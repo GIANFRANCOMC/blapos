@@ -93,6 +93,19 @@ final class CustomerNotificationsTest extends TestCase {
         $this->getJson($this->url()."/".$valid->id)->assertOk();
     }
 
+    public function test_notification_order_preserves_filtered_pages_and_previous_navigation(): void {
+        $ids = [];
+        for($index = 0; $index < 12; $index++) $ids[] = $this->notification(["status" => "failed"])->id;
+        $this->notification(["status" => "sent"]);
+        $filters = ["status" => "failed"];
+        $oldest = $this->getJson($this->url($filters + ["sort_direction" => "asc"]))->assertOk();
+        $next = $this->getJson($oldest->json("data.page.next_page_url"))->assertOk();
+        $this->assertSame($ids, [...array_column($oldest->json("data.page.data"), "id"), ...array_column($next->json("data.page.data"), "id")]);
+        $this->getJson($next->json("data.page.prev_page_url"))->assertOk()->assertJsonPath("data.page.data", $oldest->json("data.page.data"));
+        $this->getJson($this->url($filters + ["cursor" => $oldest->json("data.page.next_cursor")]))->assertUnprocessable();
+        $this->getJson($this->url($filters))->assertOk()->assertJsonPath("data.page.data.0.id", end($ids));
+    }
+
     public function test_status_type_and_creation_dates_are_preserved_through_cursor_filters(): void {
         $wanted = $this->notification(["created_at" => "2026-12-01 23:59:59", "type" => "SubscriptionExpired"]);
         $this->notification(["created_at" => "2026-12-02 00:00:00", "type" => "SubscriptionExpired"]);

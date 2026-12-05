@@ -4,6 +4,8 @@
 
 Gestiona asignaciones de activos a sucursales y colaboradores. Se encuentra en **Equipo y activos → Activos**.
 
+El orden por nombre se aplica a todos los activos de la sucursal consultada antes de paginar. Los identificadores de activos asignados abarcan todas las páginas para mantener correctas las acciones del catálogo disponible. Ese catálogo completo también puede ordenarse por nombre.
+
 ## Archivos
 
 - Ruta: `routes/System/Assets/AssetManagement.php`

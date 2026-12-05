@@ -55,6 +55,10 @@
                 </FgResponsiveFilters>
 
                 <section class="fg-receivables__panel">
+                        <div class="fg-list-heading">
+                            <h2 class="fg-section-title">{{ appliedFilters?.search?.trim() ? 'Resultados de «' + appliedFilters.search.trim() + '»' : 'Cuentas por cobrar registradas' }}</h2>
+                            <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:model-value="changeSort"/>
+                        </div>
                         <ResponsiveTable class="fg-sales-table-scroll">
                             <table role="table" class="fg-receivables-table mb-0 fg-table fg-record-table fg-record-table--receivables">
                                 <thead role="rowgroup">
@@ -246,6 +250,7 @@
 </template>
 
 <script>
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
@@ -255,10 +260,12 @@ import SearchInput from "@System/Components/Generics/SearchInput.vue";
 
 export default {
     mixins: [InitialPageMixin],
-    components: {SearchInput},
+    components: {ListOrderSelect, SearchInput},
     name: "AccountsReceivableMain",
     data() {
         return {
+            sortDirection: "priority",
+            sortOptions: [{code: "priority", label: "Prioridad de pago"}, {code: "asc", label: "Vencimiento más próximo"}, {code: "desc", label: "Vencimiento más lejano"}],
             config: Requests.config({entity: "accounts_receivable"}),
             accounts: {data: [], links: []},
             summary: {accounts: 0, overdue_accounts: 0, amounts: []},
@@ -292,6 +299,11 @@ export default {
         await this.loadInitialParams(() => this.loadAccounts());
     },
     methods: {
+        changeSort(direction) {
+            if(this.loading || direction === this.sortDirection || !["priority", "asc", "desc"].includes(direction)) return;
+            this.sortDirection = direction;
+            return this.loadAccounts();
+        },
         searchAccounts() {
             if(this.loading.list) return;
             this.appliedFilters = {...this.filters};
@@ -307,7 +319,7 @@ export default {
                 this.summary = {accounts: 0, overdue_accounts: 0, amounts: []};
                 const result = await Requests.get({
                     route: pageUrl || this.config.routes.list,
-                    data: this.appliedFilters
+                    data: {...this.appliedFilters, sort_direction: this.sortDirection}
                 });
 
                 if(!Requests.valid({result})) {

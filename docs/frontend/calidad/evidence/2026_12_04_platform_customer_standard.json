@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-04",
+  "base_revision": "b8483fb5",
+  "scope": "Shared presentation and applicable System editors/directories; existing work preserved",
+  "frontend": {
+    "log": "storage/app/platform-standard-qa/frontend-final.log",
+    "tests": 897
+  },
+  "vue": {
+    "checked": 208,
+    "log": "storage/app/platform-standard-qa/vue-check.json"
+  },
+  "backend": {
+    "unit": {
+      "tests": 148,
+      "assertions": 169962,
+      "log": "storage/app/platform-standard-qa/php-unit.log"
+    },
+    "targeted_feature": {
+      "tests": 67,
+      "assertions": 983,
+      "log": "storage/app/platform-standard-qa/php-features.log"
+    },
+    "full_feature_attempt": {
+      "status": "incomplete",
+      "selected": 457,
+      "passed_events": 27,
+      "failed_events": 0,
+      "log": "storage/app/platform-standard-qa/php-feature-suite.log",
+      "reason": "Stopped the broad run due to isolated database setup duration; targeted coverage completed."
+    }
+  },
+  "visual": {
+    "environment": "isolated localhost with real Vue and CSS, synthetic Axios adapter, no Laravel/database kernel",
+    "widths": [
+      1280,
+      390,
+      320
+    ],
+    "evidence_directory": "storage/app/platform-standard-qa",
+    "covered": [
+      "Services editor and local field validation/focus",
+      "Product editor and local validation",
+      "Membership plans editor",
+      "Brands and categories editors",
+      "Recipe indexed 422 and exact field focus",
+      "Collaborator and branch editor at 320px"
+    ]
+  },
+  "performance": {
+    "new_benchmarks": false,
+    "status": "pending on explicit request; historic evidence preserved"
+  }
+}

@@ -1,25 +1,18 @@
 <template>
-    <FgPageHeader title="Cajas" description="Administra tus cajas y prepara cada turno con un saldo claro.">
-        <template v-if="hasCashAction('create')" #actions>
-            <FgButton
-                icon="fa-solid fa-plus"
-                :disabled="initialLoading || loadErrors.init"
-                @click="openModal('register')">
-                Agregar caja
-            </FgButton>
-        </template>
-    </FgPageHeader>
+    <FgPageHeader title="Gestión de cajas" description="Consulta tus cajas y gestiona sus movimientos y gastos."/>
     <InitialLoadTransition>
         <CashPageSkeleton v-if="initialLoading" view="registers"/>
         <div v-else class="fg-page-content fg-cash-page">
             <FgEmptyState
                 v-if="loadErrors.init"
                 state="error"
-                title="No se pudo preparar Cajas"
+                title="No se pudo preparar Gestión de cajas"
                 :description="queryError || 'Revisa tu conexión y vuelve a intentar.'">
                 <FgButton tone="secondary" @click="retryInitialLoad">Volver a intentar</FgButton>
             </FgEmptyState>
-            <section v-else class="fg-cash">
+            <template v-else>
+                <AppTabs class="fg-cash-workspace-tabs" :model-value="activeWorkspace" :tabs="workspaceTabs" label="Gestión de cajas" id-prefix="cash-workspace" controls-prefix="cash-workspace" orientation="horizontal" :inert="workspaceBusy || undefined" @update:model-value="activateWorkspace"/>
+            <section v-if="workspaceVisited.registers" v-show="activeWorkspace === 'registers'" id="cash-workspace-tab-registers" role="tabpanel" aria-labelledby="cash-workspace-tab-trigger-registers" :aria-hidden="activeWorkspace !== 'registers' || undefined" :inert="activeWorkspace !== 'registers' || undefined" class="fg-cash">
                 <CashOverviewSkeleton v-if="canSeeSession && loading.registers"/>
                 <CashOverview v-else-if="canSeeSession && !loadErrors.registers" :registers="registers"/>
                 <CashFilters
@@ -33,6 +26,13 @@
                     :count="visibleRegisters.length"
                     :loading="loading.registers"
                     :failed="loadErrors.registers">
+                    <template #heading="{headingId}">
+                        <div>
+                            <h2 :id="headingId" class="fg-section-title">{{ appliedSearch.trim() ? 'Resultados de «' + appliedSearch.trim() + '»' : 'Tus cajas' }}</h2>
+                            <p class="fg-help">Apertura y cierre por sucursal</p>
+                        </div>
+                        <ListOrderSelect :model-value="sortDirection" :disabled="loading.registers" @update:model-value="changeRegisterSort"/>
+                    </template>
                     <template #table>
                         <ResponsiveTable class="fg-cash-table-scroll">
                             <table role="table" class="fg-table fg-cash-table fg-cash-table--registers mb-0">
@@ -58,12 +58,8 @@
                                         error-title="No se pudieron consultar las cajas"
                                         :error-description="queryError || 'Revisa tu conexión y vuelve a intentar la consulta.'"
                                         :empty-title="hasAppliedFilters ? 'No encontramos cajas' : 'Aún no hay cajas registradas'"
-                                        :empty-description="hasAppliedFilters ? 'Prueba con otro nombre, código o sucursal, o limpia la búsqueda.' : hasCashAction('create') ? 'Agrega una caja para comenzar a registrar sus turnos.' : 'Aquí aparecerán las cajas disponibles en tus sucursales.'"
-                                        @retry="getRegisters()">
-                                        <FgButton v-if="!hasAppliedFilters && hasCashAction('create')" icon="fa-solid fa-plus" @click="openModal('register')">
-                                            Agregar caja
-                                        </FgButton>
-                                    </RecordListStateRow>
+                                        :empty-description="hasAppliedFilters ? 'Prueba con otro nombre, código o sucursal, o limpia la búsqueda.' : 'Aquí aparecerán las cajas disponibles en tus sucursales.'"
+                                        @retry="getRegisters()"/>
                                     <template v-else>
                                         <tr role="row" v-for="register in visibleRegisters" :key="register.id">
                                             <td role="cell" class="fg-cash-table__identity">
@@ -135,75 +131,11 @@
                     </template>
                 </RecordListSection>
             </section>
+            <section v-if="workspaceVisited.movements" v-show="activeWorkspace === 'movements'" id="cash-workspace-tab-movements" role="tabpanel" aria-labelledby="cash-workspace-tab-trigger-movements" :aria-hidden="activeWorkspace !== 'movements' || undefined" :inert="activeWorkspace !== 'movements' || undefined"><LazySection ref="movements" :loader="movementsLoader" :active="activeWorkspace === 'movements' && !pageDisposed" :component-props="{active: activeWorkspace === 'movements' && !pageDisposed, capabilities: movementSources, actions: movementActions, onFinancialChange: globalFinancialChange, onBusy: value => workspaceBusy = value, onReturnList: restoreGlobalListStart}" loading-label="Cargando movimientos…"/></section>
+            </template>
         </div>
     </InitialLoadTransition>
-    <CashRegisterDetailModal ref="detail" :capabilities="detailCapabilities" :can-read-balances="canReadBalances" @fallback-focus="focusRegisterList" @financial-change="refreshRegisterBalance"/>
-    <div
-        class="modal fade fg-modal fg-modal--compact"
-        id="cashRegisterModal"
-        tabindex="-1"
-        aria-labelledby="cashRegisterModalTitle"
-        data-bs-backdrop="static"
-        data-bs-keyboard="false"
-        aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div v-if="hasCashAction('create')" class="modal-content">
-                <div class="modal-header fg-modal__header">
-                    <h2 id="cashRegisterModalTitle" class="modal-title fg-modal__title">Agregar caja</h2>
-                    <button
-                        type="button"
-                        class="fg-modal-close"
-                        data-bs-dismiss="modal"
-                        :disabled="saving"
-                        aria-label="Cerrar">
-                        <i class="fa-solid fa-xmark" aria-hidden="true"/>
-                    </button>
-                </div>
-                <div class="modal-body fg-modal__body fg-stack">
-                    <FgField label="Sucursal" required :error="errors.branch_id">
-                        <FgSelect
-                            v-model="forms.register.branch"
-                            :options="branchOptions"
-                            :clearable="false"
-                            :searchable="branchOptions.length > 6"
-                            placeholder="Seleccione sucursal"/>
-                    </FgField>
-                    <InputText
-                        v-model="forms.register.name"
-                        hasDiv
-                        title="Nombre de caja"
-                        :titleClass="['form-label']"
-                        isRequired
-                        maxlength="100"
-                        hasTextBottom
-                        :textBottomInfo="errors.name"
-                        placeholder="Ej. Caja mostrador 2"/>
-                    <InputText
-                        v-model="forms.register.code"
-                        hasDiv
-                        title="Código interno"
-                        :titleClass="['form-label']"
-                        maxlength="30"
-                        hasTextBottom
-                        :textBottomInfo="errors.code"
-                        placeholder="Se genera automáticamente si lo dejas vacío"/>
-                    <FgField label="Estado" required :error="errors.status">
-                        <FgSelect
-                            v-model="forms.register.status"
-                            :options="statusOptions"
-                            :clearable="false"
-                            :searchable="false"/>
-                    </FgField>
-                </div>
-                <div class="modal-footer fg-modal__footer">
-                    <FgButton tone="secondary" data-bs-dismiss="modal" :disabled="saving">Cerrar</FgButton>
-                    <FgButton :disabled="saving" :loading="saving" @click="submitRegister">
-                        {{ saving ? "Agregando caja…" : "Agregar caja" }}
-                    </FgButton>
-                </div>
-            </div>
-        </div>
-    </div>
+    <CashRegisterDetailModal ref="detail" :capabilities="detailCapabilities" :movement-sources="movementSources" :movement-actions="movementActions" :can-read-balances="canReadBalances" @fallback-focus="focusRegisterList" @financial-change="refreshRegisterBalance"/>
     <div
         class="modal fade fg-modal fg-modal--compact"
         id="cashOpenModal"
@@ -226,7 +158,7 @@
                     </button>
                 </div>
                 <div class="modal-body fg-modal__body fg-stack">
-                    <FgField label="Caja" required :error="errors.cash_register_id">
+                    <FgField data-validation-field="cash_register_id" label="Caja" required :error="errors.cash_register_id">
                         <FgSelect
                             v-model="forms.open.cash_register"
                             :options="registerOptions"
@@ -234,7 +166,7 @@
                             :searchable="false"
                             placeholder="Seleccione una caja"/>
                     </FgField>
-                    <InputNumber
+                    <InputNumber data-validation-field="opening_amount"
                         v-model="forms.open.opening_amount"
                         hasDiv
                         title="Fondo inicial"
@@ -297,7 +229,7 @@
                         </p>
                         <div class="fg-cash-payment-grid">
                             <InputNumber
-                                v-for="(payment, index) in forms.close.payments"
+ :data-validation-field="'payments.' + index + '.counted_amount'"                                v-for="(payment, index) in forms.close.payments"
                                 :key="payment.payment_method_id || 'opening'"
                                 v-model="payment.counted_amount"
                                 hasDiv
@@ -367,7 +299,7 @@
                                             </td>
                                             <td class="text-end">
                                                 <InputNumber
-                                                    v-model="row.counted_quantity"
+ :data-validation-field="'inventory_counts.' + index + '.counted_quantity'"                                                    v-model="row.counted_quantity"
                                                     title=""
                                                     :ariaLabel="'Conteo real de ' + row.item_name + ' en ' + row.warehouse_name"
                                                     hasTextBottom
@@ -420,6 +352,7 @@
     </div>
 </template>
 <script>
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import {showModalWithFocusReturn, clearModalFocusReturn} from "@/Shared/modal-focus.js";
 import CashPageMixin from "../cash_shared/CashPageMixin.js";
 import * as Requests from "@System/Helpers/Requests.js";
@@ -434,19 +367,22 @@ import FgField from "@System/Components/Figma/FgField.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import InputNumber from "@System/Components/InputNumber.vue";
 import InputText from "@System/Components/InputText.vue";
+import AppTabs from "@/Shared/AppTabs.vue";
+import LazySection from "@System/Components/Generics/LazySection.vue";
+const MOVEMENTS_LOADER = () => import('./CashMovementsWorkspace.vue');
 export default {
-    components: {CashOverview, CashOverviewSkeleton, CashRegisterDetailModal, FgListLoading, FgField, FgSelect, InputNumber, InputText},
+    components: {ListOrderSelect, CashOverview, CashOverviewSkeleton, CashRegisterDetailModal, FgListLoading, FgField, FgSelect, InputNumber, InputText, AppTabs, LazySection},
     mixins: [CashPageMixin],
     cashView: "registers",
     cashMenu: "menu-cash-registers",
-    cashActionModals: {cashRegisterModal: "create", cashOpenModal: "operate", cashCloseModal: "operate"},
+    cashActionModals: {cashOpenModal: "operate", cashCloseModal: "operate"},
     data() {
         return {
             config: Requests.config({entity: "cash_registers"}),
             sessionConfig: Requests.config({entity: "cash-sessions"}),
-            registers: [],
+            sortDirection: "asc",
+            registers: [], activeWorkspace: '', workspaceVisited: {}, workspaceBusy: false, registersDirty: false,
             forms: {
-                register: {branch: null, name: "", code: "", status: null},
                 open: {cash_register: null, opening_amount: "", observation: ""},
                 close: {cash_session_id: null, expected_amount: 0, payments: [], inventory_counts: [], requires_inventory_count: false, observation: ""}
             },
@@ -455,6 +391,10 @@ export default {
         };
     },
     computed: {
+        workspaceTabs() {const flags = this.options.workspace || {registers: true}; return [{id: 'registers', label: 'Cajas'}, {id: 'movements', label: 'Movimientos'}].filter(tab => flags[tab.id] === true);},
+        movementSources() {return !this.pageDisposed && !this.initialLoading && !this.loading.init && !this.loadErrors.init ? this.options.movementSources || {} : {};},
+        movementActions() {return !this.pageDisposed && !this.initialLoading && !this.loading.init && !this.loadErrors.init ? this.options.movementActions || {} : {};},
+        movementsLoader() {return MOVEMENTS_LOADER;},
         canReadBalances() {return this.hasCashAction('view');},
         canSeeSession() {return this.hasCashAction('view') || this.hasCashAction('operate');},
         detailCapabilities() {return !this.pageDisposed && !this.initialLoading && !this.loading.init && !this.loadErrors.init ? this.options.tabs || {} : {};},
@@ -473,32 +413,42 @@ export default {
                 [register.name, register.code, register.branch?.name]
                     .some(value => String(value ?? "").toLocaleLowerCase("es-PE").includes(search)));
         },
-        branchOptions() {
-            return this.options.branches.map(branch => ({...branch, label: branch.name}));
-        },
-        statusOptions() {
-            return [
-                {id: "active", label: "Activa"},
-                {id: "inactive", label: "Inactiva"}
-            ];
-        },
         inventoryCountDifferenceTotal() {
             return Utils.sum(this.forms.close.inventory_counts.map(row => this.inventoryRowDifference(row)));
         }
     },
     mounted() { document.getElementById("cashCloseModal")?.addEventListener("hidden.bs.modal", this.resetClosePreview); },
-    watch: {"cashActions.operate"(allowed) {if(allowed !== true) this.resetClosePreview();}},
+    watch: {"cashActions.operate"(allowed) {if(allowed !== true) this.resetClosePreview();}, workspaceTabs: {deep: true, handler() {this.reconcileWorkspace();}}},
     beforeUnmount() {
         this.resetClosePreview();
         document.getElementById("cashCloseModal")?.removeEventListener("hidden.bs.modal", this.resetClosePreview);
-        ["cashRegisterModal", "cashOpenModal", "cashCloseModal"].forEach(id => clearModalFocusReturn(document.getElementById(id)));
+        ["cashOpenModal", "cashCloseModal"].forEach(id => clearModalFocusReturn(document.getElementById(id)));
     },
     methods: {
+        reconcileWorkspace() {
+            if(this.initialLoading || this.loading.init) return;
+            const allowed = new Set(this.workspaceTabs.map(tab => tab.id));
+            if(!allowed.has('movements')) this.$refs.movements?.cancelRequests();
+            if(!allowed.has('registers')) {this.requestSequence++; this.registers = []; this.$refs.detail?.dismiss();}
+            this.workspaceVisited = Object.fromEntries(Object.entries(this.workspaceVisited).filter(([id]) => allowed.has(id)));
+            if(!allowed.has(this.activeWorkspace)) {this.activeWorkspace = ''; this.activateWorkspace(this.workspaceTabs[0]?.id);}
+        },
+        async activateWorkspace(id) {
+            if(this.workspaceBusy || !this.workspaceTabs.some(tab => tab.id === id) || this.activeWorkspace === id) return;
+            const visited = this.workspaceVisited[id]; this.activeWorkspace = id; this.workspaceVisited = {...this.workspaceVisited, [id]: true};
+            if(id === 'registers' && (!visited || this.registersDirty)) {this.registersDirty = false; await this.getRegisters();}
+        },
+        globalFinancialChange(change) {if(change?.cashSessionId) this.registersDirty = true;},
+        restoreGlobalListStart(change) {
+            if(change?.reason !== 'editor' || change.registerId != null || this.pageDisposed || this.activeWorkspace !== 'movements') return;
+            const sequence = this.initRequestSequence;
+            this.$nextTick(() => {if(!this.pageDisposed && sequence === this.initRequestSequence && this.activeWorkspace === 'movements' && this.workspaceTabs.some(tab => tab.id === 'movements')) document.getElementById('cash-workspace-tab-movements')?.scrollIntoView?.({block: 'start', behavior: 'instant'});});
+        },
         openDetail(register, event) {
             if(!this.detailTabs.length || !this.visibleRegisters.some(row => String(row.id) === String(register?.id))) return;
             this.$refs.detail?.open(register, event?.currentTarget);
         },
-        async refreshRegisterBalance() {if(this.canSeeSession) await this.getRegisters();},
+        async refreshRegisterBalance() {this.$refs.movements?.markDirty(); if(this.canSeeSession) await this.getRegisters();},
         focusRegisterList() {document.getElementById('cash-work-filters')?.querySelector('input, button:not(:disabled)')?.focus({preventScroll: true});},
         searchActiveView() {
             if(this.loading.registers) return;
@@ -506,13 +456,18 @@ export default {
             // The complete physical-register list is already loaded; its search is local.
             if(this.loadErrors.registers) return this.getRegisters();
         },
+        changeRegisterSort(direction) {
+            if(this.loading.registers || direction === this.sortDirection || !["asc", "desc"].includes(direction)) return;
+            this.sortDirection = direction;
+            return this.getRegisters();
+        },
         async getRegisters() {
             const sequence = this.requestSequence = (this.requestSequence || 0) + 1;
             this.loading.registers = true;
             this.loadErrors.registers = false;
             this.registers = [];
             try {
-                const result = await Requests.get({route: this.config.routes.list});
+                const result = await Requests.get({route: this.config.routes.list, data: {sort_direction: this.sortDirection}});
                 if(sequence !== this.requestSequence) return;
                 this.loadErrors.registers = !Requests.valid({result});
                 this.queryError = Object.values(result.data?.errors || {}).flat()[0] || result.data?.msg || result.data?.message || "";
@@ -530,23 +485,13 @@ export default {
             }
         },
         async openModal(type, register = null) {
-            const action = type === "register" ? "create" : ["open", "close"].includes(type) ? "operate" : null;
+            const action = ["open", "close"].includes(type) ? "operate" : null;
             if(!this.hasCashAction(action) || this.saving || this.preparingClose) return;
             if(register) {
                 this.selectedRegisterId = register.id;
                 this.registerFilterId = register.id;
             }
             this.errors = {};
-            if(type === "register") {
-                this.forms.register = {
-                    branch: this.branchOptions[0] || null,
-                    name: "",
-                    code: "",
-                    status: this.statusOptions[0]
-                };
-                this.showModal("cashRegisterModal");
-                return;
-            }
             if(type === "open") {
                 this.forms.open = {cash_register: this.selectedRegister, opening_amount: "", observation: ""};
                 this.showModal("cashOpenModal");
@@ -618,24 +563,6 @@ export default {
             }));
             return [{payment_method_id: null, label: "Efectivo / fondo", counted_amount: ""}, ...rows];
         },
-        async submitRegister() {
-            if(!this.hasCashAction("create") || this.saving) return;
-            this.saving = true;
-            const result = await Requests.post({
-                route: this.config.routes.store || "/cashRegisters",
-                data: {
-                    branch_id: this.forms.register.branch?.id,
-                    name: this.forms.register.name,
-                    code: this.forms.register.code,
-                    status: this.forms.register.status?.id || "active"
-                }
-            });
-            this.saving = false;
-            if(!Requests.valid({result})) return this.handleError(result);
-            this.hideModal("cashRegisterModal");
-            Alerts.toastrs({type: "success", subtitle: result.data.msg});
-            await this.refreshAll();
-        },
         async submitOpen() {
             if(!this.hasCashAction("operate") || this.saving) return;
             this.saving = true;
@@ -702,7 +629,7 @@ export default {
             window.bootstrap.Modal.getOrCreateInstance(element).hide();
         },
         async refreshAll() { await this.getRegisters(); },
-        refreshActiveView(pageUrl = null) { return this.getRegisters(pageUrl); }
+        refreshActiveView() {this.reconcileWorkspace();}
     }
 };
 </script>

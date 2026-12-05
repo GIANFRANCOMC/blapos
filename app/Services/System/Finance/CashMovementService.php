@@ -16,6 +16,10 @@ use Illuminate\Validation\{ValidationException};
 
 final class CashMovementService {
 
+    public function listWorkspaceMovements(array $filters, int $userId, ?string $cursor = null): CashCursorPaginator {
+        return $this->listMovements(array_replace($filters, CashRegisterAccess::workspaceCursorContext($userId)), 10, $userId, $cursor, "workspaceMovements");
+    }
+
     public function listRegisterMovements(int $registerId, array $filters, int $userId, ?string $cursor = null): CashCursorPaginator {
 
         $filters = array_replace($filters, CashRegisterAccess::cursorContext($userId, $registerId));
@@ -32,7 +36,7 @@ final class CashMovementService {
         if($cursorEntity === "registerMovements") unset($queryFilters["branch_id"]);
         $query = $this->movementsQuery($queryFilters, $userId);
         if($cursorEntity === "registerMovements") {
-            $query->select(["id", "cash_session_id", "payment_method_id", "user_id", "movement_type", "reference", "note", "occurred_at", "amount"])
+            $query->select(["id", "cash_session_id", "payment_method_id", "user_id", "movement_type", "origin_type", "origin_id", "reference", "note", "occurred_at", "amount"])
                 ->setEagerLoads([])->with(["paymentMethod:id,name", "user" => fn($users) => $users->select(["id", "name"])->setEagerLoads([])]);
         }
 
@@ -48,7 +52,7 @@ final class CashMovementService {
         $registerId = $filters["cash_register_id"] ?? null;
 
         return CashMovement::query()
-            ->select(["id", "branch_id", "cash_session_id", "payment_method_id", "user_id", "movement_type", "reference", "note", "occurred_at", "amount"])
+            ->select(["id", "branch_id", "cash_session_id", "payment_method_id", "user_id", "movement_type", "origin_type", "origin_id", "reference", "note", "occurred_at", "amount"])
             ->with($this->movementRelations())
             ->when($filters["branch_id"] ?? null, fn($query, $branchId) => $query->where("branch_id", $branchId))
             ->when($filters["cash_session_id"] ?? null, fn($query, $sessionId) => $query->where("cash_session_id", $sessionId))
@@ -79,13 +83,12 @@ final class CashMovementService {
         return DB::transaction(function() use ($userId, $data, $registerId) {
 
             $session = CashSession::query()
-                ->when($registerId === null, fn($query) => $query->where("status", "open"))
                 ->when($registerId !== null, fn($query) => $query->where("cash_register_id", $registerId))
                 ->lockForUpdate()
                 ->findOrFail((int) $data["cash_session_id"]);
 
-            if($registerId !== null && $session->status !== "open") {
-                throw new DomainException("Este turno ya se cerró. Actualiza la ficha antes de registrar el movimiento.");
+            if($session->status !== "open") {
+                throw new DomainException("Este turno ya se cerró. Selecciona un turno abierto antes de registrar el movimiento.");
             }
 
             CashRegisterAccess::assertAccess($userId, (int) $session->cash_register_id);
@@ -129,6 +132,9 @@ final class CashMovementService {
         $search = $this->searchFor($filters);
         $lastId = $search === null ? (clone $query)->reorder()->max("id") : $search->maximumId($query);
         $query->where("cash_movements.id", "<=", $lastId ?? 0);
+        $direction = ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc";
+        $operator = $direction === "asc" ? ">" : "<";
+        $query->reorder()->orderBy("occurred_at", $direction)->orderBy("id", $direction);
         $limit = max(100, (int) CompanySettingService::value("reports", "export_max_rows", 25000));
 
         if($search !== null && $search->exceedsTextLimit($query, $limit)) {
@@ -139,7 +145,7 @@ final class CashMovementService {
 
         }
 
-        $candidates = $search === null ? clone $query : $search->page($query, "desc", $limit + 1);
+        $candidates = $search === null ? clone $query : $search->page($query, $direction, $limit + 1);
 
         $candidateIds = $candidates->reorder()->select("cash_movements.id")->limit($limit + 1)->toBase();
 
@@ -153,7 +159,7 @@ final class CashMovementService {
 
         // Walk the ordered export by date and ID; later blocks do not rescan an OFFSET.
         // Each block eager loads its small relations to avoid cursor() N+1 reads.
-        return LazyCollection::make(function() use ($query, $limit, $search) {
+        return LazyCollection::make(function() use ($query, $limit, $search, $direction, $operator) {
 
             $remaining = $limit;
             $lastDate = null;
@@ -165,10 +171,10 @@ final class CashMovementService {
 
                 if($lastId !== null) {
 
-                    $batchQuery->where(function($cursor) use ($lastDate, $lastId) {
+                    $batchQuery->where(function($cursor) use ($lastDate, $lastId, $operator) {
 
-                        $cursor->where("occurred_at", "<", $lastDate)
-                            ->orWhere(fn($sameDate) => $sameDate->where("occurred_at", $lastDate)->where("id", "<", $lastId));
+                        $cursor->where("occurred_at", $operator, $lastDate)
+                            ->orWhere(fn($sameDate) => $sameDate->where("occurred_at", $lastDate)->where("id", $operator, $lastId));
 
                     });
 
@@ -176,7 +182,7 @@ final class CashMovementService {
 
                 $batchSize = min(500, $remaining);
 
-                $batchQuery = $search === null ? $batchQuery->limit($batchSize) : $search->page($batchQuery, "desc", $batchSize);
+                $batchQuery = $search === null ? $batchQuery->limit($batchSize) : $search->page($batchQuery, $direction, $batchSize);
                 $batch = $batchQuery->get();
 
                 if($batch->isEmpty()) {
@@ -244,6 +250,7 @@ final class CashMovementService {
 
         $movement->user?->setAppends([]);
         if($movement->relationLoaded("branch")) $movement->branch?->setAppends([]);
+        $movement->setAttribute("movement_label", CashRegisterOptionsService::movementLabel((string) $movement->movement_type, $movement->origin_type));
 
         return $movement;
 

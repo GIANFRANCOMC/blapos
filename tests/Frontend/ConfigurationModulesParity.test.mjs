@@ -10,7 +10,10 @@ test("sucursales usa tabla y agrupa auditoría en acciones", () => {
     const modal = read("resources/js/System/Components/Generics/FormModal.vue");
 
     assert.equal(parse(source, {filename: "branches/main.vue"}).errors.length, 0);
-    assert.match(source, /class="table fg-entity-table fg-entity-table--directory mb-0"/);
+    assert.match(source, /<ResponsiveTable>\s*<table[^>]*class="[^"]*\bfg-table\b[^"]*\bfg-record-table\b[^"]*" role="table"/);
+    assert.match(source, /fg-record-table__label" aria-hidden="true">Ubicación/);
+    assert.match(source, /fg-record-table__label" aria-hidden="true">Código interno<\/span>\s*<div class="fg-record-table__value">\s*<span class="fg-copy-value">/);
+    assert.doesNotMatch(source, /fg-entity-identifier__label[^>]*>Cód\. interno/);
     assert.match(source, /<CopyButton v-if="record\.internal_code" :value="record\.internal_code" label="Código interno"\/>/);
     assert.match(source, /<TableActionsDropdown/);
     assert.match(source, /#secondaryActions/);
@@ -28,9 +31,9 @@ test("empresa, colaboradores y perfiles mantienen acciones y estilos compartidos
 
     assert.match(company, /save: "Guardar información"/);
     assert.doesNotMatch(company, /fa-solid fa-floppy-disk/);
-    assert.match(users, /<CopyButton :value="record.email"/);
-    assert.match(users, /<CopyButton :value="record.phone_number"/);
-    assert.match(users, /variant="descriptive"/);
+    assert.match(users, /<span v-text="record.email"/);
+    assert.match(users, /<span v-text="record.phone_number"/);
+    assert.match(users, /<SectionNavigation/);
     assert.match(roles, /<TableActionsDropdown/);
     assert.match(roles, /<StatusBadge/);
     assert.doesNotMatch(roles, /br-roles__modal-help/);
@@ -46,7 +49,7 @@ test("modales y botones distinguen guardar una entidad de crear y editar", () =>
     assert.match(modal, /(?:AGREGAR\|EDITAR\|CREAR\|REGISTRAR)/);
     assert.match(buttons, /\.fg-button--edit \{[^}]*background: var\(--fg-warning\);[^}]*color: var\(--fg-on-warning\)/);
     assert.match(buttons, /\.fg-button \{[^}]*background: var\(--fg-primary\)/);
-    assert.match(roles, /editingId && 'fg-button--edit'/);
+    assert.doesNotMatch(roles, /fg-button--edit/);
     assert.match(roles, /Guardar perfil de acceso/);
     assert.match(product, /save: "Guardar producto"/);
 });

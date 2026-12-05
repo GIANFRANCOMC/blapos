@@ -17,7 +17,7 @@
                 </button>
                 <button type="button" :class="{'is-active': mode === 'status'}" @click="mode = 'status'">
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    Consultar código
+                    <span>Consultar código</span>
                 </button>
             </div>
 

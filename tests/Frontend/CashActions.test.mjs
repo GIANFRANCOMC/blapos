@@ -9,6 +9,8 @@ import CashActionsMixin, {projectCashActions, canUseCashAction} from "../../reso
 import * as Numbers from "../../resources/js/Shared/Numbers.js";
 import {emptyCursorPagination, cursorRequest} from "../../resources/js/System/Helpers/CursorPagination.js";
 import {cashRegisterTabs} from "../../resources/js/System/Pages/Finance/cash_registers/cashRegisterWorkspace.js";
+import * as CashForms from "../../resources/js/System/Pages/Finance/cash_shared/cashForms.js";
+import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
 import {newCashExpenseForm} from "../../resources/js/System/Pages/Finance/cash_shared/cashForms.js";
 
 const base = "resources/js/System/";
@@ -16,7 +18,7 @@ const all = () => ({view: true, history: true, create: true, operate: true, expo
 const Pass = {inheritAttrs: false, render() {return Vue.h("div", {}, this.$slots.default?.());}};
 const deferred = () => {let resolve; const promise = new Promise(done => {resolve = done;}); return {promise, resolve};};
 let originalDocument, originalWindow;
-beforeEach(() => {originalDocument = globalThis.document; originalWindow = globalThis.window; globalThis.document = {getElementById: id => ({id})}; globalThis.window = {bootstrap: {Modal: {getInstance: () => ({hide() {}}), getOrCreateInstance: () => ({hide() {}})}}};});
+beforeEach(() => {originalDocument = globalThis.document; originalWindow = globalThis.window; globalThis.document = {getElementById: id => ({id}), querySelector: () => null}; globalThis.window = {bootstrap: {Modal: {getInstance: () => ({hide() {}}), getOrCreateInstance: () => ({hide() {}})}}};});
 afterEach(() => {globalThis.document = originalDocument; globalThis.window = originalWindow;});
 
 function component(path, dependencies = {}) {
@@ -72,7 +74,7 @@ function page(kind, overrides = {}) {
             const own = Main.data.call(this), rows = empty ? [] : [register];
             return {...own, cashActions: projectCashActions(actions), initialLoading,
                 options: {tabs: tabs || {history: actions?.history === true}, registers: rows, branches: [], paymentMethods: [], statuses: [], movementTypes: [], cashSessions: [], currencies: [], categories: [], users: []},
-                selectedRegisterId: 1, registers: rows,
+                activeWorkspace: "registers", workspaceVisited: {registers: true}, selectedRegisterId: 1, registers: rows,
                 expenses: {...emptyCursorPagination(), data: empty ? [] : [{id: 5, concept: "Movilidad", expense_date: "2026-12-03", amount: 12, status: "active"}]}};
         }};
         const app = Vue.createSSRApp(Actual), warnings = [];
@@ -84,6 +86,36 @@ function page(kind, overrides = {}) {
     return {Main, calls, context, render};
 }
 
+function expensePanel(actions = {}, overrides = {}) {
+    const calls = [], modalCalls = [], Alerts = {toastrs() {}, confirmAction: async () => {calls.push(["confirm"]); return true;}, ...overrides.Alerts};
+    const options = {actions, branches: [], statuses: [], cashSessions: [], currencies: [], categories: [], users: []};
+    const dependencies = {Alerts, ...CashForms, FgField: {props: ["label"], render() {return Vue.h("div", {}, [this.label, this.$slots.default?.({id:"test-field", describedBy:null, invalid:false})]);}}, RecordListSection: {render() {return Vue.h("section", {}, [this.$slots.table?.(), this.$slots.footer?.()]);}}, emptyCursorPagination, createLatestRequest, separatorNumber: Numbers.separatorNumber, formatCurrencyAmount: Numbers.formatCurrencyAmount,
+        emptyCashRecordFilters: () => ({search: "", status: "", date_from: "", date_to: "", branch_id: null, cash_source: ""}),
+        fetchCashRecordOptions: async () => options, fetchCashRecordPage: async () => emptyCursorPagination(),
+        storeCashRecord: async request => {calls.push(["post", request]); return {data: {id: 5}};},
+        cancelCashRecord: async request => {calls.push(["patch", request]); return {data: {id: request.expenseId}};},
+        downloadCashRecords: async request => {calls.push(["download", request]);},
+        cashHistoryError: () => "No pudimos consultar los gastos.", cashHistoryFilterErrors: () => ({}),
+        beginFormValidation: async () => ({active: true, close: async () => {}, showErrors: async () => ({})}), focusValidationField() {}, ...overrides.dependencies};
+    const Main = component(base + "Pages/Finance/cash_registers/CashRegisterRecordsPanel.vue", dependencies);
+    function context() {
+        const vm = {resource: "miscExpenses", active: true, registerId: null, baseRoute: "/cashRegisters", sourceOptions: [], sourceBusy: false, expenseCreateAvailable: false,
+            $emit() {}, $refs: {transaction: {open: async value => {modalCalls.push(["open", value]); return true;}, close: async value => {modalCalls.push(["close", value]);}, focusField: value => modalCalls.push(["focus", value])}}, $nextTick: async callback => {callback?.();}};
+        for(const [key, method] of Object.entries(Main.methods)) vm[key] = method.bind(vm);
+        Object.assign(vm, Main.data.call(vm), {options, optionsReady: true});
+        for(const [key, getter] of Object.entries(Main.computed)) Object.defineProperty(vm,key,{get:()=>getter.call(vm),configurable:true});
+        return vm;
+    }
+    async function render({empty = false, initializing = false, resource = "miscExpenses", records = null} = {}) {
+        const Actual = {...Main, watch: {}, data() {return {...Main.data.call(this), options, optionsReady: !initializing,
+            page: {...emptyCursorPagination(), data: empty ? [] : records || [{id: 5, concept: "Movilidad", expense_date: "2026-12-03", amount: 12, status: "active"}]}};}};
+        Actual.components = {...Main.components, FgButton: component(base + "Components/Figma/FgButton.vue")};
+        const app = Vue.createSSRApp(Actual, {resource, active: true}); const warnings=[]; app.config.warnHandler=w=>warnings.push(w);
+        const html=await renderToString(app); assert.deepEqual(warnings,[]); return html;
+    }
+    return {Main, calls, modalCalls, context, render};
+}
+
 test("las capacidades de caja sólo admiten booleanos true del actor actual", () => {
     for(const value of [null, undefined, {}, [], {view: 1, history: "true", create: "true", operate: 1, export: "1"}]) assert.deepEqual(projectCashActions(value), {view: false, history: false, create: false, operate: false, export: false});
     const vm = {cashActions: all()};
@@ -93,7 +125,7 @@ test("las capacidades de caja sólo admiten booleanos true del actor actual", ()
     assert.equal(canUseCashAction({...vm, loadErrors: {init: true}}, "export"), false);
 });
 
-for(const kind of ["cash_registers", "misc_expenses"]) {
+for(const kind of ["cash_registers"]) {
     test(`${kind}: consulta simple, metadata ausente e inicialización no montan acciones ni formularios`, async () => {
         const env = page(kind);
         for(const actions of [undefined, {}, {create: "true", operate: 1, export: "1"}]) {
@@ -108,9 +140,9 @@ for(const kind of ["cash_registers", "misc_expenses"]) {
     });
 }
 
-test("Cajas distingue crear de operar; sólo operar monta apertura y arqueo", async () => {
+test("Gestión de cajas retira el alta y conserva sólo la operación autorizada", async () => {
     const env = page("cash_registers"), creator = await env.render({create: true}), operator = await env.render({operate: true});
-    assert.ok(creator.includes("Agregar caja")); assert.ok(!creator.includes("Arqueo y cierre"));
+    assert.ok(!creator.includes("Agregar caja")); assert.ok(!creator.includes("Arqueo y cierre")); assert.ok(creator.includes("Gestión de cajas")); assert.equal(env.Main.methods.submitRegister, undefined);
     assert.ok(operator.includes("Arqueo y cierre")); assert.ok(operator.includes("Confirmar cierre")); assert.ok(!operator.includes("Agregar caja"));
     assert.ok(operator.slice(0, operator.indexOf('</thead>')).includes('Sesión actual'));
     assert.ok(!operator.slice(0, operator.indexOf('</thead>')).includes('Esperado'), 'operar muestra el estado del turno sin inventar saldos del directorio');
@@ -131,46 +163,54 @@ test("Resumen independiente permite abrir ficha sin conceder saldos generales ni
 });
 
 test("Gastos distingue crear de anular y no muestra acciones vacías al lector", async () => {
-    const env = page("misc_expenses"), creator = await env.render({create: true}), operator = await env.render({operate: true});
+    const env = expensePanel({create: true}), creator = await env.render(), operator = await expensePanel({operate: true}).render();
     assert.ok(creator.includes("Registrar gasto")); assert.ok(!creator.includes("Anular gasto"));
     assert.ok(operator.includes("Anular gasto")); assert.ok(!operator.includes("Registrar gasto"));
-    assert.ok(!(await env.render({})).includes('class="text-center fg-cash-table__actions"'));
+    assert.ok(!(await expensePanel({}).render()).includes('class="fg-cash-table__actions"'));
+});
+
+test("Movimientos presenta el reembolso por su origen y conserva el tipo genérico de otros retiros", async () => {
+    const html = await expensePanel({}).render({resource: "movements", records: [
+        {id: 6, movement_type: "withdrawal", origin_type: "sale_refund", movement_label: "Reembolso", amount: "-12.345", occurred_at: "2026-12-04T12:00:00", reference: "Refund UUID"},
+        {id: 7, movement_type: "income", origin_type: "cash_manual", amount: "5.00", occurred_at: "2026-12-04T12:01:00", reference: "Ingreso manual"}
+    ]});
+    assert.match(html, />Reembolso</); assert.match(html, />Ingreso</); assert.match(html, /Refund UUID/);
+    assert.doesNotMatch(html, /Ver gasto|Anular gasto/);
 });
 
 test("un evento directo sin permiso no abre modales ni ejecuta POST, PATCH, preparación o descarga", async () => {
     const env = page("cash_registers"), vm = env.context({});
     for(const type of ["register", "open", "close", "unknown"]) await vm.openModal(type, {id: 4});
-    for(const name of ["submitRegister", "submitOpen", "submitClose", "prepareClose"]) await vm[name]();
+    for(const name of ["submitOpen", "submitClose", "prepareClose"]) await vm[name]();
     vm.fillInventoryCountWithSystemStock(); vm.showModal("cashRegisterModal");
     assert.deepEqual(env.calls, []);
-    const expenseEnv = page("misc_expenses"), expense = expenseEnv.context({});
-    expense.openCreate(); await expense.submit(); await expense.cancelExpense({id: 5, status: "active"});
+    const expenseEnv = expensePanel(), expense = expenseEnv.context();
+    expense.openEditor(); expense.editing = true; await expense.saveRecord(); await expense.cancelExpense({id: 5, status: "active"});
     assert.deepEqual(expenseEnv.calls, []);
 });
 
 test("las acciones autorizadas conservan payloads y rutas existentes", async () => {
     const env = page("cash_registers"), vm = env.context(all());
-    await vm.openModal("register"); assert.deepEqual(env.calls.shift(), ["modal", "cashRegisterModal"]);
-    vm.forms.register = {branch: {id: 3}, name: "Mostrador", code: "CAJA", status: {id: "active"}};
-    await vm.submitRegister();
-    assert.deepEqual(env.calls.shift(), ["post", {route: vm.config.routes.store, data: {branch_id: 3, name: "Mostrador", code: "CAJA", status: "active"}}]);
+    await vm.openModal("register"); assert.deepEqual(env.calls, [], "la creación de cajas ya pertenece a Sucursales");
     vm.forms.open = {cash_register: {id: 7}, opening_amount: "20.50", observation: "Fondo"}; await vm.submitOpen();
     assert.equal(env.calls.shift()[1].route, vm.sessionConfig.routes.open);
     vm.forms.close = {cash_session_id: 21, expected_amount: 25, payments: [], requires_inventory_count: false, inventory_counts: [], observation: "Cierre"}; await vm.submitClose();
     const close = env.calls.shift(); assert.equal(close[0], "post"); assert.equal(close[1].route, vm.sessionConfig.routes.close); assert.equal(close[1].data.cash_session_id, 21); assert.ok(!("requires_inventory_count" in close[1].data));
     vm.showModal("unrelatedModal"); assert.deepEqual(env.calls, []);
-    const expenses = page("misc_expenses"), expense = expenses.context({create: true, operate: true});
-    expense.form = {concept: "Movilidad", amount: "12.30"}; await expense.submit(); assert.equal(expenses.calls[0][0], "post"); assert.deepEqual(expenses.calls[0][1].data, expense.form);
-    await expense.cancelExpense({id: 5, status: "active"}); assert.deepEqual(expenses.calls.slice(1).map(call => call[0]), ["confirm", "patch"]);
+    const expenses = expensePanel({create: true, operate: true}), expense = expenses.context();
+    expense.form = {...newCashExpenseForm(), cash_source: "unlinked", branch_id: 3, concept: "Movilidad", amount: "12.30"}; const expectedPayload = CashForms.globalCashExpensePayload(expense.form); expense.editing = true; await expense.saveRecord();
+    assert.equal(expenses.calls[0][0], "post"); assert.deepEqual(expenses.calls[0][1].payload, expectedPayload);
+    assert.equal(expenses.calls[0][1].id, null); assert.equal(expenses.calls[0][1].resource, "miscExpenses");
+    const record = {id: 5, status: "active"}; expense.page.data = [record]; await expense.cancelExpense(record); assert.deepEqual(expenses.calls.slice(1).map(call => call[0]), ["confirm", "patch"]);
 });
 
 test("anular revalida el permiso y el cierre del turno después de confirmar", async () => {
-    const confirmation = deferred(), env = page("misc_expenses", {Alerts: {confirmAction: () => confirmation.promise}}), vm = env.context({operate: true});
-    const pending = vm.cancelExpense({id: 5, status: "active"}); vm.applyCashActions({operate: false}); confirmation.resolve(true); await pending;
+    const confirmation = deferred(), env = expensePanel({operate: true}, {Alerts: {confirmAction: () => confirmation.promise}}), vm = env.context();
+    const record = {id: 5, status: "active"}; vm.page.data = [record]; const pending = vm.cancelExpense(record); vm.options.actions = {operate: false}; confirmation.resolve(true); await pending;
     assert.deepEqual(env.calls, []);
-    const locked = {id: 6, cash_session: {status: "closed"}}; vm.applyCashActions({operate: true}); await vm.cancelExpense(locked); assert.deepEqual(env.calls, []);
-    const laterConfirmation = deferred(), laterEnv = page("misc_expenses", {Alerts: {confirmAction: () => laterConfirmation.promise}}), laterVm = laterEnv.context({operate: true});
-    const closing = {id: 7, cash_session: {status: "open"}}, laterPending = laterVm.cancelExpense(closing);
+    const locked = {id: 6, status: "active", cash_session: {status: "closed"}}; vm.page.data = [locked]; vm.options.actions = {operate: true}; await vm.cancelExpense(locked); assert.deepEqual(env.calls, []);
+    const laterConfirmation = deferred(), laterEnv = expensePanel({operate: true}, {Alerts: {confirmAction: () => laterConfirmation.promise}}), laterVm = laterEnv.context();
+    const closing = {id: 7, status: "active", cash_session: {id: 21, status: "open"}}; laterVm.page.data = [closing]; const laterPending = laterVm.cancelExpense(closing);
     closing.cash_session.status = "closed"; laterConfirmation.resolve(true); await laterPending;
     assert.deepEqual(laterEnv.calls, [], "un cierre ocurrido durante la confirmación impide el PATCH");
 });
@@ -182,7 +222,7 @@ test("la retirada de capacidad oculta sólo las modales de esa acción y el desm
     assert.deepEqual(hidden, ["cashOpenModal", "cashCloseModal"]);
     hidden.length = 0;
     CashActionsMixin.beforeUnmount.call(vm);
-    assert.deepEqual(hidden, ["cashRegisterModal", "cashOpenModal", "cashCloseModal"]);
+    assert.deepEqual(hidden, ["cashOpenModal", "cashCloseModal"]);
 });
 
 test("un arqueo iniciado antes de perder operar no publica importes ni inventario tardíos", async () => {
@@ -197,7 +237,7 @@ test("un arqueo iniciado antes de perder operar no publica importes ni inventari
     assert.equal(vm.preparingClose, false);
 });
 
-for(const kind of ["cash_registers", "misc_expenses"]) {
+for(const kind of ["cash_registers"]) {
     test(`${kind}: init descarta capacidades anteriores y respuestas tardías de otro contexto`, async () => {
         const first = deferred(), second = deferred(), requests = [first, second];
         const env = page(kind, {Requests: {get: () => requests.shift().promise}}), vm = env.context(all()), name = kind === "misc_expenses" ? "initialize" : "initParams";
@@ -210,3 +250,55 @@ for(const kind of ["cash_registers", "misc_expenses"]) {
         assert.equal(await failed[name](), false); assert.deepEqual(failed.cashActions, projectCashActions());
     });
 }
+
+for(const actions of [undefined, {}, {create: "true", operate: 1}]) test("Gastos integrado oculta formularios y acciones sin booleanos del actor", async () => {
+    const env=expensePanel(actions); for(const empty of [false,true]) {const html=await env.render({empty}); assert.doesNotMatch(html,/Registrar gasto|Anular gasto|fg-cash-detail__editor/);}
+    assert.doesNotMatch(await expensePanel({create:true,operate:true}).render({initializing:true}),/Registrar gasto|Anular gasto/);
+});
+
+test("Gastos integrado descarta opciones de otro contexto y permisos tardíos al inicializar", async () => {
+    const first=deferred(), second=deferred(), requests=[first,second];
+    const env=expensePanel({create:true,operate:true},{dependencies:{fetchCashRecordOptions:()=>requests.shift().promise}}),vm=env.context();
+    const stale=vm.initialize(); assert.equal(vm.optionsReady,false); assert.deepEqual(vm.options,{}); const current=vm.initialize();
+    second.resolve({actions:{}}); await current; first.resolve({actions:{create:true,operate:true}}); await stale;
+    assert.deepEqual(vm.options.actions,{}); assert.equal(vm.canCreate,false); assert.equal(vm.canCancel,false);
+    const failure=expensePanel({create:true},{dependencies:{fetchCashRecordOptions:async()=>{throw Error("sin permiso");}}}),failed=failure.context(); await failed.initialize();
+    assert.equal(failed.optionsReady,false); assert.deepEqual(failed.options,{}); assert.equal(failed.canCreate,false);
+});
+
+
+test("el root usa workspace del actor y entra directo a Gastos sin consultar registros cuando Cajas no está permitida", async () => {
+    const requests=[];
+    const env=page("cash_registers",{Requests:{get:async request=>{requests.push(request.route);return {bool:true,data:{config:{actions:{},workspace:{registers:false,movements:true},movementSources:{ledger:false,expenses:true},movementActions:{createExpense:false,createMovement:false}}}};}}});
+    const vm=env.context({}); vm.$refs={detail:{dismiss() {}},movements:{cancelRequests() {}}};
+    await vm.initParams(); vm.refreshActiveView();
+    assert.deepEqual(requests,[vm.config.routes.initParams]); assert.equal(vm.activeWorkspace,"movements"); assert.deepEqual(vm.workspaceVisited,{movements:true});
+    assert.deepEqual(vm.movementSources,{ledger:false,expenses:true}); assert.deepEqual(vm.registers,[]);
+    await vm.activateWorkspace("registers"); assert.deepEqual(requests,[vm.config.routes.initParams]);
+});
+
+test("el root carga Cajas una vez y refresca sólo después de un cambio financiero vinculado", async () => {
+    const requests=[];
+    const env=page("cash_registers",{Requests:{get:async request=>{requests.push(request.route);return {bool:true,data:{data:[{id:1,name:"Caja Centro"}]}};}}});
+    const vm=env.context({view:true}); vm.$refs={}; vm.options.workspace={registers:true,movements:true};
+    await vm.activateWorkspace("registers"); assert.deepEqual(requests,[vm.config.routes.list]);
+    await vm.activateWorkspace("movements"); await vm.activateWorkspace("registers"); assert.deepEqual(requests,[vm.config.routes.list]);
+    vm.globalFinancialChange({cashSessionId:null}); await vm.activateWorkspace("movements"); await vm.activateWorkspace("registers"); assert.equal(requests.length,1);
+    await vm.activateWorkspace("movements"); vm.globalFinancialChange({cashSessionId:21}); await vm.activateWorkspace("registers"); assert.equal(requests.length,2);
+});
+
+test("revocar workspaces cancela el panel, retira datos y descarta una lista tardía", async () => {
+    const pending=deferred(),requests=[];let canceled=0,dismissed=0;
+    const env=page("cash_registers",{Requests:{get:request=>{requests.push(request.route);return pending.promise;}}});
+    const vm=env.context({view:true}); vm.$refs={movements:{cancelRequests(){canceled++;}},detail:{dismiss(){dismissed++;}}}; vm.options.workspace={registers:true,movements:true};
+    const first=vm.activateWorkspace("registers"); vm.options.workspace={registers:false,movements:false}; vm.reconcileWorkspace();
+    pending.resolve({bool:true,data:{data:[{id:99}]}}); await first;
+    assert.deepEqual(vm.registers,[]); assert.deepEqual(vm.workspaceVisited,{}); assert.equal(vm.activeWorkspace,""); assert.equal(canceled,1); assert.equal(dismissed,1); assert.equal(requests.length,1);
+});
+
+test("abrir y cerrar el registro conserva la tabla, filtros y cursor y no envía una operación", async () => {
+    const env=expensePanel({create:true}),vm=env.context(),page={...emptyCursorPagination(),data:[{id:17}]};
+    vm.page=page; vm.applied={search:"conservado"};vm.lastLink="/cashRegisters/movements/expenses?cursor=opaque";
+    vm.openEditor({id:"trigger"}); await Promise.resolve(); assert.equal(vm.editing,true);assert.equal(env.modalCalls[0][0],"open");assert.equal(vm.page,page);
+    await vm.closeEditor(); vm.transactionClosed(); assert.equal(vm.editing,false);assert.deepEqual(vm.form,{});assert.equal(vm.page,page);assert.deepEqual(vm.applied,{search:"conservado"});assert.match(vm.lastLink,/cursor=opaque/);assert.deepEqual(env.calls,[]);
+});

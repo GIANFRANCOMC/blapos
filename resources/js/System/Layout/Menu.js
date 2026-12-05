@@ -72,7 +72,7 @@ function initializeWorldNavigation(createTooltip) {
     const currentSectionId = document.documentElement.dataset.navigationSectionId || "";
     const currentPanel = panels.find(panel => panel.dataset.navigationPanel === currentSectionId);
     const initialPanel = panels.find(panel => !panel.hidden);
-    let lastPanel = initialPanel;
+    let lastPanel = initialPanel || currentPanel;
     let panelOpener = null;
 
     const desktopTooltips = layout.querySelectorAll("[data-fg-desktop-tooltip]");

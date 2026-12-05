@@ -1,28 +1,30 @@
 <template>
-    <div class="table-responsive">
-        <table class="table table-hover mb-0">
+    <ResponsiveTable>
+        <table class="fg-table fg-entity-table mb-0">
             <thead>
-                <tr class="text-center">
+                <tr>
                     <th
                         v-for="column in columns"
                         :key="column.key"
-                        :class="['bg-secondary', 'text-white', 'fw-semibold', column.class]"
+                        scope="col"
+                        :class="column.class"
                         :style="column.style">
                         {{ column.label }}
                     </th>
                     <th
                         v-if="showActions"
-                        class="bg-secondary text-white fw-semibold"
+                        scope="col"
+                        class="fg-align-center"
                         style="width: 20%;">
-                        ACCIONES
+                        Acciones
                     </th>
                 </tr>
             </thead>
-            <tbody class="table-border-bottom-0 bg-white">
+            <tbody>
                 <template v-if="loading">
                     <tr class="fg-table__state text-center">
-                        <td :colspan="columns.length + (showActions ? 1 : 0)" class="py-4">
-                            <Loader/>
+                        <td :colspan="columns.length + (showActions ? 1 : 0)">
+                            <FgListLoading label="Buscando registros…"/>
                         </td>
                     </tr>
                 </template>
@@ -30,8 +32,7 @@
                     <template v-if="records.length > 0">
                         <tr
                             v-for="record in records"
-                            :key="record.id"
-                            class="text-center">
+                            :key="record.id">
                             <td
                                 v-for="column in columns"
                                 :key="column.key"
@@ -43,7 +44,7 @@
                                     <span v-text="formatCellValue(record, column)"></span>
                                 </slot>
                             </td>
-                            <td v-if="showActions">
+                            <td v-if="showActions" class="fg-align-center">
                                 <InputSlot
                                     hasDiv
                                     :isInputGroup="false"
@@ -76,15 +77,17 @@
                 </template>
             </tbody>
         </table>
-    </div>
+    </ResponsiveTable>
     <Paginator v-if="pagination" :links="pagination.links || []" :pagination="pagination" :loading="loading" @clickPage="$emit('pageChange', $event)"/>
 </template>
 
 <script>
-import * as Utils from "@System/Helpers/Utils.js";
+import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
+import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 
 export default {
     name: "DataTable",
+    components: {ResponsiveTable, FgListLoading},
     emits: ["action", "pageChange"],
     props: {
         columns: {

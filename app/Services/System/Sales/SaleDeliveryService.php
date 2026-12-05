@@ -188,10 +188,13 @@ final class SaleDeliveryService {
         ?int $userId = null
     ): LengthAwarePaginator {
 
-        return self::queryPending($filters, $userId)
-            ->orderBy("status")
-            ->orderBy("id")
-            ->paginate($perPage);
+        $query = self::queryPending($filters, $userId);
+        $direction = $filters["sort_direction"] ?? null;
+        if(!in_array($direction, ["asc", "desc"], true)) {
+            $query->orderBy("status");
+        }
+
+        return $query->orderBy("id", $direction === "desc" ? "desc" : "asc")->paginate($perPage);
 
     }
 

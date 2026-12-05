@@ -75,7 +75,9 @@ export default {
             if(filters.uuid) parts.push(`UUID: ${filters.uuid}`);
             if(filters.code) parts.push(`HTTP ${filters.code}`);
             if(filters.date_from || filters.date_to) parts.push(`${filters.date_from ? this.displayDay(filters.date_from) : 'Sin fecha inicial'} → ${filters.date_to ? this.displayDay(filters.date_to) : 'Sin fecha final'}`);
-            return parts.join(" · ") || "Todos los códigos y fechas";
+            if(!parts.length) parts.push("Todos los códigos y fechas");
+            parts.push(filters.sort_direction === "asc" ? "Más antiguos primero" : "Más recientes primero");
+            return parts.join(" · ");
         },
         formattedRows() { try { return numberFormat.format(BigInt(this.progress.job?.rows || "0")); } catch { return "0"; } },
         expiryLabel() {

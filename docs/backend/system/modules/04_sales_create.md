@@ -22,6 +22,7 @@ Permite crear una venta con productos, servicios o membresias. Una venta puede g
 - Si el detalle es `product`, se descuenta stock.
 - Si el detalle es `subscription`, se crea membresia real para el cliente.
 - Todo se ejecuta dentro de transaccion.
+- En creación, los rechazos clasificados como `DomainException` devuelven422 con un mensaje operativo; los errores inesperados conservan500 y UUID. El turno seleccionado se bloquea hasta confirmar o revertir la venta, compartiendo el bloqueo con su cierre. Un cobro ligado a una atención de restaurante exige la misma sucursal y revierte pagos, caja, correlativo y stock si la atención está cerrada o pausada. [Ciclo de restaurante y evidencia funcional](74_restaurant_pos.md#ciclo-operativo-y-cobro-de-restaurante).
 - `SaleConfigService` obtiene sucursales, clientes e ítems mediante `CompanyReferenceDataService`.
 - La creación de una venta no elimina la caché de configuración: los registros operativos se consultan por endpoints separados.
 
@@ -143,7 +144,9 @@ Permite crear una venta con productos, servicios o membresias. Una venta puede g
 - Al anular una venta, las entregas pendientes se cancelan. Si la empresa tiene activa la reposición automática por anulación, también se consideran los movimientos originados por entregas parciales ya realizadas.
 # POS venta
 
-- `sales.pos` se muestra bajo la cabecera `Ventas`, antes de `Nuevo` y `Listado`, porque genera una venta real y comparte validaciones, caja, pagos, tributos e inventario con el flujo principal.
+- `sales.pos` se muestra en **Operaciones y clientes → Punto de venta → POS venta**, como primer grupo del primer mundo junto a POS restaurante. Conserva el ID32, la ruta `/sales/pos` y sus permisos; genera una venta real y comparte validaciones, caja, pagos, tributos e inventario con el flujo principal. La migración normal `2026_12_04_000010_move_points_of_sale_to_operations` actualiza el catálogo y su proyección por empresa; las bases nuevas reciben esta disposición desde el seeder.
+- El permiso `32:operate` autoriza la página POS, `sales.initParams?page=pos`, las opciones remotas `options.sales-pos` y `sales.store` únicamente con `source_channel=pos`. No concede venta normal, listado, entregas ni POS restaurante. `initParams` autoriza exclusivamente el `page` solicitado: `main` usa `sales.create` con `view` o `create`, `list` usa `sales.index:view` y `deliveries` usa `sales.deliveries.index:view`. Los contextos desconocidos o no escalares se rechazan; `source_channel` no sustituye el campo `page`. Se conservan las habilitaciones, alcances y cachés de cada tenant.
+- La configuración POS devuelve `quotations.records=[]`: esa pantalla no consume cotizaciones de la venta normal. La caché POS usa la versión `paged-catalog:v2` para no reutilizar proyecciones anteriores; la configuración `main` conserva sus cotizaciones. `PointOfSaleBootstrapPermissionTest` verifica el perfil sólo operador, el aislamiento entre páginas, opciones remotas, habilitaciones y ausencia de escrituras ante formularios incompletos.
 - `sales.pos` usa una vista propia tipo mostrador: categorias superiores, buscador de productos, cards de productos y ticket lateral.
 - Las categorias son botones compactos sin iconos, alternando tres colores solidos: naranja operativo, gris secundario y verde de accion positiva. El contador flota sobre la esquina superior derecha y la categoria seleccionada muestra un check con fondo visible para reforzar la seleccion.
 - Las cards de productos, servicios y membresias no agregan al tocar el contenido; solo agregan mediante el boton `+`.
@@ -197,3 +200,23 @@ Permite crear una venta con productos, servicios o membresias. Una venta puede g
 - La venta y el cierre de la sesión ocurren dentro de la misma transacción. Si falla comprobante, pago, stock, impuesto o caja, la atención permanece abierta.
 - Una sesión cobrada guarda `sale_header_id`, fecha de fin, duración total y usuario que realizó el cierre.
 - Los detalles conservan su tiempo individual y se consolidan al cerrar para evitar cronómetros abiertos.
+
+- El checkout vinculado muestra mesa y referencia y bloquea la venta si no puede cargar una atención válida; permite reintentar o regresar al origen. Al confirmar conserva el contexto y devuelve el foco al enlace de regreso. Una URL de atención cobrada no abre un ticket normal reutilizable.
+- Los pagos cuyo método o variante requieren referencia exigen un valor de hasta100 caracteres en el formulario. Ese valor se conserva por fila y se envía como referencia del pago; el resumen también lo muestra. No se sustituye por la etiqueta genérica POS cuando es obligatorio.
+- En el ticket, aumentar o quitar una unidad afecta sólo a la línea elegida; otras líneas del mismo producto mantienen cantidades y precios. El indicador del catálogo suma las cantidades de todas esas líneas.
+
+La [validación completa de restaurante y cobro](../../../frontend/calidad/RESTAURANT_POS_CYCLE_REVIEW.md) documenta los dos recorridos de navegador, las pruebas automatizadas, saldos, stock, permisos, aislamiento y cierre de las bases sintéticas. Las mediciones de rendimiento siguen pendientes.
+
+
+## POS venta compacto · 2026-12-04
+
+La [revisión de interfaz y pruebas](../../../frontend/calidad/POS_COMPACT_REVIEW.md) documenta el rediseño de POS venta. La presentación permite cuadrícula/lista, búsqueda y agregado por código exacto, edición de cantidades por línea, eliminación y vaciado confirmado. La búsqueda utiliza el endpoint vigente de opciones con sus filtros, permisos y paginación. No añade precios editables ni cambia el payload, los cálculos de tributos, la selección de sucursal/almacén/caja o la autorización del servidor.
+
+La precarga de una atención conserva cada línea con su cantidad y precio almacenados; las claves visuales son independientes de `item_id`. Los atajos sólo buscan, enfocan o abren la revisión. El envío mantiene su exclusión de dobles confirmaciones, conserva los datos ante rechazo y muestra la validación compartida. Si el resultado de red es incierto, pide comprobar las ventas antes de repetir el cobro y no reintenta la escritura automáticamente.
+
+Validación: `PointOfSaleBootstrapPermissionTest`, `PointOfSaleNavigationTest` y `RestaurantPosCycleTenantTest`; además se ejecutó la suite Unit. Las evidencias y los límites se registran en la revisión enlazada. Se conserva la evidencia histórica de rendimiento y las nuevas mediciones continúan en el [registro de pendientes](../../proyecto/PENDIENTES_RENDIMIENTO.md); no se ejecutaron campañas de benchmarking en esta entrega.
+
+
+## Imágenes del catálogo en POS
+
+El selector de venta recibe la galería desde `items.image_urls`. La portada acompaña la identificación comercial de cada ítem. El catálogo conserva su consulta y el flujo de venta continúa cuando una imagen no carga. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)

@@ -26,6 +26,7 @@ Las rutas son web del dominio Platform, con su sesión y middleware. No son API 
 | `code` | Entero entre 400 y 599 |
 | `date_from` / `date_to` | Día `YYYY-MM-DD` en la zona de la aplicación; Lima en la configuración actual |
 | `per_page` | 25 por defecto, máximo 50 |
+| `sort_direction` | `desc` por defecto, `asc` para consultar primero los errores más antiguos |
 | `cursor` | Token autenticado, hasta 4096 caracteres, válido una hora |
 
 Las fechas se convierten a límites UTC: inicio inclusivo del día Desde y comienzo exclusivo del día posterior a Hasta. Se compara `occurred_at` directamente, sin `DATE()` ni conversión de la columna. Hasta no puede preceder a Desde. No hay un rango predeterminado que oculte una referencia antigua.
@@ -34,11 +35,11 @@ El UUID se transforma a sus 16 bytes para comparar el índice único, sin búsqu
 
 ## Paginación y consistencia
 
-El orden es `occurred_at DESC, id DESC`. Se leen como máximo `per_page + 1` filas, sin COUNT total ni OFFSET. Anterior invierte los comparadores y el orden SQL y devuelve el resultado nuevamente descendente.
+El orden predeterminado es `occurred_at DESC, id DESC`. Con `sort_direction=asc`, ambas columnas se ordenan de forma ascendente. Se leen como máximo `per_page + 1` filas, sin COUNT total ni OFFSET. Anterior invierte los comparadores y el orden SQL y devuelve la página en el sentido elegido.
 
 La primera consulta obtiene un techo de PK mediante el índice primario. Los cursores conservan ese techo, la tupla de fecha con seis microsegundos/ID, sentido y vencimiento. Esto excluye nuevas inserciones durante la navegación, incluso reentregas antiguas cuya fecha preceda a la página actual. La retención puede retirar filas entre peticiones; una nueva búsqueda obtiene una vista actualizada.
 
-El token usa el cifrado autenticado de Laravel y vincula administrador, versión de sesión, origen, filtros canónicos y tamaño de página. Cambiar cualquiera de ellos invalida el token con 422 y pide volver a buscar. Los BIGINT viajan internamente como strings, sin convertirlos a números JavaScript. El cursor de opciones tenant tiene un propósito distinto y no sirve para leer incidentes.
+El token usa el cifrado autenticado de Laravel y vincula administrador, versión de sesión, origen, filtros canónicos, orden y tamaño de página. Cambiar cualquiera de ellos invalida el token con 422 y pide volver a buscar. Los BIGINT viajan internamente como strings, sin convertirlos a números JavaScript. El cursor de opciones tenant tiene un propósito distinto y no sirve para leer incidentes.
 
 ## Datos y conexiones
 

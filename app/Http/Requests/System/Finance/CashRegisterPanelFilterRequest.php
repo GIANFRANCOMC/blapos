@@ -11,8 +11,9 @@ final class CashRegisterPanelFilterRequest extends CashRegisterContextRequest {
         $movements = $this->routeIs("cash_registers.movements", "cash_registers.movements.export");
         $keys = $movements ? "search,date_from,date_to,movement_type,payment_method_id,user_id,cash_session_id" : "search,status,date_from,date_to";
         $rules = array_merge(parent::rules(), [
-            "filter" => ["nullable", "array:".$keys],
+            "filter" => ["nullable", "array:".$keys.",sort_direction"],
             "filter.search" => ["nullable", "string", "max:120"],
+            "filter.sort_direction" => ["nullable", Rule::in(["asc", "desc"])],
             "filter.date_from" => ["nullable", "date_format:Y-m-d"],
             "filter.date_to" => array_merge(["nullable", "date_format:Y-m-d"], $this->filled("filter.date_from") ? ["after_or_equal:filter.date_from"] : []),
             "per_page" => ["nullable", "integer", Rule::in([10])],

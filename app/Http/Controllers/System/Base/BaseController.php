@@ -60,6 +60,12 @@ abstract class BaseController extends Controller {
 
     }
 
+    protected function getSortableFilters(Request $request): array {
+        return $this->getFilters($request) + $request->validate([
+            "sort_direction" => ["nullable", "in:asc,desc"],
+        ]);
+    }
+
     /**
      * Get page identifier from request
      */

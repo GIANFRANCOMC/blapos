@@ -38,7 +38,7 @@ class AssetController extends BaseController {
      */
     public function list(Request $request) {
 
-        $filters = $this->getFilters($request);
+        $filters = $this->getSortableFilters($request);
         $perPage = $this->getPerPage($request, Utilities::$per_page_default);
 
         return AssetService::getPaginatedList($filters, $perPage);

@@ -275,3 +275,7 @@ Verificación: doce combinaciones de tipo y formulario sin solapamientos; menú 
 
 
 Actualización Figma 1.0.10 (2026-11-20): riel vinculado con indicador azul izquierdo en el mundo activo y tooltips con punta anclada al icono. Salida conserva rojo. Publicación conjunta aplicada con autorización del usuario; revisados únicamente los estados y eventos del menú.
+
+## Adopción compartida en otros apartados
+
+La [revisión transversal](../../calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra la aplicación de navegación, validación, botones, filtros y estados a los demás catálogos y directorios. Se reutilizan las fuentes compartidas; los datos y las capacidades específicas de cada entidad mantienen su contrato. Productos conserva sus secciones de inventario y configuración; Clientes conserva su ficha, permisos y exportación progresiva.

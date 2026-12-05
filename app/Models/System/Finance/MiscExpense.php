@@ -81,4 +81,12 @@ final class MiscExpense extends Model {
 
     }
 
+    public function createdByUser() {
+        return $this->belongsTo(User::class, "created_by");
+    }
+
+    public function canceledByUser() {
+        return $this->belongsTo(User::class, "canceled_by");
+    }
+
 }

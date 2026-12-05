@@ -7,7 +7,7 @@
                     <SectionNavigation ref="navigation" :model-value="activeTab" :tabs="tabs" :id-prefix="modalId" :controls-prefix="modalId" label="Información de la caja" :inert="busy || undefined" @update:model-value="activateTab"/>
                     <div ref="viewport" class="fg-cash-history__viewport">
                         <section v-for="tab in tabs" v-show="activeTab === tab.id" :id="modalId + '-tab-' + tab.id" :key="tab.id" role="tabpanel" :aria-labelledby="modalId + '-tab-trigger-' + tab.id" :aria-hidden="activeTab !== tab.id || undefined" :inert="activeTab !== tab.id || undefined" tabindex="0">
-                            <LazySection v-if="visited[tab.id]" ref="sections" :loader="loaders[tab.id]" :active="visible && !isClosing && activeTab === tab.id" :component-props="{registerId: selected.id, register: selected, baseRoute, resource: tab.id === 'expenses' ? 'miscExpenses' : tab.id, active: visible && !isClosing && activeTab === tab.id, onFinancialChange: () => financialChange(tab.id), onBusy: value => setBusy(tab.id, value), onReturnList: () => restoreListStart(tab.id)}" :loading-label="'Cargando ' + tab.label.toLocaleLowerCase('es-PE') + '…'" :error-title="'No se pudo cargar ' + tab.label.toLocaleLowerCase('es-PE')"/>
+                            <LazySection v-if="visited[tab.id]" ref="sections" :loader="loaders[tab.id]" :active="visible && !isClosing && activeTab === tab.id" :component-props="{registerId: selected.id, register: selected, baseRoute, resource: tab.id, capabilities: movementSources, actions: movementActions, active: visible && !isClosing && activeTab === tab.id, onFinancialChange: () => financialChange(tab.id), onBusy: value => setBusy(tab.id, value), onReturnList: () => restoreListStart(tab.id)}" :loading-label="'Cargando ' + tab.label.toLocaleLowerCase('es-PE') + '…'" :error-title="'No se pudo cargar ' + tab.label.toLocaleLowerCase('es-PE')"/>
                         </section>
                     </div>
                 </div>
@@ -24,11 +24,11 @@ import {separatorNumber} from "@/Shared/Numbers.js";
 import {cashRegisterTabs} from "./cashRegisterWorkspace.js";
 const HISTORY_LOADER = () => import("./CashRegisterHistoryPanel.vue");
 const SUMMARY_LOADER = () => import("./CashRegisterSummaryPanel.vue");
-const RECORDS_LOADER = () => import("./CashRegisterRecordsPanel.vue");
-const LOADERS = {summary: SUMMARY_LOADER, history: HISTORY_LOADER, movements: RECORDS_LOADER, expenses: RECORDS_LOADER};
+const RECORDS_LOADER = () => import("./CashMovementsWorkspace.vue");
+const LOADERS = {summary: SUMMARY_LOADER, history: HISTORY_LOADER, movements: RECORDS_LOADER};
 export default {
     name: "CashRegisterDetailModal", components: {FormModal, LazySection, SectionNavigation}, emits: ['fallback-focus', 'financial-change'],
-    props: {modalId: {type: String, default: 'cashRegisterDetailModal'}, baseRoute: {type: String, default: '/cashRegisters'}, capabilities: {type: Object, default: () => ({})}, canReadBalances: Boolean},
+    props: {modalId: {type: String, default: 'cashRegisterDetailModal'}, baseRoute: {type: String, default: '/cashRegisters'}, capabilities: {type: Object, default: () => ({})}, movementSources: {type: Object, default: () => ({})}, movementActions: {type: Object, default: () => ({})}, canReadBalances: Boolean},
     data() {return {visible: false, isClosing: false, selected: null, opener: null, activeTab: '', visited: {}, scrollPositions: {}, busyTabs: {}};},
     computed: {tabs() {return cashRegisterTabs(this.capabilities);}, loaders() {return LOADERS;}, busy() {return Object.values(this.busyTabs).some(value => value === true);}},
     watch: {capabilities: {deep: true, handler() {this.reconcilePermissions();}}, baseRoute() {if(this.visible) this.dismiss();}, canReadBalances(value) {if(!value && this.selected) {delete this.selected.current_amount; delete this.selected.is_open;}}},

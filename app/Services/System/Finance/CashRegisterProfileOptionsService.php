@@ -21,6 +21,7 @@ final class CashRegisterProfileOptionsService {
     public static function movements(User $actor, int $registerId): array {
         CashRegisterAccess::findVisible((int) $actor->id, $registerId);
         $actions = CashPageActions::forActor($actor, "movements");
+        $actions["createExpense"] = CashPageActions::movementActionsForActor($actor)["createExpense"];
 
         return [
             "actions" => $actions,

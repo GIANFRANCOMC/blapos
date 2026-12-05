@@ -6,9 +6,12 @@
             <header class="fg-modal__header"><h2 :id="resolvedModalId + '-title'" class="fg-modal__title">Agregar {{ singularLabel.toLowerCase() }}</h2><button type="button" class="fg-button fg-button--icon" :disabled="isSaving" aria-label="Cerrar" @click="closeModal"><i class="fa-solid fa-xmark" aria-hidden="true"/></button></header>
             <form :id="resolvedModalId + '-form'" class="fg-modal__body fg-stack" @submit.prevent="saveEntity">
                 <div v-if="generalError" class="fg-notice fg-notice--danger" role="alert">{{ generalError }}</div>
-                <InputText ref="nameInput" v-model="form.name" title="Nombre" is-required :maxlength="nameMaxlength" :placeholder="placeholders.names[resourceKey]" show-char-counter has-text-bottom :text-bottom-info="errors.name" :disabled="isSaving" autocomplete="off"/>
-                <InputTextArea v-model="form.description" title="Descripción" :maxlength="descriptionMaxlength" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="errors.description" :disabled="isSaving"/>
-                <small v-if="errors.internal_code" class="fg-error" role="alert">{{ Array.isArray(errors.internal_code) ? errors.internal_code[0] : errors.internal_code }}</small>
+                <InputText data-validation-field="name" ref="nameInput" v-model="form.name" title="Nombre" is-required :maxlength="nameMaxlength" :placeholder="placeholders.names[resourceKey]" show-char-counter has-text-bottom :text-bottom-info="errors.name" :disabled="isSaving" autocomplete="off"/>
+                <InputTextArea data-validation-field="description" v-model="form.description" title="Descripción" :maxlength="descriptionMaxlength" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="errors.description" :disabled="isSaving"/>
+                <div v-if="errors.internal_code" class="fg-stack" data-validation-field="internal_code">
+                    <small class="fg-error" role="alert">{{ Array.isArray(errors.internal_code) ? errors.internal_code[0] : errors.internal_code }}</small>
+                    <button type="button" class="fg-link" :disabled="isSaving" @click="regenerateInternalCode">Generar otro código</button>
+                </div>
             </form>
             <footer class="fg-modal__footer"><button type="button" class="fg-button fg-button--secondary" :disabled="isSaving" @click="closeModal">Cerrar</button><button type="submit" :form="resolvedModalId + '-form'" class="fg-button" :disabled="isSaving">{{ isSaving ? 'Guardando…' : 'Guardar ' + singularLabel.toLowerCase() }}</button></footer>
         </div></div>
@@ -17,6 +20,8 @@
 
 </template>
 <script>
+import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
+import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
 import InputText from "@System/Components/InputText.vue";
 import InputTextArea from "@System/Components/InputTextArea.vue";
 import * as Alerts from "@System/Helpers/Alerts.js";
@@ -39,7 +44,7 @@ export default {
     name: "QuickCreateCatalogEntity",
     components: {InputText, InputTextArea,
     },
-    mixins: [InternalCodePrefixMixin],
+    mixins: [EntityFormFeedback, InternalCodePrefixMixin],
     emits: ["created", "postAction"],
     props: {
         entity: {
@@ -248,48 +253,41 @@ export default {
             this.generalError = "";
 
         },
-        showValidationSummary(errors) {
-
-            Alerts.generateAlert({
-                type: "error",
-                headerTitle: "Revisa los campos indicados",
-                messages: Forms.getDescriptiveErrors(errors, this.errorLabels),
-                width: 430
-            });
-
+        regenerateInternalCode() {
+            this.form.internal_code = this.setEditableInternalCode(Utils.generateCode({length: 7}), true);
+            delete this.errors.internal_code;
         },
         async saveEntity() {
 
             if(this.isSaving) return;
 
-            this.errors = {};
-            this.generalError = "";
-            const payload = {...this.form, ...this.internalCodePayload(this.form.internal_code)};
-
-            const validation = Forms.validateFormData(
-                payload,
-                this.validationRules,
-                {
-                    isDescriptive: false,
-                    errorLabels: this.errorLabels
-                }
-            );
-
-            if(!validation.bool) {
-
-                this.errors = validation.errors;
-                this.showValidationSummary(validation.errors);
-                return;
-
-            }
-
             this.isSaving = true;
-            Alerts.swals({
-                type: "create",
-                entity: this.singularLabel.toLowerCase()
-            });
-
+            let feedback;
             try {
+                feedback = await this.beginEntityFeedback(`Validando ${this.singularLabel.toLowerCase()}…`);
+                if(!feedback.active) return;
+                this.errors = {};
+                this.generalError = "";
+                const payload = {...this.form, ...this.internalCodePayload(this.form.internal_code)};
+
+                const validation = Forms.validateFormData(
+                    payload,
+                    this.validationRules,
+                    {
+                        isDescriptive: false,
+                        errorLabels: this.errorLabels
+                    }
+                );
+
+                if(!validation.bool) {
+
+                    this.errors = validation.errors;
+                    this.isSaving = false;
+                    await this.presentEntityErrors(this.errors, {feedback});
+                    return;
+
+                }
+
 
                 const data = Forms.prepareFormData(
                     payload,
@@ -305,9 +303,12 @@ export default {
                     data
                 });
 
-                Alerts.swals({show: false});
+                if(!feedback.active) return;
 
                 if(Requests.valid({result})) {
+                    await feedback.close();
+                    this.isSaving = false;
+                    await this.$nextTick();
 
                     const record = result.data?.[this.resourceKey] ?? null;
 
@@ -324,13 +325,19 @@ export default {
 
                 }else {
 
+                    const hasValidationErrors = result?.code === 422 && getValidationIssues(result?.errors).length > 0;
+                    if(!hasValidationErrors) await feedback.close();
                     Forms.handleFormResponseErrors({
                         result,
                         formErrorsObject: this.errors,
                         errorLabels: this.errorLabels,
-                        showAlert: true
+                        showAlert: !hasValidationErrors
                     });
 
+                    if(hasValidationErrors) {
+                        this.isSaving = false;
+                        await this.presentEntityErrors(this.errors, {feedback});
+                    }
                     if(!Object.keys(this.errors).length) {
                         this.generalError = result?.data?.msg || "No fue posible completar el registro.";
                     }
@@ -341,10 +348,12 @@ export default {
 
             }catch(error) {
 
-                Alerts.swals({show: false});
+                await feedback?.close();
+                if(this.entityFeedbackAbort?.signal.aborted) return;
                 this.generalError = error?.message || "No fue posible completar el registro.";
 
             }finally {
+                await feedback?.close();
 
                 this.isSaving = false;
 

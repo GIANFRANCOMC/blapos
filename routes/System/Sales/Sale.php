@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\System\Sales\{SaleController};
+use App\Http\Controllers\System\Sales\{SaleController, SaleRefundController};
 use Illuminate\Support\Facades\{Route};
 
 $entity = "sales";
@@ -15,3 +15,5 @@ Route::get("/deliveries", [SaleController::class, "deliveries"])->name("$entity.
 Route::post("", [SaleController::class, "store"])->name("$entity.store");
 Route::patch("/deliveries/{id}", [SaleController::class, "deliver"])->name("$entity.deliveries.deliver");
 Route::patch("/cancel/{id}", [SaleController::class, "cancel"])->name("$entity.cancel");
+Route::get("/{id}/refund", [SaleRefundController::class, "show"])->name("$entity.refund.show");
+Route::post("/{id}/refund", [SaleRefundController::class, "store"])->name("$entity.refund.store");

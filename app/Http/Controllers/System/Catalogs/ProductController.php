@@ -244,6 +244,7 @@ class ProductController extends BaseController {
             "barcode" => $request->input("barcode"),
             "name" => $request->input("name"),
             "description" => $request->input("description"),
+            ...($request->exists("image_urls") ? ["image_urls" => $request->validated("image_urls")] : []),
             "price" => $request->input("price"),
             "price_includes_tax" => $request->boolean("price_includes_tax"),
             "igv_exempt" => $request->boolean("igv_exempt"),

@@ -31,8 +31,11 @@ class RoleController extends BaseController {
 
     public function list(Request $request) {
 
+        $filters = $this->getSortableFilters($request);
+
         return RoleService::query(
-            (string) $request->input("word", "")
+            (string) ($filters["word"] ?? ""),
+            $filters["sort_direction"] ?? null
         )->paginate($this->getPerPage($request, Utilities::$per_page_default));
 
     }

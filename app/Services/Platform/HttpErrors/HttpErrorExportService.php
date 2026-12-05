@@ -51,6 +51,7 @@ final class HttpErrorExportService {
                 $now = CarbonImmutable::now("UTC");
                 $applied = ["uuid" => $source["filters"]["uuid"], "code" => $source["filters"]["code"],
                     "date_from" => $filters["date_from"] ?? null, "date_to" => $filters["date_to"] ?? null];
+                if(isset($source["filters"]["sort_direction"])) $applied["sort_direction"] = $source["filters"]["sort_direction"];
                 $job = HttpErrorExport::query()->create([
                     "id" => (string) Str::uuid(), "actor_id" => $actor->getKey(), "session_version" => $actor->session_version,
                     "tenant_uuid" => $source["context"]["id"], "context" => $source["context"], "filters" => ["query" => $source["filters"], "applied" => $applied],

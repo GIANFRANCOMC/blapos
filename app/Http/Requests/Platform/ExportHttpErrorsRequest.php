@@ -20,7 +20,8 @@ final class ExportHttpErrorsRequest extends HttpErrorReadRequest {
 
         return ["uuid" => ["nullable", "uuid"], "code" => ["nullable", "integer", "between:400,599"],
             "date_from" => ["nullable", "date_format:Y-m-d"],
-            "date_to" => array_filter(["nullable", "date_format:Y-m-d", $this->filled("date_from") ? "after_or_equal:date_from" : null])];
+            "date_to" => array_filter(["nullable", "date_format:Y-m-d", $this->filled("date_from") ? "after_or_equal:date_from" : null]),
+            "sort_direction" => ["nullable", "in:asc,desc"]];
 
     }
 

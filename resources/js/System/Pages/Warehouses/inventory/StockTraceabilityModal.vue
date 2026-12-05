@@ -7,6 +7,10 @@
                     <ProductIdentity v-if="product" variant="expandable" :product="product"/>
                     <p class="fg-help"><i class="fa-solid fa-warehouse" aria-hidden="true"></i> {{ warehouse?.displayLabel || warehouse?.label }}</p>
                 </div>
+                <div class="fg-list-heading">
+                    <h3 class="fg-section-title">Movimientos del producto</h3>
+                    <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:model-value="$emit('sort', $event)"/>
+                </div>
                 <section aria-label="Movimientos del producto" :aria-busy="loading">
                     <InventoryTable :columns="columns" min-width="740px" scroll-records :loading="loading" loading-label="Buscando movimientos…"
                         :error="error" :empty="!records.data?.length" empty-title="Este producto no tiene movimientos en el almacén seleccionado"
@@ -37,6 +41,7 @@
 
 <script setup>
 import FormModal from "@System/Components/Generics/FormModal.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import ProductIdentity from "@System/Components/Generics/ProductIdentity.vue";
 import QuantityValue from "@System/Components/Generics/QuantityValue.vue";
 import Paginator from "@System/Components/Paginator.vue";
@@ -48,10 +53,14 @@ const columns = [
     {label: "Fecha y responsable", width: "22%"}, {label: "Movimiento", width: "16%"},
     {label: "Variación", align: "end"}, {label: "Saldo", align: "end"}, {label: "Motivo y origen", width: "28%"}
 ];
-defineEmits(["page", "retry"]);
+const sortOptions = [
+    {code: "desc", label: "Últimos registrados"},
+    {code: "asc", label: "Primeros registrados"}
+];
+defineEmits(["page", "retry", "sort"]);
 defineProps({
     product: Object, warehouse: Object,
     records: {type: Object, required: true}, formatters: {type: Object, required: true},
-    loading: Boolean, error: String
+    loading: Boolean, error: String, sortDirection: String
 });
 </script>

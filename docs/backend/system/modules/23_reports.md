@@ -33,6 +33,7 @@ Reportes se encuentra en **Analítica → Indicadores**, junto a Resumen del neg
 - Cada reporte muestra una ayuda breve para explicar qué se exportará y reducir errores de selección.
 - `Resumen financiero` consume `GET /reports/settlements` desde la vista de Reportes para consultar tributos o métodos de pago por ventas, compras o ambos, con rango de fechas opcional.
 - El resumen financiero se muestra en tabla dentro de la pantalla porque el endpoint entrega datos agregados JSON, no un archivo Excel.
+- El resumen financiero permite ordenar los conceptos en ambas direcciones y conserva el alcance financiero aplicado.
 - La búsqueda rápida alimenta el campo principal del recurso: nombre de cliente, colaborador, ítem o sucursal. Los filtros avanzados conservan documento, descripción, rango de ventas o alcance financiero según corresponda.
 - El PDF obtiene la empresa actual, verifica alcance de sucursal, valida base64 estricto y admite la fecha de expiración completa.
 - Las pruebas PDF se añadirán cuando sean solicitadas expresamente.

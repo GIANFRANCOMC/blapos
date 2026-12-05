@@ -101,7 +101,6 @@ Route::middleware(["auth", "verified", "module.permission", "resource.scope", "n
     Route::prefix("/cashRegisters/sessions")->group($systemRoute."/Finance/CashSession.php");
     Route::prefix("/accounts_receivable")->group($systemRoute."/Finance/AccountsReceivable.php");
     Route::prefix("/accounts_payable")->group($systemRoute."/Finance/AccountsPayable.php");
-    Route::prefix("/cashRegisters/miscExpenses")->group($systemRoute."/Finance/MiscExpense.php");
 
     // Purchases
     Route::prefix("/purchases")->group($systemRoute."/Purchases/Purchase.php");

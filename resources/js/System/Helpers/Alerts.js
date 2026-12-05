@@ -214,6 +214,7 @@ function actionConfirmation({
     target = document.body,
     actionIcon = null,
     showConfirmIcon = true,
+    confirmTone = "primary",
     scope = null
 } = {}, inputOptions = {}) {
 
@@ -241,7 +242,7 @@ function actionConfirmation({
         customClass: {
             container: "fg-swal-layer",
             popup: "fg-swal",
-            confirmButton: "fg-button",
+            confirmButton: confirmTone === "danger" ? "fg-button fg-button--danger" : "fg-button",
             cancelButton: "fg-button fg-button--secondary"
         },
         ...inputOptions

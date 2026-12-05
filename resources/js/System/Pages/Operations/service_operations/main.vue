@@ -1,9 +1,8 @@
 <template>
     <FgPageHeader v-if="isRestaurant" title="POS restaurante" description="Consulta las mesas y gestiona el servicio por piso."/>
-    <Breadcrumb v-else :list="breadcrumbTitles"/>
     <FgPageHeader v-if="!isRestaurant" title="Servicios en curso" description="Consulta y gestiona las atenciones por sucursal." :inert="Boolean(selectedSession)">
         <template #actions>
-            <button ref="sessionStartTrigger" type="button" class="fg-button" :disabled="initialLoading || loading || !selectedBranch" @click="openSessionModal()">
+            <button v-if="actions.openSession" ref="sessionStartTrigger" type="button" class="fg-button" :disabled="initialLoading || loading || !selectedBranch" @click="openSessionModal()">
                 <i class="fa-solid fa-plus" aria-hidden="true"></i>
                 <span>Nueva atención</span>
             </button>
@@ -33,29 +32,13 @@
                             :disabled="loading || !selectedBranch"
                             @option:selected="getSessions()"/>
                     </FgField>
-                    <div v-if="isRestaurant" class="fg-service-toolbar__actions">
-                        <button
-                            v-if="isRestaurant"
-                            type="button"
-                            class="fg-button fg-button--secondary"
-                            @click="openFloorModal()">
-                            <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
-                            <span>Agregar piso</span>
-                        </button>
-                        <button
-                            v-if="isRestaurant"
-                            type="button"
-                            class="fg-button"
-                            :disabled="!selectedFloor"
-                            :title="selectedFloor ? 'Agregar mesa al piso actual' : 'Primero agrega un piso'"
-                            @click="openStationModal()">
-                            <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                            <span>Agregar mesa</span>
-                        </button>
-                    </div>
                 </div>
 
                 <FgListLoading label="Cargando las mesas…" v-if="isRestaurant && loading"/>
+                <p v-if="isRestaurant && boardError" class="fg-help" role="status">
+                    {{ boardError }}
+                    <button v-if="!boardAccessDenied" type="button" class="fg-button fg-button--secondary" :disabled="loading || boardRefreshing" @click="getBoard({silent: true})">Reintentar</button>
+                </p>
 
                 <template v-if="isRestaurant && !loading">
                     <template v-if="floors.length">
@@ -72,15 +55,6 @@
                                     <span>{{ floor.name }}</span>
                                     <small>{{ floor.stations_count || 0 }}</small>
                                 </button>
-                                <button
-                                    type="button"
-                                    class="fg-button fg-button--icon"
-                                    data-bs-toggle="tooltip"
-                                    title="Editar piso"
-                                    aria-label="Editar piso"
-                                    @click.stop="openFloorModal(floor)">
-                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                                </button>
                             </div>
                         </div>
 
@@ -90,51 +64,14 @@
                                 <span><i class="is-pending" aria-hidden="true"></i> Pendientes {{ stationCounts.pending }}</span>
                                 <span><i class="is-progress" aria-hidden="true"></i> En atención {{ stationCounts.progress }}</span>
                             </div>
-                            <small class="fg-service-floor-hint"><i class="fa-solid fa-arrows-up-down-left-right" aria-hidden="true"></i> Arrastra desde el asa para ordenar el plano.</small>
                             <button type="button" class="fg-button fg-button--secondary fg-service-floor-toggle" :aria-pressed="showMobileFloorPlan" @click="showMobileFloorPlan = !showMobileFloorPlan">
                                 {{ showMobileFloorPlan ? "Ver lista" : "Ver plano" }}
                             </button>
                         </div>
 
-                        <div class="fg-service-floor-plan-scroll" :class="{'fg-service-floor-plan-scroll--plan': showMobileFloorPlan}" role="region" aria-label="Mesas del piso" tabindex="0">
-                            <div
-                                ref="floorPlan"
-                                class="fg-service-floor-plan"
-                                :style="{backgroundColor: selectedFloor?.background_color || 'var(--fg-table-head)'}">
-                            <article
-                                v-for="station in stations"
-                                :key="station.id"
-                                class="fg-service-map-station"
-                                :class="[stationClass(station), `is-${station.shape || 'round'}`]"
-                                :style="stationPositionStyle(station)">
-                                <button
-                                    type="button"
-                                    class="fg-service-map-station__drag"
-                                    title="Mover mesa"
-                                    aria-label="Mover mesa"
-                                    @pointerdown.prevent="startStationDrag($event, station)">
-                                    <i class="fa-solid fa-grip" aria-hidden="true"></i>
-                                </button>
-                                <button
-                                    type="button"
-                                    class="fg-service-map-station__color"
-                                    title="Cambiar color"
-                                    aria-label="Cambiar color"
-                                    @click.stop="cycleStationColor(station)">
-                                    <i class="fa-solid fa-palette" aria-hidden="true"></i>
-                                </button>
-                                <button
-                                    type="button"
-                                    class="fg-service-map-station__edit"
-                                    title="Editar mesa"
-                                    aria-label="Editar mesa"
-                                    @click.stop="openStationModal(station)">
-                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                                </button>
-                                <button
-                                    type="button"
-                                    class="fg-service-map-station__body"
-                                    @click="station.active_session ? selectSession(station.active_session, $event) : openSessionModal(station)">
+                        <RestaurantFloorPlan :tables="stations" :floor="selectedFloor" :show-plan="showMobileFloorPlan" :table-class="stationClass">
+                            <template #table="{table: station}">
+                                <button type="button" class="fg-service-map-station__body" :disabled="!station.active_session && !actions.openSession" @click="station.active_session ? selectSession(station.active_session, $event) : openSessionModal(station)">
                                     <strong>{{ station.name }}</strong>
                                     <small>{{ station.capacity }} personas</small>
                                     <span class="fg-badge" :class="station.active_session ? (station.active_session.status === 'in_progress' ? 'fg-service-badge--progress' : 'fg-badge--warning') : 'fg-badge--success'">
@@ -142,20 +79,13 @@
                                     </span>
                                     <small v-if="station.active_session">{{ elapsedLabel(station.active_session) }}</small>
                                 </button>
-                            </article>
-
-                                <div v-if="!stations.length" class="fg-service-floor-plan__empty">
-                                    <i class="fa-solid fa-utensils" aria-hidden="true"></i>
-                                    <strong>Este piso aún no tiene mesas</strong>
-                                    <span>Agrega una mesa para comenzar a diseñar la distribución.</span>
-                                </div>
-                            </div>
-                        </div>
+                            </template>
+                        </RestaurantFloorPlan>
                     </template>
                     <FgEmptyState
-                        v-else
-                        title="Aún no hay pisos registrados"
-                        description="Crea el primer piso o zona para ubicar las mesas de esta sucursal."/>
+                        v-else-if="!boardError"
+                        title="Aún no hay pisos disponibles"
+                        description="Los pisos y las mesas se configuran desde Sucursales."/>
                 </template>
 
                 <template v-if="!isRestaurant">
@@ -183,7 +113,10 @@
                     </div>
 
                     <section class="fg-service-list" aria-labelledby="fg-service-list-title">
-                        <h2 id="fg-service-list-title" class="fg-section-title">Atenciones registradas</h2>
+                        <header class="fg-list-heading">
+                            <h2 id="fg-service-list-title" class="fg-section-title">Atenciones registradas</h2>
+                            <ListOrderSelect :model-value="sessionOrder" :options="sessionSortOptions" :disabled="loading || !selectedBranch" @update:modelValue="changeSessionOrder"/>
+                        </header>
                         <ResponsiveTable>
                             <table class="fg-service-list__table fg-table fg-record-table" role="table">
                                 <colgroup>
@@ -288,7 +221,7 @@
                             <div>
                                 <dt>Estado</dt>
                                 <dd>
-                                    <span v-if="isSessionPaused(selectedSession) && canEditSession" class="fg-badge fg-badge--warning">Pausada</span>
+                                    <span v-if="isSessionPaused(selectedSession)" class="fg-badge fg-badge--warning">Pausada</span>
                                     <StatusBadge v-else :status="selectedSession.status" :formatted-status="statusLabel(selectedSession.status)" :custom-variants="sessionStatusVariants"/>
                                 </dd>
                             </div>
@@ -314,7 +247,7 @@
                             <div class="fg-service-detail__quick-actions">
                                 <FgButton v-if="!isSessionPaused(selectedSession)" tone="secondary" icon="fa-solid fa-pause" :disabled="saving" @click="pauseSession">Pausar</FgButton>
                                 <FgButton v-else tone="secondary" icon="fa-solid fa-play" :disabled="saving" @click="resumeSession">Reanudar</FgButton>
-                                <FgButton tone="danger" :disabled="saving || !operationForm.note" @click="cancelSession">Cancelar atención</FgButton>
+                                <FgButton tone="danger" :disabled="saving || !cancellationReason" @click="cancelSession">Cancelar atención</FgButton>
                             </div>
                         </section>
 
@@ -325,7 +258,11 @@
                                     <FgSelect v-model="detailForm.item" :options="itemOptions" :clearable="false" :searchable="true" :filterable="false"
                                         :loading="remoteOptions.items.loading" :disabled="saving"
                                         @open="openOptions('items')" @search="searchOptions('items', $event)"
-                                        :placeholder="isRestaurant ? 'Buscar producto o servicio' : 'Buscar servicio'"/>
+                                        :placeholder="isRestaurant ? 'Buscar producto o servicio' : 'Buscar servicio'">
+                                        <template v-for="slotName in restaurantItemSlots" #[slotName]="option">
+                                            <RestaurantItemOption :item="option"/>
+                                        </template>
+                                    </FgSelect>
                                 </FgField>
                                 <FgField label="Responsable">
                                     <FgSelect v-model="detailForm.user" :options="userOptions" :clearable="true" :searchable="true"
@@ -337,15 +274,27 @@
                             <ul v-if="selectedSession.items?.length" class="fg-service-detail__items" role="list">
                                 <li v-for="item in selectedSession.items" :key="item.id">
                                     <div class="fg-service-detail__item-copy">
-                                        <strong>{{ item.name }}</strong>
-                                        <small>{{ item.assigned_user?.name || 'Sin responsable' }} · {{ elapsedLabel(item) }}</small>
+                                        <div class="fg-service-detail__item-heading">
+                                            <div v-if="isRestaurant && item.item?.image_urls?.[0]" class="fg-restaurant-item-cover">
+                                                <CatalogImage :src="item.item.image_urls[0]"/>
+                                            </div>
+                                            <div>
+                                                <strong>{{ item.name }}</strong>
+                                                <small v-if="isRestaurant">{{ Number(item.quantity || 1) }} × {{ item.item?.currency?.sign || 'S/' }} {{ money(item.unit_price) }}</small>
+                                                <small>{{ item.assigned_user?.name || 'Sin responsable' }} · {{ elapsedLabel(item) }}</small>
+                                            </div>
+                                        </div>
+                                        <details v-if="isRestaurant && item.item?.image_urls?.length > 1" class="fg-restaurant-item-gallery">
+                                            <summary :aria-label="`Ver imágenes de ${item.name}`">Ver imágenes</summary>
+                                            <CatalogImageGallery :urls="item.item.image_urls" :name="item.name"/>
+                                        </details>
                                     </div>
                                     <div class="fg-service-detail__item-actions">
-                                        <span v-if="isRestaurant" class="fg-badge" :class="preparationStatusClass(item.preparation_status)">
+                                        <span v-if="isRestaurant && selectedSession.status !== 'canceled'" class="fg-badge" :class="preparationStatusClass(item.preparation_status)">
                                             {{ preparationStatusLabel(item.preparation_status) }}
                                         </span>
-                                        <StatusBadge v-else :status="item.status" :formatted-status="statusLabel(item.status)" :custom-variants="sessionStatusVariants"/>
-                                        <FgButton v-if="isRestaurant && nextPreparationAction(item)" tone="secondary" :disabled="saving"
+                                        <StatusBadge v-else :status="item.status" :formatted-status="itemStatusLabel(item.status)" :custom-variants="sessionStatusVariants"/>
+                                        <FgButton v-if="isRestaurant && canEditSession && actions.preparation && nextPreparationAction(item)" tone="secondary" :disabled="saving"
                                             @click="changePreparationStatus(item, nextPreparationAction(item).status)">
                                             {{ nextPreparationAction(item).label }}
                                         </FgButton>
@@ -374,12 +323,12 @@
                         </section>
                     </div>
 
-                    <footer v-if="selectedSession.items?.length || canEditSession" class="fg-service-detail__footer">
-                        <FgButton v-if="selectedSession.status === 'in_progress'" :tone="selectedSession.items?.length ? 'secondary' : 'primary'" :disabled="saving"
+                    <footer v-if="canCheckoutSession || canEditSession" class="fg-service-detail__footer">
+                        <FgButton v-if="canEditSession && selectedSession.status === 'in_progress'" :tone="selectedSession.items?.length ? 'secondary' : 'primary'" :disabled="saving"
                             @click="changeSessionStatus('complete')">Finalizar sin venta</FgButton>
-                        <FgButton v-if="selectedSession.items?.length" :tone="selectedSession.status === 'pending' ? 'secondary' : 'primary'"
+                        <FgButton v-if="canCheckoutSession" :tone="selectedSession.status === 'pending' ? 'secondary' : 'primary'"
                             icon="fa-solid fa-cash-register" :disabled="saving" @click="goToPos">Cobrar en POS</FgButton>
-                        <FgButton v-if="selectedSession.status === 'pending'" icon="fa-solid fa-play" :disabled="saving"
+                        <FgButton v-if="canEditSession && selectedSession.status === 'pending'" icon="fa-solid fa-play" :disabled="saving"
                             @click="changeSessionStatus('start')">Iniciar atención</FgButton>
                     </footer>
                 </aside>
@@ -387,122 +336,14 @@
 
         </div>
     </InitialLoadTransition>
-    <div id="fgServiceFloorModal" class="modal fade fg-modal" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" role="document">
-            <div class="modal-content fg-modal__content">
-                <div class="modal-header fg-modal__header">
-                    <div>
-                        <p class="fg-help mb-1">Restaurante POS</p>
-                        <h2 class="modal-title fg-modal__title">{{ editingFloorId ? 'Editar piso' : 'Agregar piso' }}</h2>
-                    </div>
-                    <button type="button" class="fg-button fg-button--icon" data-bs-dismiss="modal" aria-label="Cerrar">
-                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                    </button>
-                </div>
-                <div class="modal-body fg-modal__body">
-                    <div class="row g-3">
-                        <div class="fg-field-cell col-12">
-                            <InputText v-model="floorForm.name" title="Nombre" :isRequired="true" :xl="8" :lg="8" :md="12" :sm="12"/>
-                        </div>
-                        <div class="fg-field-cell col-12">
-                            <InputText v-model="floorForm.code" title="Código" :isRequired="true" :xl="4" :lg="4" :md="12" :sm="12"/>
-                        </div>
-                        <div class="fg-field-cell col-12">
-                            <InputNumber v-model="floorForm.levelNumber" title="Nivel" isRequired :hasNegative="true" :minValue="-20" :maxValue="200" :decimals="0" :hasDiv="true" :xl="6" :lg="6" :md="12" :sm="12"/>
-                        </div>
-                        <div class="fg-field-cell col-12">
-                            <InputNumber v-model="floorForm.sortOrder" title="Orden" :decimals="0" :hasDiv="true" :xl="6" :lg="6" :md="12" :sm="12"/>
-                        </div>
-                        <div class="form-group col-md-6">
-                            <label class="fg-field__label">Fondo del plano</label>
-                            <div class="fg-service-color-options">
-                                <button
-                                    v-for="color in floorBackgroundColors"
-                                    :key="color"
-                                    type="button"
-                                    :class="{'is-selected': floorForm.backgroundColor === color}"
-                                    :style="{backgroundColor: color}"
-                                    :aria-label="`Usar fondo ${color}`"
-                                    @click="floorForm.backgroundColor = color"></button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer fg-modal__footer">
-                    <button type="button" class="fg-button fg-button--secondary" data-bs-dismiss="modal">Cerrar</button>
-                    <button type="button" class="fg-button" :disabled="saving" @click="saveFloor">
-                        {{ editingFloorId ? 'Editar piso' : 'Agregar piso' }}
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div id="fgServiceStationModal" class="modal fade fg-modal" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" role="document">
-            <div class="modal-content fg-modal__content">
-                <div class="modal-header fg-modal__header">
-                    <div>
-                        <p class="fg-help mb-1">Restaurante y servicios</p>
-                        <h2 class="modal-title fg-modal__title">{{ editingStationId ? 'Editar mesa' : 'Agregar mesa' }}</h2>
-                    </div>
-                    <button type="button" class="fg-button fg-button--icon" data-bs-dismiss="modal" aria-label="Cerrar">
-                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                    </button>
-                </div>
-                <div class="modal-body fg-modal__body">
-                    <div class="row g-3">
-                        <div class="form-group col-12">
-                            <label class="fg-field__label">Piso</label>
-                            <FgSelect v-model="stationForm.floor" :options="floorOptions" :clearable="false" :searchable="false"/>
-                        </div>
-                        <div class="fg-field-cell col-12">
-                            <InputText v-model="stationForm.name" title="Nombre" :isRequired="true" :xl="8" :lg="8" :md="12" :sm="12"/>
-                        </div>
-                        <div class="fg-field-cell col-12">
-                            <InputText v-model="stationForm.code" title="Código" :isRequired="true" :xl="4" :lg="4" :md="12" :sm="12"/>
-                        </div>
-                        <div class="form-group col-md-8">
-                            <label class="fg-field__label">Tipo</label>
-                            <FgSelect v-model="stationForm.type" :options="stationTypeOptions" :clearable="false"/>
-                        </div>
-                        <div class="fg-field-cell col-12">
-                            <InputNumber v-model="stationForm.capacity" title="Capacidad" :minValue="1" :decimals="0" :hasDiv="true" :xl="4" :lg="4" :md="12" :sm="12"/>
-                        </div>
-                        <div class="form-group col-md-8">
-                            <label class="fg-field__label">Color de referencia</label>
-                            <div class="fg-service-color-options">
-                                <button
-                                    v-for="color in stationColorOptions"
-                                    :key="color"
-                                    type="button"
-                                    :class="{'is-selected': stationForm.color === color}"
-                                    :style="{backgroundColor: color}"
-                                    :aria-label="`Usar color ${color}`"
-                                    @click="stationForm.color = color"></button>
-                            </div>
-                        </div>
-                        <div class="form-group col-md-4">
-                            <label class="fg-field__label">Forma</label>
-                            <FgSelect v-model="stationForm.shape" :options="stationShapeOptions" :clearable="false" :searchable="false"/>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer fg-modal__footer">
-                    <button type="button" class="fg-button fg-button--secondary" data-bs-dismiss="modal">Cerrar</button>
-                    <button type="button" class="fg-button" :disabled="saving" @click="saveStation">
-                        {{ editingStationId ? 'Editar mesa' : 'Agregar mesa' }}
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
     <FormModal
         modal-id="fgServiceSessionModal"
         :title="isRestaurant ? 'Abrir mesa' : 'Nueva atención'"
         modal-size="modal-lg"
         :modal-class="isRestaurant ? '' : 'fg-entity-modal--tabbed'"
-        :submit-disabled="saving || !selectedBranch"
+        :submit-disabled="saving || !selectedBranch || !actions.openSession || sessionStationUnavailable"
         :submit-button-text="isRestaurant ? 'Abrir mesa' : 'Crear atención'"
+        @hidden="sessionFormVisible = false"
         @submit="saveSession">
         <template #body>
             <AppTabs
@@ -525,6 +366,7 @@
                                 <i class="fa-solid fa-utensils" aria-hidden="true"></i>
                                 <span><small>Mesa</small><strong>{{ sessionForm.station.name }}</strong></span>
                             </div>
+                            <p v-if="sessionStationUnavailable" class="fg-help" role="alert">Esta mesa ya no está disponible. Cierra el formulario y selecciona otra mesa.</p>
                         </div>
                         <FgField class="col-md-6" label="Cliente">
                             <FgSelect v-model="sessionForm.customer" :options="customerOptions" :clearable="true" :searchable="true" :filterable="false" :loading="remoteOptions.customers.loading" @open="openOptions('customers')" @search="searchOptions('customers', $event)" placeholder="Cliente general"/>
@@ -533,7 +375,11 @@
                             <FgSelect v-model="sessionForm.user" :options="userOptions" :clearable="true" :searchable="true" placeholder="Sin asignar"/>
                         </FgField>
                         <FgField :class="sessionForm.item ? 'col-md-8' : 'col-12'" :label="isRestaurant ? 'Primer producto o servicio' : 'Servicio inicial'">
-                            <FgSelect v-model="sessionForm.item" :options="itemOptions" :clearable="true" :searchable="true" :filterable="false" :loading="remoteOptions.items.loading" @open="openOptions('items')" @search="searchOptions('items', $event)" placeholder="Opcional · puedes agregarlo después"/>
+                            <FgSelect v-model="sessionForm.item" :options="itemOptions" :clearable="true" :searchable="true" :filterable="false" :loading="remoteOptions.items.loading" @open="openOptions('items')" @search="searchOptions('items', $event)" placeholder="Opcional · puedes agregarlo después">
+                                <template v-for="slotName in restaurantItemSlots" #[slotName]="option">
+                                    <RestaurantItemOption :item="option"/>
+                                </template>
+                            </FgSelect>
                         </FgField>
                         <div v-if="sessionForm.item" class="col-md-4">
                             <InputNumber v-model="sessionForm.quantity" title="Cantidad" :min-value="quantityStep"/>
@@ -591,8 +437,14 @@ import CopyButton from "@System/Components/CopyButton.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import FormModal from "@System/Components/Generics/FormModal.vue";
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import StatusBadge from "@System/Components/Generics/StatusBadge.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
+import RestaurantFloorPlan from "@System/Components/RestaurantFloorPlan.vue";
+import CatalogImage from "@System/Components/Catalogs/CatalogImage.vue";
+import CatalogImageGallery from "@System/Components/Catalogs/CatalogImageGallery.vue";
+import RestaurantItemOption from "./RestaurantItemOption.vue";
+import {createRestaurantBoardSync, restaurantStationMetadata} from "./restaurantBoardSync.js";
 
 const SESSION_FORM_TABS = [
     {id: "attention", label: "ATENCIÓN", description: "Cliente y servicio", icon: "fa-solid fa-clipboard-list"},
@@ -603,7 +455,7 @@ const SESSION_STATUS_VARIANTS = {pending: "warning", in_progress: "primary", com
 
 export default {
     mixins: [InitialPageMixin, createOptionSearch("customers", "items")],
-    components: {AppTabs, CopyButton, FgButton, FgField, FormModal, StatusBadge, TableActionsDropdown},
+    components: {AppTabs, CopyButton, FgButton, FgField, FormModal, ListOrderSelect, StatusBadge, TableActionsDropdown, RestaurantFloorPlan, CatalogImage, CatalogImageGallery, RestaurantItemOption},
     data() {
         const isRestaurant = window.location.pathname.includes("/restaurant");
 
@@ -616,22 +468,33 @@ export default {
                 users: [],
                 customers: {records: []},
                 items: {records: []},
-                stationTypes: [],
-                stationColors: [],
-                stationShapes: [],
                 sessionStatuses: []
             },
             selectedBranch: null,
             selectedStatus: null,
+            sessionOrder: "desc",
+            sessionSortOptions: [
+                {code: "desc", label: "Últimas registradas"},
+                {code: "asc", label: "Primeras registradas"}
+            ],
             floors: [],
             selectedFloor: null,
             stations: [],
             sessions: {data: [], links: []},
             reports: null,
             selectedSession: null,
+            actions: {openSession: false, operate: false, preparation: false, checkout: false},
+            sessionFormVisible: false,
             showMobileFloorPlan: false,
             sessionFormTab: SESSION_FORM_TABS[0].id,
             loading: false,
+            boardRequestSequence: 0,
+            boardRevision: 0,
+            boardRefreshing: false,
+            boardError: "",
+            boardAccessDenied: false,
+            restaurantDisposed: false,
+            sessionStationUnavailable: false,
             sessionsRequestSequence: 0,
             sessionsError: false,
             detailRequestSequence: 0,
@@ -639,12 +502,6 @@ export default {
             saving: false,
             now: Date.now(),
             timer: null,
-            dragState: null,
-            dragHandlers: null,
-            editingFloorId: null,
-            editingStationId: null,
-            floorForm: {name: "", code: "", levelNumber: 1, sortOrder: 1, backgroundColor: "#f7f8fa"},
-            stationForm: {floor: null, name: "", code: "", type: null, capacity: 2, color: "#2899e5", shape: null},
             sessionForm: {
                 station: null,
                 customer: null,
@@ -674,8 +531,14 @@ export default {
         }
     },
     computed: {
+        cancellationReason() {
+            return String(this.operationForm.note || "").trim();
+        },
         canEditSession() {
-            return ["pending", "in_progress"].includes(this.selectedSession?.status);
+            return this.actions.operate && ["pending", "in_progress"].includes(this.selectedSession?.status);
+        },
+        canCheckoutSession() {
+            return this.actions.checkout && this.selectedSession?.items?.length > 0 && ["pending", "in_progress"].includes(this.selectedSession?.status);
         },
         stationCounts() {
             const counts = {available: 0, pending: 0, progress: 0};
@@ -691,27 +554,8 @@ export default {
         sessionStatusVariants() {
             return SESSION_STATUS_VARIANTS;
         },
-        breadcrumbTitles() {
-            return this.isRestaurant
-                ? [{title: "Ventas"}, {title: "Punto de venta"}, {title: "POS restaurante", active: true}]
-                : [{title: "Operaciones y clientes"}, {title: "Servicios y asistencias"}, {title: "Servicios en curso", active: true}];
-        },
         branchOptions() {
             return this.options.branches.map(record => ({...record, label: record.name}));
-        },
-        floorOptions() {
-            return this.floors.map(record => ({...record, label: record.name}));
-        },
-        floorBackgroundColors() {
-            return ["#f7f8fa", "#eef6fb", "#f0fdf4", "#fff7ed", "#f5f3ff", "#ffffff"];
-        },
-        stationColorOptions() {
-            return this.options.stationColors?.length
-                ? this.options.stationColors
-                : ["#2899e5", "#1a1a35", "#10b981", "#d97706", "#dc2626", "#7c3aed"];
-        },
-        stationShapeOptions() {
-            return (this.options.stationShapes || []).map(record => ({...record, label: record.label}));
         },
         userOptions() {
             return this.options.users.map(record => ({...record, label: record.name}));
@@ -725,8 +569,8 @@ export default {
                 label: `${record.name} · S/ ${this.money(record.price)}`
             }));
         },
-        stationTypeOptions() {
-            return this.options.stationTypes.map(record => ({...record, label: record.label}));
+        restaurantItemSlots() {
+            return this.isRestaurant ? ["option", "selected-option"] : [];
         },
         statusOptions() {
             return [
@@ -736,12 +580,19 @@ export default {
         }
     },
     async mounted() {
-        navbarItem(this.isRestaurant ? "menu-parent-sales" : "menu-parent-operations", {addClass: "open"});
+        navbarItem("menu-parent-operations", {addClass: "open"});
         navbarItem(this.isRestaurant ? "menu-restaurant-pos" : "menu-service-sessions", {addClass: "active"});
         this.timer = window.setInterval(() => { this.now = Date.now(); }, 30000);
         const initialized = await this.loadInitialParams(() => this.initParams());
-        if(initialized) {
+        if(initialized && !this.restaurantDisposed) {
             await this.refresh();
+            if(this.isRestaurant && !this.boardAccessDenied && !this.restaurantDisposed) {
+                this.boardSync = createRestaurantBoardSync({
+                    refresh: () => this.getBoard({silent: true}),
+                    canRefresh: () => Boolean(this.selectedBranch) && !this.loading && !this.saving && !this.boardRefreshing && !this.boardAccessDenied
+                });
+                this.boardSync.start();
+            }
             this.$nextTick(() => {
                 this.openOptions("customers");
                 this.openOptions("items");
@@ -749,10 +600,11 @@ export default {
         }
     },
     beforeUnmount() {
+        this.restaurantDisposed = true;
         window.clearInterval(this.timer);
-
-
-        this.removeStationDragListeners();
+        this.boardSync?.stop();
+        this.boardRequestSequence++;
+        this.detailRequestSequence++;
     },
     methods: {
         handleDetailKeydown(event) {
@@ -766,7 +618,7 @@ export default {
             }
             if(event.key !== "Tab") return;
 
-            const focusable = [...this.$refs.sessionDetail.querySelectorAll("button:not(:disabled), input:not(:disabled), [href], [tabindex=\"0\"]")]
+            const focusable = [...this.$refs.sessionDetail.querySelectorAll("button:not(:disabled), input:not(:disabled), summary, [href], [tabindex=\"0\"]")]
                 .filter(element => element.tabIndex >= 0 && element.getClientRects().length);
             const endpoint = event.shiftKey ? focusable[0] : focusable.at(-1);
             if(endpoint !== document.activeElement) return;
@@ -788,10 +640,13 @@ export default {
             }
 
             this.options = {...result.data.config, customers: {records: []}, items: {records: []}};
-            this.selectedBranch = this.branchOptions[0] || null;
+            this.applyOperationalActions(result.data.config.actions);
+            const returnContext = new URLSearchParams(window.location.search);
+            const requestedBranch = this.branchOptions.find(branch => branch.id === Number(returnContext.get("branch_id")));
+            this.selectedBranch = requestedBranch || this.branchOptions[0] || null;
+            const requestedFloorId = Number(returnContext.get("service_floor_id"));
+            if(this.isRestaurant && requestedBranch && Number.isSafeInteger(requestedFloorId) && requestedFloorId > 0) this.selectedFloor = {id: requestedFloorId};
             this.selectedStatus = this.statusOptions[0] || null;
-            this.stationForm.type = this.stationTypeOptions.find(type => type.code === "table") || this.stationTypeOptions[0] || null;
-            this.stationForm.shape = this.stationShapeOptions.find(shape => shape.code === "round") || this.stationShapeOptions[0] || null;
             return true;
         },
         async refresh() {
@@ -804,74 +659,104 @@ export default {
             await Promise.all([this.getSessions(), this.getReports()]);
         },
         async handleBranchChange() {
+            this.boardRequestSequence++;
             this.detailRequestSequence++;
             this.selectedSession = null;
             this.selectedFloor = null;
+            this.floors = [];
+            this.stations = [];
+            this.sessionForm.station = null;
+            this.sessionStationUnavailable = false;
             this.reports = null;
             this.sessions = {data: [], links: [], total: 0};
             await this.refresh();
         },
-        async getFloors() {
-            const result = await Requests.get({route: this.config.routes.floors, data: {branch_id: this.selectedBranch.id}});
-            if(!Requests.valid({result})) {
-                this.floors = [];
-                this.selectedFloor = null;
-                return;
-            }
-
-            this.floors = result.data.data;
-            this.selectedFloor = this.floors.find(floor => floor.id === this.selectedFloor?.id) || this.floors[0] || null;
-        },
-        async getBoard() {
-            this.loading = true;
-            this.stations = [];
+        async getBoard({silent = false} = {}) {
+            if(this.restaurantDisposed || !this.selectedBranch || this.boardAccessDenied || (silent && (this.boardRefreshing || this.loading || this.saving))) return;
+            const sequence = ++this.boardRequestSequence;
+            const branchId = this.selectedBranch.id;
+            const floorId = this.selectedFloor?.id || null;
+            const current = () => sequence === this.boardRequestSequence && this.selectedBranch?.id === branchId && (this.selectedFloor?.id || null) === floorId;
+            if(!silent) this.loading = true;
+            this.boardRefreshing = true;
             try {
                 const result = await Requests.get({
                     route: this.config.routes.board,
                     data: {
-                        branch_id: this.selectedBranch.id,
-                        service_floor_id: this.selectedFloor?.id || null
+                        branch_id: branchId,
+                        service_floor_id: floorId
                     }
                 });
+                if(!current()) return;
                 if(!Requests.valid({result})) {
-                    this.floors = [];
-                    this.selectedFloor = null;
-                    this.stations = [];
-                    this.notify(result, "No fue posible cargar las mesas.");
+                    if([401, 403].includes(result?.code)) {
+                        this.boardAccessDenied = true;
+                        this.boardSync?.stop();
+                        this.floors = [];
+                        this.selectedFloor = null;
+                        this.stations = [];
+                        this.selectedSession = null;
+                        this.detailRequestSequence++;
+                        this.sessionForm.station = null;
+                        this.sessionStationUnavailable = true;
+                        Alerts.modals({type: "hide", id: "fgServiceSessionModal"});
+                        this.boardError = "Tu acceso a las mesas ha cambiado. Vuelve a ingresar para consultar tus permisos.";
+                    } else {
+                        this.boardError = "No se pudieron actualizar las mesas. Se conserva la última información disponible.";
+                    }
                     return;
                 }
 
                 const data = result.data.data;
+                this.applyOperationalActions(data.actions);
+                this.boardError = "";
                 this.floors = data.floors || [];
                 this.selectedFloor = this.floors.find(floor => floor.id === data.selected_floor_id) || null;
                 this.stations = data.stations || [];
+                this.boardRevision++;
+                this.syncStationMetadata();
+            } catch(error) {
+                if(current()) this.boardError = "No se pudieron actualizar las mesas. Se conserva la última información disponible.";
             } finally {
-                this.loading = false;
+                if(sequence === this.boardRequestSequence) {
+                    this.loading = false;
+                    this.boardRefreshing = false;
+                }
             }
         },
-        async getStations() {
-            if(!this.selectedFloor) {
-                this.stations = [];
-                return;
+        syncStationMetadata() {
+            const selectedStation = this.stations.find(station => station.id === this.selectedSession?.station?.id);
+            if(selectedStation) this.selectedSession.station = {...this.selectedSession.station, ...restaurantStationMetadata(selectedStation)};
+            if(this.sessionForm.station) {
+                const formStation = this.stations.find(station => station.id === this.sessionForm.station.id);
+                this.sessionStationUnavailable = !this.actions.openSession || !formStation || Boolean(formStation.active_session);
+                if(formStation) this.sessionForm.station = {...this.sessionForm.station, ...restaurantStationMetadata(formStation)};
             }
-
-            this.loading = true;
-            this.stations = [];
-            try {
-                const result = await Requests.get({
-                    route: this.config.routes.stations,
-                    data: {branch_id: this.selectedBranch.id, service_floor_id: this.selectedFloor.id}
-                });
-                if(Requests.valid({result})) this.stations = result.data.data;
-            } finally {
-                this.loading = false;
+        },
+        applyOperationalActions(actions = {}) {
+            const next = Object.fromEntries(["openSession", "operate", "preparation", "checkout"].map(key => [key, actions?.[key] === true]));
+            const losesAction = Object.keys(next).some(key => this.actions[key] && !next[key]);
+            const focusedElement = losesAction && this.$refs.sessionDetail?.contains(document.activeElement) ? document.activeElement : null;
+            this.actions = next;
+            if(focusedElement) this.$nextTick(() => {
+                if(this.selectedSession && !focusedElement.isConnected) this.$refs.closeSessionDetail?.focus();
+            });
+            if(this.sessionFormVisible && !this.actions.openSession) {
+                this.sessionStationUnavailable = true;
+                Alerts.modals({type: "hide", id: "fgServiceSessionModal"});
             }
         },
         async selectFloor(floor) {
             this.selectedFloor = floor;
+            this.stations = [];
             this.detailRequestSequence++;
             this.selectedSession = null;
-            await this.getStations();
+            await this.getBoard();
+        },
+        changeSessionOrder(direction) {
+            if(this.loading || !this.selectedBranch || this.sessionOrder === direction) return;
+            this.sessionOrder = direction;
+            return this.getSessions();
         },
         async getSessions(url = null) {
             url = typeof url === "object" ? url?.url : url;
@@ -889,7 +774,8 @@ export default {
                     data: {
                         branch_id: this.selectedBranch?.id,
                         status,
-                        session_type: "catalog_service"
+                        session_type: "catalog_service",
+                        sort_direction: this.sessionOrder
                     }
                 });
                 if(sequence !== this.sessionsRequestSequence) return;
@@ -925,101 +811,10 @@ export default {
                 this.reports = result.data.data;
             }
         },
-        openStationModal(station = null) {
-            this.editingStationId = station?.id || null;
-
-            if(station) {
-                this.stationForm = {
-                    floor: this.floorOptions.find(floor => floor.id === station.service_floor_id) || this.floorOptions[0] || null,
-                    name: station.name,
-                    code: station.code,
-                    type: this.stationTypeOptions.find(type => type.code === station.station_type) || this.stationTypeOptions[0] || null,
-                    capacity: station.capacity,
-                    color: station.color || this.stationColorOptions[0],
-                    shape: this.stationShapeOptions.find(shape => shape.code === station.shape) || this.stationShapeOptions[0] || null,
-                    positionX: station.position_x,
-                    positionY: station.position_y
-                };
-                Alerts.modals({type: "show", id: "fgServiceStationModal"});
-                return;
-            }
-
-            const sequence = this.stations.length + 1;
-            const floorCode = this.selectedFloor?.code || "P";
-            this.stationForm = {
-                floor: this.floorOptions.find(floor => floor.id === this.selectedFloor?.id) || this.floorOptions[0] || null,
-                name: `Mesa ${String(sequence).padStart(2, "0")}`,
-                code: `${floorCode}-M${String(sequence).padStart(2, "0")}`,
-                type: this.stationTypeOptions.find(type => type.code === "table") || this.stationTypeOptions[0] || null,
-                capacity: 2,
-                color: this.stationColorOptions[0],
-                shape: this.stationShapeOptions.find(shape => shape.code === "round") || this.stationShapeOptions[0] || null,
-                positionX: null,
-                positionY: null
-            };
-            Alerts.modals({type: "show", id: "fgServiceStationModal"});
-        },
-        openFloorModal(floor = null) {
-            this.editingFloorId = floor?.id || null;
-
-            if(floor) {
-                this.floorForm = {
-                    name: floor.name,
-                    code: floor.code,
-                    levelNumber: floor.level_number,
-                    sortOrder: floor.sort_order,
-                    backgroundColor: floor.background_color || "#f7f8fa"
-                };
-                Alerts.modals({type: "show", id: "fgServiceFloorModal"});
-                return;
-            }
-
-            const sequence = this.floors.length + 1;
-            this.floorForm = {
-                name: `Piso ${sequence}`,
-                code: `P${String(sequence).padStart(2, "0")}`,
-                levelNumber: sequence,
-                sortOrder: sequence,
-                backgroundColor: "#f7f8fa"
-            };
-            Alerts.modals({type: "show", id: "fgServiceFloorModal"});
-        },
-        async saveFloor() {
-            if(!this.floorForm.name?.trim() || !this.floorForm.code?.trim()) {
-                Alerts.toastrs({type: "warning", subtitle: "Completa el nombre y código del piso."});
-                return;
-            }
-
-            this.saving = true;
-            Alerts.loading({message: this.editingFloorId ? "Actualizando piso" : "Registrando piso"});
-            const result = await Requests[this.editingFloorId ? "patch" : "post"]({
-                route: this.editingFloorId ? `${this.config.routes.floors}/${this.editingFloorId}` : this.config.routes.floors,
-                data: {
-                    branch_id: this.selectedBranch.id,
-                    name: this.floorForm.name,
-                    code: this.floorForm.code,
-                    level_number: this.floorForm.levelNumber,
-                    sort_order: this.floorForm.sortOrder || this.floors.length + 1,
-                    background_color: this.floorForm.backgroundColor,
-                    status: "active"
-                }
-            });
-            this.saving = false;
-            Alerts.close();
-
-            if(!Requests.valid({result})) {
-                this.notify(result, "No fue posible registrar el piso.");
-                return;
-            }
-
-            Alerts.modals({type: "hide", id: "fgServiceFloorModal"});
-            await this.getFloors();
-            this.selectedFloor = this.floors.find(floor => floor.id === result.data.data?.id) || this.selectedFloor;
-            await this.getStations();
-            this.editingFloorId = null;
-            this.notify(result, "Piso guardado correctamente.", "success");
-        },
         openSessionModal(station = null) {
+            if(!this.actions.openSession || this.boardAccessDenied) return;
+            this.sessionFormVisible = true;
+            this.sessionStationUnavailable = false;
             this.sessionFormTab = SESSION_FORM_TABS[0].id;
             this.sessionForm = {
                 station,
@@ -1035,35 +830,8 @@ export default {
             };
             Alerts.modals({type: "show", id: "fgServiceSessionModal"});
         },
-        async saveStation() {
-            if(!this.stationForm.name?.trim() || !this.stationForm.code?.trim()) {
-                Alerts.toastrs({type: "warning", subtitle: "Completa el nombre y código de la mesa."});
-                return;
-            }
-
-            await this.perform({
-                message: this.editingStationId ? "Actualizando mesa" : "Registrando mesa",
-                request: () => Requests[this.editingStationId ? "patch" : "post"]({
-                    route: this.editingStationId ? `${this.config.routes.stations}/${this.editingStationId}` : this.config.routes.stations,
-                    data: {
-                        branch_id: this.selectedBranch.id,
-                        service_floor_id: this.stationForm.floor?.id,
-                        name: this.stationForm.name,
-                        code: this.stationForm.code,
-                        station_type: this.stationForm.type?.code,
-                        capacity: this.stationForm.capacity,
-                        position_x: this.stationForm.positionX,
-                        position_y: this.stationForm.positionY,
-                        color: this.stationForm.color,
-                        shape: this.stationForm.shape?.code,
-                        status: "active"
-                    }
-                }),
-                modalId: "fgServiceStationModal",
-                afterSuccess: () => { this.editingStationId = null; }
-            });
-        },
         async saveSession() {
+            if(!this.actions.openSession || this.sessionStationUnavailable || this.boardAccessDenied) return;
             await this.perform({
                 message: this.isRestaurant ? "Abriendo mesa" : "Creando atención",
                 request: () => Requests.post({
@@ -1091,11 +859,13 @@ export default {
             const trigger = event?.currentTarget;
             const returnTarget = trigger?.closest(".fg-menu")?.querySelector("[data-bs-toggle=dropdown]") || trigger;
             const sequence = ++this.detailRequestSequence;
+            const boardRevision = this.boardRevision;
             const result = await Requests.get({route: `${this.config.routes.sessions}/${session.id}`});
             if(sequence !== this.detailRequestSequence) return;
             if(Requests.valid({result})) {
                 if(!this.selectedSession) this.detailTrigger = returnTarget || document.activeElement;
                 this.selectedSession = result.data.data;
+                if(boardRevision !== this.boardRevision) this.syncStationMetadata();
                 this.detailForm = {item: null, user: this.userOptions.find(user => user.id === this.selectedSession.assigned_user_id) || null};
                 this.operationForm = {
                     user: this.userOptions.find(user => user.id === this.selectedSession.assigned_user_id) || null,
@@ -1106,6 +876,7 @@ export default {
             }
         },
         async addSessionItem() {
+            if(!this.canEditSession) return;
             const sessionId = this.selectedSession.id;
             const saved = await this.perform({
                 message: "Agregando detalle",
@@ -1123,6 +894,7 @@ export default {
             if(saved) this.detailForm.item = null;
         },
         async changeSessionStatus(action) {
+            if(!this.canEditSession) return;
             const sessionId = this.selectedSession.id;
             await this.perform({
                 message: action === "start" ? "Iniciando atención" : "Finalizando atención",
@@ -1131,6 +903,7 @@ export default {
             });
         },
         async changeItemStatus(item, action) {
+            if(!this.canEditSession) return;
             await this.perform({
                 message: action === "start" ? "Iniciando servicio" : "Finalizando servicio",
                 request: () => Requests.patch({route: `${this.config.routes.consult}/items/${item.id}/${action}`}),
@@ -1138,6 +911,7 @@ export default {
             });
         },
         async changePreparationStatus(item, status) {
+            if(!this.canEditSession || !this.actions.preparation) return;
             await this.perform({
                 message: "Actualizando preparación",
                 request: () => Requests.patch({
@@ -1148,6 +922,7 @@ export default {
             });
         },
         async reassignSession() {
+            if(!this.canEditSession) return;
             const sessionId = this.selectedSession.id;
             await this.perform({
                 message: "Reasignando responsable",
@@ -1163,6 +938,7 @@ export default {
             });
         },
         async pauseSession() {
+            if(!this.canEditSession) return;
             const sessionId = this.selectedSession.id;
             await this.perform({
                 message: "Registrando pausa",
@@ -1174,6 +950,7 @@ export default {
             });
         },
         async resumeSession() {
+            if(!this.canEditSession) return;
             const sessionId = this.selectedSession.id;
             await this.perform({
                 message: "Reanudando atención",
@@ -1183,15 +960,19 @@ export default {
             });
         },
         async cancelSession() {
+            if(!this.canEditSession || !this.cancellationReason) return;
             const sessionId = this.selectedSession.id;
             await this.perform({
                 message: "Cancelando atención",
                 request: () => Requests.patch({
                     route: `${this.config.routes.sessions}/${sessionId}/cancel`,
-                    data: {reason: this.operationForm.note}
+                    data: {reason: this.cancellationReason}
                 }),
                 sessionId,
-                afterSuccess: () => { this.operationForm = {user: null, note: ""}; }
+                afterSuccess: result => {
+                    if(result.data?.data?.id === sessionId && result.data.data.status === "canceled") this.selectedSession = result.data.data;
+                    this.operationForm = {user: null, note: ""};
+                }
             });
         },
         async perform({message, request, modalId = null, sessionId = null, selectResult = false, afterSuccess = null}) {
@@ -1199,10 +980,18 @@ export default {
 
             this.saving = true;
             Alerts.loading?.({message});
-            const result = await request();
-            this.saving = false;
-            Alerts.close?.();
-            window.Swal?.close?.();
+            let result;
+            try {
+                result = await request();
+            } catch(error) {
+                if(!this.restaurantDisposed) this.notify(null, "No se pudo confirmar la acción. Revisa la atención antes de intentarlo otra vez.");
+                return false;
+            } finally {
+                this.saving = false;
+                Alerts.close?.();
+                window.Swal?.close?.();
+            }
+            if(this.restaurantDisposed) return false;
 
             if(!Requests.valid({result})) {
                 this.notify(result, "No fue posible completar la acción.");
@@ -1219,75 +1008,12 @@ export default {
 
             return true;
         },
-        stationPositionStyle(station) {
-            return {
-                "--fg-station-x": `${Number(station.position_x || 10)}%`,
-                "--fg-station-y": `${Number(station.position_y || 15)}%`,
-                "--fg-station-color": station.color || "var(--fg-primary)"
-            };
-        },
-        startStationDrag(event, station) {
-            const plan = this.$refs.floorPlan;
-            if(!plan) return;
-
-            this.removeStationDragListeners();
-            this.dragState = {station, rect: plan.getBoundingClientRect()};
-            this.dragHandlers = {
-                move: pointerEvent => this.moveStationDrag(pointerEvent),
-                end: () => this.endStationDrag()
-            };
-            window.addEventListener("pointermove", this.dragHandlers.move, {passive: false});
-            window.addEventListener("pointerup", this.dragHandlers.end, {once: true});
-            event.currentTarget?.setPointerCapture?.(event.pointerId);
-        },
-        moveStationDrag(event) {
-            if(!this.dragState) return;
-            event.preventDefault();
-
-            const {rect, station} = this.dragState;
-            station.position_x = Math.min(95, Math.max(5, ((event.clientX - rect.left) / rect.width) * 100));
-            station.position_y = Math.min(95, Math.max(5, ((event.clientY - rect.top) / rect.height) * 100));
-        },
-        async endStationDrag() {
-            const station = this.dragState?.station;
-            this.removeStationDragListeners();
-            if(station) await this.saveStationLayout(station);
-        },
-        removeStationDragListeners() {
-            if(this.dragHandlers) {
-                window.removeEventListener("pointermove", this.dragHandlers.move);
-                window.removeEventListener("pointerup", this.dragHandlers.end);
-            }
-            this.dragHandlers = null;
-            this.dragState = null;
-        },
-        async cycleStationColor(station) {
-            const currentIndex = this.stationColorOptions.indexOf(station.color);
-            station.color = this.stationColorOptions[(currentIndex + 1) % this.stationColorOptions.length];
-            await this.saveStationLayout(station);
-        },
-        async saveStationLayout(station) {
-            const result = await Requests.patch({
-                route: `${this.config.routes.stations}/${station.id}/layout`,
-                data: {
-                    service_floor_id: this.selectedFloor?.id,
-                    position_x: Utils.fixedNumber(station.position_x || 10),
-                    position_y: Utils.fixedNumber(station.position_y || 15),
-                    color: station.color,
-                    shape: station.shape || "round"
-                }
-            });
-
-            if(!Requests.valid({result})) {
-                this.notify(result, "No fue posible guardar la distribución de la mesa.");
-                await this.getStations();
-            }
-        },
         notify(result, fallback, type = "error") {
             const fieldError = Object.values(result?.errors || {}).flat()[0];
             Alerts.toastrs({type, subtitle: fieldError || result?.data?.msg || fallback});
         },
         goToPos() {
+            if(!this.canCheckoutSession) return;
             window.location.href = `/sales/pos?service_session_id=${this.selectedSession.id}`;
         },
         stationClass(station) {
@@ -1296,6 +1022,9 @@ export default {
         },
         statusLabel(status) {
             return {pending: "Pendiente", in_progress: "En curso", completed: "Finalizada", canceled: "Cancelada"}[status] || status;
+        },
+        itemStatusLabel(status) {
+            return status === "canceled" ? "Cancelado" : status === "completed" ? "Finalizado" : this.statusLabel(status);
         },
         preparationStatusLabel(status) {
             return {pending: "Por preparar", preparing: "En preparación", ready: "Listo", delivered: "Entregado"}[status || "pending"] || status;
@@ -1316,6 +1045,7 @@ export default {
             }[item.preparation_status || "pending"] || null;
         },
         isSessionPaused(session) {
+            if(!["pending", "in_progress"].includes(session?.status)) return false;
             const latestPauseEvent = session.events
                 ?.filter(event => ["paused", "resumed"].includes(event.event_type))
                 .sort((left, right) => right.id - left.id)[0];

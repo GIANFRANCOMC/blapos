@@ -7,6 +7,7 @@ namespace App\Services\System\Organizations\Branches;
 use App\Helpers\System\{TranslationHelper, Utilities};
 use App\Models\System\Assets\{AssetAssignment};
 use App\Models\System\Organizations\{Branch};
+use App\Services\System\Base\{CompanyReferenceDataService};
 use App\Services\System\Organizations\Branches\{SerieService};
 use App\Services\System\Tenancy\{TenantCompanyContext};
 use App\Services\System\Warehouses\Warehouses\{WarehouseService};
@@ -244,10 +245,12 @@ class BranchService {
      * @param  array  $filters Filter parameters (filter_by, word)
      * @param  int  $perPage Items per page
      */
-    public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator {
+    public static function getPaginatedList(array $filters = [], int $perPage = 15, ?int $userId = null): LengthAwarePaginator {
 
         $query = Branch::query()
             ->with(["series.documentType", "warehouses"]);
+        $allowed = $userId === null ? null : CompanyReferenceDataService::forUser($userId)->allowedBranchIds();
+        if($allowed !== null) $query->whereIn("id", $allowed);
 
         // Apply filters
 
@@ -290,7 +293,9 @@ class BranchService {
 
         }
 
-        return $query->orderBy("name", "ASC")
+        $direction = ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc";
+
+        return $query->orderBy("name", $direction)->orderBy("id", $direction)
             ->paginate($perPage);
 
     }

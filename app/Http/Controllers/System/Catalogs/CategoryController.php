@@ -48,7 +48,7 @@ class CategoryController extends BaseController {
      */
     public function list(Request $request) {
 
-        $filters = $this->getFilters($request);
+        $filters = $this->getSortableFilters($request);
         $perPage = $this->getPerPage($request, Utilities::$per_page_default);
 
         return CategoryService::getPaginatedList($filters, $perPage);
@@ -58,7 +58,7 @@ class CategoryController extends BaseController {
     public function export(Request $request): BinaryFileResponse {
 
         return Excel::download(
-            new CatalogReferenceListExport("categories", $this->getFilters($request)),
+            new CatalogReferenceListExport("categories", $this->getSortableFilters($request)),
             "categorias_".now()->format("Y-m-d_His").".xlsx"
         );
 

@@ -14,8 +14,8 @@
         </section>
 
         <section class="fg-entity-list" aria-hidden="true">
-            <div class="table-responsive">
-                <table class="table fg-entity-table mb-0">
+            <div class="fg-table-scroll">
+                <table class="fg-table fg-entity-table mb-0 fg-record-table">
                     <colgroup>
                         <col style="width: 34%">
                         <col style="width: 29%">
@@ -28,13 +28,13 @@
                             <th>Perfil de acceso</th>
                             <th>Módulos permitidos</th>
                             <th>Colaboradores</th>
-                            <th>Estado</th>
+                            <th class="fg-align-center">Estado</th>
                             <th class="text-center"><span class="visually-hidden">Acciones</span></th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr class="fg-table__state">
-                            <td colspan="5" class="py-4"><Loader/></td>
+                            <td colspan="5"><FgListLoading label="Cargando perfiles de acceso…"/></td>
                         </tr>
                     </tbody>
                 </table>
@@ -44,7 +44,7 @@
 </template>
 
 <script>
-import Loader from "@System/Components/Loader.vue";
+import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 
-export default {components: {Loader}};
+export default {components: {FgListLoading}};
 </script>

@@ -37,7 +37,10 @@
                         </FgButton>
                     </div>
                 </section>
-                <div class="fg-list-heading"><h2 class="fg-section-title">{{ view.listTitle }}</h2></div>
+                <div class="fg-list-heading">
+                    <h2 class="fg-section-title">{{ listTitle }}</h2>
+                    <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:model-value="$emit('sort', $event)"/>
+                </div>
                 <section :aria-label="view.listTitle">
                     <InventoryTable :columns="view.columns" :min-width="view.minWidth" :loading="loading" :loading-label="view.loading"
                         responsive-cards :error="error" :empty="!records.data?.length" :empty-title="emptyTitle"
@@ -53,6 +56,7 @@
 </template>
 
 <script setup>
+import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import {computed, nextTick, ref, shallowRef} from "vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import ActionsDropdown from "@System/Components/Generics/ActionsDropdown.vue";
@@ -74,12 +78,14 @@ const props = defineProps({
     records: {type: Object, required: true},
     initialLoading: Boolean,
     loading: Boolean,
+    sortDirection: {type: String, required: true},
+    sortOptions: Array,
     exporting: Boolean,
     appliedWarehouse: Boolean,
     appliedFilters: {type: Object, default: () => ({})},
     error: String
 });
-defineEmits(["search", "clear", "export", "page", "retry"]);
+defineEmits(["search", "clear", "export", "page", "retry", "sort"]);
 const filters = defineModel("filters", {type: Object, required: true});
 const fields = computed(() => inventoryFilters[props.page]);
 const view = computed(() => inventoryViews[props.page]);
@@ -103,6 +109,10 @@ const emptyDescription = computed(() => {
 const warehouseAvailable = computed(() => props.page === "transfers" || Boolean(filters.value.warehouse?.code));
 const searchDisabled = computed(() => props.loading || !warehouseAvailable.value);
 const exportDisabled = computed(() => searchDisabled.value || props.exporting || (props.page !== "transfers" && !props.appliedWarehouse));
+const listTitle = computed(() => {
+    const text = (props.page === "transfers" ? props.appliedFilters.transferReference || props.appliedFilters.productSearch : props.appliedFilters.productSearch)?.trim();
+    return text ? "Resultados de «" + text + "»" : view.value.listTitle;
+});
 const showResults = computed(() => props.page !== "stock" || props.appliedWarehouse);
 const productSearch = shallowRef(null);
 function filterFieldId(field) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\System\Essentials;
 
 use App\Http\Controllers\Controller;
+use App\Services\System\Catalogs\Recipes\{RecipeService};
 use App\Services\System\Operations\{ServiceOperationService};
 use App\Services\System\Sales\{CommercialSelectionService};
 use App\Services\System\Warehouses\StockManagement\{StockManagementService};
@@ -21,6 +22,7 @@ final class OptionController extends Controller {
         "restaurant" => ["customers", "items"],
         "service-sessions" => ["customers", "items"],
         "inventory-transfers" => ["items"],
+        "recipes" => ["items", "ingredients"],
     ];
 
     public function index(Request $request): JsonResponse {
@@ -47,6 +49,7 @@ final class OptionController extends Controller {
             ),
             "sales-list", "sales-deliveries" => CommercialSelectionService::searchCustomerFilters($search, $page),
             "inventory-transfers" => StockManagementService::searchTransferProducts($search, $page),
+            "recipes" => RecipeService::searchOptions($entity, $search, $page),
             "restaurant", "service-sessions" => [
                 "records" => $page === 1
                     ? ServiceOperationService::options($entity, $search, $origin === "service-sessions" ? "service" : null)

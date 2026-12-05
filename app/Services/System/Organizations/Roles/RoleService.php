@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\{DB};
 
 final class RoleService {
 
-    public static function query(string $word = ""): Builder {
+    public static function query(string $word = "", ?string $sortDirection = null): Builder {
 
         $query = Role::query()
             ->with([
@@ -36,7 +36,10 @@ final class RoleService {
 
         }
 
-        return $query->orderByDesc("is_full_access")->orderBy("name");
+        if($sortDirection === null) $query->orderByDesc("is_full_access");
+
+        $direction = $sortDirection === "desc" ? "desc" : "asc";
+        return $query->orderBy("name", $direction)->orderBy("id", $direction);
 
     }
 

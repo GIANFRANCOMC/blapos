@@ -5,7 +5,7 @@
         :close-disabled="isSaving" :submit-disabled="isSaving || productForm.data.inventory.length === 0" :submit-button-text="submitButtonText" @submit="saveEntity">
         <template #body>
             <div class="fg-editor">
-                <AppTabs v-model="activeFormTab" :tabs="formTabs" :has-errors="tabHasErrors" :id-prefix="modalId" :controls-prefix="modalId" variant="descriptive" layout="content" label="Secciones del producto"/>
+                <SectionNavigation v-model="activeFormTab" :tabs="formTabs" :has-errors="tabHasErrors" :id-prefix="modalId" :controls-prefix="modalId" label="Secciones del producto"/>
                 <form ref="validationForm" class="fg-editor__panel" @submit.prevent="saveEntity">
                     <section v-show="activeFormTab === 'general'" :id="modalId + '-tab-general'" :aria-labelledby="modalId + '-tab-trigger-general'" role="tabpanel" class="fg-stack">
                         <div class="fg-section-heading"><h3 class="fg-section-title">Datos del producto</h3><span class="fg-help"><span class="fg-required">*</span> Obligatorios</span></div>
@@ -55,6 +55,9 @@
                             </div>
                         </details>
                     </section>
+                    <section v-show="activeFormTab === 'images'" :id="modalId + '-tab-images'" :aria-labelledby="modalId + '-tab-trigger-images'" role="tabpanel" class="fg-stack">
+                        <CatalogImageLinks :original-value="originalImageUrls" v-model="productForm.data.image_urls" :maximum="options.catalog_image_limit" :disabled="isSaving" :errors="productForm.errors"/>
+                    </section>
                     <section v-show="activeFormTab === 'inventory'" :id="modalId + '-tab-inventory'" :aria-labelledby="modalId + '-tab-trigger-inventory'" role="tabpanel" class="fg-stack">
                         <h3 class="fg-section-title">Stock por almacén</h3>
                         <div class="fg-product-summary"><strong class="fg-section-title">{{ productName || 'Producto sin nombre' }}</strong><span class="fg-help">{{ productForm.data.inventory.length }} almacenes</span></div>
@@ -85,6 +88,9 @@
 
 </template>
 <script>
+import CatalogImageLinks from "@System/Components/Catalogs/CatalogImageLinks.vue";
+import {catalogImagesChanged, normalizeCatalogImageUrls, validateCatalogImageUrls} from "@/Shared/catalogImages.js";
+import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import {productToday, validateProductExpiry} from "./productDate.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
@@ -99,7 +105,7 @@ import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
 import AddBrand from "@System/Components/Catalogs/AddBrand.vue";
 import AddCategory from "@System/Components/Catalogs/AddCategory.vue";
-import AppTabs from "@/Shared/AppTabs.vue";
+import SectionNavigation from "@/Shared/SectionNavigation.vue";
 import ProductWarehouseInventory from "./ProductWarehouseInventory.vue";
 import FormModal from "@System/Components/Generics/FormModal.vue";
 import InputText from "@System/Components/InputText.vue";
@@ -128,15 +134,15 @@ let productEditorInstance = 0;
 
 export default {
     name: "ProductEditor",
-    mixins: [InternalCodePrefixMixin],
-    components: {FgSelect,FgField, FgEmptyState, InputTextArea,
+    mixins: [EntityFormFeedback, InternalCodePrefixMixin],
+    components: {CatalogImageLinks,FgSelect,FgField, FgEmptyState, InputTextArea,
         InternalCodeInput,
         CatalogTaxFields,
         CatalogVisibilityFields,
         CommissionValueInput,
         AddBrand,
         AddCategory,
-        AppTabs,
+        SectionNavigation,
         ProductWarehouseInventory,
         FormModal,
         InputText,
@@ -168,6 +174,7 @@ export default {
             activeFormTab: FORM_TABS[0].id,
             minimumExpiryDate: "",
             isSaving: false,
+            originalImageUrls: [],
             detailsOpen: false,
             originalInventoryRows: [],
             measurementUnit: null,
@@ -268,6 +275,7 @@ export default {
                     barcode: record.barcode,
                     name: record.name,
                     description: record.description,
+                    image_urls: normalizeCatalogImageUrls(record.image_urls),
                     price: record.price,
                     price_includes_tax: Boolean(record.price_includes_tax ?? true) && !Boolean(record.igv_exempt ?? false),
                     igv_exempt: Boolean(record.igv_exempt ?? false),
@@ -304,6 +312,7 @@ export default {
 
             }
 
+            this.originalImageUrls = normalizeCatalogImageUrls(this.productForm.data.image_urls);
             this.originalInventoryRows = this.buildInventory(record);
             this.productForm.data.inventory = [...this.originalInventoryRows];
 
@@ -394,9 +403,13 @@ export default {
 
             }
 
-            this.productForm.errors = {};
+            this.isSaving = true;
+            let feedback;
 
             try {
+                feedback = await this.beginEntityFeedback("Validando producto…");
+                if(!feedback.active) return;
+                this.productForm.errors = {};
 
                 const formData = Utils.cloneJson(this.productForm.data);
                 const validation = this.validateFormData(formData);
@@ -404,7 +417,8 @@ export default {
                 if(!validation.bool) {
 
                     this.productForm.errors = validation.errors;
-                    await this.focusFirstFieldWithErrors();
+                    this.isSaving = false;
+                    await this.focusFirstFieldWithErrors(feedback);
                     return;
 
                 }
@@ -431,6 +445,7 @@ export default {
 
                 const id = preparedData.id;
                 const isUpdate = this.isDefined(id);
+                if(isUpdate && !catalogImagesChanged(preparedData.image_urls, this.originalImageUrls)) delete preparedData.image_urls;
                 preparedData.inventory = preparedData.inventory.map(inventory => ({
                     warehouse_id: Number(inventory.warehouse_id),
                     ...(isUpdate ? {} : {
@@ -441,25 +456,28 @@ export default {
                 const requestMethod = isUpdate ? "patch" : "post";
                 const route = this.routeActions[isUpdate ? "update" : "store"];
 
-                this.isSaving = true;
-                Alerts.loading({title: isUpdate ? "Guardando cambios" : "Guardando producto", returnFocus: false});
-                const result = await Requests[requestMethod]({route, data: preparedData, id}).finally(Alerts.close);
+                const result = await Requests[requestMethod]({route, data: preparedData, id});
 
+                if(!feedback.active) return;
                 if(Requests.valid({result})) {
+                    await feedback.close();
+                    this.isSaving = false;
+                    await this.$nextTick();
 
+                    Alerts.modals({type: "hide", id: this.modalId});
                     Alerts.showMessage({
                         type: "success",
                         title: isUpdate ? "Cambios guardados" : "Producto guardado",
                         text: result.data.msg
                     });
 
-                    Alerts.modals({type: "hide", id: this.modalId});
                     this.$emit("saved", result.data?.item);
 
                 }else {
 
                     const validationErrors = result?.errors ?? result?.data?.errors;
                     const hasValidationErrors = result?.code === 422 && getValidationIssues(validationErrors).length > 0;
+                    if(!hasValidationErrors) await feedback.close();
                     Forms.handleFormResponseErrors({
                         result: hasValidationErrors ? {...result, errors: validationErrors} : result,
                         formErrorsObject: this.productForm.errors,
@@ -472,17 +490,21 @@ export default {
                     if(hasValidationErrors) {
 
                         this.isSaving = false;
-                        await this.focusFirstFieldWithErrors();
+                        this.isSaving = false;
+                    await this.focusFirstFieldWithErrors(feedback);
 
                     }
 
                 }
 
             }catch(error) {
+                await feedback?.close();
+                if(this.entityFeedbackAbort?.signal.aborted) return;
 
                 Alerts.generateAlert({type: "error", messages: [error], msgContent: this.config.messages.catchError});
 
             }finally {
+                await feedback?.close();
 
                 this.isSaving = false;
 
@@ -493,6 +515,11 @@ export default {
 
             const result = Forms.validateFormData(formData, this.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
 
+            formData.image_urls = normalizeCatalogImageUrls(formData.image_urls);
+            if(!this.isUpdate || catalogImagesChanged(formData.image_urls, this.originalImageUrls)) {
+                Object.assign(result.errors, validateCatalogImageUrls(formData.image_urls, this.options?.catalog_image_limit));
+            }
+            if(Object.keys(result.errors).length) result.bool = false;
             validateCatalogCommission(result, formData);
             validateProductExpiry(result, formData, {isUpdate: this.isUpdate, today: productToday(this.options.timezone || "America/Lima")});
 
@@ -571,9 +598,9 @@ export default {
             return tab?.fields.some(field => errorFields.some(errorField => errorField === field || errorField.startsWith(`${field}.`))) ?? false;
 
         },
-        async focusFirstFieldWithErrors() {
+        async focusFirstFieldWithErrors(feedback) {
 
-            const {field} = await showFormValidationDialog({errors: this.productForm.errors, labels: this.validationLabels, aliases: this.validationAliases});
+            const {field} = await (feedback ? feedback.showErrors({errors: this.productForm.errors, labels: this.validationLabels, aliases: this.validationAliases}) : showFormValidationDialog({errors: this.productForm.errors, labels: this.validationLabels, aliases: this.validationAliases}));
             if(field) await this.focusInvalidField(field);
 
         },
@@ -644,7 +671,7 @@ export default {
         },
         formTabs() {
 
-            return FORM_TABS.map(tab => ({...tab, label: {general: "Producto", inventory: "Inventario", configuration: "Configuración"}[tab.id]}));
+            return FORM_TABS.map(tab => ({...tab, label: {general: "Producto", images: "Imágenes", inventory: "Inventario", configuration: "Configuración"}[tab.id]}));
 
         },
         routeActions() {
