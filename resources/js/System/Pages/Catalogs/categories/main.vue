@@ -26,10 +26,7 @@
         @export="downloadRecords">
         <template #row="{record}">
             <td role="cell" class="fg-align-center"><span class="fg-record-table__label" aria-hidden="true">Código interno</span><div class="fg-record-table__value"><InternalCodeValue :value="record.internal_code"/></div></td>
-            <td role="cell" class="fg-record-table__identity">
-                <span class="fg-product-name">{{ record.name }}</span>
-                <ExpandableText v-if="record.description" :text="record.description"/>
-            </td>
+            <CatalogRowIdentity kind="category" :cover="record.image_urls?.[0]" :name="record.name" :description="record.description"/>
             <td role="cell" class="fg-align-center"><span class="fg-record-table__label" aria-hidden="true">En uso</span><div class="fg-record-table__value"><CatalogUsageBreakdown :record="record" :enabled-types="options.usage_types"/></div></td>
             <td role="cell" class="fg-record-table__state fg-align-center"><StatusBadge :status="record.status" :formatted-status="record.formatted_status"/></td>
             <td role="cell" class="fg-record-table__actions fg-align-center">
@@ -52,13 +49,15 @@
     <FormModal
         :modal-id="forms[entity].createUpdate.extras.modals.default.id"
         :title="modalTitles.createUpdate[isUpdate ? 'update' : 'store']"
+        modal-class="fg-modal--editor"
         modal-size="modal-lg"
         :close-disabled="isSaving"
         :submit-disabled="isSaving"
         :submit-button-text="isSaving ? 'Guardando…' : isUpdate ? 'Guardar cambios' : 'Guardar categoría'"
         @submit="saveEntity">
         <template #body>
-            <form class="fg-stack" @submit.prevent="saveEntity">
+            <CatalogReferenceForm v-model:tab="activeFormTab" id-prefix="category" label="Secciones de la categoría"
+                :errors="forms[entity].createUpdate.errors" @submit="saveEntity">
                 <div class="fg-section-heading"><h3 class="fg-section-title">Datos de la categoría</h3><span class="fg-help"><span class="fg-required">*</span> Obligatorios</span></div>
                 <div class="fg-grid">
                     <InternalCodeInput v-model="forms[entity].createUpdate.data.internal_code" v-bind="internalCodeInputProps(forms[entity].createUpdate.data)" title="Código interno" is-required show-char-counter has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.internal_code" :disabled="isSaving" data-validation-field="internal_code">
@@ -72,12 +71,18 @@
                         <FgSelect v-model="forms[entity].createUpdate.data.status" :options="statuses" :disabled="isSaving" :clearable="false" :searchable="false"/>
                     </FgField>
                 </div>
-            </form>
+                <template #images>
+                    <CatalogImageLinks :original-value="originalImageUrls" v-model="forms[entity].createUpdate.data.image_urls" :maximum="options.catalog_image_limit" :disabled="isSaving" :errors="forms[entity].createUpdate.errors"/>
+                </template>
+            </CatalogReferenceForm>
         </template>
     </FormModal>
 </template>
 
 <script>
+import CatalogRowIdentity from "@System/Components/Catalogs/CatalogRowIdentity.vue";
+import CatalogImageLinks from "@System/Components/Catalogs/CatalogImageLinks.vue";
+import {catalogImagesChanged, normalizeCatalogImageUrls, validateCatalogImageUrls} from "@/Shared/catalogImages.js";
 import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
@@ -86,7 +91,6 @@ import FgField from "@System/Components/Figma/FgField.vue";
 import FgCatalogList from "@System/Components/Catalogs/FgCatalogList.vue";
 import {downloadCatalogList} from "@System/Components/Catalogs/downloadCatalogList.js";
 import {navbarItem} from "@System/Layout/Menu.js";
-import ExpandableText from "@System/Components/Generics/ExpandableText.vue";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import {initCrudModule} from "@System/Helpers/ModuleFactory.js";
 import * as Forms from "@System/Helpers/Forms.js";
@@ -97,6 +101,7 @@ import InternalCodeInput from "@System/Components/Catalogs/InternalCodeInput.vue
 import {catalogFormPlaceholders} from "@System/Components/Catalogs/catalogFormPlaceholders.js";
 import CatalogUsageBreakdown from "@System/Components/Catalogs/CatalogUsageBreakdown.vue";
 import CatalogReferenceImportModal from "@System/Components/Catalogs/References/CatalogReferenceImportModal.vue";
+import CatalogReferenceForm from "@System/Components/Catalogs/References/CatalogReferenceForm.vue";
 import InternalCodeValue from "@System/Components/Catalogs/InternalCodeValue.vue";
 import FormModal from "@System/Components/Generics/FormModal.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
@@ -112,6 +117,7 @@ const MODULE_CONFIG = {
 };
 
 const FORM_FIELDS = {
+    image_urls: [],
     internal_code: "",
     name: "",
     description: "",
@@ -133,6 +139,8 @@ const VALIDATION_RULES = {
 };
 
 const ERROR_LABELS = {
+    image_urls: "Imágenes",
+    "image_urls.*": "Enlace de imagen",
     internal_code: "Código interno",
     name: "Nombre",
     description: "Descripción",
@@ -182,12 +190,12 @@ const MODULE = {
 export default {
     name: "CategoriesMain",
     mixins: [EntityFormFeedback, LatestListRequestMixin, InternalCodePrefixMixin],
-    components: {
+    components: {CatalogRowIdentity, CatalogImageLinks,
+        CatalogReferenceForm,
         FgSelect,
         FgField,
         FgCatalogList,
         InternalCodeInput,
-        ExpandableText,
         CatalogReferenceImportModal,
         CatalogUsageBreakdown,
         InternalCodeValue,
@@ -211,6 +219,8 @@ export default {
             MODULE: MODULE,
             isInitialized: false,
             isSaving: false,
+            originalImageUrls: [],
+            activeFormTab: "general",
             placeholders: catalogFormPlaceholders,
             isExporting: false,
             listFailed: false,
@@ -249,6 +259,7 @@ export default {
                 this.options.statuses = response.data.config.statuses;
                 this.options.internal_code_prefixes = response.data.config.internal_code_prefixes ?? {};
                 this.options.usage_types = response.data.config.usage_types ?? [];
+                this.options.catalog_image_limit = response.data.config.catalog_image_limit ?? 10;
 
             }
 
@@ -353,6 +364,7 @@ export default {
 
             const entityForms = this.forms[this.entity].createUpdate;
 
+            this.activeFormTab = "general";
             entityForms.errors = {};
             Forms.clearFormData(entityForms.data, this.MODULE.formFields);
 
@@ -365,6 +377,7 @@ export default {
                 entityForms.data.internal_code = this.setEditableInternalCode(record.internal_code);
                 entityForms.data.name          = record.name;
                 entityForms.data.description   = record.description;
+                entityForms.data.image_urls    = normalizeCatalogImageUrls(record.image_urls);
                 entityForms.data.status        = statusOption;
 
             }else {
@@ -375,6 +388,7 @@ export default {
 
             }
 
+            this.originalImageUrls = normalizeCatalogImageUrls(entityForms.data.image_urls);
             Alerts.modals({type: "show", id: entityForms.extras.modals.default.id});
             Alerts.tooltips({show: true, time: 500});
 
@@ -412,6 +426,7 @@ export default {
                 Object.assign(preparedData, this.internalCodePayload(preparedData.internal_code));
                 const id            = preparedData.id;
                 const isUpdate      = this.isDefined(id);
+                if(isUpdate && !catalogImagesChanged(preparedData.image_urls, this.originalImageUrls)) delete preparedData.image_urls;
                 const requestMethod = isUpdate ? "patch" : "post";
                 const route         = this.routeActions[isUpdate ? "update" : "store"];
                 const result        = await Requests[requestMethod]({route, data: preparedData, id});
@@ -467,6 +482,11 @@ export default {
 
             const result = Forms.validateFormData(formData, this.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
 
+            formData.image_urls = normalizeCatalogImageUrls(formData.image_urls);
+            if(!this.isUpdate || catalogImagesChanged(formData.image_urls, this.originalImageUrls)) {
+                Object.assign(result.errors, validateCatalogImageUrls(formData.image_urls, this.options?.catalog_image_limit));
+            }
+            if(Object.keys(result.errors).length) result.bool = false;
             return result;
 
         },

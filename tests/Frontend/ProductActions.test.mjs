@@ -8,7 +8,6 @@ import {parse, compileScript} from "@vue/compiler-sfc";
 import {formatValidationDetail} from "../../resources/js/Shared/ValidationFeedback.js";
 import {PRODUCT_TEXTS} from "../../resources/js/System/Components/Catalogs/Products/productFormConfig.js";
 import {summarizeProductStock} from "../../resources/js/System/Components/Catalogs/Products/productInventory.js";
-import * as StockStatus from "../../resources/js/Shared/StockStatus.js";
 
 const root = "resources/js/System/";
 const allActions = () => ({view: true, create: true, update: true, import: true, export: true});
@@ -48,8 +47,8 @@ function page(overrides = {}) {
     const Requests = {valid: ({result}) => result?.bool === true, emptyPagination: () => ({data: [], links: [], total: 0}), ...overrides.Requests};
     const Main = component(root + "Pages/Catalogs/products/main.vue", {
         FgButton, FgField, ActionsDropdown, TableActionsDropdown, FgEmptyState, BarcodeDownloadButton,
-        PRODUCT_TEXTS, summarizeProductStock, StockStatus, Requests,
-        ProductImportModal: marker("product-import"), ProductInventoryModal: marker("product-inventory"), AddProduct: marker("product-editor"),
+        PRODUCT_TEXTS, summarizeProductStock, Requests,
+        ProductImportModal: marker("product-import"), ProductDetailModal: marker("product-detail"), AddProduct: marker("product-editor"),
         Alerts: {tooltips: options => calls.push(["tooltip", options])},
         Utils: {isDefined: ({value}) => value != null},
         downloadCatalogList: options => {calls.push(["export", options]); return overrides.exportResult?.();},
@@ -67,7 +66,7 @@ function page(overrides = {}) {
         vm.$refs = {
             productEditor: {open: value => calls.push(["editor", value])},
             productImportModal: {open: () => calls.push(["import"])},
-            productInventoryModal: {open: value => calls.push(["inventory", value])}
+            productDetailModal: {open: (value, trigger) => calls.push(["detail", value, trigger])}
         };
         for(const [name, getter] of Object.entries(Main.computed)) {
             if(typeof getter === "function") Object.defineProperty(vm, name, {get: () => getter.call(vm), configurable: true});
@@ -98,21 +97,23 @@ test("Productos permanece cerrado a acciones y editores sin capacidades válidas
     for(const actions of [undefined, null, {}, {view: 1, create: "true", update: "1", import: [], export: {}}]) {
         const html = await env.render(actions);
         assert.match(html, /Producto tenant B/);
-        assert.doesNotMatch(html, /Agregar producto|Editar producto|Importar productos|Exportar productos|Descargar código de barras|Ver inventario/);
-        assert.doesNotMatch(html, /data-bs-toggle="dropdown"|data-product-editor|data-product-import|data-product-inventory|fg-page-header__actions/);
+        assert.doesNotMatch(html, /Agregar producto|Editar producto|Importar productos|Exportar productos|Descargar código de barras|Ver ficha/);
+        assert.doesNotMatch(html, /data-bs-toggle="dropdown"|data-product-editor|data-product-import|data-product-detail|fg-page-header__actions/);
     }
     assert.doesNotMatch(await env.render(undefined, [], true), /Agregar producto|data-product-editor|data-product-import/);
 });
 
-test("sólo consulta conserva inventario y código de barras sin edición, importación ni exportación", async () => {
+test("sólo consulta conserva la ficha y la descarga del código de barras", async () => {
     const env = page();
     const html = await env.render({view: true});
     assert.match(html, /Producto tenant B/);
-    assert.match(html, /Ver inventario/);
+    assert.match(html, /Ver ficha de Producto tenant B/);
+    assert.doesNotMatch(html, /Ver inventario/);
     assert.match(html, /Descargar código de barras/);
-    assert.match(html, /data-product-inventory="mounted"/);
+    assert.match(html, /data-product-detail="mounted"/);
     assert.doesNotMatch(html, /Agregar producto|Editar producto|Importar productos|Exportar productos|data-product-editor|data-product-import|fg-page-header__actions/);
     const noBarcode = await env.render({view: true}, [{...record(), barcode: null}]);
+    assert.match(noBarcode, /Ver ficha/);
     assert.doesNotMatch(noBarcode, /data-bs-toggle="dropdown"/);
     const empty = await env.render({view: true}, []);
     assert.doesNotMatch(empty, /fg-empty__actions|Agregar producto|Importar productos|Agrega un producto/);
@@ -167,9 +168,10 @@ test("invocar métodos directamente no abre editor ni inicia transferencias sin 
     }
     const readOnly = env.context({view: true});
     const selected = record();
-    readOnly.openInventoryModal(selected);
-    assert.deepEqual(env.calls, [["inventory", selected]]);
-    env.context({}).openInventoryModal(selected);
+    const button = {};
+    readOnly.openProductDetail(selected, button);
+    assert.deepEqual(env.calls, [["detail", selected, button]]);
+    env.context({}).openProductDetail(selected, button);
     assert.equal(env.calls.length, 1);
 });
 

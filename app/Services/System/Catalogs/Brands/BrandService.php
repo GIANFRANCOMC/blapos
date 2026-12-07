@@ -16,6 +16,7 @@ final class BrandService {
         "internal_code",
         "name",
         "description",
+        "image_urls",
         "website_url",
         "status",
     ];

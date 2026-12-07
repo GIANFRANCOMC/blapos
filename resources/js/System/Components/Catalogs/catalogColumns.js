@@ -14,11 +14,11 @@ const offeringColumns = title => [
 
 export const catalogColumns = {
     products: [
-        {...COMMON_IDENTITY, width: "22%"},
-        {title: "Producto", width: "40%"},
-        {title: "Precio", width: "16%", align: "fg-align-end"},
+        {...COMMON_IDENTITY, width: "21%"},
+        {title: "Producto", width: "35%"},
+        {title: "Precio", width: "15%", align: "fg-align-end"},
         {...COMMON_STATUS, width: "13%"},
-        {...COMMON_ACTIONS, width: "9%"}
+        {...COMMON_ACTIONS, width: "16%"}
     ],
     services: offeringColumns("Servicio"),
     subscriptions: offeringColumns("Membresía"),

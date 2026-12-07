@@ -13,9 +13,13 @@ test("el catálogo usa el control compartido para las descripciones de sus tabla
     const styles = read("resources/css/Shared/inline-text-action.css");
     assert.match(styles, /\.fg-inline-text-action__text\s*\{[^}]*display: block;[^}]*text-overflow: ellipsis;\s*white-space: nowrap;/);
     assert.match(styles, /\.fg-inline-text-action--expanded \.fg-inline-text-action__text\s*\{[^}]*white-space: normal;[^}]*overflow-wrap: anywhere;/);
-    for(const page of ["products", "services", "subscriptions", "categories", "brands"]) {
-        assert.match(read(`resources/js/System/Pages/Catalogs/${page}/main.vue`),
-            /<ExpandableText v-if="record\.description" :text="record\.description"\/>/);
+    const identity = read("resources/js/System/Components/Catalogs/CatalogRowIdentity.vue");
+    assert.match(identity, /<ExpandableText v-if="description\?\.trim\(\)" :text="description"\/>/);
+    for(const page of ["products", "services", "subscriptions", "recipes", "categories", "brands"]) {
+        const field = page === "recipes" ? "record.item?.description" : "record.description";
+        const template = parse(read(`resources/js/System/Pages/Catalogs/${page}/main.vue`)).descriptor.template.content;
+        const cell = template.match(/<CatalogRowIdentity\b[^>]*>/)?.[0];
+        assert.ok(cell?.includes(`:description="${field}"`), page);
     }
 });
 

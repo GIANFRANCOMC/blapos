@@ -340,6 +340,7 @@ class ProductService {
         Item::expireActiveItems();
 
         return self::getFilteredListQuery($filters)
+            ->withExists("activeRecipeDish as is_dish")
             ->paginate($perPage)
             ->appends([...$filters, "sort_direction" => ($filters["sort_direction"] ?? "asc") === "desc" ? "desc" : "asc", "per_page" => $perPage]);
 

@@ -1,7 +1,7 @@
 <template>
     <span class="fg-restaurant-item-option">
-        <span v-if="item.image_urls?.[0]" class="fg-restaurant-item-option__cover">
-            <CatalogImage :src="item.image_urls[0]"/>
+        <span class="fg-restaurant-item-option__cover">
+            <CatalogImage :src="item.image_urls?.[0]" :kind="item.is_dish ? 'recipe' : item.type"/>
         </span>
         <span>{{ item.label }}</span>
     </span>

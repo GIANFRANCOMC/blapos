@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Http\Middleware\{EnsureAuthenticatedSession, EnsureOperationalScope, EnsureTenantSession, ResolveTenant, TrustHosts};
+use App\Http\Requests\System\Catalogs\Brands\{StoreBrandRequest, UpdateBrandRequest};
+use App\Http\Requests\System\Catalogs\Categories\{StoreCategoryRequest, UpdateCategoryRequest};
 use App\Http\Requests\System\Catalogs\Products\{StoreProductRequest, UpdateProductRequest};
 use App\Http\Requests\System\Catalogs\Services\{StoreServiceRequest, UpdateServiceRequest};
 use App\Http\Requests\System\Catalogs\Subscriptions\{StoreSubscriptionRequest, UpdateSubscriptionRequest};
@@ -98,6 +100,12 @@ final class CatalogImageLinksTest extends TestCase {
         foreach(['sales-pos', 'restaurant'] as $origin) {
             $records = $this->getJson(route("options.{$origin}", ['entity' => 'items', 'search' => $product->internal_code]))->assertOk()->json('data.records');
             $this->assertSame($product->fresh()->image_urls, collect($records)->firstWhere('id', $product->id)['image_urls']);
+            $this->assertTrue(collect($records)->firstWhere('id', $product->id)['is_dish']);
+        }
+        $recipe->update(['status' => 'inactive']);
+        foreach(['sales-pos', 'restaurant'] as $origin) {
+            $records = $this->getJson(route("options.{$origin}", ['entity' => 'items', 'search' => $product->internal_code]))->assertOk()->json('data.records');
+            $this->assertFalse(collect($records)->firstWhere('id', $product->id)['is_dish']);
         }
         $this->patchJson(route('recipes.update', $recipe->id), [...$payload, 'image_urls' => []])->assertOk();
         $this->assertSame([], $product->fresh()->image_urls);
@@ -106,7 +114,7 @@ final class CatalogImageLinksTest extends TestCase {
     }
 
     public function test_all_create_and_update_requests_reject_invalid_protocols_duplicates_files_and_non_lists(): void {
-        $requests = [StoreProductRequest::class, UpdateProductRequest::class, StoreServiceRequest::class, UpdateServiceRequest::class,
+        $requests = [StoreBrandRequest::class, UpdateBrandRequest::class, StoreCategoryRequest::class, UpdateCategoryRequest::class, StoreProductRequest::class, UpdateProductRequest::class, StoreServiceRequest::class, UpdateServiceRequest::class,
             StoreSubscriptionRequest::class, UpdateSubscriptionRequest::class, StoreRecipeRequest::class, UpdateRecipeRequest::class];
         $invalid = [null, 'https://images.example.test/1.png', ['data:image/png;base64,AAAA'], ['javascript:alert(1)'],
             ['file:///C:/image.png'], ['ftp://example.test/1.png'], ['//example.test/1.png'], ['https://user:secret@example.test/1.png'],

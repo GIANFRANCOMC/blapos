@@ -4,6 +4,7 @@ import test from "node:test";
 import {parse} from "@babel/parser";
 import {parse as parseSfc} from "@vue/compiler-sfc";
 import {getValidationIssues, validationField} from "../../resources/js/Shared/ValidationFeedback.js";
+import * as catalogImages from "../../resources/js/Shared/catalogImages.js";
 import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -97,7 +98,7 @@ for(const module of modules) {
                 async presentEntityErrors(errors, options) {assert.equal(this.isSaving, false); assert.equal(options.feedback, feedback); calls.push({dialog: errors}); await feedback.close();},
                 listEntity: async () => calls.push("reload"), $nextTick: async () => {}
             };
-            const save = saveMethod(`resources/js/System/Pages/${module}/main.vue`, {Forms, Requests, Alerts, MODULE, getValidationIssues, Utils: {cloneJson: structuredClone}});
+            const save = saveMethod(`resources/js/System/Pages/${module}/main.vue`, {...catalogImages, Forms, Requests, Alerts, MODULE, getValidationIssues, Utils: {cloneJson: structuredClone}});
             await save.call(context);
             assert.equal(context.isSaving, false);
             assert.equal(calls[0], "paint", `${scenario}: la carga debe pintarse antes de limpiar errores`);

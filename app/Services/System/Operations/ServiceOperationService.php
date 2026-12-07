@@ -281,7 +281,8 @@ final class ServiceOperationService {
         string $resource,
         string $search = "",
         ?string $itemType = null,
-        int $limit = 30
+        int $limit = 30,
+        bool $includeDishIndicator = false
     ): Collection {
 
         $limit = min(50, max(1, $limit));
@@ -313,6 +314,8 @@ final class ServiceOperationService {
         }
 
         return Item::query()
+            ->select(["id", "name", "type", "price", "image_urls"])
+            ->when($includeDishIndicator, fn($query) => $query->withExists("activeRecipeDish as is_dish"))
             ->where("status", "active")
             ->where(function($query) {
 
@@ -340,7 +343,7 @@ final class ServiceOperationService {
             })
             ->orderBy("name")
             ->limit($limit)
-            ->get(["id", "name", "type", "price", "image_urls"])
+            ->get()
             ->each(fn(Item $item) => $item->setAppends([]));
 
     }
@@ -478,7 +481,7 @@ final class ServiceOperationService {
                 "station",
                 "customer",
                 "assignedUser",
-                "items.item",
+                "items.item" => fn($query) => $query->withExists("activeRecipeDish as is_dish"),
                 "items.assignedUser",
                 "sale",
                 "events.user",

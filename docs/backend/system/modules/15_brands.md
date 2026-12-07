@@ -37,6 +37,7 @@ Campos:
 - `name`: nombre comercial; su unicidad dentro de la empresa se valida en backend.
 - `description`: descripción opcional de hasta 250 caracteres en la API.
 - `website_url`: sitio oficial de la marca.
+- `image_urls`: galería opcional de enlaces, almacenada en JSON y devuelta como arreglo; `null` representa registros sin galería.
 - `status`: `active` o `inactive`.
 - Auditoría: `created_at`, `created_by`, `updated_at`, `updated_by`.
 
@@ -44,7 +45,7 @@ Restricciones estructurales:
 
 - `internal_code` es único dentro de la base tenant.
 
-La tabla `brands`, la relación `items.brand_id`, la subsección de menú y su habilitación inicial se consolidan en las migraciones base. En la etapa actual del proyecto, los cambios sobre tablas existentes se realizan directamente en esos archivos y se aplican mediante reinicio de migraciones.
+La tabla `brands`, la relación `items.brand_id`, la subsección de menú y su habilitación inicial se consolidan en las migraciones base. La galería por enlaces se incorpora con la migración incremental `2026_12_07_000001_add_image_urls_to_catalog_references.php`, conservando los registros y relaciones existentes.
 
 ## Relación con Productos
 
@@ -90,7 +91,7 @@ Esto limpia:
 - La columna Sitio oficial centra el encabezado y el contenido. El enlace `Visitar sitio` abre una pestaña nueva. Las marcas sin URL muestran `Sin sitio oficial` en texto atenuado.
 - Modal compartida `FormModal`, con botón Cerrar y acciones diferenciadas para agregar o editar.
 - Generación opcional de código interno con tooltip.
-- El formulario conserva código interno, nombre, descripción, estado y sitio oficial.
+- La pestaña **Datos** reúne código interno, nombre, descripción, estado y sitio oficial. Los enlaces de la galería se gestionan en **Imágenes**. [Patrón del catálogo comercial](../../../frontend/patrones/CATALOGO_COMERCIAL.md)
 - Select de estado con el mismo comportamiento y menú flotante que el resto de System.
 
 ## Carga y descarga
@@ -132,3 +133,17 @@ Esto limpia:
 ## Estándar compartido de interfaz · 2026-12-04
 
 Este apartado adopta los patrones aplicables de Clientes: feedback de campos, conservación del borrador, botones de guardado y controles FG. La [revisión transversal](../../../frontend/calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra los cambios concretos y su evidencia. Se conservan rutas, validación del servidor, permisos, precisión y aislamiento del tenant. Las pruebas funcionales se distinguen de la evidencia histórica de escala; nuevas mediciones permanecen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).
+
+
+## Galería por enlaces · 2026-12-07
+
+- `brands.image_urls` es un arreglo JSON opcional y ordenado. La primera URL representa la portada. Los registros anteriores conservan `null` hasta que se edite su galería.
+- Alta y edición reutilizan `ValidatesCatalogImages`: lista de URLs HTTP/HTTPS sin credenciales, espacios ni duplicados, con hasta 2048 caracteres por enlace. La API admite galería vacía y rechaza archivos o estructuras asociativas.
+- `company_settings.catalog.max_images_per_item` controla el máximo compartido del catálogo entre 1 y 10, con 10 como predeterminado. `GET /brands/initParams` expone el valor vigente en `config.catalog_image_limit`.
+- Omitir `image_urls` en una edición conserva la galería. Enviar `[]` la vacía; enviar una lista la reemplaza en el orden indicado. Bajar el máximo no recorta galerías guardadas y permite otras ediciones que omitan el campo. Toda lista enviada se valida con el máximo vigente.
+- Las altas rápidas y la importación existente siguen aceptando la omisión de imágenes. El listado y las respuestas de alta/edición incluyen la galería del registro; las referencias de Productos se actualizan mediante la invalidación vigente de caché.
+- La migración `2026_12_07_000001_add_image_urls_to_catalog_references.php` agrega la columna nullable sin recrear la tabla. Las escrituras mantienen los permisos actuales y la conexión tenant como límite de acceso.
+
+Pruebas dirigidas: `CatalogReferenceImagesTest` cubre persistencia, orden, omisión, vaciado, metadatos del máximo, cachés y permisos. `CatalogImageLinksTest` incluye los cuatro FormRequests de Marcas/Categorías en la matriz de protocolos, duplicados, archivos y forma de la lista. `CatalogImageLinksTenantIsolationTest` comprueba galerías y límites distintos con IDs coincidentes en dos bases tenant, incluyendo el rechazo de escrituras con sesión de otro tenant. `CatalogReferenceTransferTest` conserva la regresión de importación/exportación. Las nuevas mediciones de escala permanecen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).
+
+Validación funcional del 2026-12-07: ejecución conjunta de esas pruebas y las unitarias de URLs/caché completada con 21 pruebas y 701 assertions correctas, en `blapos_testing` y bases tenant temporales aisladas. Esta ejecución no aplicó migraciones a bases de operación.

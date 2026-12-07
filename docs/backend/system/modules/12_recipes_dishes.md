@@ -7,6 +7,7 @@
 ## Flujo actual
 
 - El listado muestra el código interno centrado. El código de barras, cuando existe, se muestra junto al nombre del platillo.
+- La celda del platillo usa la misma portada, nombre y descripción comercial que los demás listados del catálogo. [Patrón del catálogo comercial](../../../frontend/patrones/CATALOGO_COMERCIAL.md)
 - El usuario selecciona el item vendible que representa el platillo.
 - El selector del platillo y los de insumos consultan opciones del tenant por nombre, código interno o código de barras. `GET /options/recipes/{items|ingredients}` devuelve hasta 25 resultados por página y requiere acceso a Recetas. Al editar se muestran las selecciones guardadas aunque estén fuera de la página actual de resultados.
 - Define rendimiento y merma esperada.

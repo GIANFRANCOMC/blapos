@@ -15,6 +15,7 @@ class Brand extends Model {
         "internal_code",
         "name",
         "description",
+        "image_urls",
         "website_url",
         "status",
         "created_at",
@@ -25,6 +26,10 @@ class Brand extends Model {
 
     protected $appends = [
         "formatted_status",
+    ];
+
+    protected $casts = [
+        "image_urls" => "array",
     ];
 
     public function getFormattedStatusAttribute(): string {

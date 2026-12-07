@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {parse} from "@vue/compiler-sfc";
+import {compile} from "@vue/compiler-dom";
+import {renderToString} from "vue/server-renderer";
+import * as Vue from "vue";
 import {inventoryStockStatus, summarizeProductStock} from "../../resources/js/System/Components/Catalogs/Products/productInventory.js";
 import {editableNumber, separatorNumber} from "../../resources/js/Shared/Numbers.js";
 
-test("el botón y la consulta comparten las alertas de stock", () => {
+test("el listado y la ficha comparten las alertas de stock", () => {
 
     const record = {
         warehouse_items: [
@@ -25,24 +28,88 @@ test("el botón y la consulta comparten las alertas de stock", () => {
 
 });
 
-test("el acceso al inventario abre una modal de consulta para alertas y estados saludables", () => {
+test("el acceso abre una ficha de consulta con los datos, imágenes y tabla de inventario", () => {
 
  const read=p=>readFileSync(new URL("../../resources/js/System/"+p,import.meta.url),"utf8");
- const page=read("Pages/Catalogs/products/main.vue"),modal=read("Components/Catalogs/Products/ProductInventoryModal.vue"),editor=read("Components/Catalogs/Products/ProductEditor.vue"),inventory=read("Components/Catalogs/Products/ProductWarehouseInventory.vue");
+ const page=read("Pages/Catalogs/products/main.vue"),modal=read("Components/Catalogs/Products/ProductDetailModal.vue"),editor=read("Components/Catalogs/Products/ProductEditor.vue"),inventory=read("Components/Catalogs/Products/ProductWarehouseInventory.vue");
  for(const source of [page,modal,editor,inventory]) assert.equal(parse(source).errors.length,0);
- assert.match(page,/@click="openInventoryModal\(record\)"/);
+ assert.match(page,/@click="openProductDetail\(record, \$event.currentTarget\)"/);
+ assert.match(page,/<CatalogRowIdentity :kind="record.is_dish \? 'recipe' : 'product'" :cover="record.image_urls\?\.\[0\]"/);
  assert.match(modal,/:show-submit="false"/);
  assert.match(modal,/<ProductWarehouseInventory/);
+ assert.match(modal,/<CatalogImageGallery :urls="record.image_urls" :name="record.name" :kind="record.is_dish \? 'recipe' : 'product'"/);
  for(const field of ["record.internal_code","record.barcode","record.brand?.name"]) assert.ok(modal.includes(field));
  assert.match(editor,/v-model:rows="productForm.data.inventory"/);
  assert.match(inventory,/Sucursal y almacén/);
  assert.match(inventory,/Stock actual/);
  assert.match(inventory,/Stock mínimo/);
+ assert.match(inventory,/<ResponsiveTable>/);
  assert.match(inventory,/v-if="mode === 'edit' && !isUpdate"/);
  assert.match(inventory,/@update:modelValue="updateRow\(item.index, 'minimum_stock', \$event\)"/);
  assert.doesNotMatch(inventory,/remove-row|fa-trash|Restaurar/);
  assert.doesNotMatch(editor,/@remove-row|restoreInventoryRows/);
 
+});
+
+function productDetailFixture() {
+    const source = readFileSync(new URL("../../resources/js/System/Components/Catalogs/Products/ProductDetailModal.vue", import.meta.url), "utf8");
+    const {descriptor} = parse(source);
+    const code = descriptor.script.content.replace(/^import .*;\s*$/gm, "").replace("export default", "return");
+    const show = [];
+    const setup = {
+        CatalogImageGallery: {props: ["urls", "kind", "name"], render() {return Vue.h("div", {"data-kind": this.kind}, this.urls?.join(","));}},
+        CatalogPriceCell: {props: ["record"], render() {return Vue.h("span", this.record.price);}},
+        FgEmptyState: {props: ["title"], render() {return Vue.h("p", this.title);}},
+        FormModal: {props: ["title"], render() {return Vue.h("section", {role: "dialog", "aria-label": this.title}, this.$slots.body?.());}},
+        ProductWarehouseInventory: {props: ["rows"], render() {return Vue.h("ul", this.rows.map(row => Vue.h("li", `${row.branch_name} · ${row.warehouse_name} · ${row.initial_stock}`)));}},
+        QuantityValue: {props: ["value"], render() {return Vue.h("span", this.value);}},
+        StatusBadge: {props: ["status"], render() {return Vue.h("span", this.status);}},
+        Alerts: {modals: config => show.push(config)},
+        summarizeProductStock
+    };
+    const component = new Function(...Object.keys(setup), code)(...Object.values(setup));
+    component.render = new Function("Vue", compile(descriptor.template.content, {mode: "function", prefixIdentifiers: true}).code)(Vue);
+    const render = record => renderToString(Vue.createSSRApp({...component, data: () => ({...component.data(), record})}));
+    return {component, render, show};
+}
+
+test("la ficha consulta la galería del producto y conserva cantidades y orden por ubicación", async () => {
+    const {render} = productDetailFixture();
+    const record = {
+        id: 42, name: "Hamburguesa", status: "active", internal_code: "PRO-042", barcode: "1234567890128", price: "10.00", igv_exempt: true,
+        brand: {name: "Marca de prueba"}, category_items: [{category: {name: "Comidas"}}, {category: null}],
+        description: "Con vegetales", is_dish: true, image_urls: ["https://images.example.test/uno.webp", "https://images.example.test/dos.webp"],
+        warehouse_items: [
+            {warehouse_id: 1, warehouse: {name: "Principal", branch: {name: "Zarumilla"}}, quantity: "2.00", minimum_stock: "2.00"},
+            {warehouse_id: 2, warehouse: {name: "Bodega", branch: {name: "Barranco"}}, quantity: "90071992547409.91", minimum_stock: "1.00"}
+        ]
+    };
+    const html = await render(record);
+    assert.match(html, /aria-label="Ficha del producto"/);
+    assert.match(html, /Hamburguesa[\s\S]*Datos del producto[\s\S]*PRO-042[\s\S]*1234567890128[\s\S]*Exonerado de IGV[\s\S]*Marca de prueba[\s\S]*Comidas[\s\S]*Con vegetales/);
+    assert.match(html, /data-kind="recipe">https:\/\/images\.example\.test\/uno\.webp,https:\/\/images\.example\.test\/dos\.webp/);
+    assert.match(html, /Inventario por almacén[\s\S]*1 almacén con alerta[\s\S]*Barranco · Bodega · 90071992547409.91[\s\S]*Zarumilla · Principal · 2.00/);
+    assert.match(await render({...record, is_dish: false, image_urls: [], warehouse_items: []}), /data-kind="product"[\s\S]*Sin inventario registrado/);
+    assert.match(await render({...record, warehouse_items: undefined}), /Datos del producto[\s\S]*Imágenes[\s\S]*El inventario no está disponible para esta ficha/);
+});
+
+test("cerrar la ficha limpia el registro y devuelve el foco al botón que la abrió", () => {
+    const {component, show} = productDetailFixture();
+    const calls = [];
+    const context = {...component.data(), $emit: name => calls.push(name)};
+    component.methods.open.call(context, null, {});
+    assert.equal(show.length, 0);
+    component.methods.open.call(context, {id: 16}, {isConnected: true, focus: options => calls.push(options)});
+    component.methods.open.call(context, {id: 17}, null);
+    assert.equal(context.record.id, 16);
+    assert.deepEqual(show, [{type: "show", id: context.modalId}]);
+    component.methods.closed.call(context);
+    assert.equal(context.record, null);
+    assert.equal(context.opener, null);
+    assert.deepEqual(calls, [{preventScroll: true}]);
+    component.methods.open.call(context, {id: 17}, {isConnected: false});
+    component.methods.closed.call(context);
+    assert.equal(calls.at(-1), "fallback-focus");
 });
 
 test("el campo numérico distingue cero de un campo vacío con placeholder", () => {
@@ -64,7 +131,7 @@ test("los tooltips se restauran al cerrar cualquier modal", async () => {
     const previousWindow = globalThis.window;
     const previousDocument = globalThis.document;
     const listeners = new Map();
-    const attributes = new Map([["title", "Ver inventario por almacén"]]);
+    const attributes = new Map([["title", "Ver ficha del producto"]]);
     const trigger = {
         getAttribute: name => attributes.get(name) ?? null,
         setAttribute: (name, value) => attributes.set(name, value),

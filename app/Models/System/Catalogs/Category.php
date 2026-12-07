@@ -20,11 +20,16 @@ class Category extends Model {
         "internal_code",
         "name",
         "description",
+        "image_urls",
         "status",
         "created_at",
         "created_by",
         "updated_at",
         "updated_by",
+    ];
+
+    protected $casts = [
+        "image_urls" => "array",
     ];
 
     // Appends

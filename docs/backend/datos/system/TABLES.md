@@ -84,7 +84,7 @@ La migración landlord `2026_12_01_000002_create_http_error_exports_table.php` c
 - `taxes`, `payment_methods`, `payment_method_variants`;
 - `loyalty_point_rules`, `loyalty_point_rule_items`.
 
-`items.image_urls` guarda un arreglo JSON opcional de enlaces en orden de presentación. El primer enlace es la portada. `recipe_dishes.item_id` referencia la misma galería del catálogo. El límite se lee de `company_settings` para la empresa del tenant actual.
+`items.image_urls`, `brands.image_urls` y `categories.image_urls` guardan arreglos JSON opcionales de enlaces en orden de presentación. El primer enlace es la portada. `recipe_dishes.item_id` referencia la misma galería del catálogo. El límite compartido se lee de `company_settings.catalog.max_images_per_item` para la empresa del tenant actual: admite valores de 1 a 10 y usa 10 como predeterminado. Omitir `image_urls` conserva una galería existente; `[]` la vacía. Las columnas de Marcas y Categorías se agregan con `2026_12_07_000001_add_image_urls_to_catalog_references.php`, sin recrear tablas ni modificar sus datos anteriores.
 
 Estos catálogos pertenecen implícitamente al tenant actual. Las reglas HTTP usan `ExistsInTenant` y `UniqueInTenant`.
 

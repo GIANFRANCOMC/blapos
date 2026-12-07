@@ -61,7 +61,7 @@ async function renderPage(state = {}) {
         StatusBadge: {props: ["formattedStatus"], render() {return Vue.h("span", this.formattedStatus);}},
         FgEmptyState: {props: ["title"], render() {return Vue.h("div", {"data-empty": true}, this.title);}},
         RestaurantFloorPlan: {props: ["tables"], render() {return Vue.h("div", this.tables.map(table => this.$slots.table?.({table})));}},
-        CatalogImage: {props: ["src"], render() {return Vue.h("img", {src: this.src});}},
+        CatalogImage: {props: ["src", "kind"], render() {return Vue.h("img", this.src ? {src: this.src} : {"data-kind": this.kind});}},
         CatalogImageGallery: {
             props: ["urls", "name"],
             render() {return Vue.h("div", {"data-gallery": this.name}, this.urls.map(url => Vue.h("img", {src: url})));}
@@ -90,7 +90,7 @@ test("restaurant orders display the cover and offer the available gallery to rea
         items: [
             {id: 5, name: "Ceviche", status: "pending", item: {image_urls: urls}},
             {id: 6, name: "Agua", status: "pending", item: {image_urls: ["https://example.com/water.webp"]}},
-            {id: 7, name: "Pan", status: "pending"}
+            {id: 7, name: "Pan", status: "pending", item_type: "product", item: {is_dish: true}}
         ],
         events: []
     };
@@ -98,6 +98,7 @@ test("restaurant orders display the cover and offer the available gallery to rea
     assert.match(html, /class="fg-restaurant-item-cover"><img src="https:\/\/example\.com\/dish\.webp">/);
     assert.match(html, /data-gallery="Ceviche"[^>]*><img src="https:\/\/example\.com\/dish\.webp"><img src="https:\/\/example\.com\/detail\.webp">/);
     assert.match(html, /<img src="https:\/\/example\.com\/water\.webp">/);
+    assert.match(html, /class="fg-restaurant-item-cover"><img data-kind="recipe">/);
     assert.doesNotMatch(html, /Ver imágenes de Agua|Ver imágenes de Pan/);
     assert.match(html, /<strong>Pan<\/strong>/);
 });

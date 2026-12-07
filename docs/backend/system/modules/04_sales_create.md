@@ -219,4 +219,4 @@ Validación: `PointOfSaleBootstrapPermissionTest`, `PointOfSaleNavigationTest` y
 
 ## Imágenes del catálogo en POS
 
-El selector de venta recibe la galería desde `items.image_urls`. La portada acompaña la identificación comercial de cada ítem. El catálogo conserva su consulta y el flujo de venta continúa cuando una imagen no carga. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)
+El selector de POS venta recibe la galería desde `items.image_urls`. La portada acompaña la identificación de cada ítem. La ficha permite recorrer los enlaces y muestra la imagen predeterminada según el tipo cuando la galería está vacía o el enlace no carga. Una receta activa identifica al ítem como platillo para elegir su portada. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)

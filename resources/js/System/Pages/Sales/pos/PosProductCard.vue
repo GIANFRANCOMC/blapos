@@ -1,11 +1,11 @@
 <template>
     <article class="pos-product" :class="{'pos-product--selected': quantity > 0}">
         <div class="pos-product__summary">
-            <div v-if="item.image_urls?.[0]" class="pos-product__cover">
-                <CatalogImage :src="item.image_urls[0]"/>
+            <div class="pos-product__cover">
+                <CatalogImage :src="item.image_urls?.[0]" :kind="item.is_dish ? 'recipe' : item.type"/>
             </div>
             <div class="pos-product__identity">
-                <small>{{ item.internal_code || 'Sin código' }} · {{ item.type === 'service' ? 'Servicio' : item.type === 'subscription' ? 'Membresía' : 'Producto' }}</small>
+                <small>{{ item.internal_code || 'Sin código' }} · {{ item.is_dish ? 'Platillo' : item.formatted_type || 'Producto' }}</small>
                 <ProductIdentity :product="item" variant="expandable"/>
             </div>
         </div>

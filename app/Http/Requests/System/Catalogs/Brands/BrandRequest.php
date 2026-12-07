@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Requests\System\Catalogs\Brands;
 
 use App\Http\Requests\System\Base\{CompanyFormRequest};
-use App\Http\Requests\System\Concerns\{ValidatesInternalCodePrefix};
+use App\Http\Requests\System\Concerns\{ValidatesCatalogImages, ValidatesInternalCodePrefix};
 use App\Rules\System\Defaults\{UniqueInTenant};
 
 abstract class BrandRequest extends CompanyFormRequest {
 
-    use ValidatesInternalCodePrefix;
+    use ValidatesCatalogImages, ValidatesInternalCodePrefix;
 
     protected function internalCodeEntity(): string {
 
@@ -23,6 +23,7 @@ abstract class BrandRequest extends CompanyFormRequest {
         $brandId = $this->route("id") ? (int) $this->route("id") : null;
 
         return [
+            ...$this->catalogImageRules(),
             "internal_code" => [
                 "required",
                 "string",

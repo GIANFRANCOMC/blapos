@@ -15,20 +15,14 @@
                     <InternalCodeValue :value="record.item?.internal_code"/>
                 </div>
             </td>
-            <td role="cell" class="fg-record-table__identity">
-                <div class="fg-catalog-row-item">
-                    <CatalogImage v-if="record.item?.image_urls?.[0]" :src="record.item.image_urls[0]" class="fg-catalog-cover"/>
-                    <div class="fg-catalog-row-item__text">
-                        <span class="fg-entity-table__name">{{ record.item?.name }}</span>
-                        <div v-if="record.item?.barcode" class="fg-entity-identifiers fg-entity-identifiers--plain">
-                            <div class="fg-entity-identifier">
-                                <span class="fg-entity-identifier__label colon-at-end">Cód. barras</span>
-                                <span class="fg-entity-identifier__value" v-text="record.item.barcode"></span>
-                            </div>
-                        </div>
+            <CatalogRowIdentity kind="recipe" :cover="record.item?.image_urls?.[0]" :name="record.item?.name" :description="record.item?.description">
+                <div v-if="record.item?.barcode" class="fg-entity-identifiers fg-entity-identifiers--plain">
+                    <div class="fg-entity-identifier">
+                        <span class="fg-entity-identifier__label colon-at-end">Cód. barras</span>
+                        <span class="fg-entity-identifier__value" v-text="record.item.barcode"></span>
                     </div>
                 </div>
-            </td>
+            </CatalogRowIdentity>
             <td role="cell">
                 <span class="fg-record-table__label" aria-hidden="true">Fórmula</span>
                 <div class="fg-record-table__value">
@@ -288,7 +282,7 @@ import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Requests from "@System/Helpers/Requests.js";
 import {decimalStep} from "../../../../Shared/Numbers.js";
 import InternalCodeValue from "@System/Components/Catalogs/InternalCodeValue.vue";
-import CatalogImage from "@System/Components/Catalogs/CatalogImage.vue";
+import CatalogRowIdentity from "@System/Components/Catalogs/CatalogRowIdentity.vue";
 
 const CONFIG = {
     entity: "recipes",
@@ -315,7 +309,7 @@ const uid = () => `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 export default {
     mixins: [EntityFormFeedback, LatestListRequestMixin, InitialPageMixin],
     components: {RecipeItemSelect, CatalogImageLinks, FgSelect,
-        CatalogImage,
+        CatalogRowIdentity,
         FormGroup,
         FgField,
         FormModal,

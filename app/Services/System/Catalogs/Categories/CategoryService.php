@@ -28,6 +28,7 @@ class CategoryService {
         "internal_code",
         "name",
         "description",
+        "image_urls",
         "status",
     ];
 

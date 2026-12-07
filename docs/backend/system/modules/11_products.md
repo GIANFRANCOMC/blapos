@@ -20,7 +20,7 @@ Aunque productos, servicios y membresías comparten la tabla `items`, este módu
 - Modelo: `app/Models/System/Catalogs/Item.php`
 - Vue: `resources/js/System/Pages/Catalogs/products/main.vue`
 - Editor reutilizable: `resources/js/System/Components/Catalogs/Products/ProductEditor.vue`
-- Consulta de inventario: `resources/js/System/Components/Catalogs/Products/ProductInventoryModal.vue` y `productInventory.js`
+- La ficha de consulta usa `resources/js/System/Components/Catalogs/Products/ProductDetailModal.vue`, `ProductWarehouseInventory.vue` y `productInventory.js`.
 - Disparador reutilizable: `resources/js/System/Components/Catalogs/Products/AddProduct.vue`
 - Configuración del formulario: `resources/js/System/Components/Catalogs/Products/productFormConfig.js`
 - Generador PNG reutilizable: `resources/js/System/Components/BarcodeDownloadButton.vue`
@@ -109,7 +109,7 @@ El mínimo se guarda por almacén y no de forma general. Una sucursal puede tene
 
 Existe una restricción única para `warehouse_id + item_id`, evitando duplicar el inventario de un producto dentro del mismo almacén.
 
-El botón de inventario se ubica a la izquierda del nombre del producto. Muestra una advertencia amarilla cuando al menos un almacén está en el mínimo o por debajo, y una caja abierta verde para la consulta general. Ambos estados abren la misma modal de solo lectura. La modal resume el producto y el stock total, y muestra por sucursal y almacén el stock actual, el mínimo y su estado. Usa la relación `warehouseItems.warehouse.branch` de la consulta paginada. Si aún no hay registros por almacén, presenta un estado vacío.
+**Ver ficha** abre una consulta de solo lectura con los datos, las imágenes y el inventario. La ficha usa la relación `warehouseItems.warehouse.branch` de la consulta paginada y muestra por sucursal y almacén el stock actual, el mínimo y su estado. Resume el stock total e indica cuántos almacenes requieren atención. Si aún no hay inventario, la ficha presenta esa situación dentro de su sección de existencias.
 
 ## Relación con recetas y platillos
 
@@ -180,7 +180,7 @@ Si un almacén activo no tiene valores explícitos, se crea con cantidad y míni
 
 ## Interfaz
 
-- Tabla compacta con identificación, producto, precio, estado y acciones. El icono al inicio del nombre abre la consulta de inventario por almacén.
+- La tabla muestra identificación, portada, producto, precio, estado y acciones. **Ver ficha** abre la galería y la consulta de inventario por almacén.
 - Código interno y código de barras se muestran como identificadores distintos; el formato EAN-13 se explica únicamente como ayuda técnica en tooltips y documentación.
 - El inventario resume cantidad total y almacenes que alcanzaron su mínimo.
 - La descripción, si existe, aparece debajo del nombre del producto.
@@ -294,8 +294,8 @@ Si un almacén activo no tiene valores explícitos, se crea con cantidad y míni
 - La tabla de Productos se adapta al ancho disponible en escritorio; el ancho mínimo y scroll horizontal se reservan para resoluciones de hasta `991.98px`.
 - La barra de filtros no usa divisor inferior para mantener una composición minimalista.
 - Venta, Mínimo y Máximo se alinean en un bloque de tres filas; únicamente los rótulos Mínimo y Máximo usan acentos discretos danger/success.
-- El icono de inventario aparece junto al nombre. Su tooltip indica el estado del stock y, cuando hay alertas, cuántos almacenes requieren atención.
-- La caja verde indica Stock saludable. La advertencia amarilla da acceso al detalle para Agotado o Stock bajo.
+- Cuando hay alertas, el listado indica cuántos almacenes requieren atención junto al nombre del producto.
+- **Ver ficha** usa los datos del listado autorizado y queda disponible para perfiles con permiso de consulta de Productos.
 - Edición y consulta reutilizan `ProductWarehouseInventory`: mismo orden, cifras y semántica por almacén. La creación permite escribir stock inicial y mínimo; la edición solo modifica el mínimo; la consulta no ofrece controles.
 - El almacén es el dato principal de cada fila y la sucursal queda como contexto. Solo se muestra el estado cuando el stock requiere atención o falta registrarlo; los estados saludables no añaden una etiqueta repetida.
 - Las filas usan separadores neutros y una marca warning mínima en lugar de pintar los controles o toda la superficie. El encabezado deja de reutilizar la banda azul del listado para no competir con los datos.
@@ -391,6 +391,8 @@ Este apartado adopta los patrones aplicables de Clientes: feedback de campos, co
 
 ## Imágenes por enlace
 
-El editor y el listado utilizan `items.image_urls`. En alta o edición se validan el formato, los duplicados y el máximo vigente por empresa. Omitir el campo conserva la galería y enviar `[]` la vacía. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)
+El editor, el listado y la ficha utilizan `items.image_urls`. En alta o edición se validan el formato, los duplicados y el máximo vigente por empresa. Omitir el campo conserva la galería y enviar `[]` la vacía. El listado expone `is_dish` para identificar un producto asociado a una receta activa y usar la imagen predeterminada de platillo cuando falte un enlace. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)
+
+Las pruebas de Productos cubren la ficha de solo lectura, el retorno del foco, el orden por ubicación y los datos que entrega el listado, incluidos el inventario y la marca de platillo. La prueba de permisos comprueba el permiso de consulta y que los enlaces correspondan al tenant autenticado.
 
 El 5 de diciembre de 2026 se corrigió un 500 al editar una galería en la demo local. La base del tenant todavía no tenía `items.image_urls`. Se aplicó la migración puntual y se confirmó que el catálogo conservó sus 20 100 ítems. Productos, Servicios, Planes de membresía y Recetas y platillos requieren esa migración antes de habilitar la versión que escribe galerías. [Orden de actualización](../../despliegue/INSTALACION.md#actualización-posterior)

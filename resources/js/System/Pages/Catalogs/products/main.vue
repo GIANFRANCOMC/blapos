@@ -18,7 +18,7 @@
                         <FgSelect input-id="fg-products-filter" v-model="filterByValue" :options="filterByOptions" class="fg-select" :clearable="false" :searchable="false"/>
                     </FgField>
                     <FgField label="Búsqueda" input-id="fg-products-search">
-                        <div class="fg-field__control"><input id="fg-products-search" v-model="filterWordValue" class="fg-input" :placeholder="searchPlaceholder" type="search" autocomplete="off"/></div>
+                        <div class="fg-field__control"><input id="fg-products-search" ref="productSearch" v-model="filterWordValue" class="fg-input" :placeholder="searchPlaceholder" type="search" autocomplete="off"/></div>
                     </FgField>
                     <FgFilterActions submit :loading="entityList.extras.loading" @clear="clearProductFilters"/>
                 </form>
@@ -30,23 +30,26 @@
                     <ResponsiveTable>
                         <table role="table" class="fg-table fg-products-table fg-record-table">
                             <colgroup><col class="fg-products-table__identity"/><col class="fg-products-table__product"/><col class="fg-products-table__price"/><col class="fg-products-table__status"/><col class="fg-products-table__actions"/></colgroup>
-                            <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Identificación</th><th role="columnheader" scope="col">Producto</th><th role="columnheader" scope="col" class="fg-align-end">Precio</th><th role="columnheader" scope="col" class="fg-align-center">Estado</th><th role="columnheader" scope="col" class="fg-align-center">Acciones</th></tr></thead>
+                            <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Identificación</th><th role="columnheader" scope="col">Producto</th><th role="columnheader" scope="col" class="fg-align-end">Precio</th><th role="columnheader" scope="col" class="fg-align-center">Estado</th><th role="columnheader" scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead>
                             <tbody role="rowgroup">
                                 <tr role="row" v-if="entityList.extras.loading" class="fg-table__state"><td role="cell" colspan="5"><FgListLoading label="Buscando productos…"/></td></tr>
                                 <template v-else-if="entityList.records.total > 0">
                                     <tr role="row" v-for="record in entityList.records.data" :key="record.id">
                                         <td role="cell"><span class="fg-record-table__label" aria-hidden="true">Identificación</span><div class="fg-record-table__value"><div class="fg-product-codes"><span>{{ record.internal_code }}</span><small v-if="record.barcode">{{ record.barcode }}</small></div></div></td>
-                                        <td role="cell" class="fg-record-table__identity"><div class="fg-product-cell">
-                                            <CatalogImage v-if="record.image_urls?.[0]" :src="record.image_urls[0]" class="fg-catalog-cover"/>
-                                            <button v-if="productActions.view" type="button" :class="['fg-stock-trigger', {'fg-stock-trigger--warning': stockByProduct[record.id].code !== 'healthy'}]" :title="stockInventoryActionText(record)" :aria-label="stockInventoryActionText(record)" @click="openInventoryModal(record)"><i class="fa-solid fa-box" aria-hidden="true"/></button>
-                                            <div class="fg-product-cell__copy"><span class="fg-product-name">{{ record.name }}</span><ExpandableText v-if="record.description" :text="record.description"/></div>
-                                        </div></td>
+                                        <CatalogRowIdentity :kind="record.is_dish ? 'recipe' : 'product'" :cover="record.image_urls?.[0]" :name="record.name" :description="record.description">
+                                            <small v-if="productActions.view && stockAlertsByProduct[record.id]" class="fg-badge fg-badge--warning">{{ stockAlertsByProduct[record.id] === 1 ? '1 almacén con alerta' : `${stockAlertsByProduct[record.id]} almacenes con alerta` }}</small>
+                                        </CatalogRowIdentity>
                                         <td role="cell" class="fg-align-end"><span class="fg-record-table__label" aria-hidden="true">Precio</span><div class="fg-record-table__value"><CatalogPriceCell :record="record"/></div></td>
                                         <td role="cell" class="fg-record-table__state fg-align-center"><StatusBadge :status="record.status" :formatted-status="record.formatted_status"/></td>
-                                        <td role="cell" class="fg-record-table__actions fg-align-center"><TableActionsDropdown v-if="productActions.update || (productActions.view && record.barcode)" :label="'Acciones de ' + record.name">
-                                            <li v-if="productActions.update"><button type="button" class="fg-menu__item" @click="openModal(record)">Editar producto</button></li>
-                                            <li v-if="productActions.view && record.barcode"><BarcodeDownloadButton menu-item tooltip="Descargar código de barras" :value="record.barcode" :file-name="record.internal_code"/></li>
-                                        </TableActionsDropdown></td>
+                                        <td role="cell" class="fg-record-table__actions fg-align-center">
+                                            <div v-if="productActions.view || productActions.update" class="fg-product-actions">
+                                                <FgButton v-if="productActions.view" tone="link" class="fg-button--small" :aria-label="`Ver ficha de ${record.name}`" @click="openProductDetail(record, $event.currentTarget)">Ver ficha</FgButton>
+                                                <TableActionsDropdown v-if="productActions.update || (productActions.view && record.barcode)" :label="'Acciones de ' + record.name">
+                                                    <li v-if="productActions.update"><button type="button" class="fg-menu__item" @click="openModal(record)">Editar producto</button></li>
+                                                    <li v-if="productActions.view && record.barcode"><BarcodeDownloadButton menu-item tooltip="Descargar código de barras" :value="record.barcode" :file-name="record.internal_code"/></li>
+                                                </TableActionsDropdown>
+                                            </div>
+                                        </td>
                                     </tr>
                                 </template>
                                 <tr role="row" v-else class="fg-table__state"><td role="cell" colspan="5"><FgEmptyState :state="listFailed ? 'error' : 'empty'" :title="listFailed ? 'No se pudo cargar el listado' : Number(entityList.records.current_page) > 1 ? 'Esta página ya no tiene productos' : entityList.appliedFilters?.word?.trim() ? 'No encontramos productos con esta búsqueda' : 'Aún no hay productos registrados'" :description="listFailed ? 'Vuelve a intentar la consulta.' : Number(entityList.records.current_page) > 1 ? 'Vuelve al inicio para consultar los productos disponibles con los filtros aplicados.' : entityList.appliedFilters?.word?.trim() ? 'Prueba con otro término o limpia los filtros.' : productActions.create || productActions.import ? 'Agrega un producto o importa un archivo para empezar.' : 'Los productos aparecerán aquí cuando estén registrados.'">
@@ -60,7 +63,7 @@
             </div>
         </InitialLoadTransition>
         <ProductImportModal v-if="productActions.import" ref="productImportModal" :import-route="routeActions.import" :internal-code-prefix="options.internal_code_prefixes?.product" :warehouses="warehouses" @imported="handleProductsImported"/>
-        <ProductInventoryModal v-if="productActions.view" ref="productInventoryModal"/>
+        <ProductDetailModal v-if="productActions.view" ref="productDetailModal" @fallback-focus="$refs.productSearch?.focus({preventScroll: true})"/>
         <AddProduct v-if="productActions.create || productActions.update" ref="productEditor" :show-trigger="false" :initial-options="options" @saved="listEntity({})"/>
     </main>
 </template>
@@ -79,9 +82,8 @@ import ActionsDropdown from "@System/Components/Generics/ActionsDropdown.vue";
 
 import {downloadCatalogList} from "@System/Components/Catalogs/downloadCatalogList.js";
 import CatalogPriceCell from "@System/Components/Catalogs/CatalogPriceCell.vue";
-import CatalogImage from "@System/Components/Catalogs/CatalogImage.vue";
+import CatalogRowIdentity from "@System/Components/Catalogs/CatalogRowIdentity.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
-import ExpandableText from "@System/Components/Generics/ExpandableText.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
 import CatalogListSkeleton from "@System/Components/Catalogs/CatalogListSkeleton.vue";
 import * as Alerts from "@System/Helpers/Alerts.js";
@@ -90,12 +92,11 @@ import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
 import BarcodeDownloadButton from "@System/Components/BarcodeDownloadButton.vue";
 import ProductImportModal from "@System/Components/Catalogs/Products/ProductImportModal.vue";
-import ProductInventoryModal from "@System/Components/Catalogs/Products/ProductInventoryModal.vue";
+import ProductDetailModal from "@System/Components/Catalogs/Products/ProductDetailModal.vue";
 import AddProduct from "@System/Components/Catalogs/Products/AddProduct.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
 import {PRODUCT_TEXTS} from "@System/Components/Catalogs/Products/productFormConfig.js";
 import {summarizeProductStock} from "@System/Components/Catalogs/Products/productInventory.js";
-import * as StockStatus from "../../../../Shared/StockStatus.js";
 
 
 const MODULE_CONFIG = {
@@ -128,14 +129,13 @@ const MODULE = {
 export default {
     mixins: [LatestListRequestMixin],
     name: "ProductsMain",
-    components: {CatalogImage, ResponsiveTable, FgListLoading, Paginator, StatusBadge,FgSelect,FgButton, FgField, FgFilterActions, FgEmptyState, ActionsDropdown,
+    components: {CatalogRowIdentity, ResponsiveTable, FgListLoading, Paginator, StatusBadge,FgSelect,FgButton, FgField, FgFilterActions, FgEmptyState, ActionsDropdown,
         CatalogPriceCell,
-        ExpandableText,
         InitialLoadTransition,
         CatalogListSkeleton,
         BarcodeDownloadButton,
         ProductImportModal,
-        ProductInventoryModal,
+        ProductDetailModal,
         AddProduct,
         TableActionsDropdown,
     },
@@ -335,20 +335,10 @@ export default {
             this.$refs.productEditor?.open(record);
 
         },
-        openInventoryModal(record) {
+        openProductDetail(record, opener) {
 
             if(this.initialLoading || !this.productActions.view) return;
-            this.$refs.productInventoryModal?.open(record);
-
-        },
-        stockInventoryActionText(record) {
-
-            const {code, alerts} = this.stockByProduct[record.id];
-            const status = StockStatus.labels[code];
-
-            return alerts > 0
-                ? `Ver inventario · ${status} · ${alerts} ${alerts === 1 ? "almacén con alerta" : "almacenes con alerta"}`
-                : `Ver inventario · ${status}`;
+            this.$refs.productDetailModal?.open(record, opener);
 
         },
         isDefined(value) {
@@ -382,13 +372,8 @@ export default {
             return this.lists[this.entity];
 
         },
-        stockByProduct() {
-
-            return Object.fromEntries((this.entityList.records.data ?? []).map(record => {
-                const {total, alerts} = summarizeProductStock(record);
-                return [record.id, {code: StockStatus.forProduct(total, alerts > 0), alerts}];
-            }));
-
+        stockAlertsByProduct() {
+            return Object.fromEntries((this.entityList.records.data ?? []).map(record => [record.id, summarizeProductStock(record).alerts]));
         },
         breadcrumbTitles() {
 

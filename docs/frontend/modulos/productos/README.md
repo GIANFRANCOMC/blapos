@@ -60,7 +60,7 @@ Cerrar sesión se representa como un botón cuadrado de 40 × 40 px, radio de 6 
 
 El menú Acciones ofrece **Importar productos** y **Exportar productos**. El menú por fila contiene Editar producto y Descargar código de barras. Esta última acción descarga directamente la imagen PNG: no abre modal, vista previa ni un flujo adicional. El prototipo no ejecuta la descarga real.
 
-El icono junto al nombre consulta el inventario. Se usa el mismo símbolo de caja en todas las filas: neutro para consulta normal y ámbar sobre amarillo suave cuando existe una alerta. Su tooltip y nombre accesible deben indicar “Consultar inventario” o “Consultar inventario: requiere atención”, para no depender únicamente del color. No elimina, traslada ni ajusta existencias.
+**Ver ficha** abre una consulta de solo lectura. La portada identifica el producto junto a su nombre. Cuando algún almacén requiere atención, la fila muestra el número de alertas en una etiqueta textual. Al cerrar la ficha, el foco vuelve al botón del producto o a la búsqueda si la fila dejó de estar disponible.
 
 El selector permite **Nombre A–Z** y **Nombre Z–A**. La API recibe `sort_direction=asc|desc`, ordena el conjunto filtrado completo y desempata por ID. Cambiar el orden reinicia la página y mantiene la búsqueda aplicada; Excel usa la misma dirección. No se ordenan solo los registros de la página visible.
 
@@ -78,11 +78,11 @@ La tabla de escritorio mide 1104 px dentro de un lienzo de 1440 px. Las cabecera
 
 | Columna | Ancho de referencia | Alineación |
 | --- | --- | --- |
-| Identificación | 240 px | Texto a la izquierda, padding horizontal de 16 px. Código interno y EAN como texto seleccionable. |
-| Producto | 460 px | Nombre y descripción a la izquierda. Icono de inventario de 28 px, separación de 10 px; cabecera alineada al inicio del nombre, con 54 px a la izquierda. |
-| Precio | 180 px | Cabecera, importe y límites a la derecha, padding de 16 px. Conservar moneda y precisión del contrato. |
-| Estado | 140 px | Cabecera y estado centrados. |
-| Acciones | 84 px | Cabecera y botón de menú centrados. |
+| Identificación | 21 % | Código interno y EAN como texto seleccionable. |
+| Producto | 35 % | Portada, nombre, descripción y alertas de stock. |
+| Precio | 15 % | Cabecera, importe y límites a la derecha. |
+| Estado | 13 % | Cabecera y estado centrados. |
+| Acciones | 16 % | Ver ficha y menú alineados al final. El nombre de la columna se conserva para lectores de pantalla. |
 
 Cabecera gris azulada suave (referencia #f1f5f9), texto oscuro (#1a1a35), borde tenue y altura de 44 px. Todo el contenido de la cabecera se centra verticalmente desde su contenedor; las alineaciones horizontales siguen el tipo de dato. Filas blancas de altura base de 64 px, bordes tenues y mayor altura al desplegar detalle. Inventario usa la misma familia de superficies, con cabeceras de 40 px.
 
@@ -144,11 +144,11 @@ El código interno no se muestra ni se pide a la persona. Al implementar, conser
 
 Mostrar sucursal y almacén con su estado. Agotado: cantidad ≤ 0; Stock bajo: cantidad positiva ≤ mínimo; Disponible: cantidad positiva > mínimo.
 
-La **consulta desde el listado** presenta primero el nombre del producto, después código interno, código de barras y marca mediante texto que pueda fluir y envolver. Se retiran los bloques estrechos de identidad y el recuadro fijo del total. Una franja sencilla reúne cantidad de almacenes, alertas y stock total con su unidad.
+**Ver ficha** muestra nombre y estado sobre dos áreas. **Datos del producto** reúne sus códigos, precio, IGV, clasificación y descripción. **Imágenes** permite recorrer la galería y muestra la imagen predeterminada cuando falta un enlace utilizable. La vista coloca las secciones una debajo de otra en móvil. Debajo, **Inventario por almacén** reúne las existencias, alertas y stock total con su unidad.
 
-La tabla de consulta usa filas de 68 px, ubicación en dos líneas, importes alineados a la derecha y estados en etiquetas de ancho natural. En un área de 792 px, reservar 12 px por lado y columnas de 320/124/124/200 px. Encabezados y cantidades usan el mismo padding interior de 16 px. En móvil se mantiene la lectura por almacén mediante bloques, evitando comprimir las cuatro columnas.
+La tabla de consulta muestra la ubicación en dos líneas, los importes a la derecha y los estados en etiquetas. En móvil, la tabla puede desplazarse horizontalmente dentro de la ficha mediante tacto y teclado.
 
-ProductInventoryModal actualmente usa los datos del registro ya cargado. Abrir esta consulta no requiere un loader artificial. El Swal Consultando inventario se documenta para una consulta asíncrona real y como estado demostrativo del prototipo.
+`ProductDetailModal` usa los datos autorizados del registro cargado. `CatalogImageGallery` y `ProductWarehouseInventory` conservan la navegación entre fotos y la presentación de cantidades de los componentes compartidos. La ficha abre directamente con los datos disponibles.
 
 **No existen Quitar ni Restaurar filas**. Productos no permite desvincular almacenes ni ajustar saldos desde esta sección. Los movimientos se realizan mediante los flujos de Inventario.
 
@@ -191,7 +191,7 @@ Después: Preparando Excel… → Excel preparado o error. Confirmar únicamente
 
 ## Componentes y adopción
 
-Reutilizar ProductEditor, productFormConfig, AddProduct, ProductWarehouseInventory, ProductInventoryModal, FileImportModal, FiltersSection, CatalogPriceCell, ResponsiveTable, AppTabs y Alerts. Los cambios genéricos se realizan en Shared o el componente responsable; las composiciones de Productos permanecen en su módulo.
+Reutilizar ProductEditor, productFormConfig, AddProduct, ProductWarehouseInventory, ProductDetailModal, FileImportModal, FiltersSection, CatalogPriceCell, ResponsiveTable, AppTabs y Alerts. Las composiciones de Productos permanecen en su módulo.
 
 La propuesta usa una sola familia de estilos **Blapos / Tipografía**, con Source Sans 3:
 

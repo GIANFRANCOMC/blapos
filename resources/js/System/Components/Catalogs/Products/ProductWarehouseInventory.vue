@@ -1,5 +1,5 @@
 <template>
-    <div  class="fg-table-scroll">
+    <ResponsiveTable>
         <table class="fg-table fg-stock-table">
             <thead><tr><th scope="col">Sucursal y almacén</th><th scope="col" class="fg-align-end">{{ currentLabel }}</th><th scope="col" class="fg-align-end">Stock mínimo</th><th scope="col">Estado</th></tr></thead>
             <tbody><tr v-for="item in displayRows" :key="item.inventory.warehouse_id">
@@ -9,18 +9,19 @@
                 <td><span v-if="item.status" :class="['fg-badge', item.status.code === 'healthy' ? 'fg-badge--success' : item.status.code === 'low' ? 'fg-badge--warning' : 'fg-badge--danger']">{{ item.status.code === 'healthy' ? 'Disponible' : item.status.text }}</span><span v-else class="fg-help">—</span></td>
             </tr></tbody>
         </table>
-    </div>
+    </ResponsiveTable>
 
 </template>
 
 <script>
+import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import InputNumber from "@System/Components/InputNumber.vue";
 import QuantityValue from "@System/Components/Generics/QuantityValue.vue";
 import {inventoryStockStatus} from "./productInventory.js";
 
 export default {
     name: "ProductWarehouseInventory",
-    components: {InputNumber, QuantityValue},
+    components: {InputNumber, QuantityValue, ResponsiveTable},
     emits: ["update:rows"],
     props: {
         disabled: Boolean,

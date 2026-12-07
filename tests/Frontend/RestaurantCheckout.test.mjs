@@ -53,18 +53,18 @@ async function renderPage(state = {}) {
     Page.components.InitialLoadTransition = slots;
     Page.components.InputText = {props: ["modelValue", "title", "isRequired", "maxlength"], render() {return Vue.h("label", [this.title, Vue.h("input", {...this.$attrs, value: this.modelValue, required: this.isRequired, maxlength: this.maxlength})]);}};
     Page.components.CatalogImageGallery = {
-        props: ["urls", "name"],
-        render() {return Vue.h("div", {"data-gallery": this.name}, this.urls.map(url => Vue.h("img", {src: url})));}
+        props: ["urls", "name", "kind"],
+        render() {return Vue.h("div", {"data-gallery": this.name, "data-kind": this.kind}, (this.urls ?? []).map(url => Vue.h("img", {src: url})));}
     };
     return renderToString(Vue.createSSRApp(Page));
 }
 
-test("POS venta projects the gallery only when the selected item has links", async () => {
-    const item = {id: 5, name: "Café", price: 12, image_urls: ["https://example.com/cover.webp", "https://example.com/side.webp"]};
+test("POS venta uses the linked gallery or passes the item type for its default image", async () => {
+    const item = {id: 5, name: "Café", type: "product", price: 12, image_urls: ["https://example.com/cover.webp", "https://example.com/side.webp"]};
     const photographed = await renderPage({selectedItemDetail: item});
     assert.match(photographed, /data-gallery="Café"[^>]*><img src="https:\/\/example\.com\/cover\.webp"><img src="https:\/\/example\.com\/side\.webp">/);
-    const withoutImages = await renderPage({selectedItemDetail: {...item, image_urls: []}});
-    assert.doesNotMatch(withoutImages, /data-gallery/);
+    const withoutImages = await renderPage({selectedItemDetail: {...item, is_dish: true, image_urls: []}});
+    assert.match(withoutImages, /data-gallery="Café" data-kind="recipe"/);
     assert.match(withoutImages, /Agregar al detalle/);
 });
 
@@ -77,7 +77,7 @@ test("POS venta catalog displays the first link as the cover and retains the det
             props: ["item", "quantity", "sign", "price", "disabled"],
             render,
             components: {
-                CatalogImage: {props: ["src"], render() {return Vue.h("img", {src: this.src});}},
+                CatalogImage: {props: ["src", "kind"], render() {return Vue.h("img", this.src ? {src: this.src} : {"data-kind": this.kind});}},
                 ProductIdentity: {props: ["product", "variant"], render() {return Vue.h("span", this.product.name);}}
             }
         }, {item, quantity: 2, sign: "S/", price: "12.00", disabled: false})
@@ -88,7 +88,9 @@ test("POS venta catalog displays the first link as the cover and retains the det
     assert.doesNotMatch(photographed, /side\.webp/);
     assert.match(photographed, /aria-label="Ver detalle de Café"/);
     assert.match(photographed, /aria-label="Agregar Café al ticket"/);
-    assert.doesNotMatch(await renderCard(item), /pos-product__cover/);
+    for(const [type, is_dish, expected] of [["product", false, "product"], ["service", false, "service"], ["subscription", false, "subscription"], ["product", true, "recipe"]]) {
+        assert.match(await renderCard({...item, type, is_dish}), new RegExp(`class="pos-product__cover"><img data-kind="${expected}"`));
+    }
 });
 
 test("valid checkout hydrates stored quantity, unit price, customer and scoped cash context", async () => {

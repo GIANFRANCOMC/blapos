@@ -83,4 +83,25 @@ final class ProductListingAndDateTest extends TestCase {
                 ->assertUnprocessable()->assertJsonValidationErrors('sort_direction');
         }
     }
+
+    public function test_the_list_supplies_the_detail_gallery_inventory_and_active_dish_marker(): void {
+        $payload = $this->payload();
+        $payload['image_urls'] = ['https://images.example.test/portada.webp', 'https://images.example.test/detalle.webp'];
+        $payload['inventory'][0]['initial_stock'] = 7;
+        $payload['inventory'][0]['minimum_stock'] = 2;
+        $product = ProductService::create($payload, (int) auth()->id());
+        $url = route('products.list', ['filter_by' => 'internal_code', 'word' => $payload['internal_code']]);
+
+        $response = $this->getJson($url)->assertOk()->assertJsonPath('data.0.is_dish', false)
+            ->assertJsonPath('data.0.image_urls', $payload['image_urls'])
+            ->assertJsonPath('data.0.warehouse_items.0.warehouse_id', $payload['inventory'][0]['warehouse_id']);
+        $this->assertSame(7.0, (float) $response->json('data.0.total_stock_quantity'));
+        $this->assertSame(2.0, (float) $response->json('data.0.warehouse_items.0.minimum_stock'));
+
+        $dish = DB::table('recipe_dishes')->insertGetId(['item_id' => $product->id, 'status' => 'active']);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.0.is_dish', true)
+            ->assertJsonPath('data.0.image_urls', $payload['image_urls']);
+        DB::table('recipe_dishes')->where('id', $dish)->update(['status' => 'inactive']);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.0.is_dish', false);
+    }
 }

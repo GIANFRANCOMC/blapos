@@ -45,14 +45,18 @@ final class OptionController extends Controller {
                 $search,
                 $page,
                 isset($data["category_id"]) ? (int) $data["category_id"] : null,
-                includeBrand: true
+                includeBrand: true,
+                includeDishIndicator: true
             ),
             "sales-list", "sales-deliveries" => CommercialSelectionService::searchCustomerFilters($search, $page),
             "inventory-transfers" => StockManagementService::searchTransferProducts($search, $page),
             "recipes" => RecipeService::searchOptions($entity, $search, $page),
             "restaurant", "service-sessions" => [
                 "records" => $page === 1
-                    ? ServiceOperationService::options($entity, $search, $origin === "service-sessions" ? "service" : null)
+                    ? ServiceOperationService::options(
+                        $entity, $search, $origin === "service-sessions" ? "service" : null,
+                        includeDishIndicator: $origin === "restaurant"
+                    )
                     : [],
                 "page" => $page,
                 "has_more" => false,

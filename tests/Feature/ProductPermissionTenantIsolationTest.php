@@ -42,7 +42,7 @@ final class ProductPermissionTenantIsolationTest extends TestCase {
             $reader->save();
             $this->readers[$source] = ["id" => (int) $reader->id, "role_id" => (int) $role];
             DB::table("brands")->insert(["internal_code" => "QA-BRAND", "name" => "Tenant ".$source." brand", "status" => "active"]);
-            DB::table("items")->insert(["internal_code" => "QA-PERMISSIONS", "name" => "Tenant ".$source." product", "type" => "product", "price" => 10, "currency_id" => DB::table("currencies")->value("id"), "status" => "active"]);
+            DB::table("items")->insert(["internal_code" => "QA-PERMISSIONS", "name" => "Tenant ".$source." product", "type" => "product", "price" => 10, "currency_id" => DB::table("currencies")->value("id"), "status" => "active", "image_urls" => json_encode(["https://images.example.test/tenant-{$source}.webp"], JSON_THROW_ON_ERROR)]);
         }
 
     }
@@ -76,7 +76,8 @@ final class ProductPermissionTenantIsolationTest extends TestCase {
         $this->assertSame("Tenant a brand", $first->json("config.brands.records.0.name"));
         $cachedReader = ProductConfigService::getInitParams("main", $this->readers["a"]["id"]);
         $this->assertFalse(property_exists($cachedReader->config, "actions"));
-        $this->read("a", "/products/list")->assertOk()->assertJsonPath("data.0.name", "Tenant a product");
+        $this->read("a", "/products/list")->assertOk()->assertJsonPath("data.0.name", "Tenant a product")
+            ->assertJsonPath("data.0.image_urls.0", "https://images.example.test/tenant-a.webp");
         $this->postJson($this->fixture->url("a", "/products"), [])->assertForbidden();
         $this->patchJson($this->fixture->url("a", "/products/1"), [])->assertForbidden();
         $this->postJson($this->fixture->url("a", "/products/import"), [])->assertForbidden();
@@ -87,7 +88,8 @@ final class ProductPermissionTenantIsolationTest extends TestCase {
         $this->getJson($this->fixture->url("b", "/products/initParams"))->assertUnauthorized();
         $this->login("b", "reader@example.test");
         $this->read("b", "/products/initParams")->assertOk()->assertJsonPath("config.actions", [...$view, "import" => true])->assertJsonPath("config.brands.records.0.name", "Tenant b brand");
-        $this->read("b", "/products/list")->assertOk()->assertJsonPath("data.0.name", "Tenant b product");
+        $this->read("b", "/products/list")->assertOk()->assertJsonPath("data.0.name", "Tenant b product")
+            ->assertJsonPath("data.0.image_urls.0", "https://images.example.test/tenant-b.webp");
 
         $this->login("a", "reader@example.test");
         $this->read("a", "/products/initParams")->assertOk()->assertJsonPath("config.actions", $view);

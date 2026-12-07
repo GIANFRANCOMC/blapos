@@ -36,7 +36,7 @@ test("el skeleton de Productos conserva filtros y columnas con el loader real de
     const columns = component.computed.columns.call({kind: "products"});
     assert.deepEqual(columns.map(column => column.title), ["Identificación", "Producto", "Precio", "Estado", "Acciones"]);
     assert.match(skeleton, /:colspan="columns.length"><FgListLoading/);
-    assert.deepEqual(columns.map(column => column.width), ["22%", "40%", "16%", "13%", "9%"]);
+    assert.deepEqual(columns.map(column => column.width), ["21%", "35%", "15%", "13%", "16%"]);
     assert.equal(columns[2].align, "fg-align-end");
     assert.match(styles, /height: var\(--fg-control-height, 36px\)/);
     assert.match(filters, /class="fg-filters"/);

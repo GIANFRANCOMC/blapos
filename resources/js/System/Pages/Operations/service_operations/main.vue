@@ -275,8 +275,8 @@
                                 <li v-for="item in selectedSession.items" :key="item.id">
                                     <div class="fg-service-detail__item-copy">
                                         <div class="fg-service-detail__item-heading">
-                                            <div v-if="isRestaurant && item.item?.image_urls?.[0]" class="fg-restaurant-item-cover">
-                                                <CatalogImage :src="item.item.image_urls[0]"/>
+                                            <div v-if="isRestaurant" class="fg-restaurant-item-cover">
+                                                <CatalogImage :src="item.item?.image_urls?.[0]" :kind="item.item?.is_dish ? 'recipe' : item.item_type"/>
                                             </div>
                                             <div>
                                                 <strong>{{ item.name }}</strong>
@@ -286,7 +286,7 @@
                                         </div>
                                         <details v-if="isRestaurant && item.item?.image_urls?.length > 1" class="fg-restaurant-item-gallery">
                                             <summary :aria-label="`Ver imágenes de ${item.name}`">Ver imágenes</summary>
-                                            <CatalogImageGallery :urls="item.item.image_urls" :name="item.name"/>
+                                            <CatalogImageGallery :urls="item.item.image_urls" :name="item.name" :kind="item.item.is_dish ? 'recipe' : item.item_type"/>
                                         </details>
                                     </div>
                                     <div class="fg-service-detail__item-actions">

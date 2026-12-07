@@ -18,7 +18,8 @@ final class CommercialSelectionService {
         string $search = "",
         int $page = 1,
         ?int $categoryId = null,
-        bool $includeBrand = false
+        bool $includeBrand = false,
+        bool $includeDishIndicator = false
     ): array {
 
         $search = trim($search);
@@ -34,6 +35,7 @@ final class CommercialSelectionService {
 
             $query = Item::query()
                 ->availableForSale()
+                ->when($includeDishIndicator, fn($query) => $query->withExists("activeRecipeDish as is_dish"))
                 ->with(["currency", "brand", "categoryItems.category", "warehouseItems.warehouse"])
                 ->when($categoryId !== null, fn($query) => $query->whereHas(
                     "categoryItems",

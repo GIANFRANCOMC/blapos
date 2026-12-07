@@ -34,6 +34,7 @@
 }
 
 .fg-catalog-row-item__text { flex: 1; min-inline-size: 0; }
+.fg-catalog-row-item__text > .fg-badge { margin-block-start: var(--fg-space-1); max-inline-size: 100%; white-space: normal; }
 
 .fg-catalog-gallery { display: grid; gap: var(--fg-space-2); }
 

@@ -116,4 +116,4 @@ La salida se registra por método original en un turno abierto de la misma sucur
 
 ## Imágenes del catálogo en POS
 
-El selector de venta recibe la galería desde `items.image_urls`. La portada acompaña la identificación comercial de cada ítem. El catálogo conserva su consulta y el flujo de venta continúa cuando una imagen no carga. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)
+El selector y las líneas del pedido muestran la portada de `items.image_urls`. Si la galería está vacía o el enlace no carga, se muestra la imagen local de su tipo, con una imagen propia para los platillos con receta activa. Las líneas con varios enlaces permiten recorrer la galería. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)

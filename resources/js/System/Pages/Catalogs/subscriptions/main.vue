@@ -26,15 +26,7 @@
         @export="downloadRecords">
         <template #row="{record}">
             <td role="cell" class="fg-align-center"><span class="fg-record-table__label" aria-hidden="true">Código interno</span><div class="fg-record-table__value"><InternalCodeValue :value="record.internal_code"/></div></td>
-            <td role="cell" class="fg-record-table__identity">
-                <div class="fg-catalog-row-item">
-                    <CatalogImage v-if="record.image_urls?.[0]" :src="record.image_urls[0]" class="fg-catalog-cover"/>
-                    <div class="fg-catalog-row-item__text">
-                        <span class="fg-product-name">{{ record.name }}</span>
-                        <ExpandableText v-if="record.description" :text="record.description"/>
-                    </div>
-                </div>
-            </td>
+            <CatalogRowIdentity kind="subscription" :cover="record.image_urls?.[0]" :name="record.name" :description="record.description"/>
             <td role="cell"><span class="fg-record-table__label" aria-hidden="true">Detalle</span><div class="fg-record-table__value"><dl class="fg-catalog-details">
                 <div><dt>Duración:</dt><dd>{{ record.formatted_duration }}</dd></div>
                 <div v-if="record.capacity_control_enabled"><dt>Cupos:</dt><dd>{{ capacityLabel(record) }}</dd></div>
@@ -154,9 +146,8 @@ import CatalogVisibilityFields from "@System/Components/Catalogs/CatalogVisibili
 import CatalogTaxFields from "@System/Components/Catalogs/CatalogTaxFields.vue";
 import {catalogFormPlaceholders} from "@System/Components/Catalogs/catalogFormPlaceholders.js";
 import CatalogPriceCell from "@System/Components/Catalogs/CatalogPriceCell.vue";
-import CatalogImage from "@System/Components/Catalogs/CatalogImage.vue";
+import CatalogRowIdentity from "@System/Components/Catalogs/CatalogRowIdentity.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
-import ExpandableText from "@System/Components/Generics/ExpandableText.vue";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import { initCrudModule } from "@System/Helpers/ModuleFactory.js";
 import * as Forms from "@System/Helpers/Forms.js";
@@ -360,7 +351,7 @@ export default {
     name: "SubscriptionsMain",
     mixins: [EntityFormFeedback, LatestListRequestMixin, InternalCodePrefixMixin],
     components: {CatalogImageLinks,
-        CatalogImage,
+        CatalogRowIdentity,
         FgSelect,
         FgField,
         FgCatalogList,
@@ -369,7 +360,6 @@ export default {
         CatalogTaxFields,
         InternalCodeInput,
         CommissionValueInput,
-        ExpandableText,
         FormModal,
         SectionNavigation,
         TableActionsDropdown,

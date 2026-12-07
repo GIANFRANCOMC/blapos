@@ -8,7 +8,7 @@ use App\Helpers\System\{Utilities};
 use App\Models\System\General\{Currency, MeasurementUnit};
 use App\Models\System\Sales\{SaleBody};
 use App\Models\System\Warehouses\{InventoryMovement, WarehouseItem};
-use Illuminate\Database\Eloquent\{Builder, Model, Relations\BelongsTo, Relations\HasMany};
+use Illuminate\Database\Eloquent\{Builder, Model, Relations\BelongsTo, Relations\HasMany, Relations\HasOne};
 
 class Item extends Model {
 
@@ -301,6 +301,13 @@ class Item extends Model {
 
         return $this->hasMany(CategoryItem::class, "item_id", "id")
             ->whereIn("status", ["active"]);
+
+    }
+
+    public function activeRecipeDish(): HasOne {
+
+        return $this->hasOne(RecipeDish::class, "item_id")
+            ->where("status", "active");
 
     }
 

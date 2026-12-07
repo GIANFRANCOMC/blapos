@@ -203,18 +203,14 @@
                 </div>
 
                 <div class="modal-body fg-modal__body fg-pos-detail-modal__body">
-                    <div class="fg-pos-detail-modal__hero" :style="itemCardStyle(selectedItemDetail || {})">
-                        <span class="fg-pos-product__image" :style="itemImageStyle(selectedItemDetail || {})" aria-hidden="true">
-                            <i :class="itemIcon(selectedItemDetail || {})"></i>
-                        </span>
-                        <div>
-                            <strong>{{ itemTypeLabel(selectedItemDetail) }}</strong>
-                            <span>{{ currencySign(selectedItemDetail) }} {{ separatorNumber(selectedItemDetail?.price) }}</span>
-                        </div>
+                    <div class="fg-pos-detail-modal__hero">
+                        <span>{{ itemTypeLabel(selectedItemDetail) }}</span>
+                        <strong>{{ currencySign(selectedItemDetail) }} {{ separatorNumber(selectedItemDetail?.price) }}</strong>
                     </div>
 
-                    <CatalogImageGallery v-if="selectedItemDetail?.image_urls?.length" :key="selectedItemDetail.id"
-                        :urls="selectedItemDetail.image_urls" :name="selectedItemDetail.name"/>
+                    <CatalogImageGallery v-if="selectedItemDetail" :key="selectedItemDetail.id"
+                        :urls="selectedItemDetail.image_urls" :name="selectedItemDetail.name"
+                        :kind="selectedItemDetail.is_dish ? 'recipe' : selectedItemDetail.type"/>
 
                     <dl class="fg-pos-detail-modal__list">
                         <div>
@@ -1213,57 +1209,12 @@ export default {
 
             return [true, 1, "1", "true"].includes(value);
         },
-        itemIcon(item) {
-            if(item?.type === "service") return "fa-solid fa-dumbbell";
-            if(item?.type === "subscription") return "fa-solid fa-id-card";
-
-            return "fa-solid fa-box-open";
-        },
-        itemImageStyle(item) {
-            if(item?.type === "service") {
-                return {
-                    background: "color-mix(in srgb, var(--fg-warning-soft) 78%, var(--fg-surface))",
-                    color: "var(--fg-warning)"
-                };
-            }
-
-            if(item?.type === "subscription") {
-                return {
-                    background: "color-mix(in srgb, var(--fg-success-soft) 74%, var(--fg-surface))",
-                    color: "var(--fg-success)"
-                };
-            }
-
-            return {
-                background: "color-mix(in srgb, var(--fg-primary-soft) 78%, var(--fg-surface))",
-                color: "var(--fg-primary-hover)"
-            };
-        },
-        itemCardStyle(item) {
-            if(item?.type === "service") {
-                return {
-                    "--fg-pos-item-accent": "var(--fg-warning)",
-                    "--fg-pos-item-hover": "color-mix(in srgb, var(--fg-warning-soft) 68%, var(--fg-surface))"
-                };
-            }
-
-            if(item?.type === "subscription") {
-                return {
-                    "--fg-pos-item-accent": "var(--fg-success)",
-                    "--fg-pos-item-hover": "color-mix(in srgb, var(--fg-success-soft) 68%, var(--fg-surface))"
-                };
-            }
-
-            return {
-                "--fg-pos-item-accent": "var(--fg-primary)",
-                "--fg-pos-item-hover": "color-mix(in srgb, var(--fg-primary-soft) 68%, var(--fg-surface))"
-            };
-        },
         openItemDetail(item) {
             this.selectedItemDetail = item;
             Alerts.modals({type: "show", id: "fgPosItemDetailModal"});
         },
         itemTypeLabel(item) {
+            if(item?.is_dish) return "Platillo";
             if(item?.type === "service") return "Servicio";
             if(item?.type === "subscription") return "Membresía";
 

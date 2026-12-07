@@ -219,6 +219,7 @@ class CategoryController extends BaseController {
             "internal_code" => $request->input("internal_code"),
             "name" => $request->input("name"),
             "description" => $request->input("description"),
+            ...($request->exists("image_urls") ? ["image_urls" => $request->validated("image_urls")] : []),
             "status" => $request->input("status"),
         ];
 

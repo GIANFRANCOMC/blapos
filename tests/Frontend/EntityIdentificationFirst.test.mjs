@@ -71,7 +71,7 @@ test("recetas: código interno centrado y código de barras junto al platillo", 
     assert.equal(parse(source, {filename: path}).errors.length, 0);
     assert.match(source, /<FgCatalogList kind="recipes"/);
     assert.deepEqual(catalogColumns.recipes[0], {title: "Código interno", align: "fg-align-center", width: "18%"});
-    assert.match(source, /<template #row="\{record\}">[\s\S]*?<InternalCodeValue :value="record\.item\?\.internal_code"\/>[\s\S]*?<span class="fg-entity-table__name">\{\{ record\.item\?\.name \}\}<\/span>[\s\S]*?<span class="fg-entity-identifier__value" v-text="record\.item\.barcode"/);
+    assert.match(source, /<template #row="\{record\}">[\s\S]*?<InternalCodeValue :value="record\.item\?\.internal_code"\/>[\s\S]*?<CatalogRowIdentity kind="recipe"[^>]*:name="record\.item\?\.name"[^>]*>\s*<div v-if="record\.item\?\.barcode"[\s\S]*?<span class="fg-entity-identifier__value" v-text="record\.item\.barcode"/);
 
 
 });

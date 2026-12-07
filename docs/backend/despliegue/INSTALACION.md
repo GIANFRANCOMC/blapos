@@ -269,6 +269,8 @@ php artisan up
 
 Para diagnosticar un error 500 al guardar en el catálogo justo después de actualizar, busca el `tenant_id` del registro de error en `tenant_databases.public_id` de landlord y comprueba el historial de migraciones en la base indicada por `database_name`. Los editores de Productos, Servicios, Planes de membresía y Recetas y platillos comparten `items.image_urls`, incorporada por `2026_12_05_000001_add_image_urls_to_catalog_items`.
 
+Categorías y Marcas usan `categories.image_urls` y `brands.image_urls`, incorporadas por `2026_12_07_000001_add_image_urls_to_catalog_references` en cada base tenant.
+
 ## 7. Comandos del proyecto
 
 ### Plataforma central
