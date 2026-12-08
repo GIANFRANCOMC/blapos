@@ -7,6 +7,7 @@ namespace App\Services\System\Customers\Tracking;
 use App\Helpers\System\{TranslationHelper, Utilities};
 use App\Models\System\Customers\{Attendance, AttendanceCorrection};
 use App\Models\System\Organizations\{Branch};
+use App\Services\System\Pagination\{SystemListCursorPaginator, SystemListPagination};
 use DomainException;
 use Illuminate\Pagination\{LengthAwarePaginator};
 use Illuminate\Support\Facades\{DB};
@@ -47,17 +48,21 @@ class TrackingAttendanceService {
         array $filters = [],
         int $perPage = 15,
         ?array $allowedBranchIds = null
-    ): LengthAwarePaginator {
+    ): LengthAwarePaginator|SystemListCursorPaginator|array {
 
         $query = self::query($filters, $allowedBranchIds);
 
         if($query === null) {
 
-            return new LengthAwarePaginator([], 0, 1, 1, ["path" => ""]);
+            return SystemListPagination::requested()
+                ? SystemListPagination::emptyPage()
+                : new LengthAwarePaginator([], 0, 1, 1, ["path" => ""]);
 
         }
 
-        return $query->paginate($perPage)->appends([...$filters, "per_page" => $perPage]);
+        $records = SystemListPagination::paginate($query, $perPage);
+
+        return $records instanceof LengthAwarePaginator ? $records->appends([...$filters, "per_page" => $perPage]) : $records;
 
     }
 
@@ -139,13 +144,13 @@ class TrackingAttendanceService {
      */
     private static function applyFilters($query, array $filters): void {
 
-        if(Utilities::isDefined($filters["customer_id"])) {
+        if(Utilities::isDefined($filters["customer_id"] ?? null)) {
 
             $query->where("customer_id", $filters["customer_id"]);
 
         }
 
-        if(Utilities::isDefined($filters["status"])) {
+        if(Utilities::isDefined($filters["status"] ?? null)) {
 
             $query->where("status", $filters["status"]);
 

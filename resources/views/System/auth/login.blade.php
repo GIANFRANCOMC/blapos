@@ -35,12 +35,13 @@
                 </header>
 
                 @if($company)
+                    @php($loginFields = \App\Http\Requests\System\Validation\SystemFormLimits::forClient('systemLogin')['fields'])
                     <form class="fg-auth-login-form" id="fg-login-form" method="POST" action="{{ route('login') }}">
                         @csrf
                         <div>
                             <label for="email" class="form-label">Correo electrónico</label>
-                            <input type="email" class="form-control" id="email" name="email"
-                                   value="{{ old('email') }}" required autocomplete="username" autocapitalize="none" spellcheck="false"
+                            <input type="{{ $loginFields['email']['format'] }}" class="form-control" id="email" name="email"
+                                   value="{{ old('email') }}" @required($loginFields['email']['required']) autocomplete="username" autocapitalize="none" spellcheck="false"
                                    @if($errors->has('email')) aria-invalid="true" aria-describedby="fg-login-email-error" @endif>
                             @if($errors->has('email'))
                                 <p class="fg-auth-field-error" id="fg-login-email-error" role="alert">{{ $errors->first('email') }}</p>
@@ -50,7 +51,7 @@
                             <label for="password" class="form-label">Contraseña</label>
                             <div class="fg-auth-password-field">
                                 <input type="password" class="form-control" id="password" name="password"
-                                       required autocomplete="current-password"
+                                       @required($loginFields['password']['required']) autocomplete="current-password"
                                        @if($errors->has('password')) aria-invalid="true" aria-describedby="fg-login-password-error" @endif>
                                 <button type="button" class="fg-auth-password-toggle" id="fg-auth-password-toggle"
                                         aria-controls="password" aria-label="Mostrar contraseña">Mostrar</button>

@@ -5,6 +5,8 @@ import {parse} from "@vue/compiler-sfc";
 import {compile} from "@vue/compiler-dom";
 import * as Vue from "vue";
 import {renderToString} from "@vue/server-renderer";
+import {LatestListRequestMixin, createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
+import {cursorRequest, emptyCursorPagination} from "../../resources/js/System/Helpers/CursorPagination.js";
 import {createRestaurantBoardSync, restaurantStationMetadata} from "../../resources/js/System/Pages/Operations/service_operations/restaurantBoardSync.js";
 
 const source = readFileSync(new URL("../../resources/js/System/Pages/Operations/service_operations/main.vue", import.meta.url), "utf8");
@@ -32,14 +34,14 @@ function environment(get = async () => success(), patch = async () => ({bool: tr
     const modals = [], notifications = [], events = [], writes = [], fakeWindow = {location: {pathname: "/service_operations/restaurant"}, setInterval: () => 9, clearInterval: id => events.push(["clearInterval", id])};
     const document = {activeElement: null};
     const dependencies = {
-        window: fakeWindow, document, InitialPageMixin: {}, createOptionSearch: () => ({}),
+        window: fakeWindow, document, LatestListRequestMixin, cursorRequest, emptyCursorPagination, InitialPageMixin: {}, createOptionSearch: () => ({}),
         Requests: {config: () => ({routes: {board: "/board", sessions: "/sessions"}}), get, patch: async options => {writes.push(options); return patch(options);}, valid: ({result}) => Boolean(result?.bool && result?.data?.bool)},
         Alerts: {modals: value => modals.push(value), toastrs: value => notifications.push(value), loading() {}, close() {}}, Utils: {separatorNumber: value => Number(value).toFixed(2)}, navbarItem() {},
-        createRestaurantBoardSync, restaurantStationMetadata
+        createRestaurantBoardSync, restaurantStationMetadata, systemFieldAttrs: () => ({}), systemFormLimitErrors: () => ({}), presentFormErrors: async () => {}
     };
     for(const name of ["AppTabs", "CopyButton", "FgButton", "FgField", "FormModal", "ListOrderSelect", "StatusBadge", "TableActionsDropdown", "RestaurantFloorPlan", "CatalogImage", "CatalogImageGallery", "RestaurantItemOption"]) dependencies[name] = {};
     const component = new Function(...Object.keys(dependencies), script)(...Object.values(dependencies));
-    const vm = {...component.data(), $refs: {}, $nextTick: async callback => callback?.(), selectedBranch: {id: 1}, selectedFloor: {id: 2, name: "Salón"}};
+    const vm = {...component.data(), entityListRequest: createLatestRequest(), beginEntityListRequest() {return this.entityListRequest.start();}, $refs: {}, $nextTick: async callback => callback?.(), selectedBranch: {id: 1}, selectedFloor: {id: 2, name: "Salón"}};
     for(const [key, method] of Object.entries(component.methods)) vm[key] = method.bind(vm);
     for(const [key, getter] of Object.entries(component.computed)) Object.defineProperty(vm, key, {get: () => getter.call(vm)});
     return {vm, component, modals, notifications, events, writes, document, window: fakeWindow};

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\System\Organizations\BookComplaints;
 
+use App\Services\System\Pagination\{SystemListPagination};
+
 use App\Helpers\System\{Utilities};
 use App\Models\System\Organizations\{BookComplaint, BookComplaintAttachment, BookComplaintStatusHistory, User};
 use App\Services\System\Organizations\{AccessScopeService};
@@ -33,11 +35,11 @@ class BookComplaintService {
      * @param  array  $filters Filter parameters
      * @param  int  $perPage Items per page
      */
-    public static function getPaginatedList(array $filters, int $perPage, User $actor): LengthAwarePaginator {
+    public static function getPaginatedList(array $filters, int $perPage, User $actor): LengthAwarePaginator|\Illuminate\Contracts\Pagination\CursorPaginator {
 
         $direction = ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc";
 
-        return self::scoped($actor)
+        return SystemListPagination::paginate(self::scoped($actor)
             ->with(["branch", "identityDocumentType", "attachments", "statusHistories.changedBy", "respondedBy"])
             ->when(Utilities::isDefined($filters["status"] ?? null), function($query) use ($filters) {
 
@@ -68,8 +70,7 @@ class BookComplaintService {
 
             })
             ->when(isset($filters["sort_direction"]), fn($query) => $query->orderBy("created_at", $direction))
-            ->orderBy("id", $direction)
-            ->paginate($perPage);
+            ->orderBy("id", $direction), $perPage);
 
     }
 

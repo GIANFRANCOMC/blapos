@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Customers\TrackingAttendances;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 use App\Rules\System\Defaults\{ExistsInTenant};
 
@@ -26,7 +27,7 @@ final class StoreTrackingAttendanceRequest extends CompanyFormRequest {
             ],
             "start_date" => ["nullable", "date"],
             "end_date" => ["nullable", "date", "after:start_date"],
-            "observation" => ["nullable", "string", "max:500"],
+            "observation" => ["nullable", "string", SystemFormLimits::rule("trackingAttendance", "observation")],
         ];
 
     }
@@ -34,6 +35,13 @@ final class StoreTrackingAttendanceRequest extends CompanyFormRequest {
     protected function normalizedStringFields(): array {
 
         return ["start_date", "end_date", "observation"];
+
+    }
+
+
+    public function messages(): array {
+
+        return SystemFormLimits::messages("trackingAttendance") + parent::messages();
 
     }
 

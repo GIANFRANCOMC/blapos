@@ -4,10 +4,12 @@ En **Analítica → Indicadores → Rotación y reposición** se puede revisar e
 
 ## Consulta
 
+El periodo admite hasta 366 días inclusive. El máximo de **Hasta** y el mensaje del editor se calculan con el mismo límite de `AnalyticsPeriodRequest`.
+
 - **Periodo.** Desde y Hasta incluyen ambos días. La consulta inicial abarca los últimos 30 días, con un máximo de 366 días por consulta. El filtro de fechas se aplica a las salidas del Kardex. El saldo, el mínimo y la prioridad corresponden al inventario actual.
 - **Ubicación.** Sucursal y Almacén seleccionan ubicaciones activas dentro del alcance del perfil. Elegir una sucursal acota las opciones de almacén y limpia la selección si pertenecía a otra sucursal. Con ambas opciones en «Todos», el informe muestra una fila por producto y almacén permitido que tenga una posición de inventario activa.
 - **Reposición.** Agotado indica saldo igual o inferior a cero, también si falta un mínimo. Stock bajo indica un saldo positivo igual o inferior al mínimo. Stock saludable indica saldo por encima del mínimo. El orden inicial por prioridad muestra primero los agotados y bajos. **Solo productos por reponer** limita la consulta a esos estados. Un mínimo de cero aparece como **Sin mínimo**.
-- **Búsqueda y navegación.** Buscar aplica los filtros y recarga el listado. Limpiar restablece las opciones iniciales y confirma la acción. El resultado refleja la última búsqueda aplicada y la paginación usa sus mismos filtros. La tabla muestra hasta diez filas por página y presenta el total fuera del estado de carga.
+- **Búsqueda y navegación**. Buscar aplica los filtros y recarga el listado. Limpiar restablece las opciones iniciales y confirma la acción. **Anterior** y **Siguiente** conservan los filtros y el orden aplicados. La tabla muestra hasta diez filas y su recuento visible.
 - **Ordenado por.** Permite ordenar todos los resultados filtrados por prioridad de reposición o por nombre de producto en ambas direcciones.
 
 ## Datos y cálculo

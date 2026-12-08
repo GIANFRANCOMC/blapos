@@ -15,10 +15,16 @@ final class HttpErrorTenantOptionsRequest extends HttpErrorReadRequest {
     public function rules(): array {
 
         return [
-            "q" => ["nullable", "string", "max:100"],
+            ...PlatformFormFields::rules(PlatformFormFields::TENANT_OPTIONS),
             "per_page" => ["nullable", "integer", "between:1,25"],
             "cursor" => ["nullable", "string", "max:4096"],
         ];
+
+    }
+
+    public function messages(): array {
+
+        return PlatformFormFields::messages(PlatformFormFields::TENANT_OPTIONS);
 
     }
 

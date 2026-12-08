@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Organizations\Roles;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 use Illuminate\Validation\{Rule};
 
@@ -15,7 +16,7 @@ final class DuplicateRoleRequest extends CompanyFormRequest {
             "name" => [
                 "required",
                 "string",
-                "max:80",
+                SystemFormLimits::rule("roles", "name"),
                 Rule::unique("roles", "name"),
             ],
         ];
@@ -25,6 +26,12 @@ final class DuplicateRoleRequest extends CompanyFormRequest {
     protected function normalizedStringFields(): array {
 
         return ["name"];
+
+    }
+
+    public function messages(): array {
+
+        return SystemFormLimits::messages("roles") + parent::messages();
 
     }
 

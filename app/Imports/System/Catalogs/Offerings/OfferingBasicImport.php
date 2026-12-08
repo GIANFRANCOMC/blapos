@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Imports\System\Catalogs\Offerings;
 
 use App\Helpers\System\{Numbers};
+use App\Http\Requests\System\Catalogs\{ProductServiceValidation};
+use App\Http\Requests\System\Catalogs\Subscriptions\{SubscriptionValidationDefinition};
 use App\Models\System\Catalogs\{Item};
 use App\Services\System\Base\{InternalCodeService};
 use App\Services\System\Catalogs\Services\{ServiceService};
@@ -54,7 +56,8 @@ final class OfferingBasicImport implements SkipsEmptyRows, ToCollection, WithHea
                     "decimal" => Numbers::decimalError(),
                     "integer" => "Ingresa un número entero.",
                     "min" => "Debe ser mayor o igual al mínimo permitido.",
-                    "max" => "Supera el límite permitido.",
+                    "max.numeric" => "Ingresa :max o menos.",
+                    "max.string" => "Usa :max caracteres o menos.",
                     "unique" => "Ya existe un registro con este código interno.",
                     "in" => "Selecciona un tipo de duración válido.",
                     "regex" => "Contiene caracteres no permitidos.",
@@ -141,20 +144,24 @@ final class OfferingBasicImport implements SkipsEmptyRows, ToCollection, WithHea
 
     private function rules(): array {
 
+        $service = $this->type === Item::TYPE_SERVICE;
+        $codeLimit = $service ? ProductServiceValidation::INTERNAL_CODE_LENGTH : SubscriptionValidationDefinition::CODE_LIMIT;
+        $nameLimit = $service ? ProductServiceValidation::NAME_LENGTH : SubscriptionValidationDefinition::NAME_LIMIT;
+        $descriptionLimit = $service ? ProductServiceValidation::DESCRIPTION_LENGTH : SubscriptionValidationDefinition::DESCRIPTION_LIMIT;
         $rules = [
             "internal_code" => [
-                "bail", "required", "string", "max:50", 'regex:/\A[A-Za-z0-9._-]+\z/',
+                "bail", "required", "string", "max:".$codeLimit, 'regex:/\A'.ProductServiceValidation::INTERNAL_CODE_PATTERN.'\z/',
                 InternalCodeService::prefixRule($this->type),
                 Rule::unique("items", "internal_code")->where("type", $this->type),
             ],
-            "name" => ["required", "string", "max:100"],
-            "description" => ["nullable", "string", "max:100"],
+            "name" => ["required", "string", "max:".$nameLimit],
+            "description" => ["nullable", "string", "max:".$descriptionLimit],
             "price" => Numbers::numericRules(min: Numbers::decimalStep(), required: true),
         ];
 
-        if($this->type === Item::TYPE_SERVICE) {
+        if($service) {
 
-            $rules["estimated_duration_minutes"] = ["nullable", "integer", "min:1", "max:10080"];
+            $rules["estimated_duration_minutes"] = ["nullable", "integer", "min:".ProductServiceValidation::SERVICE_DURATION_MIN, "max:".ProductServiceValidation::SERVICE_DURATION_MAX];
 
         }else {
 

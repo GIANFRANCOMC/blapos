@@ -8,6 +8,11 @@
                 </header>
 
                 <div class="fg-product-detail__overview">
+                    <div class="fg-product-detail__section fg-product-detail__media">
+                        <h4 class="fg-section-title">Imágenes</h4>
+                        <CatalogImageGallery :urls="record.image_urls" :name="record.name" :kind="record.is_dish ? 'recipe' : 'product'"/>
+                    </div>
+
                     <section class="fg-product-detail__section" :aria-labelledby="`${modalId}-data`">
                         <h4 :id="`${modalId}-data`" class="fg-section-title">Datos del producto</h4>
                         <dl class="fg-product-detail__data">
@@ -21,11 +26,6 @@
                             <div v-if="record.description" class="fg-product-detail__full"><dt>Descripción</dt><dd>{{ record.description }}</dd></div>
                         </dl>
                     </section>
-
-                    <div class="fg-product-detail__section">
-                        <h4 class="fg-section-title">Imágenes</h4>
-                        <CatalogImageGallery :urls="record.image_urls" :name="record.name" :kind="record.is_dish ? 'recipe' : 'product'"/>
-                    </div>
                 </div>
 
                 <section class="fg-product-detail__section fg-product-detail__inventory" :aria-labelledby="`${modalId}-inventory`">
@@ -33,10 +33,9 @@
                     <template v-if="inventoryRows.length">
                         <div class="fg-stock-summary">
                             <span class="fg-help">{{ inventoryRows.length === 1 ? '1 almacén' : `${inventoryRows.length} almacenes` }}</span>
-                            <span v-if="summary.alerts" class="fg-badge fg-badge--warning">{{ summary.alerts === 1 ? '1 almacén con alerta' : `${summary.alerts} almacenes con alerta` }}</span>
                             <span class="fg-stock-summary__total">
                                 <span class="fg-help">Stock total</span>
-                                <strong><QuantityValue :value="summary.total" :unit="record.measurement_unit"/></strong>
+                                <strong><QuantityValue :value="stockTotal" :unit="record.measurement_unit"/></strong>
                             </span>
                         </div>
                         <ProductWarehouseInventory :rows="inventoryRows" :measurement-unit="record.measurement_unit"/>
@@ -58,7 +57,7 @@ import QuantityValue from "@System/Components/Generics/QuantityValue.vue";
 import StatusBadge from "@System/Components/Generics/StatusBadge.vue";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import ProductWarehouseInventory from "./ProductWarehouseInventory.vue";
-import {summarizeProductStock} from "./productInventory.js";
+import {productStockTotal} from "./productInventory.js";
 
 let modalInstances = 0;
 
@@ -80,8 +79,8 @@ export default {
         inventoryAvailable() {
             return Array.isArray(this.record?.warehouse_items);
         },
-        summary() {
-            return summarizeProductStock(this.record);
+        stockTotal() {
+            return productStockTotal(this.record);
         },
         inventoryRows() {
             if(!this.inventoryAvailable) return [];

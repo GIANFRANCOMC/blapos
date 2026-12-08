@@ -26,9 +26,9 @@ test("alertas muestra contexto, códigos y cantidades con paginación fuera del 
     assert.match(modal, /<\/InventoryTable>\s*<Paginator[^>]*:pagination="alerts"[^>]*:loading="loading"/);
     assert.match(table, /:class="\{'fg-table-scroll--records': scrollRecords\}"/);
     assert.match(css, /\.fg-table-scroll--records thead th \{ position: sticky;/);
-    assert.equal((modal.match(/:disabled="loading \|\| downloading \|\| !alerts\.total"/g) || []).length, 3);
+    assert.equal((modal.match(/:disabled="loading \|\| downloading \|\| !alerts\.data\?\.length"/g) || []).length, 3);
     assert.match(modal, /@click="\$emit\('download', 'pdf'\)"[\s\S]*?@click="\$emit\('download', 'excel'\)"/);
-    assert.match(state, /this\.stockAlerts = Requests\.emptyPagination\(\);/);
+    assert.match(state, /this\.stockAlerts = emptyCursorPagination\(\);/);
     assert.match(state, /searchStockAlerts\(value = this\.alertProductSearch\)[\s\S]*?listStockAlerts\(\{\}\)/);
     assert.match(state, /async listStockAlerts[\s\S]*?Alerts\.loading\(\{message: "Consultando alertas de stock"\}\)[\s\S]*?Requests\.get[\s\S]*?Alerts\.close\(\)/);
 });
@@ -56,7 +56,7 @@ test("PDF y Excel usan una consulta plana, permisos y descargas con Swal sin nav
     assert.match(permissions, /"stocks_management\.alerts\.export" => \["stocks_management\.stock\.index"\]/);
     assert.match(controller, /function exportAlerts\([\s\S]*?"export" => \["required", "in:excel,pdf"\][\s\S]*?new StockAlertsExport[\s\S]*?stockAlertsReportQuery[\s\S]*?StockAlertsPdfRenderer/);
     assert.match(controller, /function authorizedAlertWarehouse\([\s\S]*?AccessScopeService::canAccess/);
-    assert.match(service, /function getStockAlerts\([\s\S]*?stockAlertsQuery\([\s\S]*?\)->paginate\(\$perPage\)/);
+    assert.match(service, /function getStockAlerts\([\s\S]*?\$query = self::stockAlertsQuery\([\s\S]*?SystemListPagination::paginate\(\$query, \$perPage/);
     assert.match(service, /function stockAlertsQuery\([\s\S]*?join\("warehouse_items as alert_warehouse_items"[\s\S]*?warehouseItem\.item\.measurementUnit:id,abbreviation/);
     assert.match(service, /function stockAlertsReportQuery\([\s\S]*?DB::table\("items as products"\)[\s\S]*?leftJoinSub\(\$stock[\s\S]*?COALESCE\(stock\.quantity, 0\) <= 0[\s\S]*?products\.barcode[\s\S]*?units\.abbreviation as unit_abbreviation/);
     assert.match(excel, /implements FromQuery[\s\S]*?stockAlertsReportQuery[\s\S]*?function map\(/);

@@ -19,31 +19,35 @@ export function validateField(value, rules, fieldName = "") {
     const label = typeof fieldName === "string" ? fieldName.trim() : "";
     const context = label ? ` en «${label}»` : "";
 
-    if (rules.required && !Utils.isDefined({ value })) {
+    const isDefined = rules.contract === true
+        ? candidate => candidate !== null && candidate !== undefined && candidate !== "" && (!Array.isArray(candidate) || candidate.length > 0)
+        : candidate => Utils.isDefined({value: candidate});
+
+    if (rules.required && !isDefined(value)) {
         errors.push(validationMessage(rules, "required", label ? `Completa «${label}».` : "Completa este campo."));
     }
 
-    if (rules.email && Utils.isDefined({ value }) && !Utils.isValidEmail(value)) {
+    if (rules.email && isDefined(value) && !Utils.isValidEmail(value)) {
         errors.push(validationMessage(rules, "email", `Ingresa un correo electrónico válido${context}.`));
     }
 
-    if (rules.url && Utils.isDefined({ value }) && !Utils.isValidUrl(value)) {
+    if (rules.url && isDefined(value) && !Utils.isValidUrl(value)) {
         errors.push(validationMessage(rules, "url", `Ingresa una dirección web válida${context}.`));
     }
 
-    if (rules.ip && Utils.isDefined({ value }) && !Utils.isValidIp(value)) {
+    if (rules.ip && isDefined(value) && !Utils.isValidIp(value)) {
         errors.push(validationMessage(rules, "ip", `Ingresa una dirección IP válida${context}.`));
     }
 
-    if (rules.number && Utils.isDefined({ value }) && !Utils.isNumber({ value, minValue: rules.min ?? 0 })) {
+    if (rules.number && isDefined(value) && !Utils.isNumber({ value, minValue: rules.min ?? 0 })) {
         errors.push(validationMessage(rules, "number", `Ingresa un número válido${context}.`));
     }
 
-    if (rules.min !== undefined && rules.min !== null && Utils.isDefined({ value }) && Number(value) < rules.min) {
+    if (rules.min !== undefined && rules.min !== null && isDefined(value) && Number(value) < rules.min) {
         errors.push(validationMessage(rules, "min", `Ingresa ${rules.min} o más${context}.`));
     }
 
-    if (rules.max !== undefined && rules.max !== null && Utils.isDefined({ value }) && Number(value) > rules.max) {
+    if (rules.max !== undefined && rules.max !== null && isDefined(value) && Number(value) > rules.max) {
         errors.push(validationMessage(rules, "max", `Ingresa ${rules.max} o menos${context}.`));
     }
 
@@ -59,11 +63,11 @@ export function validateField(value, rules, fieldName = "") {
     }
 
     // Solo validar longitud si no hay error custom (formato básico correcto)
-    if (rules.minLength && Utils.isDefined({ value }) && countTextLength(value, rules.lengthUnit) < rules.minLength) {
+    if (rules.minLength && isDefined(value) && countTextLength(value, rules.lengthUnit) < rules.minLength) {
         errors.push(validationMessage(rules, "minLength", `Ingresa al menos ${rules.minLength} caracteres${context}.`));
     }
 
-    if (rules.maxLength && Utils.isDefined({ value }) && countTextLength(value, rules.lengthUnit) > rules.maxLength) {
+    if (rules.maxLength && isDefined(value) && countTextLength(value, rules.lengthUnit) > rules.maxLength) {
         errors.push(validationMessage(rules, "maxLength", `Usa ${rules.maxLength} caracteres o menos${context}.`));
     }
 

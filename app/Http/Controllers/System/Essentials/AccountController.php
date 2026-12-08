@@ -27,6 +27,7 @@ final class AccountController extends BaseController {
         $company = app(TenantCompanyContext::class)->get()->loadMissing("identityDocumentType");
         return response()->json([
             "account" => $this->accountData($account),
+            "validation" => UpdateAccountRequest::validationContract(),
             "company" => [
                 "name" => $company->legal_name ?: $company->commercial_name ?: "Empresa",
                 "document_type" => $company->identityDocumentType?->name,

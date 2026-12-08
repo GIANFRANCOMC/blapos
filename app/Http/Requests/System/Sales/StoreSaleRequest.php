@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Sales;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Helpers\System\{ApiResponse};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 use App\Rules\System\Defaults\{ExistsInTenant};
@@ -61,11 +62,11 @@ class StoreSaleRequest extends CompanyFormRequest {
             "delivery_mode" => "nullable|in:immediate,pending",
             "delivery_method_id" => ["nullable", "integer", new ExistsInTenant("sale_delivery_methods", ["status" => "active"], "La modalidad de entrega no pertenece a la empresa.")],
             "delivery_status" => "required|in:pending,delivered",
-            "delivery_observation" => "nullable|string|max:500",
+            "delivery_observation" => "nullable|string|".SystemFormLimits::rule("sale", "delivery_observation"),
             "payment_modality" => "nullable|in:paid_now,cash_on_delivery,installments",
-            "installment_count" => "required_if:payment_modality,installments|nullable|integer|min:1|max:120",
+            "installment_count" => "required_if:payment_modality,installments|nullable|integer|".SystemFormLimits::rule("sale", "installment_count", "min")."|".SystemFormLimits::rule("sale", "installment_count", "max"),
             "first_due_date" => "required_if:payment_modality,installments|nullable|date|after_or_equal:issue_date",
-            "observation" => "nullable|string|max:300",
+            "observation" => "nullable|string|".SystemFormLimits::rule("sale", "observation"),
             "taxes" => "nullable|array|max:20",
             "taxes.*.tax_id" => "required_with:taxes|integer",
             "taxes.*.rate" => "nullable|numeric|min:0|max:$maxValue|$decimalRule",
@@ -74,12 +75,12 @@ class StoreSaleRequest extends CompanyFormRequest {
             "taxes.*.is_required" => "nullable|boolean",
             "taxes.*.quantity" => "nullable|integer|min:1|max:$maxValue",
             "taxes.*.amount" => "nullable|numeric|min:-$maxValue|max:$maxValue|$decimalRule",
-            "payments" => "nullable|array|max:20",
+            "payments" => "nullable|array|".SystemFormLimits::rule("sale", "payments", "maxItems"),
             "payments.*.payment_method_id" => "required_with:payments|integer",
             "payments.*.payment_method_variant_id" => "nullable|integer",
             "payments.*.amount" => "required_with:payments|numeric|gt:0|max:$maxValue|$decimalRule",
-            "payments.*.reference" => "nullable|string|max:100",
-            "payments.*.note" => "nullable|string|max:300",
+            "payments.*.reference" => "nullable|string|".SystemFormLimits::rule("sale", "payments.*.reference"),
+            "payments.*.note" => "nullable|string|".SystemFormLimits::rule("sale", "payments.*.note"),
             // Details
             "details" => "required|array",
             "details.*.item_id" => "required|integer",
@@ -95,7 +96,7 @@ class StoreSaleRequest extends CompanyFormRequest {
             "details.*.commission_type" => "nullable|in:none,percentage,fixed",
             "details.*.commission_value" => "nullable|numeric|min:0|max:$maxValue|$decimalRule",
             "details.*.commission_amount" => "nullable|numeric|min:0|max:$maxValue|$decimalRule",
-            "details.*.observation" => "nullable|string|max:300",
+            "details.*.observation" => "nullable|string|".SystemFormLimits::rule("sale", "details.*.observation"),
             "details.*.extras" => "nullable|array",
             "details.*.extras.duration_type" => "nullable|in:hour,day,today,month,year",
             "details.*.extras.duration_value" => "nullable|integer|min:1|max:$maxValue",
@@ -103,7 +104,7 @@ class StoreSaleRequest extends CompanyFormRequest {
             "details.*.extras.end_date" => "nullable|date|after_or_equal:details.*.extras.start_date",
             "details.*.extras.set_end_of_day" => "nullable|boolean",
             "details.*.extras.force" => "nullable|boolean",
-            "details.*.extras.observation" => "nullable|string|max:300",
+            "details.*.extras.observation" => "nullable|string|".SystemFormLimits::rule("sale", "details.*.extras.observation"),
             "details.*.extras.recipe_options" => "nullable|array|max:50",
             "details.*.extras.recipe_options.*.option_id" => "required_with:details.*.extras.recipe_options|integer",
             "details.*.extras.recipe_options.*.portions" => "nullable|integer|min:1|max:100",
@@ -116,7 +117,7 @@ class StoreSaleRequest extends CompanyFormRequest {
 
     public function messages(): array {
 
-        return [
+        return SystemFormLimits::messages("sale") + [
             "details.required" => "Agrega al menos un producto, servicio o membresía.",
             "details.*.quantity.required" => "La cantidad es obligatoria.",
             "details.*.quantity.numeric" => "La cantidad debe ser un número válido.",

@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {emptyPagination} from "../../resources/js/System/Helpers/ListState.js";
+import {cursorRequest, emptyCursorPagination, hasListCursor} from "../../resources/js/System/Helpers/CursorPagination.js";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
-function alertsRequest() {
+function alertsRequest({
+    download = async () => ({bool: true}),
+    showExportReady = async () => {}
+} = {}) {
     const events = [];
     const requests = [];
     let resolveRequest;
@@ -13,15 +17,14 @@ function alertsRequest() {
     const source = read("resources/js/System/Pages/Warehouses/inventory/inventoryState.js");
     const dependencies = {};
     for(const match of source.matchAll(/^import (.+) from ".*";$/gm)) {
-        const name = match[1].replace("* as ", "").replace(/[{}\s]/g, "");
-        dependencies[name] = {};
+        for(const name of match[1].replace("* as ", "").replace(/[{}\s]/g, "").split(",")) dependencies[name] = {};
     }
     const context = {
         appliedFilters: {warehouse: {code: 1}},
         requestVersion: 1,
         loadingStock: false,
         loadingAlerts: false,
-        stockAlerts: {total: 0, data: []},
+        stockAlerts: emptyCursorPagination(),
         appliedAlertProductSearch: "",
         alertProductSearch: "",
         alertMinimumStatus: {code: ""},
@@ -32,6 +35,11 @@ function alertsRequest() {
     dependencies.Alerts = {
         loading() { events.push("loading"); },
         close() { events.push("close"); },
+        async showExportReady(options) {
+            events.push(`ready:${options.format}`);
+            await showExportReady(options);
+        },
+        toastrs({subtitle}) { events.push(`error:${subtitle}`); },
         modals({id}) {
             assert.equal(id, "inventoryStockAlertsModal");
             assert.equal(context.loadingAlerts, false);
@@ -50,10 +58,12 @@ function alertsRequest() {
             });
         },
         async download(options) {
+            events.push("download");
             requests.push(options);
-            return {bool: true};
+            return download(options);
         }
     };
+    Object.assign(dependencies, {cursorRequest, emptyCursorPagination, hasListCursor});
     const component = new Function(...Object.keys(dependencies), source
         .replace(/^import .*;\s*$/gm, "")
         .replace("export default", "return"))(...Object.values(dependencies));
@@ -82,14 +92,16 @@ test("Stock mínimo conserva el filtro aplicado en búsqueda, paginación y desc
         assert.equal(request.requests[0].data.product_search, "tuerca");
         assert.equal(request.requests[0].data.minimum_status, minimum);
         assert.equal(request.requests[0].data.per_page, 10);
-        request.respond({bool: true, data: {total: 10, data: [{id: 1}]}});
+        assert.equal(request.requests[0].data.pagination, "cursor");
+        request.respond({bool: true, data: {...emptyCursorPagination(), count: 1, data: [{id: 1}]}});
         await request.pending;
 
-        const page = request.run({url: "/alerts?page=2"});
+        const page = request.run({url: "/alerts?cursor=NEXT"});
+        assert.equal(request.requests[1].data.cursor, "NEXT");
         assert.equal(request.requests[1].data.minimum_status, minimum);
         assert.equal(request.requests[1].data.per_page, 10);
         assert.equal(request.requests[1].data.product_search, "tuerca");
-        request.respond({bool: true, data: {total: 10, data: [{id: 2}]}});
+        request.respond({bool: true, data: {...emptyCursorPagination(), count: 1, data: [{id: 2}]}});
         await page;
 
         request.context.alertMinimumStatus = {code: "draft-change"};
@@ -99,7 +111,8 @@ test("Stock mínimo conserva el filtro aplicado en búsqueda, paginación y desc
         assert.equal(request.requests.at(-1).data.sort_direction, "asc");
         assert.equal(request.requests.at(-1).data.minimum_status, minimum);
         assert.equal(request.requests.at(-1).data.product_search, "tuerca");
-        request.respond({bool: true, data: {total: 10, data: [{id: 1}]}});
+        assert.equal(request.requests.at(-1).data.cursor, undefined);
+        request.respond({bool: true, data: {...emptyCursorPagination(), count: 1, data: [{id: 1}]}});
         await reordered;
 
         for(const format of ["pdf", "excel"]) {
@@ -108,8 +121,33 @@ test("Stock mínimo conserva el filtro aplicado en búsqueda, paginación y desc
             assert.equal(request.requests.at(-1).data.product_search, "tuerca");
             assert.equal(request.requests.at(-1).data.export, format);
             assert.equal(request.requests.at(-1).data.sort_direction, "asc");
+            assert.equal(request.requests.at(-1).data.cursor, undefined);
+            assert.equal(request.requests.at(-1).expectedFormat, format === "pdf" ? "PDF" : "Excel");
         }
     }
+});
+
+test("las descargas de alertas cierran la carga antes de confirmar el formato y mantienen el bloqueo hasta cerrar", async () => {
+    let dismiss;
+    const request = alertsRequest({showExportReady: () => new Promise(resolve => { dismiss = resolve; })});
+    request.context.stockAlerts = {...emptyCursorPagination(), data: [{id: 1}], count: 1};
+    const pending = request.download("pdf");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(request.events, ["loading", "download", "close", "ready:PDF"]);
+    assert.equal(request.context.downloadingAlerts, true);
+    await request.download("excel");
+    assert.equal(request.requests.length, 1);
+    dismiss();
+    await pending;
+    assert.equal(request.context.downloadingAlerts, false);
+});
+
+test("un fallo al descargar alertas cierra la carga y conserva el mensaje sin confirmación", async () => {
+    const request = alertsRequest({download: async () => ({bool: false, data: {msg: "Acceso denegado."}})});
+    request.context.stockAlerts = {...emptyCursorPagination(), data: [{id: 1}], count: 1};
+    await request.download("excel");
+    assert.deepEqual(request.events, ["loading", "download", "close", "error:Acceso denegado."]);
+    assert.equal(request.context.downloadingAlerts, false);
 });
 
 test("Ver alertas mantiene cerrada la modal durante la consulta y la abre con los resultados", async () => {
@@ -120,7 +158,7 @@ test("Ver alertas mantiene cerrada la modal durante la consulta y la abre con lo
     assert.equal(request.context.loadingAlerts, true);
     await request.run({showModal: true});
     assert.deepEqual(request.events, ["loading", "request"]);
-    const data = {total: 1, data: [{id: 10}], links: []};
+    const data = {...emptyCursorPagination(), count: 1, data: [{id: 10}]};
     request.respond({bool: true, data});
     await pending;
     assert.equal(request.context.stockAlerts, data);
@@ -128,7 +166,7 @@ test("Ver alertas mantiene cerrada la modal durante la consulta y la abre con lo
 });
 
 test("una respuesta vacía o fallida abre la modal después del loader con su estado correspondiente", async () => {
-    for(const result of [{bool: true, data: {total: 0, data: []}}, {bool: false, data: {msg: "Error de consulta"}}, null]) {
+    for(const result of [{bool: true, data: emptyCursorPagination()}, {bool: false, data: {msg: "Error de consulta"}}, null]) {
         const request = alertsRequest();
         const pending = request.run({showModal: true});
         await Promise.resolve();
@@ -137,7 +175,7 @@ test("una respuesta vacía o fallida abre la modal después del loader con su es
         await pending;
         assert.deepEqual(request.events.slice(-3), ["close", "render", "modal"]);
         if(!result?.bool) assert.ok(request.context.stockAlertsError);
-        else assert.equal(request.context.stockAlerts.total, 0);
+        else assert.equal(request.context.stockAlerts.count, 0);
     }
 });
 
@@ -147,18 +185,18 @@ test("una respuesta de un contexto anterior no abre la modal de alertas", async 
         const pending = request.run({showModal: true});
         await Promise.resolve();
         change(request.context);
-        request.respond({bool: true, data: {total: 1, data: [{id: 10}]}});
+        request.respond({bool: true, data: {...emptyCursorPagination(), count: 1, data: [{id: 10}]}});
         await pending;
         assert.equal(request.events.includes("modal"), false);
-        assert.equal(request.context.stockAlerts.total, 0);
+        assert.equal(request.context.stockAlerts.count, 0);
     }
 });
 
 test("buscar y paginar alertas actualiza los datos sin solicitar otra apertura", async () => {
-    for(const options of [{}, {url: "/alerts?page=2"}]) {
+    for(const options of [{}, {url: "/alerts?cursor=NEXT"}]) {
         const request = alertsRequest();
         const pending = request.run(options);
-        request.respond({bool: true, data: {total: 0, data: []}});
+        request.respond({bool: true, data: emptyCursorPagination()});
         await pending;
         assert.deepEqual(request.events, ["loading", "request", "close"]);
     }
@@ -171,7 +209,7 @@ test("cada apertura de alertas restablece los filtros antes de consultar y limpi
         request.context.alertMinimumStatus = {code: "configured"};
         request.context.appliedAlertProductSearch = "búsqueda anterior";
         request.context.appliedAlertMinimumStatus = "unconfigured";
-        request.context.stockAlerts = {data: [{id: 88}], total: 10};
+        request.context.stockAlerts = {...emptyCursorPagination(), data: [{id: 88}], count: 1};
         const pending = request.run({showModal: true});
         assert.deepEqual(request.context.stockAlerts.data, []);
         await Promise.resolve();
@@ -179,7 +217,7 @@ test("cada apertura de alertas restablece los filtros antes de consultar y limpi
         assert.equal(request.context.alertMinimumStatus.code, "");
         assert.equal(request.requests.at(-1).data.product_search, "");
         assert.equal(request.requests.at(-1).data.minimum_status, "");
-        request.respond({bool: true, data: {data: [{id: opening}], total: 1}});
+        request.respond({bool: true, data: {...emptyCursorPagination(), data: [{id: opening}], count: 1}});
         await pending;
     }
 });
@@ -190,15 +228,18 @@ test("paginar alertas conserva los filtros aplicados hasta pulsar Buscar", async
     request.context.appliedAlertMinimumStatus = "configured";
     request.context.alertProductSearch = " actual ";
     request.context.alertMinimumStatus = {code: "unconfigured"};
-    const pending = request.run({url: "/alerts?page=2&product_search=anterior"});
+    const pending = request.run({url: "https://example.test/maliciosa?cursor=NEXT&product_search=distinto"});
+    assert.equal(request.requests[0].route, "/alerts");
+    assert.equal(request.requests[0].data.cursor, "NEXT");
     assert.equal(request.requests[0].data.product_search, "anterior");
     assert.equal(request.requests[0].data.minimum_status, "configured");
-    request.respond({bool: true, data: {data: [], total: 0}});
+    request.respond({bool: true, data: emptyCursorPagination()});
     await pending;
     request.search();
     assert.equal(request.requests[1].data.product_search, "actual");
     assert.equal(request.requests[1].data.minimum_status, "unconfigured");
-    request.respond({bool: true, data: {data: [], total: 0}});
+    assert.equal(request.requests[1].data.cursor, undefined);
+    request.respond({bool: true, data: emptyCursorPagination()});
     await request.pending;
 });
 
@@ -215,7 +256,7 @@ test("las alertas se consultan al abrirlas y muestran un único listado con pagi
     assert.match(button, /title="Ver alertas" data-bs-toggle="tooltip" @click="viewStockAlerts"/);
     assert.doesNotMatch(button, /data-bs-target/);
     assert.match(page, /viewStockAlerts\(event\)[\s\S]*?dismissTooltip\(event\.currentTarget\)[\s\S]*?this\.listStockAlerts\(\{showModal: true\}\)/);
-    assert.match(state, /async listStockAlerts[\s\S]*?type: "alerts"[\s\S]*?status: "open"/);
+    assert.match(state, /async listStockAlerts[\s\S]*?inventoryPage\("alerts", url,[\s\S]*?status: "open"/);
     assert.match(modal, /<FormModal modal-id="inventoryStockAlertsModal" title="Alertas de stock"[^>]*modal-size="modal-xl"/);
     assert.match(modal, /<InventoryTable[^>]*scroll-records[\s\S]*?v-for="alert in alerts\.data"[\s\S]*?<\/InventoryTable>\s*<Paginator[^>]*:pagination="alerts"[^>]*:loading="loading"/);
 });

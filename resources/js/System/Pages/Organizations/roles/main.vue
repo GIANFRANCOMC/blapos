@@ -60,7 +60,10 @@
                             <tr class="fg-table__state" v-if="loading" role="row">
                                 <td colspan="5" role="cell"><FgListLoading label="Buscando perfiles de acceso…"/></td>
                             </tr>
-                            <template v-else-if="records.total > 0">
+                            <tr v-else-if="listFailed" class="fg-table__state" role="row">
+                                <td colspan="5" role="cell"><FgEmptyState state="error" title="No se pudieron cargar los perfiles" description="Vuelve a intentar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="listRoles()">Volver a intentar</button></FgEmptyState></td>
+                            </tr>
+                            <template v-else-if="records.data?.length > 0">
                                 <tr v-for="role in records.data" :key="role.id" role="row">
                                     <td role="cell" class="fg-record-table__identity">
                                         <strong class="fg-roles__name">{{ role.name }}</strong>
@@ -99,7 +102,7 @@
                 </ResponsiveTable>
             </section>
 
-            <Paginator :links="records.links" :pagination="records" :loading="loading" @clickPage="listRoles"/>
+            <Paginator cursor :has-cursor="listHasCursor" :failed="listFailed" :links="records.links" :pagination="records" :loading="loading" @clickPage="listRoles"/>
         </main>
     </InitialLoadTransition>
 
@@ -123,7 +126,7 @@
                             title="Nombre del perfil"
                             :titleClass="[config.forms.classes.title]"
                             isRequired
-                            maxlength="80"
+                            v-bind="systemFieldAttrs('roles', 'name')"
                             showCharCounter
                             hasTextBottom
                             :textBottomInfo="firstError(errors.name)"
@@ -296,6 +299,10 @@
 </template>
 
 <script>
+import {bindSystemTextLimit, systemFieldAttrs, systemFormBound, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {truncateText} from "@/Shared/TextLength.js";
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {cursorRequest, emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
@@ -314,8 +321,16 @@ import StatusBadge from "@System/Components/Generics/StatusBadge.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
 import RolesSkeleton from "./RolesSkeleton.vue";
 
+const ROLE_LABELS = {
+    name: "Nombre del perfil", status: "Estado", is_full_access: "Acceso completo",
+    permissions: "Permisos", sub_section_ids: "Permisos", branch_ids: "Sucursales permitidas",
+    cash_register_ids: "Cajas permitidas", warehouse_ids: "Almacenes permitidos",
+    branch_scope_mode: "Alcance de sucursales", cash_register_scope_mode: "Alcance de cajas",
+    warehouse_scope_mode: "Alcance de almacenes"
+};
+
 export default {
-    mixins: [EntityFormFeedback],
+    mixins: [LatestListRequestMixin, EntityFormFeedback],
     components: {ListOrderSelect, ResponsiveTable, FgListLoading, FgEmptyState, FgPageHeader, SearchButton, InitialLoadTransition, SearchInput, StatusBadge, TableActionsDropdown, RolesSkeleton},
     async mounted() {
         navbarItem("menu-parent-configuration", {addClass: "open"});
@@ -332,10 +347,12 @@ export default {
     data() {
         return {
             loading: false,
+            listHasCursor: false,
+            listFailed: false,
             initialLoading: true,
             saving: false,
             editingId: null,
-            records: {total: 0, data: []},
+            records: emptyCursorPagination(),
             appliedFilters: null,
             sortDirection: "asc",
             filters: {word: ""},
@@ -365,6 +382,7 @@ export default {
         };
     },
     methods: {
+        systemFieldAttrs,
         defaultForm() {
             return {
                 name: "",
@@ -400,17 +418,25 @@ export default {
         },
         async listRoles({url = null, applyFilters = false} = {}) {
             if(applyFilters || !this.appliedFilters) this.appliedFilters = {...this.filters};
+            const ticket = this.beginEntityListRequest();
+            const request = cursorRequest(this.config.entity.routes.list, applyFilters ? null : url, {
+                pagination: "cursor", per_page: 10, word: this.appliedFilters.word, sort_direction: this.sortDirection
+            });
+            this.listHasCursor = Boolean(request.data.cursor);
             this.loading = true;
-
+            this.listFailed = false;
             try {
-                this.records = Requests.emptyPagination();
-                const result = await Requests.get({
-                    route: url || this.config.entity.routes.list,
-                    data: {word: this.appliedFilters.word, sort_direction: this.sortDirection}
-                });
-                this.records = result?.bool ? (result.data || Requests.emptyPagination()) : Requests.emptyPagination();
+                this.records = emptyCursorPagination();
+                const result = await Requests.get({...request, signal: ticket.signal});
+                if(!ticket.current()) return;
+                this.listFailed = !result?.bool;
+                this.records = result?.bool ? (result.data || emptyCursorPagination()) : emptyCursorPagination();
+            } catch {
+                if(ticket.current()) this.listFailed = true;
             } finally {
+                if(!ticket.current()) return;
                 this.loading = false;
+                this.entityListRequest.finish(ticket);
             }
         },
         openModal(role = null) {
@@ -562,11 +588,19 @@ export default {
                     branch_scope_mode: this.form.isFullAccess ? "all" : this.form.branchScopeMode,
                     cash_register_scope_mode: this.form.isFullAccess ? "all" : this.form.cashRegisterScopeMode,
                     warehouse_scope_mode: this.form.isFullAccess ? "all" : this.form.warehouseScopeMode,
-                    branch_ids: this.optionIds(this.form.branches),
-                    cash_register_ids: this.optionIds(this.form.cashRegisters),
-                    warehouse_ids: this.optionIds(this.form.warehouses),
                     status: this.form.status?.code
                 };
+                for(const scope of this.scopeDefinitions) {
+                    if(data[scope.apiModeField] === "restricted") {
+                        data[scope.errorField] = this.optionIds(this.form[scope.selectionField]);
+                    }
+                }
+                this.errors = systemFormLimitErrors("roles", data);
+                if(Object.keys(this.errors).length) {
+                    this.saving = false;
+                    await this.presentEntityErrors(this.errors, {feedback, modalId: "roleModal", labels: ROLE_LABELS});
+                    return;
+                }
                 const result = this.editingId
                     ? await Requests.patch({route: this.config.entity.routes.store, id: this.editingId, data})
                     : await Requests.post({route: this.config.entity.routes.store, data});
@@ -585,7 +619,7 @@ export default {
                 this.errors = result?.errors || result?.data?.errors || {};
                 if(result?.code === 422 && Object.keys(this.errors).length) {
                     this.saving = false;
-                    await this.presentEntityErrors(this.errors, {feedback, modalId: "roleModal", labels: {name: "Nombre del perfil", status: "Estado", is_full_access: "Acceso completo", permissions: "Permisos", sub_section_ids: "Permisos", branch_ids: "Sucursales permitidas", cash_register_ids: "Cajas permitidas", warehouse_ids: "Almacenes permitidos", branch_scope_mode: "Alcance de sucursales", cash_register_scope_mode: "Alcance de cajas", warehouse_scope_mode: "Alcance de almacenes"}});
+                    await this.presentEntityErrors(this.errors, {feedback, modalId: "roleModal", labels: ROLE_LABELS});
                 } else {
                     await feedback.close();
                     Alerts.generateAlert({type: "error", msgContent: result?.data?.msg || "No pudimos confirmar el guardado. Consulta el listado antes de volver a guardar."});
@@ -650,10 +684,10 @@ export default {
                 input: "text",
                 inputValue: this.suggestDuplicateName(role),
                 inputAttributes: {
-                    maxlength: 80,
                     autocapitalize: "off",
                     autocomplete: "off"
                 },
+                didOpen: () => bindSystemTextLimit(Swal.getInput(), "roles", "name"),
                 allowOutsideClick: false,
                 allowEscapeKey: false,
                 showCancelButton: true,
@@ -670,11 +704,8 @@ export default {
                 },
                 inputValidator: value => {
                     const name = String(value || "").trim();
-
-                    if(!name) return "Ingresa el nombre del nuevo perfil.";
-                    if(name.length > 80) return "El nombre no debe superar 80 caracteres.";
-
-                    return null;
+                    const errors = systemFormLimitErrors("roles", {name}, {fields: ["name"]});
+                    return errors.name?.[0] || errors._form?.[0] || null;
                 }
             });
 
@@ -709,14 +740,15 @@ export default {
             });
         },
         suggestDuplicateName(role) {
-            const baseName = `Copia de ${role.name || "perfil"}`.slice(0, 80);
+            const limit = systemFormBound("roles", "name");
+            const baseName = truncateText(`Copia de ${role.name || "perfil"}`, limit, "codePoint");
             const existingNames = (this.records.data || []).map(record => String(record.name || "").toLowerCase());
 
             if(!existingNames.includes(baseName.toLowerCase())) return baseName;
 
             for(let index = 2; index <= 20; index++) {
                 const suffix = ` ${index}`;
-                const candidate = `${baseName.slice(0, 80 - suffix.length)}${suffix}`;
+                const candidate = `${truncateText(baseName, limit - suffix.length, "codePoint")}${suffix}`;
 
                 if(!existingNames.includes(candidate.toLowerCase())) return candidate;
             }
@@ -828,6 +860,7 @@ export default {
                     title: "Restringir sucursales",
                     help: "El perfil solo podrá operar en las sucursales seleccionadas.",
                     modeField: "branchScopeMode",
+                    apiModeField: "branch_scope_mode",
                     selectionField: "branches",
                     errorField: "branch_ids",
                     options: this.branchOptions,
@@ -838,6 +871,7 @@ export default {
                     title: "Restringir cajas",
                     help: "Aplica a apertura, cierre, movimientos y ventas POS.",
                     modeField: "cashRegisterScopeMode",
+                    apiModeField: "cash_register_scope_mode",
                     selectionField: "cashRegisters",
                     errorField: "cash_register_ids",
                     options: this.cashRegisterOptions,
@@ -848,6 +882,7 @@ export default {
                     title: "Restringir almacenes",
                     help: "Aplica a existencias, compras, ventas y traslados.",
                     modeField: "warehouseScopeMode",
+                    apiModeField: "warehouse_scope_mode",
                     selectionField: "warehouses",
                     errorField: "warehouse_ids",
                     options: this.warehouseOptions,

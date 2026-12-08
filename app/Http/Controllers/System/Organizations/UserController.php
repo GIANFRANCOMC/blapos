@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\System\Organizations;
 
+use App\Services\System\Pagination\{SystemListPagination};
+
 use App\Exports\System\Organizations\{UserImportTemplateExport, UserListExport};
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
+use App\Http\Requests\System\Catalogs\{CatalogImportValidation};
 use App\Http\Requests\System\Organizations\Users\{ChangeUserPasswordRequest, ImportUsersRequest, RegisterUserFingerprintRequest, StoreUserRequest, UpdateUserRequest};
 use App\Imports\System\Organizations\{UserImport};
 use App\Models\System\Organizations\{AuthenticationEvent};
@@ -35,7 +38,11 @@ class UserController extends BaseController {
 
         $page = $this->getPage($request);
 
-        return UserConfigService::getInitParams($page, $this->getUserId());
+        $params = clone UserConfigService::getInitParams($page, $this->getUserId());
+        $params->config = clone $params->config;
+        $params->config->importValidation = CatalogImportValidation::forClient() + ["maxRows" => UserImport::MAX_ROWS];
+
+        return $params;
 
     }
 
@@ -188,15 +195,14 @@ class UserController extends BaseController {
         }
 
         $direction = ($this->getSortableFilters($request)["sort_direction"] ?? null) === "asc" ? "asc" : "desc";
-        $events = AuthenticationEvent::query()
+        $events = SystemListPagination::paginate(AuthenticationEvent::query()
             ->where("user_id", $user->id)
             ->when($request->input("event_type"), fn($query, $eventType) => $query->where("event_type", $eventType))
             ->when($request->input("result"), fn($query, $result) => $query->where("result", $result))
             ->when($request->input("date_from"), fn($query, $date) => $query->where("occurred_at", ">=", Utilities::startOfDay($date)))
             ->when($request->input("date_to"), fn($query, $date) => $query->where("occurred_at", "<=", Utilities::endOfDay($date)))
             ->orderBy("occurred_at", $direction)
-            ->orderBy("id", $direction)
-            ->paginate($this->getPerPage($request));
+            ->orderBy("id", $direction), $this->getPerPage($request));
 
         return response()->json([
             "bool" => true,

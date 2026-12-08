@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFile} from "node:fs/promises";
 import {
-    errorExportFilters, errorExportSnapshot, ensureErrorExportResponse, isErrorExportActive,
+    errorExportFilters, errorExportSnapshot, ensureErrorExportResponse, isErrorExportActive, isErrorExportReady,
     errorExportMessage, errorExportFailure, errorExportRetryDelay, readErrorExportId, createErrorExportWorkflow
 } from "../../resources/js/Platform/httpErrorExports.js";
 
@@ -20,6 +20,7 @@ const job = (values = {}) => ({
     id, status: "queued", rows: 0, bytes: 3, context: tenantA, filters,
     expires_at: "2099-12-01T17:00:00.000000Z", download_url: null, failure_code: null, error_id: null, ...values
 });
+const readyJob = (values = {}) => job({status: "ready", bytes: 103, download_url: `${baseUrl}/${id}/download`, ...values});
 const response = data => ({data: {data}, headers: {"content-type": "application/json"}});
 const validate = (value, expected = {}) => ensureErrorExportResponse(response(value), {baseUrl, origin, ...expected});
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return {promise, resolve}; };
@@ -28,14 +29,16 @@ function fixture(client = {}) {
     let timerId = 0;
     const timers = new Map();
     const changes = [];
+    const ready = [];
     const storage = makeStorage();
     let expired = 0;
     const workflow = createErrorExportWorkflow({
         client, baseUrl, tenantApi, origin, storage,
-        onChange: state => changes.push(state), onSessionExpired: () => { expired++; },
+        onChange: state => changes.push(state), onReady: job => ready.push({job, published: changes.at(-1)}),
+        onSessionExpired: () => { expired++; },
         setTimer: (callback, delay) => { timers.set(++timerId, {callback, delay}); return timerId; }, clearTimer: value => timers.delete(value)
     });
-    return {workflow, storage, timers, changes, expired: () => expired,
+    return {workflow, storage, timers, changes, ready, expired: () => expired,
         runTimer() { const [id, timer] = timers.entries().next().value; timers.delete(id); return timer.callback(); }};
 }
 
@@ -109,15 +112,101 @@ test("progreso acotado llega a archivo listo sin leer el CSV ni descargarlo auto
         return response(job());
     }});
     await f.workflow.start(snapshot());
+    assert.equal(f.ready.length, 0);
     await f.workflow.advance();
     assert.equal(f.workflow.state().job.rows, "1000");
+    assert.equal(f.ready.length, 0);
     await f.workflow.advance();
     assert.equal(f.workflow.state().job.rows, "1000000");
     assert.equal(f.workflow.state().job.download_url, `${baseUrl}/${id}/download`);
     assert.equal(isErrorExportActive(f.workflow.state().job), false);
+    assert.equal(f.ready.length, 1);
+    assert.equal(f.ready[0].job.id, id);
+    assert.equal(isErrorExportReady(f.ready[0].published), true);
     assert.deepEqual(calls.slice(1), [[`${baseUrl}/${id}/advance`, {}], [`${baseUrl}/${id}/advance`, {}]]);
     assert.ok(calls.every(([url]) => !url.endsWith("/download")));
     f.workflow.dispose();
+});
+
+test("el enlace de descarga exige un CSV de tamaño positivo y todavía vigente, incluida una exportación sin filas", () => {
+    const now = Date.UTC(2026, 11, 7, 20);
+    const current = readyJob({rows: 0, expires_at: new Date(now + 1000).toISOString()});
+    assert.equal(isErrorExportReady({job: current}, now), true);
+    assert.equal(isErrorExportReady({job: current}, now + 1000), false);
+    for(const overrides of [
+        {pending: "refreshing"}, {error: "sin confirmar"}, {sessionExpired: true}, {job: null},
+        {job: {...current, status: "processing"}}, {job: {...current, bytes: "0"}},
+        {job: {...current, download_url: null}}, {job: {...current, expires_at: "invalid"}}
+    ]) {
+        assert.equal(isErrorExportReady({job: current, ...overrides}, now), false);
+    }
+});
+
+test("avisar un CSV listo una sola vez distingue reconsulta, recuperación y conflicto", async () => {
+    const centralReady = readyJob({context: central});
+    const fresh = fixture({post: async () => response(centralReady), get: async () => response(centralReady)});
+    await fresh.workflow.start(snapshot(central));
+    await fresh.workflow.refresh();
+    await fresh.workflow.refresh();
+    assert.equal(fresh.ready.length, 1);
+    assert.deepEqual(fresh.ready[0].job.context, central);
+    fresh.workflow.dispose();
+
+    const restored = fixture({get: async () => response(readyJob())});
+    restored.storage.value = id;
+    await restored.workflow.restore();
+    await restored.workflow.refresh();
+    assert.equal(restored.ready.length, 0);
+    assert.equal(isErrorExportReady(restored.workflow.state()), true);
+    restored.workflow.dispose();
+
+    const pending = fixture({get: async () => response(job({status: "processing"})), post: async () => response(readyJob())});
+    pending.storage.value = id;
+    await pending.workflow.restore();
+    assert.equal(pending.ready.length, 0);
+    await pending.workflow.advance();
+    assert.equal(pending.ready.length, 1);
+    pending.workflow.dispose();
+
+    const conflict = fixture({post: async () => { throw {response: {status: 409, ...response(readyJob())}}; }, get: async () => response(readyJob())});
+    await conflict.workflow.start(snapshot(tenantB));
+    await conflict.workflow.refresh();
+    assert.equal(conflict.ready.length, 0);
+    assert.equal(isErrorExportReady(conflict.workflow.state()), true);
+    conflict.workflow.dispose();
+});
+
+test("metadatos inválidos, un archivo vencido y los estados terminales sin archivo nunca anuncian éxito", async () => {
+    for(const payload of [
+        readyJob({download_url: null}), readyJob({download_url: `https://other.test${baseUrl}/${id}/download`}),
+        readyJob({context: tenantB}), readyJob({expires_at: "2020-01-01T00:00:00Z"}), readyJob({bytes: 0}),
+        ...["failed", "cancelled", "expired"].map(status => job({status}))
+    ]) {
+        const f = fixture({post: async () => response(payload)});
+        await f.workflow.start(snapshot());
+        assert.equal(f.ready.length, 0);
+        assert.equal(isErrorExportReady(f.workflow.state()), false);
+        f.workflow.dispose();
+    }
+});
+
+test("restaurar un CSV ya listo tras un fallo de red o un 429 conserva el enlace sin repetir el aviso", async () => {
+    const failures = [new Error("offline"), {response: {status: 429, headers: {"retry-after": "1"}}}];
+    for(const failure of failures) {
+        let reads = 0;
+        const f = fixture({get: async () => {
+            if(++reads === 1) throw failure;
+            return response(readyJob());
+        }});
+        f.storage.value = id;
+        await f.workflow.restore();
+        if(f.workflow.state().pending === "waiting") await f.runTimer();
+        else await f.workflow.retry();
+        assert.equal(reads, 2);
+        assert.equal(isErrorExportReady(f.workflow.state()), true);
+        assert.equal(f.ready.length, 0);
+        f.workflow.dispose();
+    }
 });
 
 test("un avance ocupado rápido espera al menos un segundo antes de volver a pedir trabajo", async () => {
@@ -301,11 +390,21 @@ test("cancelar invalida el avance pendiente y nunca publica su respuesta tardía
     const advance = f.workflow.advance();
     await f.workflow.cancel();
     assert.equal(advanceSignal.aborted, true);
-    waiting.resolve(response(job({status: "ready", download_url: `${baseUrl}/${id}/download`})));
+    waiting.resolve(response(readyJob()));
     await advance;
     assert.equal(f.workflow.state().job.status, "cancelled");
     assert.equal(f.workflow.state().job.download_url, null);
+    assert.equal(f.ready.length, 0);
     assert.equal(f.timers.size, 0);
+    f.workflow.dispose();
+});
+
+test("cancelación concurrente conserva el enlace de un archivo ya listo sin abrir el aviso", async () => {
+    const f = fixture({post: async url => response(url.endsWith("/cancel") ? readyJob() : job())});
+    await f.workflow.start(snapshot());
+    await f.workflow.cancel();
+    assert.equal(isErrorExportReady(f.workflow.state()), true);
+    assert.equal(f.ready.length, 0);
     f.workflow.dispose();
 });
 
@@ -383,12 +482,27 @@ test("desmontar cancela transporte y timers, descarta respuestas y no cancela ta
     const starting = f.workflow.start(snapshot());
     const changes = f.changes.length;
     f.workflow.dispose();
-    waiting.resolve(response(job()));
+    waiting.resolve(response(readyJob()));
     await starting;
     assert.equal(signal.aborted, true);
     assert.equal(f.changes.length, changes);
     assert.equal(f.storage.value, null);
     assert.equal(f.timers.size, 0);
+    assert.equal(f.ready.length, 0);
+});
+
+test("una transición a listo recibida tras terminar la sesión no publica enlace ni éxito", async () => {
+    const waiting = deferred();
+    const f = fixture({post: async url => url.endsWith("/advance") ? waiting.promise : response(job())});
+    await f.workflow.start(snapshot());
+    const advance = f.workflow.advance();
+    f.workflow.expireSession();
+    waiting.resolve(response(readyJob()));
+    await advance;
+    assert.equal(f.ready.length, 0);
+    assert.equal(f.workflow.state().sessionExpired, true);
+    assert.equal(isErrorExportReady(f.workflow.state()), false);
+    f.workflow.dispose();
 });
 
 test("almacenamiento bloqueado o corrupto no impide trabajar y jamás restaura datos arbitrarios", async () => {

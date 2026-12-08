@@ -32,7 +32,8 @@
                             </td>
                         </tr>
                     </InventoryTable>
-                    <Paginator aria-label="Paginación de movimientos del producto" :links="records.links || []" :pagination="records" :loading="loading" @click-page="$emit('page', $event)"/>
+                    <Paginator cursor aria-label="Paginación de movimientos del producto" :pagination="records" :loading="loading"
+                        :failed="Boolean(error)" :has-cursor="hasCursor" @click-page="$emit('page', $event)"/>
                 </section>
             </div>
         </template>
@@ -61,6 +62,6 @@ defineEmits(["page", "retry", "sort"]);
 defineProps({
     product: Object, warehouse: Object,
     records: {type: Object, required: true}, formatters: {type: Object, required: true},
-    loading: Boolean, error: String, sortDirection: String
+    loading: Boolean, error: String, sortDirection: String, hasCursor: Boolean
 });
 </script>

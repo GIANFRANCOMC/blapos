@@ -39,8 +39,8 @@ export function initializeSweetAlertTooltips({Swal, bootstrap, document}) {
     Swal.fire = function (title, html, icon) {
         const options = alertOptions(title, html, icon);
         const modalResult = prepareModalResult({options, document, bootstrap});
-        // Blapos-only lifecycle option; never pass an unknown parameter to SweetAlert2.
-        const {formValidation, ...swalOptions} = options;
+        // Blapos-only lifecycle options are handled before calling SweetAlert2.
+        const {formValidation, preserveModal, ...swalOptions} = options;
         let popup;
 
         const preparedOptions = {

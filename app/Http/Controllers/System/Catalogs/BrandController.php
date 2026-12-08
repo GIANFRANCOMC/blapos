@@ -37,17 +37,21 @@ final class BrandController extends BaseController {
 
     public function list(Request $request) {
 
-        return BrandService::getPaginatedList(
-            $this->getSortableFilters($request),
-            $this->getPerPage($request, Utilities::$per_page_default)
-        );
+        $filters = $this->getCatalogFilters($request);
+        $cursorOptions = $this->getCatalogCursorOptions($request, "brands");
+        if($cursorOptions !== null) {
+            return BrandService::getCursorList($filters, $cursorOptions["per_page"], $this->getUserId(),
+                (int) $this->getAuthUser()->session_version, $cursorOptions["cursor"]);
+        }
+
+        return BrandService::getPaginatedList($filters, $this->getPerPage($request, Utilities::$per_page_default));
 
     }
 
     public function export(Request $request): BinaryFileResponse {
 
         return Excel::download(
-            new CatalogReferenceListExport("brands", $this->getSortableFilters($request)),
+            new CatalogReferenceListExport("brands", $this->getCatalogFilters($request)),
             "marcas_".now()->format("Y-m-d_His").".xlsx"
         );
 

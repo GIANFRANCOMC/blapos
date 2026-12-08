@@ -1,5 +1,9 @@
 # 10 - Libro de reclamaciones y sugerencias
 
+## Navegación con cursor · 2026-12-07
+
+`book_complaints.list` admite `pagination=cursor&per_page=10` y conserva filtros y alcance de sucursal. El orden explícito usa fecha de creación/ID, incluidos registros heredados sin fecha; sin sentido explícito conserva ID descendente. La respuesta incluye `data`, `count`, cursores y enlaces anterior/siguiente, sin total global. El cursor cifrado se vincula a filtros, ruta, tenant, actor y sesión y devuelve 422 en `errors.cursor` si es inválido o venció. La interfaz permite reiniciar y conserva el último filtro aplicado al navegar. Omitir el modo mantiene el contrato numerado. Los permisos y el flujo de respuesta no cambian. `SystemOrganizationAssetDeviceCursorTest` cubre ambas direcciones, fechas nulas y denegación sin permisos.
+
 ## Qué hace
 
 Permite administrar reclamos, quejas y sugerencias recibidas desde System o Guest. Su entrada de System se encuentra en **Operaciones y clientes → Gestión de clientes**. El traslado conserva el ID 45, sus rutas y permisos; la atención pública de Guest mantiene su contrato.

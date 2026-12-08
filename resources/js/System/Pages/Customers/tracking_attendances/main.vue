@@ -56,7 +56,7 @@
                         <div class="fg-page-header__actions">
                             <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="lists.entity.extras.loading || !lists.entity.appliedFilters?.branch" @update:modelValue="changeSort"/>
                             <FgButton tone="secondary" icon="fa-solid fa-download"
-                                :disabled="lists.entity.extras.loading || lists.entity.extras.error || !lists.entity.appliedFilters?.branch"
+                                :disabled="exportingAttendance || lists.entity.extras.loading || lists.entity.extras.error || !lists.entity.appliedFilters?.branch"
                                 @click="exportEntity">Exportar CSV</FgButton>
                         </div>
                     </div>
@@ -136,8 +136,9 @@
                             </tbody>
                         </table>
                     </ResponsiveTable>
-                    <Paginator v-if="!lists.entity.extras.error" :links="lists.entity.records.links"
-                        :pagination="lists.entity.records" :loading="lists.entity.extras.loading" @click-page="listEntity"/>
+                    <Paginator cursor aria-label="Paginación de asistencias"
+                        :pagination="lists.entity.records" :loading="lists.entity.extras.loading"
+                        :failed="Boolean(lists.entity.extras.error)" :has-cursor="lists.entity.extras.hasCursor" @click-page="listEntity"/>
                 </section>
 
                 <details v-if="lists.entity.records.data?.length" class="fg-attendance-activity">
@@ -304,7 +305,10 @@ import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import * as Alerts    from "@System/Helpers/Alerts.js";
 import * as Constants from "@System/Helpers/Constants.js";
 import * as Requests  from "@System/Helpers/Requests.js";
+import {cursorRequest, emptyCursorPagination, hasListCursor} from "@System/Helpers/CursorPagination.js";
 import * as Utils     from "@System/Helpers/Utils.js";
+import {bindSystemTextLimit, systemFormBound} from "@System/Helpers/SystemFormLimits.js";
+import {submitTrackingForm, trackingReasonError} from "../trackingFormValidation.js";
 
 export default {
     mixins: [InitialPageMixin],
@@ -327,6 +331,7 @@ export default {
     data() {
         return {
             parametersReady: false,
+            exportingAttendance: false,
             sortDirection: "desc",
             sortOptions: [{code: "desc", label: "Ingreso más reciente"}, {code: "asc", label: "Ingreso más antiguo"}],
             lists: {
@@ -335,6 +340,7 @@ export default {
                         loading: false,
                         error: "",
                         lastUrl: null,
+                        hasCursor: false,
                         route: Requests.config({entity: "tracking_attendances", type: "list"})
                     },
                     appliedFilters: null,
@@ -345,7 +351,7 @@ export default {
                         end_date: "",
                         status: ""
                     },
-                    records: Requests.emptyPagination()
+                    records: emptyCursorPagination()
                 }
             },
             forms: {
@@ -604,22 +610,21 @@ export default {
 
             const filters = list.appliedFilters;
             list.extras.lastUrl = url;
+            list.extras.hasCursor = hasListCursor(url);
             list.extras.loading = true;
             list.extras.error = "";
-            list.records = Requests.emptyPagination();
+            list.records = emptyCursorPagination();
 
             try {
-                const response = await Requests.get({
-                    route: url || list.extras.route,
-                    data: {
-                        branch_id: filters?.branch?.code,
-                        customer_id: filters?.customer?.code,
-                        start_date: filters?.start_date,
-                        end_date: filters?.end_date,
-                        status: filters?.status,
-                        sort_direction: this.sortDirection
-                    }
-                });
+                const response = await Requests.get(cursorRequest(list.extras.route, url, {
+                    pagination: "cursor",
+                    branch_id: filters?.branch?.code,
+                    customer_id: filters?.customer?.code,
+                    start_date: filters?.start_date,
+                    end_date: filters?.end_date,
+                    status: filters?.status,
+                    sort_direction: this.sortDirection
+                }));
                 if(response?.bool && Array.isArray(response.data?.data)) {
                     list.records = response.data;
                 }else {
@@ -632,7 +637,7 @@ export default {
             }
         },
         async exportEntity() {
-
+            if(this.exportingAttendance) return;
             const filters = this.lists.entity.appliedFilters;
             const params = {
                 branch_id: filters?.branch?.code,
@@ -643,28 +648,22 @@ export default {
                 sort_direction: this.sortDirection
             };
 
-            Alerts.swals({type: "loading", message: "Preparando exportación"});
-
+            this.exportingAttendance = true;
             try {
-
-                await Requests.download({
+                await Requests.downloadExport({
                     route: this.config.entity.routes.export,
                     data: params,
                     fileName: "asistencias-clientes.csv",
-                    showAlert: true
+                    format: "CSV",
+                    loadingTitle: "Preparando la exportación de asistencias"
                 });
-
-            }finally {
-
-                Alerts.swals({show: false});
-
+            } finally {
+                this.exportingAttendance = false;
             }
-
         },
         async requestCorrectionEntity(record) {
-
-            const self = this;
-
+            const contract = "trackingAttendanceCorrection";
+            const route = this.config.entity.routes.consult + "/" + record.id + "/corrections";
             const result = await Swal.fire({
                 allowEscapeKey: false,
                 title: "¿Solicitar corrección?",
@@ -681,7 +680,7 @@ export default {
                                </div>
                                <div class="col-12">
                                    <label class="form-label" for="attendanceCorrectionReason">Motivo</label>
-                                   <textarea class="form-control no-resize" maxlength="500" rows="3" id="attendanceCorrectionReason" required></textarea>
+                                   <textarea class="form-control no-resize" rows="3" id="attendanceCorrectionReason" required></textarea>
                                </div>
                            </div>
                        </div>`,
@@ -689,69 +688,44 @@ export default {
                 allowOutsideClick: false,
                 showCancelButton: true,
                 showCloseButton: true,
+                showLoaderOnConfirm: true,
                 closeButtonAriaLabel: "Cerrar confirmación",
                 confirmButtonText: "Solicitar corrección",
                 customClass: {
-                    confirmButton: "btn btn-primary waves-effect",
-                    cancelButton: "btn btn-secondary waves-effect ms-3"
+                    confirmButton: "fg-button",
+                    cancelButton: "fg-button fg-button--secondary ms-3"
+                },
+                didOpen() {
+                    bindSystemTextLimit(document.getElementById("attendanceCorrectionReason"), contract, "reason");
                 },
                 preConfirm() {
-
                     const startDate = document.getElementById("attendanceCorrectionStart")?.value;
                     const endDate = document.getElementById("attendanceCorrectionEnd")?.value;
                     const reason = document.getElementById("attendanceCorrectionReason")?.value?.trim();
-
-                    if(!reason) {
-
-                        Swal.showValidationMessage("Ingresa el motivo de la corrección.");
-                        return false;
-
-                    }
-
                     if(startDate && endDate && startDate >= endDate) {
-
-                        Swal.showValidationMessage("La salida corregida debe ser mayor al ingreso corregido.");
+                        Swal.showValidationMessage("La salida corregida debe ser posterior al ingreso corregido.");
                         return false;
-
                     }
-
-                    return {
-                        start_date: startDate ? startDate.replace("T", " ") : null,
-                        end_date: endDate ? endDate.replace("T", " ") : null,
-                        reason
-                    };
-
+                    return submitTrackingForm(Swal, {
+                        form: contract,
+                        payload: {
+                            start_date: startDate ? startDate.replace("T", " ") : null,
+                            end_date: endDate ? endDate.replace("T", " ") : null,
+                            reason
+                        },
+                        controls: {start_date: "attendanceCorrectionStart", end_date: "attendanceCorrectionEnd", reason: "attendanceCorrectionReason"},
+                        request: data => Requests.post({route, data})
+                    });
                 }
             });
-
             if(!result.isConfirmed) return;
-
-            Alerts.swals({type: "loading", message: "Registrando corrección"});
-
-            try {
-
-                const route = `${this.config.entity.routes.consult}/${record.id}/corrections`;
-                const response = await Requests.post({route, data: result.value});
-
-                if(Requests.valid({result: response})) {
-
-                    Alerts.swals({show: false});
-                    Alerts.generateAlert({type: "success", msgContent: response?.data?.msg || "Corrección registrada correctamente."});
-                    await self.listEntity({});
-
-                }else {
-
-                    Alerts.swals({show: false});
-                    Alerts.generateAlert({type: "warning", msgContent: response?.data?.msg || "No fue posible registrar la corrección."});
-
-                }
-
-            }finally {
-
-                Alerts.swals({show: false});
-
+            const response = result.value;
+            if(Requests.valid({result: response})) {
+                Alerts.showMessage({type: "success", title: response.data?.msg || "Corrección registrada correctamente."});
+                await this.listEntity({});
+                return;
             }
-
+            Alerts.showMessage({type: "warning", title: response?.data?.msg || "No fue posible registrar la corrección."});
         },
 
         // ============================================
@@ -889,7 +863,7 @@ export default {
                     // Alerts.swals({show: false});
 
                     this.clearForm({functionName});
-                    this.listEntity({url: `${this.lists.entity.extras.route}?page=${this.lists.entity.records?.current_page ?? 1}`});
+                    this.listEntity({url: this.lists.entity.extras.lastUrl});
 
                 }else {
 
@@ -1063,7 +1037,7 @@ export default {
                     // this.clearForm({functionName});
                     this.forms.entity.qrCamera.data.customers = [];
 
-                    this.listEntity({url: `${this.lists.entity.extras.route}?page=${this.lists.entity.records?.current_page ?? 1}`});
+                    this.listEntity({url: this.lists.entity.extras.lastUrl});
 
                 }else {
 
@@ -1361,7 +1335,7 @@ export default {
                     // this.clearForm({functionName});
                     this.forms.entity.qrScanner.data.customers = [];
 
-                    this.listEntity({url: `${this.lists.entity.extras.route}?page=${this.lists.entity.records?.current_page ?? 1}`});
+                    this.listEntity({url: this.lists.entity.extras.lastUrl});
 
                 }else {
 
@@ -1399,82 +1373,42 @@ export default {
             this.toogleProcessingEntity({type: "qrScanner", isProcessing: false, time: 4000});
 
         },
-        cancelEntity({}) {
-
+        async cancelEntity({}) {
             const functionName = "cancelEntity";
-
             this.formErrors({functionName, type: "clear"});
-
-            let form = Utils.cloneJson(this.forms.entity.createUpdate.data);
-
-            const validateForm = this.validateForm({functionName, form});
-
+            const form = Utils.cloneJson(this.forms.entity.createUpdate.data);
+            const validation = this.validateForm({functionName, form});
             Alerts.modals({type: "hide", id: this.forms.entity.createUpdate.extras.modals.default.id});
-
-            if(validateForm?.bool) {
-
-                let el = this;
-
-                Swal.fire({
-                    allowEscapeKey: false,
-                    title: "¿Anular asistencia?",
-                    html: `<span class="d-block my-1">La asistencia de <b>${form?.customer?.label}</b> quedará anulada. Indica el motivo.</span>
-                           <div class="form-group text-start mt-2">
-                                <label class="form-label colon-at-end">Motivo</label>
-                                <div class="input-group">
-                                    <textarea type="text" class="form-control no-resize" maxlength="999" id="motiveId"></textarea>
-                                </div>
-                           </div>`,
-                    icon: "warning",
-                    allowOutsideClick: false,
-                    showCancelButton: true,
-                    showCloseButton: true,
-                    closeButtonAriaLabel: "Cerrar confirmación",
-                    confirmButtonText: "Anular asistencia",
-                    customClass: {
-                        confirmButton: "btn btn-danger waves-effect",
-                        cancelButton: "btn btn-secondary waves-effect ms-3"
-                    }
-                }).then(async function(result) {
-
-                    if(result.isConfirmed) {
-
-                        const motive = Swal.getHtmlContainer().querySelector("#motiveId").value;
-
-                        Alerts.swals({});
-
-                        let cancel = await Requests.patch({route: el.config.entity.routes.cancel, data: {motive}, id: form.id});
-
-                        if(Requests.valid({result: cancel})) {
-
-                            Alerts.toastrs({type: "success", subtitle: cancel?.data?.msg});
-                            Alerts.swals({show: false});
-
-                            el.listEntity({})
-
-                        }else {
-
-                            Alerts.toastrs({type: "error", subtitle: cancel?.data?.msg});
-                            Alerts.swals({show: false});
-
-                        }
-
-                    }else if(result.isDismissed) {
-
-                        //
-
-                    }
-
-                })
-
-            }else {
-
-                Alerts.generateAlert({messages: Utils.getErrors({errors: validateForm}), msgContent: `<div class="fw-semibold mb-2">${this.config.messages.errorValidate}</div>`});
-
+            if(!validation?.bool) {
+                Alerts.generateAlert({messages: Utils.getErrors({errors: validation}), msgContent: this.config.messages.errorValidate});
+                Alerts.tooltips({show: false});
+                return;
             }
-
+            const contract = "trackingAttendanceCancel";
+            const motive = await Alerts.confirmActionWithReason({
+                title: "¿Anular asistencia?",
+                text: "La asistencia de " + (form?.customer?.label || "este cliente") + " quedará anulada.",
+                icon: "warning",
+                confirmButtonText: "Anular asistencia",
+                confirmTone: "danger",
+                reasonLimit: systemFormBound(contract, "motive"),
+                validateReason: value => trackingReasonError(contract, value)
+            });
             Alerts.tooltips({show: false});
-
+            if(motive === null) return;
+            Alerts.loading({message: "Anulando asistencia"});
+            let response;
+            try {
+                response = await Requests.patch({route: this.config.entity.routes.cancel, data: {motive}, id: form.id});
+            } finally {
+                Alerts.close();
+            }
+            if(Requests.valid({result: response})) {
+                Alerts.toastrs({type: "success", subtitle: response.data?.msg});
+                await this.listEntity({});
+                return;
+            }
+            Alerts.toastrs({type: "error", subtitle: Object.values(response?.errors || {}).flat()[0] || response?.data?.msg});
         },
         // Automatic: URL by Branch
         modalAutomaticEntity({type = "store"}) {

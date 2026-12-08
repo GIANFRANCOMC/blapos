@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Customers\TrackingSubscriptions;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 
 class CancelTrackingSubscriptionRequest extends CompanyFormRequest {
@@ -16,7 +17,7 @@ class CancelTrackingSubscriptionRequest extends CompanyFormRequest {
     public function rules(): array {
 
         return [
-            "motive" => "nullable|string|max:300",
+            "motive" => ["nullable", "string", SystemFormLimits::rule("trackingSubscriptionCancel", "motive")],
         ];
 
     }
@@ -24,6 +25,13 @@ class CancelTrackingSubscriptionRequest extends CompanyFormRequest {
     protected function normalizedStringFields(): array {
 
         return ["motive"];
+
+    }
+
+
+    public function messages(): array {
+
+        return SystemFormLimits::messages("trackingSubscriptionCancel") + parent::messages();
 
     }
 

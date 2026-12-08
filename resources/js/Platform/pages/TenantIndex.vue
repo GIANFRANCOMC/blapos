@@ -21,9 +21,9 @@
                     </button>
                 </div>
 
-                <form class="fg-filters fg-filter-bar--compact platform-tenant-filters" role="search" aria-label="Filtros de clientes tenant" @submit.prevent="searchTenants">
-                    <SearchInput ref="tenantSearch" v-model="filters.search" title="Búsqueda" placeholder="Cliente, dominio o base de datos" maxlength="100"/>
-                    <FgField label="Estado">
+                <form ref="filtersEditor" class="fg-filters fg-filter-bar--compact platform-tenant-filters" role="search" aria-label="Filtros de clientes tenant" novalidate @submit.prevent="searchTenants">
+                    <SearchInput ref="tenantSearch" v-model="filters.search" title="Búsqueda" placeholder="Cliente, dominio o base de datos" :maxlength="filtersValidation.fields.search.attrs.maxlength" :length-unit="filtersValidation.fields.search.attrs.lengthUnit" :disabled="!filtersValidation.ready" has-text-bottom :text-bottom-info="filterErrors.search || []" data-validation-field="search"/>
+                    <FgField label="Estado" :error="filterErrors.status" data-validation-field="status">
                         <FgSelect v-model="filters.status" :options="statusOptions" :reduce="option => option.code" :clearable="false" :searchable="false"/>
                     </FgField>
                     <div class="fg-filter-bar__actions">
@@ -101,7 +101,7 @@
         </InitialLoadTransition>
 
         <div v-if="showCreate" class="platform-modal" role="dialog" aria-modal="true" aria-labelledby="createTenantTitle" @mousedown.self="closeCreateModal">
-            <form class="platform-modal__dialog" @submit.prevent="createTenant">
+            <form ref="provisionEditor" class="platform-modal__dialog" novalidate @submit.prevent="createTenant">
                 <header class="platform-modal__head">
                     <div class="platform-modal__title-wrap">
                         <span class="platform-modal__icon"><i class="fa-solid fa-building-circle-check"></i></span>
@@ -111,23 +111,24 @@
                 </header>
                 <div class="platform-modal__body">
                     <div class="row g-3">
-                        <div class="col-md-6"><label class="form-label">Subdominio <span class="platform-required" aria-hidden="true">*</span></label><div class="input-group"><input v-model.trim="form.slug" class="form-control" autocomplete="off" pattern="[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?" required maxlength="60" @input="normalizeSlug"><span class="input-group-text">.blapos.test</span></div><small class="platform-field-help">Solo minúsculas, números y guiones.</small></div>
-                        <div class="col-md-6"><label class="form-label">Documento <span class="platform-required" aria-hidden="true">*</span></label><input v-model.trim="form.document_number" class="form-control" inputmode="numeric" autocomplete="off" required maxlength="20"></div>
-                        <div class="col-md-6"><label class="form-label">Nombre comercial <span class="platform-required" aria-hidden="true">*</span></label><input v-model.trim="form.commercial_name" class="form-control" autocomplete="organization" required maxlength="180"></div>
-                        <div class="col-md-6"><label class="form-label">Razón social <span class="platform-required" aria-hidden="true">*</span></label><input v-model.trim="form.legal_name" class="form-control" required maxlength="220"></div>
+                        <PlatformFormField :model-value="form.slug" class="col-md-6" v-bind="provisionField('slug')" suffix=".blapos.test" autocomplete="off" help="Usa letras minúsculas, números y guiones entre caracteres." @update:model-value="normalizeSlug"/>
+                        <PlatformFormField v-model="form.document_number" class="col-md-6" v-bind="provisionField('document_number')" autocomplete="off"/>
+                        <PlatformFormField v-model="form.commercial_name" class="col-md-6" v-bind="provisionField('commercial_name')" autocomplete="organization"/>
+                        <PlatformFormField v-model="form.legal_name" class="col-md-6" v-bind="provisionField('legal_name')"/>
                     </div>
                     <div class="platform-modal__section">
                         <strong>Administrador inicial</strong>
                         <div class="row g-3 mt-0">
-                            <div class="col-md-6"><label class="form-label">Nombre <span class="platform-required" aria-hidden="true">*</span></label><input v-model.trim="form.admin_name" class="form-control" autocomplete="name" required maxlength="150"></div>
-                            <div class="col-md-6"><label class="form-label">Correo <span class="platform-required" aria-hidden="true">*</span></label><input v-model.trim="form.admin_email" class="form-control" type="email" autocomplete="email" required maxlength="190"></div>
-                            <div class="col-md-6"><label class="form-label">Contraseña temporal <span class="platform-required" aria-hidden="true">*</span></label><input v-model="form.admin_password" class="form-control" type="password" autocomplete="new-password" minlength="12" required><small class="platform-field-help">Mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo.</small></div>
-                            <div class="col-md-6"><label class="form-label">Confirmar contraseña <span class="platform-required" aria-hidden="true">*</span></label><input v-model="form.admin_password_confirmation" class="form-control" type="password" autocomplete="new-password" minlength="12" required></div>
+                            <PlatformFormField v-model="form.admin_name" class="col-md-6" v-bind="provisionField('admin_name')" autocomplete="name"/>
+                            <PlatformFormField v-model="form.admin_email" class="col-md-6" v-bind="provisionField('admin_email')" type="email" autocomplete="email"/>
+                            <PlatformFormField v-model="form.admin_password" class="col-md-6" v-bind="provisionField('admin_password')" :help="passwordHelp(provisionValidation.fields.admin_password)" type="password" autocomplete="new-password"/>
+                            <PlatformFormField v-model="form.admin_password_confirmation" class="col-md-6" v-bind="provisionField('admin_password_confirmation')" type="password" autocomplete="new-password"/>
                         </div>
                     </div>
                 </div>
+                <p v-if="!provisionValidation.ready" class="fg-error px-4" role="alert">{{ provisionValidation.error }}</p>
                 <footer class="platform-modal__footer">
-                    <div><button class="btn platform-btn-subtle" type="button" :disabled="creating" @click="closeCreateModal">Cerrar</button><button class="btn platform-btn-primary platform-action-button text-white" :disabled="creating"><span v-if="creating" class="spinner-border spinner-border-sm"></span><i v-else class="fa-solid fa-wand-magic-sparkles"></i><span>{{ creating ? "Creando organización…" : "Crear cliente" }}</span></button></div>
+                    <div><button class="btn platform-btn-subtle" type="button" :disabled="creating" @click="closeCreateModal">Cerrar</button><button class="btn platform-btn-primary platform-action-button text-white" :disabled="creating || !provisionValidation.ready"><span v-if="creating" class="spinner-border spinner-border-sm"></span><i v-else class="fa-solid fa-wand-magic-sparkles"></i><span>{{ creating ? "Creando organización…" : "Crear cliente" }}</span></button></div>
                 </footer>
             </form>
             <div v-if="creating" class="platform-provisioning-lock" role="status" aria-live="assertive">
@@ -142,6 +143,8 @@
 
 <script>
 import api, {errorMessage} from "../api";
+import PlatformFormField from "../components/PlatformFormField.vue";
+import {passwordHelp, platformFieldProps, platformProjection, platformServerErrors, platformValidation, platformValidationDialog} from "../formValidation.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
@@ -157,9 +160,9 @@ const emptyForm = () => ({slug: "", commercial_name: "", legal_name: "", documen
 
 export default {
     mixins: [InitialPageMixin],
-    components: {ResponsiveTable, FgButton, FgField, FgFilterActions, FgSelect, RecordListSection, RecordListStateRow, SearchInput},
+    components: {ResponsiveTable, FgButton, FgField, FgFilterActions, FgSelect, RecordListSection, RecordListStateRow, SearchInput, PlatformFormField},
     name: "TenantIndex",
-    props: {apiBase: {type: String, required: true}},
+    props: {apiBase: {type: String, required: true}, validation: Object},
     emits: ["open", "notify"],
     data() {
         return {
@@ -190,10 +193,14 @@ export default {
             creatingStatusTimer: null,
             creatingStatusPending: false,
             showCreate: false,
+            provisionErrors: {},
+            filterErrors: {},
             form: emptyForm()
         };
     },
     computed: {
+        provisionValidation() { return platformProjection(this.validation?.provision, "provision", this.form); },
+        filtersValidation() { return platformProjection(this.validation?.tenantFilters, "tenantFilters", this.filters); },
         listTitle() {
             const search = this.appliedFilters.search;
             return search ? `Resultados de «${search}»` : "Clientes registrados";
@@ -219,6 +226,12 @@ export default {
         document.body.classList.remove("platform-modal-open");
     },
     methods: {
+        passwordHelp,
+        provisionField(name) { return platformFieldProps(this.provisionValidation, "provision", name, this.provisionErrors); },
+        async showProvisionErrors() {
+            await this.$nextTick();
+            await platformValidationDialog(this.$refs.provisionEditor, this.provisionErrors, "provision");
+        },
         async loadTenants(page = 1) {
             const request = this.listRequest.start();
             this.loading = true;
@@ -237,16 +250,25 @@ export default {
                 this.counts = data.counts || this.counts;
                 this.meta = data.meta;
             } catch(error) {
-                if(request.current()) this.listError = errorMessage(error, "Revisa tu conexión y vuelve a intentar la consulta.");
+                if(request.current()) {
+                    if(error?.response?.status === 422) this.filterErrors = platformServerErrors(error, "tenantFilters");
+                    this.listError = errorMessage(error, "Revisa tu conexión y vuelve a intentar la consulta.");
+                }
             } finally {
                 if(request.current()) this.loading = false;
                 this.listRequest.finish(request);
             }
         },
-        searchTenants() {
+        async searchTenants() {
             if(this.loading) return;
-            this.appliedFilters = {search: this.filters.search.trim(), status: this.filters.status};
-            return this.loadTenants(1);
+            const checked = platformValidation(this.validation?.tenantFilters, "tenantFilters", this.filters);
+            if(!checked.available) { this.$emit("notify", {type: "danger", message: checked.message}); return; }
+            this.filterErrors = checked.errors;
+            if(!Object.keys(this.filterErrors).length) {
+                this.appliedFilters = {search: checked.payload.search ?? "", status: checked.payload.status ?? ""};
+                await this.loadTenants(1);
+            }
+            if(Object.keys(this.filterErrors).length) await platformValidationDialog(this.$refs.filtersEditor, this.filterErrors, "tenantFilters");
         },
         async clearTenantFilters() {
             if(this.loading) return;
@@ -261,9 +283,9 @@ export default {
         },
         selectStatus(status) { this.filters.status = this.filters.status === status && status !== "" ? "" : status; },
         statusLabel(status) { return {active: "Activo", inactive: "Inactivo", suspended: "Suspendido", provisioning: "En preparación", provisioning_failed: "Preparación fallida", maintenance: "Mantenimiento"}[status] || status; },
-        openCreateModal() { this.showCreate = true; document.body.classList.add("platform-modal-open"); },
+        openCreateModal() { this.provisionErrors = {}; this.showCreate = true; document.body.classList.add("platform-modal-open"); },
         closeCreateModal() { if(this.creating) return; this.showCreate = false; document.body.classList.remove("platform-modal-open"); },
-        normalizeSlug(event) { this.form.slug = event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/-{2,}/g, "-"); },
+        normalizeSlug(value) { this.form.slug = value.toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/-{2,}/g, "-"); },
         preventUnload(event) { event.preventDefault(); event.returnValue = ""; },
         async refreshCreatingStatus(slug) {
 
@@ -304,6 +326,10 @@ export default {
         async createTenant() {
 
             if(this.creating) return;
+            const checked = platformValidation(this.validation?.provision, "provision", this.form);
+            if(!checked.available) return;
+            this.provisionErrors = checked.errors;
+            if(Object.keys(this.provisionErrors).length) return this.showProvisionErrors();
 
             const slug = this.form.slug;
 
@@ -316,13 +342,16 @@ export default {
 
             try {
 
-                const {data} = await api.post(this.apiBase, this.form);
+                const {data} = await api.post(this.apiBase, checked.payload);
                 this.$emit("notify", data.message);
                 this.form = emptyForm();
                 this.showCreate = false;
                 await this.loadTenants(1);
 
             } catch(error) {
+
+                this.provisionErrors = platformServerErrors(error, "provision");
+                if(Object.keys(this.provisionErrors).length) return;
 
                 let message = errorMessage(error, "No fue posible crear el cliente.");
                 let noticeType = "danger";
@@ -376,6 +405,7 @@ export default {
                 window.removeEventListener("beforeunload", this.preventUnload);
 
                 if(!this.showCreate) document.body.classList.remove("platform-modal-open");
+                else if(Object.keys(this.provisionErrors).length) await this.showProvisionErrors();
 
             }
 

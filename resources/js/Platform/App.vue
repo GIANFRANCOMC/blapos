@@ -39,6 +39,8 @@
                 :page-url="config.routes.httpErrors"
                 :login-url="config.routes.login"
                 :initial-context="activeErrorContext"
+                :profile-open="showProfile"
+                :validation="config.validation"
                 @notify="showNotice"/>
             <TenantDetail
                 v-else-if="tenantId"
@@ -46,18 +48,20 @@
                 :tenant-id="tenantId"
                 :api-base="config.routes.tenantApi"
                 :can-view-errors="Boolean(config.routes.httpErrors)"
+                :validation="config.validation"
                 @back="openList"
                 @errors="openErrors"
                 @notify="showNotice"/>
             <TenantIndex
                 v-else
                 :api-base="config.routes.tenantApi"
+                :validation="config.validation"
                 @open="openTenant"
                 @notify="showNotice"/>
         </main>
 
         <div v-if="showProfile" class="platform-modal" role="dialog" aria-modal="true" aria-labelledby="platformProfileTitle" @mousedown.self="closeProfile">
-            <form class="platform-modal__dialog platform-modal__dialog--compact" @submit.prevent="saveProfile">
+            <form ref="profileEditor" class="platform-modal__dialog platform-modal__dialog--compact" novalidate @submit.prevent="saveProfile">
                 <header class="platform-modal__head">
                     <div class="platform-modal__title-wrap">
                         <span class="platform-modal__icon"><i class="fa-regular fa-user"></i></span>
@@ -67,20 +71,21 @@
                 </header>
                 <div class="platform-modal__body">
                     <div class="row g-3">
-                        <div class="col-12"><label class="form-label">Nombre <span class="platform-required" aria-hidden="true">*</span></label><input v-model.trim="profileForm.name" class="form-control" autocomplete="name" maxlength="150" required></div>
-                        <div class="col-12"><label class="form-label">Correo <span class="platform-required" aria-hidden="true">*</span></label><input v-model.trim="profileForm.email" class="form-control" type="email" autocomplete="email" maxlength="190" required></div>
-                        <div class="col-12"><label class="form-label">Contraseña actual <span class="platform-required" aria-hidden="true">*</span></label><input v-model="profileForm.current_password" class="form-control" type="password" autocomplete="current-password" maxlength="255" required></div>
+                        <PlatformFormField v-model="profileForm.name" class="col-12" v-bind="profileField('name')" autocomplete="name"/>
+                        <PlatformFormField v-model="profileForm.email" class="col-12" v-bind="profileField('email')" type="email" autocomplete="email"/>
+                        <PlatformFormField v-model="profileForm.current_password" class="col-12" v-bind="profileField('current_password')" type="password" autocomplete="current-password"/>
                     </div>
                     <div class="platform-modal__section">
                         <strong>Cambiar contraseña <small class="platform-optional">Opcional</small></strong>
                         <div class="row g-3 mt-0">
-                            <div class="col-12"><label class="form-label">Nueva contraseña</label><input v-model="profileForm.password" class="form-control" type="password" autocomplete="new-password" minlength="12"><small class="platform-field-help">Mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo.</small></div>
-                            <div class="col-12"><label class="form-label">Confirmar nueva contraseña <span v-if="profileForm.password" class="platform-required" aria-hidden="true">*</span></label><input v-model="profileForm.password_confirmation" class="form-control" type="password" autocomplete="new-password" :required="Boolean(profileForm.password)"></div>
+                            <PlatformFormField v-model="profileForm.password" class="col-12" v-bind="profileField('password')" :help="passwordHelp(profileValidation.fields.password)" type="password" autocomplete="new-password"/>
+                            <PlatformFormField v-model="profileForm.password_confirmation" class="col-12" v-bind="profileField('password_confirmation')" type="password" autocomplete="new-password"/>
                         </div>
                     </div>
                 </div>
+                <p v-if="!profileValidation.ready" class="fg-error px-4" role="alert">{{ profileValidation.error }}</p>
                 <footer class="platform-modal__footer">
-                    <div><button class="btn platform-btn-subtle" type="button" :disabled="savingProfile" @click="closeProfile">Cerrar</button><button class="btn platform-btn-primary" :disabled="savingProfile"><span v-if="savingProfile" class="spinner-border spinner-border-sm me-1"></span>{{ savingProfile ? "Guardando…" : "Guardar cambios" }}</button></div>
+                    <div><button class="btn platform-btn-subtle" type="button" :disabled="savingProfile" @click="closeProfile">Cerrar</button><button class="btn platform-btn-primary" :disabled="savingProfile || !profileValidation.ready"><span v-if="savingProfile" class="spinner-border spinner-border-sm me-1"></span>{{ savingProfile ? "Guardando…" : "Guardar cambios" }}</button></div>
                 </footer>
             </form>
         </div>
@@ -92,11 +97,13 @@ import api, {errorMessage} from "./api";
 import TenantDetail from "./pages/TenantDetail.vue";
 import TenantIndex from "./pages/TenantIndex.vue";
 import HttpErrorIndex from "./pages/HttpErrorIndex.vue";
+import PlatformFormField from "./components/PlatformFormField.vue";
+import {passwordHelp, platformFieldProps, platformProjection, platformServerErrors, platformValidation, platformValidationDialog} from "./formValidation.js";
 import {centralErrorContext, emptyErrorFilters, errorLocationState, errorLocationUrl, resolvePlatformPage} from "./httpErrors.js";
 
 export default {
     name: "PlatformApp",
-    components: {TenantDetail, TenantIndex, HttpErrorIndex},
+    components: {TenantDetail, TenantIndex, HttpErrorIndex, PlatformFormField},
     props: {
         config: {type: Object, required: true}
     },
@@ -112,10 +119,14 @@ export default {
             showProfile: false,
             savingProfile: false,
             profileForm: this.emptyProfileForm(),
+            profileErrors: {},
             loggingOut: false,
             notice: {type: "success", message: ""},
             noticeTimer: null
         };
+    },
+    computed: {
+        profileValidation() { return platformProjection(this.config.validation?.profile, "profile", this.profileForm); }
     },
     mounted() {
         window.addEventListener("popstate", this.syncLocation);
@@ -129,6 +140,8 @@ export default {
         document.body.classList.remove("platform-modal-open");
     },
     methods: {
+        passwordHelp,
+        profileField(name) { return platformFieldProps(this.profileValidation, "profile", name, this.profileErrors); },
         emptyProfileForm() {
             return {name: this.config.user?.name || "", email: this.config.user?.email || "", current_password: "", password: "", password_confirmation: ""};
         },
@@ -178,6 +191,7 @@ export default {
         },
         openProfile() {
             this.profileForm = {name: this.currentUser.name, email: this.currentUser.email, current_password: "", password: "", password_confirmation: ""};
+            this.profileErrors = {};
             this.showUserMenu = false;
             this.showProfile = true;
             document.body.classList.add("platform-modal-open");
@@ -189,18 +203,28 @@ export default {
         },
         async saveProfile() {
             if(this.savingProfile) return;
+            const checked = platformValidation(this.config.validation?.profile, "profile", this.profileForm);
+            if(!checked.available) return;
+            this.profileErrors = checked.errors;
+            if(Object.keys(this.profileErrors).length) return this.showProfileErrors();
             this.savingProfile = true;
             try {
-                const {data} = await api.patch(this.config.routes.profile, this.profileForm);
+                const {data} = await api.patch(this.config.routes.profile, checked.payload);
                 this.currentUser = {...data.data};
                 this.showProfile = false;
                 document.body.classList.remove("platform-modal-open");
                 this.showNotice(data.message);
             } catch(error) {
-                this.showNotice({type: "danger", message: errorMessage(error, "No fue posible actualizar el perfil.")});
+                this.profileErrors = platformServerErrors(error, "profile");
+                if(!Object.keys(this.profileErrors).length) this.showNotice({type: "danger", message: errorMessage(error, "No fue posible actualizar el perfil.")});
             } finally {
                 this.savingProfile = false;
             }
+            if(Object.keys(this.profileErrors).length) await this.showProfileErrors();
+        },
+        async showProfileErrors() {
+            await this.$nextTick();
+            await platformValidationDialog(this.$refs.profileEditor, this.profileErrors, "profile");
         },
         showNotice(payload) {
             window.clearTimeout(this.noticeTimer);

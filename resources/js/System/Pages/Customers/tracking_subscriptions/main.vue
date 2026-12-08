@@ -84,7 +84,7 @@
                                     </FgEmptyState>
                                 </td>
                             </tr>
-                            <template v-else-if="lists.entity.records.total > 0">
+                            <template v-else-if="lists.entity.records.data?.length">
                                 <tr v-for="record in lists.entity.records.data" :key="record.id" role="row">
                                     <td role="cell" class="fg-record-table__identity">
                                         <span class="fg-entity-table__name">{{ record.customer?.name || '—' }}</span>
@@ -138,7 +138,8 @@
                     </table>
                 </ResponsiveTable>
             </section>
-            <Paginator :links="lists.entity.records.links" :pagination="lists.entity.records" :loading="lists.entity.extras.loading" @clickPage="listEntity"/>
+            <Paginator cursor aria-label="Paginación de membresías" :pagination="lists.entity.records" :loading="lists.entity.extras.loading"
+                :failed="lists.entity.extras.loadFailed" :has-cursor="lists.entity.extras.hasCursor" @click-page="listEntity"/>
 
         </div>
     </InitialLoadTransition>
@@ -223,8 +224,11 @@ import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import * as Alerts    from "@System/Helpers/Alerts.js";
 import * as Constants from "@System/Helpers/Constants.js";
 import * as Requests  from "@System/Helpers/Requests.js";
+import {cursorRequest, emptyCursorPagination, hasListCursor} from "@System/Helpers/CursorPagination.js";
 import * as Utils     from "@System/Helpers/Utils.js";
 import {STATUS_BADGE_CUSTOM_SUBSCRIPTION} from "@System/Helpers/ModuleConstants.js";
+import {bindSystemTextLimit, systemFormBound} from "@System/Helpers/SystemFormLimits.js";
+import {bindTrackingNumberLimits, submitTrackingForm, trackingReasonError} from "../trackingFormValidation.js";
 
 export default {
     components: {ListOrderSelect, ResponsiveTable, FgListLoading, ClearFiltersButton, FgEmptyState, FgSelect, FgField, FgPageHeader, ActionsButton, SearchButton},
@@ -250,6 +254,7 @@ export default {
                     extras: {
                         loading: false,
                         loadFailed: false,
+                        hasCursor: false,
                         route: Requests.config({entity: "tracking_subscriptions", type: "list"})
                     },
                     appliedFilters: null,
@@ -349,7 +354,8 @@ export default {
             this.sortDirection = direction;
             return this.listEntity({});
         },
-        async listEntity({url = null, applyFilters = false}) {
+        async listEntity({url = null, applyFilters = false} = {}) {
+            if(this.lists.entity.extras.loading) return;
             if(applyFilters || !this.lists.entity.appliedFilters) {
                 this.lists.entity.appliedFilters = {...this.lists.entity.filters};
             }
@@ -362,22 +368,21 @@ export default {
                 start_date:  filters?.start_date,
                 end_date:    filters?.end_date,
                 status:      filters?.status,
-                sort_direction: this.sortDirection
+                sort_direction: this.sortDirection,
+                pagination: "cursor"
             };
 
             this.lists.entity.extras.loading = true;
             this.lists.entity.extras.loadFailed = false;
-            this.lists.entity.records = Requests.emptyPagination();
+            this.lists.entity.extras.hasCursor = hasListCursor(url);
+            this.lists.entity.records = emptyCursorPagination();
 
             try {
 
-                const response = await Requests.get({
-                    route: url || this.lists.entity.extras.route,
-                    data: filterJson
-                });
+                const response = await Requests.get(cursorRequest(this.lists.entity.extras.route, url, filterJson));
 
-                this.lists.entity.extras.loadFailed = !response?.bool;
-                this.lists.entity.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
+                this.lists.entity.extras.loadFailed = !response?.bool || !Array.isArray(response.data?.data);
+                if(!this.lists.entity.extras.loadFailed) this.lists.entity.records = response.data;
 
             }finally {
 
@@ -403,6 +408,7 @@ export default {
         createManualEntity() {
 
             const self = this;
+            const contract = "trackingSubscriptionManual";
 
             Swal.fire({
                 allowEscapeKey: false,
@@ -433,7 +439,7 @@ export default {
                                </div>
                                <div class="col-12 col-md-6">
                                    <label class="form-label" for="manualAttendanceLimit">Límite diario</label>
-                                   <input type="number" min="1" max="999" class="form-control" id="manualAttendanceLimit" value="1">
+                                   <input type="number" inputmode="numeric" class="form-control" id="manualAttendanceLimit" value="1">
                                </div>
                                <div class="col-12 col-md-6 d-flex align-items-end">
                                    <label class="form-check mb-2">
@@ -443,7 +449,7 @@ export default {
                                </div>
                                <div class="col-12">
                                    <label class="form-label" for="manualObservation">Observación</label>
-                                   <textarea class="form-control no-resize" maxlength="500" rows="2" id="manualObservation"></textarea>
+                                   <textarea class="form-control no-resize" rows="2" id="manualObservation"></textarea>
                                </div>
                            </div>
                        </div>`,
@@ -453,6 +459,7 @@ export default {
                 showCloseButton: true,
                 closeButtonAriaLabel: "Cerrar confirmación",
                 confirmButtonText: "Agregar membresía",
+                showLoaderOnConfirm: true,
                 cancelButtonText: "Cerrar",
                 customClass: {
                     confirmButton: "fg-button",
@@ -462,6 +469,8 @@ export default {
                     self.fillSwalSelect("manualBranch", self.branches, self.lists.entity.filters.branch?.code);
                     self.fillSwalSelect("manualCustomer", self.customers, self.lists.entity.filters.customer?.code);
                     self.fillSwalSelect("manualItem", [{code: "", label: "Sin plan de catálogo"}].concat(self.subscriptionItems), "");
+                    bindTrackingNumberLimits(document.getElementById("manualAttendanceLimit"), contract, "attendance_limit_per_day");
+                    bindSystemTextLimit(document.getElementById("manualObservation"), contract, "observation");
                 },
                 preConfirm() {
                     const branchId = document.getElementById("manualBranch")?.value;
@@ -478,12 +487,12 @@ export default {
                         return false;
                     }
 
-                    if(startDate >= endDate) {
-                        Swal.showValidationMessage("La fecha final debe ser mayor o igual a la fecha inicial.");
+                    if(startDate > endDate) {
+                        Swal.showValidationMessage("La fecha final debe ser igual o posterior a la fecha inicial.");
                         return false;
                     }
 
-                    return {
+                    const payload = {
                         branch_id: branchId,
                         customer_id: customerId,
                         item_id: itemId || null,
@@ -493,9 +502,15 @@ export default {
                         observation,
                         send_welcome_email: sendWelcomeEmail
                     };
+                    return submitTrackingForm(Swal, {
+                        form: contract,
+                        payload,
+                        controls: {branch_id: "manualBranch", customer_id: "manualCustomer", item_id: "manualItem", start_date: "manualStartDate", end_date: "manualEndDate", observation: "manualObservation", attendance_limit_per_day: "manualAttendanceLimit"},
+                        request: data => Requests.post({route: self.config.entity.routes.manual, data})
+                    });
                 }
-            }).then(async function(result) {
-                if(result.isConfirmed) await self.processManualCreation(result.value);
+            }).then(function(result) {
+                if(result.isConfirmed) self.finishMembershipChange(result.value, "Membresía agregada correctamente.", "No fue posible agregar la membresía.");
                 Alerts.tooltips({show: false});
             });
 
@@ -515,34 +530,6 @@ export default {
             });
 
         },
-        async processManualCreation(payload) {
-
-            Alerts.swals({type: "loading", message: "Agregando membresía"});
-
-            try {
-
-                const response = await Requests.post({
-                    route: this.config.entity.routes.manual,
-                    data: payload
-                });
-
-                Alerts.swals({show: false});
-
-                if(Requests.valid({result: response})) {
-                    Alerts.generateAlert({type: "success", msgContent: response?.data?.msg || "Membresía agregada correctamente."});
-                    this.listEntity({});
-                    return;
-                }
-
-                Alerts.generateAlert({type: "warning", msgContent: response?.data?.msg || "No fue posible agregar la membresía."});
-
-            }finally {
-
-                Alerts.swals({show: false});
-
-            }
-
-        },
         renewEntity({}) {
 
             const form = Utils.cloneJson(this.forms.entity.createUpdate.extras.modals.actions.data);
@@ -553,6 +540,7 @@ export default {
             });
 
             const self = this;
+            const contract = "trackingSubscriptionRenew";
 
             Swal.fire({
                 allowEscapeKey: false,
@@ -561,20 +549,20 @@ export default {
                            <p class="small text-muted mb-3">Registra el nuevo rango de vigencia. Si se superpone con otra membresía activa, el sistema lo bloqueará.</p>
                            <div class="row g-2">
                                <div class="col-12 col-md-6">
-                                   <label class="form-label colon-at-end">Fecha inicial</label>
+                                   <label class="form-label" for="renewStartDate">Fecha inicial</label>
                                    <input type="datetime-local" class="form-control" id="renewStartDate">
                                </div>
                                <div class="col-12 col-md-6">
-                                   <label class="form-label colon-at-end">Fecha final</label>
+                                   <label class="form-label" for="renewEndDate">Fecha final</label>
                                    <input type="datetime-local" class="form-control" id="renewEndDate">
                                </div>
                                <div class="col-12">
-                                   <label class="form-label colon-at-end">Límite diario de asistencias</label>
-                                   <input type="number" min="1" max="100" class="form-control" id="renewAttendanceLimit" placeholder="Usar límite actual">
+                                   <label class="form-label" for="renewAttendanceLimit">Límite diario de asistencias</label>
+                                   <input type="number" inputmode="numeric" class="form-control" id="renewAttendanceLimit" placeholder="Usar límite actual">
                                </div>
                                <div class="col-12">
-                                   <label class="form-label colon-at-end">Observación</label>
-                                   <textarea class="form-control no-resize" maxlength="500" rows="2" id="renewObservation"></textarea>
+                                   <label class="form-label" for="renewObservation">Observación</label>
+                                   <textarea class="form-control no-resize" rows="2" id="renewObservation"></textarea>
                                </div>
                            </div>
                        </div>`,
@@ -584,9 +572,14 @@ export default {
                 showCloseButton: true,
                 closeButtonAriaLabel: "Cerrar confirmación",
                 confirmButtonText: "Renovar membresía",
+                showLoaderOnConfirm: true,
                 customClass: {
                     confirmButton: "btn btn-primary waves-effect",
                     cancelButton: "btn btn-secondary waves-effect ms-3"
+                },
+                didOpen() {
+                    bindTrackingNumberLimits(document.getElementById("renewAttendanceLimit"), contract, "attendance_limit_per_day");
+                    bindSystemTextLimit(document.getElementById("renewObservation"), contract, "observation");
                 },
                 preConfirm() {
 
@@ -609,51 +602,36 @@ export default {
 
                     }
 
-                    return {
+                    const payload = {
                         start_date: startDate.replace("T", " "),
                         end_date: endDate.replace("T", " "),
                         attendance_limit_per_day: attendanceLimit || null,
                         observation
                     };
+                    return submitTrackingForm(Swal, {
+                        form: contract,
+                        payload,
+                        controls: {start_date: "renewStartDate", end_date: "renewEndDate", observation: "renewObservation", attendance_limit_per_day: "renewAttendanceLimit"},
+                        request: data => Requests.post({route: `${self.config.entity.routes.consult}/${form.id}/renew`, data})
+                    });
 
                 }
-            }).then(async function(result) {
+            }).then(function(result) {
 
-                if(result.isConfirmed) await self.processRenewal(form, result.value);
+                if(result.isConfirmed) self.finishMembershipChange(result.value, "Membresía renovada correctamente.", "No fue posible renovar la membresía.");
 
                 Alerts.tooltips({show: false});
 
             });
 
         },
-        async processRenewal(form, payload) {
-
-            Alerts.swals({type: "loading", message: "Renovando membresía"});
-
-            try {
-
-                const route = `${this.config.entity.routes.consult}/${form.id}/renew`;
-                const response = await Requests.post({route, data: payload});
-
-                if(Requests.valid({result: response})) {
-
-                    Alerts.swals({show: false});
-                    Alerts.generateAlert({type: "success", msgContent: response?.data?.msg || "Membresía renovada correctamente."});
-                    this.listEntity({});
-
-                }else {
-
-                    Alerts.swals({show: false});
-                    Alerts.generateAlert({type: "warning", msgContent: response?.data?.msg || "No fue posible renovar la membresía."});
-
-                }
-
-            }finally {
-
-                Alerts.swals({show: false});
-
+        finishMembershipChange(response, success, failure) {
+            if(Requests.valid({result: response})) {
+                Alerts.showMessage({type: "success", title: response.data?.msg || success});
+                this.listEntity({});
+                return;
             }
-
+            Alerts.showMessage({type: "warning", title: response?.data?.msg || failure});
         },
         cancelEntity({}) {
 
@@ -685,46 +663,21 @@ export default {
             this.showCancelConfirmation(form);
 
         },
-        showCancelConfirmation(form) {
-
-            const self = this;
-
-            Swal.fire({
-                allowEscapeKey: false,
+        async showCancelConfirmation(form) {
+            const contract = "trackingSubscriptionCancel";
+            const motive = await Alerts.confirmActionWithReason({
                 title: "¿Anular membresía?",
-                html: `<span class="d-block my-1">La vigencia de <b>${form.customer?.name}</b> dejará de estar activa. Indica el motivo.</span>
-                       <div class="form-group text-start mt-2">
-                            <label class="form-label colon-at-end">Motivo</label>
-                            <div class="input-group">
-                                <textarea type="text" class="form-control no-resize" maxlength="999" id="motiveId"></textarea>
-                            </div>
-                       </div>`,
+                text: `La vigencia de ${form.customer?.name || 'la membresía'} dejará de estar activa.`,
                 icon: "warning",
-                allowOutsideClick: false,
-                showCancelButton: true,
-                showCloseButton: true,
-                closeButtonAriaLabel: "Cerrar confirmación",
                 confirmButtonText: "Anular membresía",
-                customClass: {
-                    confirmButton: "btn btn-danger waves-effect",
-                    cancelButton: "btn btn-secondary waves-effect ms-3"
-                }
-            }).then(async function(result) {
-
-                if(result.isConfirmed) {
-
-                    await self.processCancelation(form);
-
-                }
-
-                Alerts.tooltips({show: false});
-
+                confirmTone: "danger",
+                reasonLimit: systemFormBound(contract, "motive"),
+                validateReason: value => trackingReasonError(contract, value)
             });
-
+            if(motive !== null) await this.processCancelation(form, motive);
+            Alerts.tooltips({show: false});
         },
-        async processCancelation(form) {
-
-            const motive = Swal.getHtmlContainer().querySelector("#motiveId").value;
+        async processCancelation(form, motive) {
 
             Alerts.swals({});
 
@@ -749,7 +702,7 @@ export default {
 
                     Alerts.toastrs({
                         type: "error",
-                        subtitle: response?.data?.msg
+                        subtitle: Object.values(response?.errors || {}).flat()[0] || response?.data?.msg
                     });
 
                 }

@@ -1,17 +1,8 @@
 import { requestRoute } from "./Constants.js";
 import {tooltipOptionsFor} from "./TooltipOptions.js";
 import {feedbackIconHtml, escapeFeedbackText} from "./Feedback.js";
-
-const SWAL_INSTANT_TRANSITION = Object.freeze({
-    showClass: {
-        popup: "",
-        icon: ""
-    },
-    hideClass: {
-        popup: "",
-        icon: ""
-    }
-});
+import {showExportReady as showSharedExportReady, SWAL_INSTANT_TRANSITION} from "../../Shared/feedback.js";
+import {bindTextLength} from "../../Shared/TextInputLength.js";
 
 
 function prepareModal(modalElement) {
@@ -193,14 +184,19 @@ export async function confirmAction(options) {
     return (await actionConfirmation(options)).isConfirmed;
 }
 
-export async function confirmActionWithReason(options) {
+export async function confirmActionWithReason({reasonLimit, validateReason, ...options} = {}) {
     const result = await actionConfirmation(options, {
         input: "textarea",
         inputLabel: "Motivo de cancelación (opcional)",
-        inputAttributes: {maxlength: "255"},
+        inputAttributes: reasonLimit === undefined ? {maxlength: "255"} : {},
+        inputValidator: validateReason ? value => validateReason(String(value ?? "").trim()) : undefined,
         focusCancel: false,
         focusConfirm: false,
-        didOpen: () => Swal.getInput()?.focus()
+        didOpen: () => {
+            const input = Swal.getInput();
+            if(reasonLimit != null) bindTextLength(input, reasonLimit);
+            input?.focus();
+        }
     });
 
     return result.isConfirmed ? String(result.value ?? "").trim() : null;
@@ -261,7 +257,7 @@ function setMessageWidth(popup, width) {
 }
 
 /** Mensaje seguro: usa texto plano. `width` opcional, en píxeles, amplía el ancho compacto predeterminado. */
-export function showMessage({title = "", text = "", type = "info", width = null, target = document.body} = {}) {
+export function showMessage({title = "", text = "", type = "info", width = null, target = document.body, preserveModal = false} = {}) {
 
     return Swal.fire({
         ...SWAL_INSTANT_TRANSITION,
@@ -271,6 +267,7 @@ export function showMessage({title = "", text = "", type = "info", width = null,
         text,
         icon: type,
         iconHtml: feedbackIconHtml(type),
+        ...(preserveModal ? {preserveModal: true} : {}),
         willOpen: popup => setMessageWidth(popup, width),
         allowOutsideClick: false,
         buttonsStyling: false,
@@ -282,6 +279,10 @@ export function showMessage({title = "", text = "", type = "info", width = null,
         }
     });
 
+}
+
+export function showExportReady(options) {
+    return showSharedExportReady(Swal, options);
 }
 
 export function showFiltersCleared() {

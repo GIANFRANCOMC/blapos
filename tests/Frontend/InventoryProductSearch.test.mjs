@@ -4,22 +4,83 @@ import test from "node:test";
 import {reactive} from "vue";
 import * as Numbers from "../../resources/js/Shared/Numbers.js";
 import {emptyPagination} from "../../resources/js/System/Helpers/ListState.js";
+import {cursorRequest, emptyCursorPagination, hasListCursor} from "../../resources/js/System/Helpers/CursorPagination.js";
 
 const source = readFileSync(new URL("../../resources/js/System/Pages/Warehouses/inventory/inventoryState.js", import.meta.url), "utf8");
 
 function inventoryComponent(requests = {}, alerts = {}) {
     const dependencies = {};
     for(const match of source.matchAll(/^import (.+) from ".*";$/gm)) {
-        const name = match[1].replace("* as ", "").replace(/[{}\s]/g, "");
-        dependencies[name] = {};
+        for(const name of match[1].replace("* as ", "").replace(/[{}\s]/g, "").split(",")) dependencies[name] = {};
     }
     dependencies.Requests = {emptyPagination, config: () => ({}), ...requests};
+    Object.assign(dependencies, {cursorRequest, emptyCursorPagination, hasListCursor});
     dependencies.Alerts = alerts;
     dependencies.Numbers = Numbers;
     return new Function(...Object.keys(dependencies), source
         .replace(/^import .*;\s*$/gm, "")
         .replace("export default", "return"))(...Object.values(dependencies));
 }
+
+test("exportar Inventario conserva los filtros y espera el aviso de Excel después del archivo", async () => {
+    const events = [];
+    let dismiss;
+    const downloadReady = new Promise(resolve => { dismiss = resolve; });
+    const context = {
+        activeView: "kardex", currentView: {title: "Kardex"}, appliedFilters: {warehouse: {code: 7}},
+        isCurrentViewLoading: false, exporting: false, config: {entity: {routes: {export: "/inventory/export"}}},
+        currentReportFilters: () => ({warehouse_id: 7, date_from: "2026-01-01", sort_direction: "asc"})
+    };
+    const {methods} = inventoryComponent({
+        async download(options) {
+            events.push("download");
+            assert.deepEqual(options, {
+                route: "/inventory/export",
+                data: {warehouse_id: 7, date_from: "2026-01-01", sort_direction: "asc", view: "kardex"},
+                fileName: "inventario_kardex.xlsx", expectedFormat: "Excel"
+            });
+            return {bool: true};
+        }
+    }, {
+        async confirmDownload() { events.push("confirm"); return true; },
+        loading() { events.push("loading"); },
+        close() { events.push("close"); },
+        showExportReady({format}) { events.push(`ready:${format}`); return downloadReady; }
+    });
+    const pending = methods.exportCurrentView.call(context);
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.deepEqual(events, ["confirm", "loading", "download", "close", "ready:Excel"]);
+    assert.equal(context.exporting, true);
+    await methods.exportCurrentView.call(context);
+    assert.equal(events.length, 5);
+    dismiss();
+    await pending;
+    assert.equal(context.exporting, false);
+});
+
+test("cancelar una exportación de Inventario o recibir un error nunca muestra una descarga lista", async () => {
+    for(const confirmed of [false, true]) {
+        const events = [];
+        const context = {
+            activeView: "transfers", currentView: {title: "Traslados"}, appliedFilters: {},
+            isCurrentViewLoading: false, exporting: false, config: {entity: {routes: {export: "/inventory/export"}}},
+            currentReportFilters: () => ({warehouse_id: "all"})
+        };
+        const {methods} = inventoryComponent({
+            async download() { events.push("download"); throw new Error("Falló el transporte."); }
+        }, {
+            async confirmDownload() { events.push("confirm"); return confirmed; },
+            loading() { events.push("loading"); },
+            close() { events.push("close"); },
+            toastrs({type}) { events.push(type); },
+            showExportReady() { assert.fail("El archivo no está listo."); }
+        });
+        await methods.exportCurrentView.call(context);
+        assert.deepEqual(events, confirmed ? ["confirm", "loading", "download", "close", "error"] : ["confirm"]);
+        assert.equal(context.exporting, false);
+    }
+});
 
 test("las diez plantillas de traslado copian un motivo editable dentro del límite del campo", () => {
     const parent = {};
@@ -254,21 +315,23 @@ test("Buscar aplica el texto actual y reemplaza los registros al recibir la resp
     context.listCurrentView = component.methods.listStock.bind(context);
     const pending = component.methods.searchCurrentView.call(context);
     assert.deepEqual(context.stockRecords.data, []);
-    assert.equal(context.stockRecords.total, 0);
+    assert.equal(context.stockRecords.count, 0);
     assert.notEqual(context.stockRecords, previous);
     assert.equal(requests.length, 1);
     assert.equal(requests[0].data.product_search, "producto");
     assert.equal(requests[0].data.per_page, 10);
-    const result = {total: 1, data: [{id: 22}], links: []};
+    assert.equal(requests[0].data.pagination, "cursor");
+    const result = {...emptyCursorPagination(), count: 1, data: [{id: 22}]};
     respond({bool: true, data: result});
     await pending;
     assert.equal(context.stockRecords, result);
     assert.equal(context.loadingStock, false);
 
     context.filters.productSearch = "pendiente";
-    const page = component.methods.listStock.call(context, {url: "/stock?page=2"});
+    const page = component.methods.listStock.call(context, {url: "/stock?cursor=NEXT&product_search=otro"});
     assert.equal(requests[1].data.product_search, "producto");
-    assert.equal(requests[1].route, "/stock?page=2");
+    assert.equal(requests[1].data.cursor, "NEXT");
+    assert.equal(requests[1].route, "/stock");
     respond({bool: true, data: result});
     await page;
 });

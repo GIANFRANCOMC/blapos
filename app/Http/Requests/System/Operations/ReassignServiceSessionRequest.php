@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Operations;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 
 final class ReassignServiceSessionRequest extends CompanyFormRequest {
@@ -12,7 +13,7 @@ final class ReassignServiceSessionRequest extends CompanyFormRequest {
 
         return [
             "assigned_user_id" => ["required", "integer"],
-            "note" => ["nullable", "string", "max:500"],
+            "note" => ["nullable", "string", SystemFormLimits::rule("serviceReassign", "note")],
         ];
 
     }
@@ -20,6 +21,13 @@ final class ReassignServiceSessionRequest extends CompanyFormRequest {
     protected function normalizedStringFields(): array {
 
         return ["note"];
+
+    }
+
+
+    public function messages(): array {
+
+        return SystemFormLimits::messages("serviceReassign") + parent::messages();
 
     }
 

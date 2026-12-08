@@ -20,8 +20,8 @@ test("Estado del stock filtra el control de stock antes de paginar en ambos ámb
     assert.match(state, /if\(this\.activeView === "stock"\) \{\s*filters\.situation = applied\.stockSituation\?\.code \|\| "";/);
     assert.match(controller, /getPaginatedList\([\s\S]*?input\("situation", ""\)/);
     assert.match(controller, /getPaginatedConsolidatedStock\([\s\S]*?input\("situation", ""\)/);
-    assert.match(service, /applySituationFilter\(self::stockQuery\([\s\S]*?->paginate\(\$perPage\)/);
-    assert.match(service, /applySituationFilter\([\s\S]*?self::consolidatedStockQuery\([\s\S]*?->paginate\(\$perPage\)/);
+    assert.match(service, /SystemListPagination::paginate\(self::applyStockFilters\([\s\S]*?applySituationFilter\(self::stockQuery\([\s\S]*?\), \$perPage\)/);
+    assert.match(service, /SystemListPagination::paginate\(self::applyStockFilters\([\s\S]*?applySituationFilter\([\s\S]*?self::consolidatedStockQuery\([\s\S]*?\), \$perPage\)/);
     assert.match(service, /"empty" => \$query->whereRaw\("\{\$stock\} <= 0"\)/);
     assert.match(service, /"low" => \$query->whereRaw\("\{\$stock\} > 0 AND \{\$stock\} <= \{\$minimum\}"\)/);
     assert.match(service, /"healthy" => \$query->whereRaw\("\{\$stock\} > 0 AND \{\$stock\} > \{\$minimum\}"\)/);

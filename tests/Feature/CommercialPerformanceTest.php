@@ -126,6 +126,22 @@ final class CommercialPerformanceTest extends TestCase {
         $this->getJson($this->listUrl($order + ["page" => 2]))
             ->assertOk()->assertJsonPath("data.items.total", 11)->assertJsonPath("data.items.data.0.name", "Servicio 01");
 
+        $cursorFilters = array_replace($order, ["pagination" => "cursor", "include_evolution" => 1]);
+        $this->withSession([])->withCookie(config("session.cookie"), session()->getId())->withCredentials();
+        $first = $this->getJson($this->listUrl($cursorFilters))->assertOk()
+            ->assertJsonPath("data.items.pagination_type", "cursor")->assertJsonMissingPath("data.items.total")
+            ->assertJsonPath("data.items.data.0.name", "Servicio 11")->assertJsonCount(10, "data.items.data")
+            ->assertJsonPath("data.items.prev_page_url", null)->json("data.items");
+        $last = $this->getJson($this->listUrl(array_replace($cursorFilters, [
+            "include_evolution" => 0, "cursor" => $first["next_cursor"],
+        ])))->assertOk()->assertJsonPath("data.evolution", null)
+            ->assertJsonPath("data.items.data.0.name", "Servicio 01")->assertJsonCount(1, "data.items.data")
+            ->assertJsonPath("data.items.next_page_url", null)->json("data.items");
+        $this->assertSame($first["data"], $this->getJson($last["prev_page_url"])->assertOk()->json("data.items.data"));
+        $this->getJson($this->listUrl(array_replace($cursorFilters, [
+            "sort_direction" => "asc", "cursor" => $first["next_cursor"],
+        ])))->assertUnprocessable()->assertJsonValidationErrors("cursor");
+
     }
 
     public function test_role_needs_its_own_permission_and_sees_only_authorized_branches(): void {

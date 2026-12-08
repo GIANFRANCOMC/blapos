@@ -5,6 +5,7 @@ import {parse} from "@babel/parser";
 import {parse as parseSfc} from "@vue/compiler-sfc";
 import {getValidationIssues, validationField} from "../../resources/js/Shared/ValidationFeedback.js";
 import * as catalogImages from "../../resources/js/Shared/catalogImages.js";
+import {splitSubscriptionText} from "../../resources/js/System/Pages/Catalogs/subscriptions/subscriptionValidation.js";
 import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -58,6 +59,25 @@ test("los alias del servidor y las filas indexadas conservan etiqueta, correcci�
     assert.deepEqual(focused, ["currency", "toppings.2.components.1.quantity", "branch_ids"]);
 });
 
+test("la etiqueta vinculada al input identifica el campo de una fila", async () => {
+    const field = {dataset: {validationField: "contacts.1.name"}, labels: [{textContent: "Nombre*"}], querySelector: () => null};
+    const root = {isConnected: true, querySelectorAll: () => [field]};
+    const focused = [];
+    const api = feedbackHelper({
+        getValidationIssues, validationField, nextTick: async () => {},
+        focusValidationField: (_root, key) => focused.push(key),
+        showFormValidationDialog: async options => {
+            assert.deepEqual(getValidationIssues(options.errors, options.labels), [
+                {field: "contacts.1.name", label: "Nombre · fila 2", message: "Completa este dato."}
+            ]);
+            return {field: "contacts.1.name"};
+        }
+    });
+    field.getAttribute = () => null;
+    await api.presentFormErrors({root, errors: {"contacts.1.name": ["Completa este dato."]}});
+    assert.deepEqual(focused, ["contacts.1.name"]);
+});
+
 test("desmontar durante la validación impide cambiar pestañas o enfocar una vista posterior", async () => {
     const pending = deferred(), controller = new AbortController(), events = [];
     const api = feedbackHelper({getValidationIssues, validationField, createLatestRequest, nextTick: async () => {},
@@ -93,12 +113,17 @@ for(const module of modules) {
                 entityList: {records: {current_page: 1}, extras: {route: "/list"}}, branchActions: {create: true, update: true}, isUpdate: false,
                 routeActions: {store: "/store", update: "/update"}, isSaving: false, isDefined: value => value != null,
                 validateFormData: () => validation, internalCodePayload: () => ({}),
+                ...(module === "Catalogs/subscriptions" ? {planValidation: {ready: true}, planErrorAliases: () => ({})} : {}),
+                ...(module === "Catalogs/brands" ? {referenceValidation: {normalize: structuredClone, rules: {}}} : {}),
                 textToArray: () => [],
                 async beginEntityFeedback() {assert.equal(this.isSaving, true); assert.ok(form.errors.old); calls.push("paint"); return feedback;},
                 async presentEntityErrors(errors, options) {assert.equal(this.isSaving, false); assert.equal(options.feedback, feedback); calls.push({dialog: errors}); await feedback.close();},
                 listEntity: async () => calls.push("reload"), $nextTick: async () => {}
             };
-            const save = saveMethod(`resources/js/System/Pages/${module}/main.vue`, {...catalogImages, Forms, Requests, Alerts, MODULE, getValidationIssues, Utils: {cloneJson: structuredClone}});
+            const save = saveMethod(`resources/js/System/Pages/${module}/main.vue`, {...catalogImages, splitSubscriptionText, Forms, Requests, Alerts, MODULE, getValidationIssues, Utils: {cloneJson: structuredClone},
+                systemFormRules: (_form, rules) => rules,
+                systemFormLimitErrors: () => ({})
+            });
             await save.call(context);
             assert.equal(context.isSaving, false);
             assert.equal(calls[0], "paint", `${scenario}: la carga debe pintarse antes de limpiar errores`);

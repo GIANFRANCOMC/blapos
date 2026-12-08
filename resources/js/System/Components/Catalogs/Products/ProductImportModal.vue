@@ -6,6 +6,7 @@
         :instructions="instructions"
         :import-route="importRoute"
         template-file-name="plantilla_productos.xlsx"
+        :file-validation="fileValidation"
         :additional-data="{warehouse_id: warehouse?.code}"
         :required-fields="{warehouse_id: 'Selecciona el almacén para el stock inicial.'}"
         @imported="$emit('imported', $event)">
@@ -31,6 +32,7 @@ export default {
     emits: ["imported"],
     props: {
         internalCodePrefix: {type: String, default: ""},
+        fileValidation: {type: Object, default: undefined},
         modalId: {type: String, default: "productImportModal"},
         importRoute: {type: String, required: true},
         warehouses: {type: Array, default: () => []}

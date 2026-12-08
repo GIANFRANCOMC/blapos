@@ -1,8 +1,14 @@
 # 22 - Colaboradores
 
+## Navegación con cursor · 2026-12-07
+
+El directorio y `users.authentication-events` usan `pagination=cursor&per_page=10`. Conservan búsqueda, filtros y órdenes estables nombre/ID y fecha/ID. El historial mantiene `bool/data`; dentro de `data` están los registros, `count`, cursores y enlaces anterior/siguiente, sin total global. El cursor cifrado se vincula a ruta, usuario consultado, filtros, tenant, actor y sesión. Un cursor inválido o vencido produce 422 en `errors.cursor`; la interfaz permite reiniciar y cancela las solicitudes anteriores de directorio e historial de manera independiente. Omitir el modo conserva la paginación numerada. La exportación sigue usando la consulta completa y sus permisos vigentes. Ambas rutas se comprueban en `SystemOrganizationAssetDeviceCursorTest`.
+
 ## Qué hace
 
 Administra usuarios internos, perfiles, alcance operativo y seguridad de acceso de cada empresa. Se encuentra en **Equipo y activos → Personal**.
+
+El alta y la edición aplican el contrato del FormRequest en los campos de texto y el tipo de documento determina la longitud de su número. El cambio de contraseña tiene su propia regla de longitud y composición. La importación muestra el límite de filas y comprueba el tamaño del archivo antes de enviarlo.
 
 El directorio y el Excel usan el mismo filtro aplicado y orden global por nombre. El historial de acceso ordena por fecha antes de paginar y conserva los filtros de evento, resultado y periodo de la última búsqueda.
 

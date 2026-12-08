@@ -1,7 +1,7 @@
 <template>
     <section v-if="images.length || kind" class="fg-catalog-gallery" aria-label="Imágenes del catálogo">
         <div class="fg-catalog-gallery__image">
-            <CatalogImage :src="images[current]" :kind="kind" :alt="imageAlt" fit="contain"/>
+            <CatalogImage :src="images[current]" :kind="kind" :alt="imageAlt"/>
         </div>
         <div v-if="images.length > 1" class="fg-catalog-gallery__controls">
             <button type="button" class="fg-button fg-button--icon fg-button--secondary" aria-label="Imagen anterior" :disabled="current === 0" @click="index = current - 1">
@@ -21,7 +21,7 @@ import CatalogImage from "./CatalogImage.vue";
 import {isCatalogImageUrl} from "@/Shared/catalogImages.js";
 
 const props = defineProps({urls: Array, name: String, kind: String});
-const images = computed(() => Array.isArray(props.urls) ? props.urls.filter(isCatalogImageUrl) : []);
+const images = computed(() => Array.isArray(props.urls) ? props.urls.filter(url => isCatalogImageUrl(url)) : []);
 const index = ref(0);
 const current = computed(() => Math.min(index.value, Math.max(0, images.value.length - 1)));
 const imageAlt = computed(() => {

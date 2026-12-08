@@ -17,6 +17,7 @@ Consulta estas guías para trabajar con Laravel, reglas de negocio, endpoints, p
 
 - [Precisión numérica](desarrollo/GENERALIDADES.md#precisión-numérica) para redondeo, validación, importaciones y exportaciones.
 - [Configuración inicial y caché](desarrollo/GENERALIDADES.md#cache-e-initparams) para consultas de arranque y sus dependencias.
+- [Cursores en listados de System](desarrollo/SYSTEM_LIST_CURSORS.md) para navegación, filtros, orden, seguridad y exportación.
 - [Validación de rendimiento](desarrollo/PERFORMANCE_VALIDATION.md) para pruebas con millones de registros, operaciones y archivos completos; el [registro](proyecto/PENDIENTES_RENDIMIENTO.md) conserva métricas, evidencia histórica y casos pendientes de cada módulo.
 - [Reglas por módulo de System](system/README.md) y [Guest](guest/README.md) para estados, permisos y validaciones propias del flujo.
 - [Instalación y operación](despliegue/INSTALACION.md) para los procedimientos de entorno y despliegue.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Organizations\Users;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use Illuminate\Foundation\Http\{FormRequest};
 
 class StoreUserRequest extends FormRequest {
@@ -25,6 +26,12 @@ class StoreUserRequest extends FormRequest {
     public function rules(): array {
 
         return UserValidationRules::forDocumentType((int) $this->identity_document_type_id);
+
+    }
+
+    public function messages(): array {
+
+        return SystemFormLimits::messages("users") + SystemFormLimits::messages("userCreation") + parent::messages();
 
     }
 

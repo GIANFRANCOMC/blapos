@@ -7,6 +7,7 @@ namespace App\Imports\System\Warehouses;
 use App\Models\System\Catalogs\{Item};
 use App\Models\System\Warehouses\{WarehouseItem};
 use App\Helpers\System\{Numbers};
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Services\System\Base\{InternalCodeService};
 use App\Support\System\Warehouses\{InventoryOperationTemplate};
 use Illuminate\Support\{Collection};
@@ -14,8 +15,6 @@ use Illuminate\Validation\{ValidationException};
 use Maatwebsite\Excel\Concerns\{SkipsEmptyRows, ToCollection, WithHeadingRow};
 
 class InventoryOperationPreviewImport implements SkipsEmptyRows, ToCollection, WithHeadingRow {
-
-    private const MAX_ITEMS = 100;
 
     private array $items = [];
 
@@ -58,9 +57,10 @@ class InventoryOperationPreviewImport implements SkipsEmptyRows, ToCollection, W
 
         }
 
-        if($enteredRows->count() > self::MAX_ITEMS) {
+        $maximumItems = SystemFormLimits::bound("inventoryOperation", "items", "maxItems");
+        if($enteredRows->count() > $maximumItems) {
 
-            throw ValidationException::withMessages(["file" => ["Puedes revisar hasta 100 productos por operación. Divide el archivo en varios lotes."]]);
+            throw ValidationException::withMessages(["file" => ["Puedes revisar hasta {$maximumItems} productos por operación. Divide el archivo en varios lotes."]]);
 
         }
 

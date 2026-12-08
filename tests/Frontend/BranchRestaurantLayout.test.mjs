@@ -9,12 +9,25 @@ import {createLatestRequest} from '../../resources/js/System/Helpers/LatestReque
 import {FLOOR_BACKGROUND_COLORS, TABLE_COLORS, tablePositionStyle, tableDragPosition} from '../../resources/js/Shared/restaurantLayout.js';
 import {branchRestaurantLayoutRoute, newRestaurantFloor, newRestaurantTable, restaurantLayoutPayload, fetchBranchRestaurantLayout, saveBranchRestaurantLayout} from '../../resources/js/System/Pages/Organizations/branches/branchRestaurantLayout.js';
 
+globalThis.window = {location: {origin: 'http://blapos.test'}};
+const {systemFieldAttrs, systemFormLimitErrors} = await import('../../resources/js/System/Helpers/SystemFormLimits.js');
+
 const modalSource = readFileSync(new URL('../../resources/js/System/Pages/Organizations/branches/BranchRestaurantLayoutModal.vue', import.meta.url), 'utf8');
 const boardSource = readFileSync(new URL('../../resources/js/System/Components/RestaurantFloorPlan.vue', import.meta.url), 'utf8');
 const floor = {id: 3, name: 'Salón', code: 'P01', status: 'active', background_color: '#ffffff'};
 const table = {id: 8, service_floor_id: 3, name: 'Mesa principal', code: 'M01', station_type: 'table', capacity: 4, position_x: 25, position_y: 30, shape: 'round', color: TABLE_COLORS[0], status: 'active', has_active_session: false};
 const response = (branchId = 1, overrides = {}) => ({branch: {id: branchId, name: `Sucursal ${branchId}`, status: 'active'}, actions: {view: true, create: true, update: true}, floors: [{...floor}], tables: [{...table}], options: {stationTypes: [{code: 'table', label: 'Mesa'}], stationShapes: [{code: 'round', label: 'Redonda'}], statuses: [{code: 'active', label: 'Activo'}, {code: 'inactive', label: 'Inactivo'}], stationColors: TABLE_COLORS}, ...overrides});
 const deferred = () => {let resolve, reject; const promise = new Promise((yes, no) => {resolve = yes; reject = no;}); return {promise, resolve, reject};};
+const descriptionDefinition = {type: 'string', required: false, nullable: true, lengthUnit: 'codePoint', maxLength: 500};
+const positionDefinition = {type: 'number', required: false, nullable: true, min: 0, max: 100};
+function withRestaurantLimits(action) {
+    const previous = globalThis.window;
+    globalThis.window = {systemFormLimits: {
+        branchRestaurantFloors: {version: 1, fields: {description: descriptionDefinition}},
+        branchRestaurantTables: {version: 1, fields: {description: descriptionDefinition, position_x: positionDefinition, position_y: positionDefinition}}
+    }};
+    try {return action();} finally {globalThis.window = previous;}
+}
 
 function component(source, dependencies) {
     const descriptor = parse(source).descriptor;
@@ -32,6 +45,8 @@ function environment(overrides = {}) {
     const window = {addEventListener: (type, callback) => events.set(type, callback), removeEventListener: (type, callback) => {if(events.get(type) === callback) events.delete(type);}};
     const RestaurantFloorPlan = component(boardSource, {tablePositionStyle, tableDragPosition, window});
     const dependencies = {FormModal, FgButton: wrapper('FgButton', 'button'), FgField: wrapper('FgField'), FgSelect, ListOrderSelect: wrapper('ListOrderSelect'), InputText, InputTextArea: InputText, InputNumber: InputText, FgListLoading: wrapper('FgListLoading'), FgEmptyState: wrapper('FgEmptyState'), ResponsiveTable: wrapper('ResponsiveTable'), RecordListStateRow: wrapper('RecordListStateRow', 'tr'), RestaurantFloorPlan, RestaurantColorPicker: wrapper('RestaurantColorPicker'), createLatestRequest, beginFormValidation: async () => ({close: async () => {}, showErrors: async () => ({})}), focusValidationField: (_, field) => focus.push(field), FLOOR_BACKGROUND_COLORS, TABLE_COLORS, Alerts: {modals: value => modalCalls.push(value), toastrs: value => notifications.push(value)}, newRestaurantFloor, newRestaurantTable, fetchBranchRestaurantLayout: async id => response(id), saveBranchRestaurantLayout: async (_, __, form) => ({bool: true, msg: 'Guardado', data: {id: form.id ?? 12}}), document, ...overrides};
+    dependencies.systemFieldAttrs = (...args) => withRestaurantLimits(() => systemFieldAttrs(...args));
+    dependencies.systemFormLimitErrors = (...args) => withRestaurantLimits(() => systemFormLimitErrors(...args));
     return {Modal: component(modalSource, dependencies), Board: RestaurantFloorPlan, dependencies, events, modalCalls, notifications, focus, document};
 }
 function instance(env = environment()) {
@@ -174,8 +189,14 @@ test('the branch action uses fresh capabilities while POS keeps only floor selec
     for(const [file, source] of [['branch', modalSource], ['plan', boardSource]]) {const parsed = parse(source); assert.equal(parsed.errors.length, 0); assert.equal(compileTemplate({source: parsed.descriptor.template.content, filename: file + '.vue', id: file}).errors.length, 0);}
 });
 
-test('floor and table descriptions use the shared bordered multiline field with the same server length and error contract', () => {
-    assert.match(modalSource, /<InputTextArea\b[^>]*v-model="form\.description" title="Descripción" :rows="2" maxlength="500" has-text-bottom :text-bottom-info="errors\.description" :disabled="saving"[^>]*\/>/);
+test('floor and table descriptions use the shared bordered multiline field with the same server length and error contract', async () => {
+    assert.match(modalSource, /<InputTextArea\b[^>]*v-model="form\.description" title="Descripción" :rows="2" v-bind="systemFieldAttrs\(editor === 'floors' \? 'branchRestaurantFloors' : 'branchRestaurantTables', 'description'\)" has-text-bottom :text-bottom-info="errors\.description" :disabled="saving"[^>]*\/>/);
+    const env = environment(), vm = instance(env); await vm.open({id: 1});
+    for(const [kind, edit] of [['branchRestaurantFloors', vm.editFloor], ['branchRestaurantTables', vm.editTable]]) {
+        edit();
+        assert.equal(vm.systemFieldAttrs(kind, 'description').maxlength, 500);
+        vm.cancelEdit();
+    }
     assert.doesNotMatch(modalSource, /<textarea/);
     const adapter = readFileSync(new URL('../../resources/js/System/Components/InputTextArea.vue', import.meta.url), 'utf8');
     assert.match(adapter, /<FgField\s+class="fg-field--textarea"/);

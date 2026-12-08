@@ -23,7 +23,7 @@
                     @search="listQuotations({applyFilters: true})"
                     @clear="clearFilters">
                     <div class="fg-field-cell col-12 col-sm-6 col-lg-6">
-                        <SearchInput
+                        <SearchInput ref="cursorQuery"
                         v-model="filters.word"
                         hasDiv
                         title="Búsqueda"
@@ -77,7 +77,7 @@
                                     <FgListLoading label="Buscando cotizaciones…"/>
                                 </td>
                             </tr>
-                            <template v-else-if="records.total > 0">
+                            <template v-else-if="records.data?.length > 0">
                                 <tr role="row" v-for="record in records.data" :key="record.id">
                                     <td role="cell" class="fg-record-table__identity">
                                         <strong class="fg-row-title" v-text="record.reference"></strong>
@@ -128,9 +128,11 @@
                             </template>
                             <tr role="row" class="fg-table__state" v-else>
                                 <td role="cell" colspan="7" class="text-center py-4">
-                                    <FgEmptyState v-if="failedList" title="No pudimos cargar cotizaciones" description="Vuelve a intentar la consulta.">
-                                        <button type="button" class="fg-button fg-button--secondary" @click="listQuotations({url: failedList.url})">Reintentar</button>
+                                    <FgEmptyState v-if="failedList" title="No pudimos cargar cotizaciones" :description="cursorListError || 'Vuelve a intentar la consulta.'">
+                                        <button type="button" class="fg-button fg-button--secondary" @click="retryListCursor">Reintentar</button>
+                                        <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                                     </FgEmptyState>
+                                    <FgEmptyState v-else-if="hasListCursor" title="No hay registros en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
                                     <FgEmptyState v-else-if="appliedFilters?.word?.trim() || appliedFilters?.status?.code" title="No encontramos cotizaciones" description="Ajusta los filtros y vuelve a buscar."/>
                                     <FgEmptyState v-else title="Aún no hay cotizaciones registradas"/>
                                 </td>
@@ -139,7 +141,7 @@
                     </table>
                 </ResponsiveTable>
 
-                <Paginator v-if="!failedList" :links="records.links" :pagination="records" :loading="loading.list" @clickPage="listQuotations"/>
+                <Paginator v-if="!failedList && (records.data?.length || loading.list)" singular="cotización" plural="cotizaciones" cursor :has-cursor="hasListCursor" :failed="Boolean(failedList)" :pagination="records" :loading="loading.list" @clickPage="listQuotations"/>
             </template>
 
             <template v-else>
@@ -225,7 +227,7 @@
 
                                     <div class="fg-field-cell col-12">
                                         <InputTextArea
-                                        v-model="form.observation"
+                                        v-model="form.observation" data-validation-field="observation" v-bind="systemFieldAttrs('quotation', 'observation')"
                                         hasDiv
                                         title="Observaciones"
                                         :titleClass="[config.forms.classes.title]"
@@ -235,7 +237,7 @@
                                     </div>
                                 </div>
 
-                                <section class="fg-quotation-builder mt-2">
+                                <section class="fg-quotation-builder mt-2" data-validation-field="details">
                                     <div class="fg-quotation-builder__head">
                                         <div>
                                             <h2 class="fg-section-title mb-0">Detalle de la cotización</h2>
@@ -409,6 +411,10 @@
 </template>
 
 <script>
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {emptyCursorPagination, cursorRequest} from "@System/Helpers/CursorPagination.js";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
@@ -428,10 +434,12 @@ const MODULE = {
 
 export default {
     components: {ListOrderSelect, TableActionsDropdown, SearchInput},
-    mixins: [InitialPageMixin, createOptionSearch("customers", "items")],
+    mixins: [LatestListRequestMixin, InitialPageMixin, createOptionSearch("customers", "items")],
     name: "SalesQuotationsMain",
     data() {
         return {
+            cursorListLink: null,
+            cursorListError: "",
             sortDirection: "desc",
             sortOptions: [{code: "desc", label: "Últimos registrados"}, {code: "asc", label: "Primeros registrados"}],
             config: {
@@ -453,16 +461,13 @@ export default {
             },
             initialError: false,
             failedList: null,
-            records: {
-                data: [],
-                links: [],
-                total: 0
-            },
+            records: emptyCursorPagination(),
             pageMode: window.__BR_QUOTATIONS_PAGE__ || "list",
             form: this.defaultForm()
         };
     },
     computed: {
+        hasListCursor() { return Boolean(cursorRequest("", this.cursorListLink).data.cursor); },
         breadcrumbTitles() {
             return [{title: "Cotizaciones"}, this.isCreatePage ? "Nuevo" : "Listado"];
         },
@@ -589,6 +594,7 @@ export default {
         await this.initializePage();
     },
     methods: {
+        systemFieldAttrs,
         changeSort(direction) {
             if(this.loading.list || direction === this.sortDirection || !["desc", "asc"].includes(direction)) return;
             this.sortDirection = direction;
@@ -649,26 +655,40 @@ export default {
         },
         async listQuotations({url = null, applyFilters = false} = {}) {
             if(applyFilters || !this.appliedFilters) this.appliedFilters = {...this.filters};
+            const ticket = this.beginEntityListRequest();
+            this.cursorListLink = applyFilters ? null : (url || null);
+            this.cursorListError = "";
             this.loading.list = true;
             this.failedList = null;
-
+            this.records = emptyCursorPagination();
             try {
-                this.records = Requests.emptyPagination();
-
-                const response = await Requests.get({
-                    route: url || this.config.routes.list,
-                    data: {
-                        word: this.appliedFilters.word,
-                        status: this.appliedFilters.status?.code,
-                        sort_direction: this.sortDirection
-                    }
-                });
-
-                if(response?.bool && Array.isArray(response.data?.data)) this.records = response.data;
-                else this.failedList = {url};
-            } finally {
+                const request = cursorRequest(this.config.routes.list, this.cursorListLink, {word: this.appliedFilters.word, status: this.appliedFilters.status?.code, sort_direction: this.sortDirection, pagination: "cursor", per_page: 10});
+                const result = await Requests.get({...request, signal: ticket.signal});
+                if(!ticket.current()) return;
+                const page = result?.data;
+                if(result?.bool && result.data?.bool !== false && page?.pagination_type === "cursor" && Array.isArray(page.data)) {
+                    this.records = page;
+                }else {
+                    this.failedList = {url: this.cursorListLink};
+                    this.cursorListError = result?.code === 422 ? "La página dejó de estar disponible. Vuelve al inicio para continuar." : "Vuelve a intentar con los filtros aplicados.";
+                }
+            }catch(error) {
+                if(!ticket.current()) return;
+                this.failedList = {url: this.cursorListLink};
+                this.cursorListError = "Revisa tu conexión y vuelve a intentar la consulta.";
+            }finally {
+                if(!ticket.current()) return;
                 this.loading.list = false;
+                this.entityListRequest.finish(ticket);
             }
+        },
+        async retryListCursor() {
+            await this.listQuotations({url: this.cursorListLink});
+            this.$refs.cursorQuery?.focus();
+        },
+        async resetListCursor() {
+            await this.listQuotations({});
+            this.$refs.cursorQuery?.focus();
         },
         addDetail() {
             this.form.details.push({
@@ -765,12 +785,19 @@ export default {
                 return;
             }
 
+            const payload = this.payload();
+            const errors = systemFormLimitErrors("quotation", payload);
+            if(Object.keys(errors).length) {
+                await this.presentQuotationErrors(errors);
+                return;
+            }
+
             this.loading.store = true;
             Alerts.swals({type: "loading", message: "Guardando cotización"});
 
             const response = await Requests.post({
                 route: this.config.routes.store,
-                data: this.payload()
+                data: payload
             });
 
             Alerts.swals({show: false});
@@ -779,12 +806,17 @@ export default {
             if(Requests.valid({result: response})) {
                 Alerts.toastrs({type: "success", subtitle: response.data?.msg || "Cotización registrada correctamente."});
                 window.location.href = this.listUrl;
+            }else if(response?.errors || response?.data?.errors) {
+                await this.presentQuotationErrors(response.errors || response.data.errors);
             }else {
                 Alerts.generateAlert({
                     type: "error",
                     msgContent: response.data?.msg || "No fue posible registrar la cotización."
                 });
             }
+        },
+        presentQuotationErrors(errors) {
+            return presentFormErrors({errors, root: document.getElementById("app"), labels: {observation: "Observación", details: "Ítems", holder_id: "Cliente"}});
         },
         payload() {
             return {

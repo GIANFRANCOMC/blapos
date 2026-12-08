@@ -110,6 +110,53 @@ final class InventoryPaginationTest extends TestCase {
 
     }
 
+    public function test_inventory_cursors_preserve_stock_ties_and_undetected_alerts(): void {
+
+        $this->provisionSystemDatabase();
+        app(CommercialCatalogSeeder::class)->run(23, 0, 0);
+        $this->actingAs(User::query()->firstOrFail())->withoutMiddleware([
+            ResolveTenant::class, TrustHosts::class, EnsureTenantSession::class,
+            EnsureAuthenticatedSession::class, EnsureOperationalScope::class,
+        ]);
+        $this->withSession([])->withCookie(config("session.cookie"), session()->getId())->withCredentials();
+        $warehouse = (int) DB::table("warehouses")->value("id");
+        $ids = DB::table("items")->where("type", "product")->orderBy("id")->pluck("id")->map(fn($id) => (int) $id)->all();
+        $this->assertCount(23, $ids);
+        DB::table("items")->whereIn("id", $ids)->update(["name" => "Mismo nombre"]);
+        DB::table("warehouse_items")->where("warehouse_id", $warehouse)->update(["quantity" => 0]);
+        DB::table("inventory_stock_alerts")->whereIn("warehouse_item_id", DB::table("warehouse_items")
+            ->select("id")->where("warehouse_id", $warehouse))->update(["status" => "resolved"]);
+        $stockIds = DB::table("warehouse_items")->where("warehouse_id", $warehouse)
+            ->whereIn("item_id", array_slice($ids, 11))->orderBy("id")->pluck("id");
+        DB::table("inventory_stock_alerts")->insert($stockIds->map(fn($id) => [
+            "warehouse_item_id" => $id, "quantity" => 0, "minimum_stock" => 1, "status" => "open",
+            "detected_at" => "2026-01-02 08:00:00",
+        ])->all());
+
+        $filters = ["warehouse_id" => $warehouse, "pagination" => "cursor", "sort_direction" => "asc"];
+        foreach([
+            "stocks_management.list" => $ids,
+            "stocks_management.alerts" => [...array_slice($ids, 11), ...array_slice($ids, 0, 11)],
+        ] as $route => $expected) {
+            $first = $this->getJson(route($route, $filters))->assertOk()
+                ->assertJsonPath("pagination_type", "cursor")->assertJsonPath("per_page", 10)
+                ->assertJsonMissingPath("total")->assertJsonPath("prev_page_url", null)->json();
+            $second = $this->getJson($first["next_page_url"])->assertOk()->json();
+            $third = $this->getJson($second["next_page_url"])->assertOk()
+                ->assertJsonPath("next_page_url", null)->json();
+
+            $this->assertSame($expected, array_column([...$first["data"], ...$second["data"], ...$third["data"]], "id"));
+            $this->assertSame($second["data"], $this->getJson($third["prev_page_url"])->assertOk()->json("data"));
+            $this->assertSame($first["data"], $this->getJson($second["prev_page_url"])->assertOk()->json("data"));
+            $this->getJson(route($route, array_replace($filters, ["sort_direction" => "desc"]) + ["cursor" => $first["next_cursor"]]))
+                ->assertUnprocessable()->assertJsonValidationErrors("cursor");
+        }
+
+        $this->getJson(route("stocks_management.summary", $filters))->assertOk()->assertJsonPath("data.pagination_type", "cursor")
+            ->assertJsonMissingPath("data.total")->assertJsonCount(10, "data.data");
+
+    }
+
     public function test_transfer_product_options_are_paginated_and_do_not_preload_the_catalog(): void {
 
         $this->provisionSystemDatabase();

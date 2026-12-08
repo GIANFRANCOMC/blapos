@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\System\Purchases;
 
+use App\Services\System\Pagination\{SystemListPagination};
 use App\Helpers\System\{Numbers};
 use App\Models\System\Purchases\{PurchaseHeader, Supplier, SupplierBankAccount, SupplierContact};
 use Illuminate\Contracts\Pagination\{LengthAwarePaginator};
@@ -12,7 +13,7 @@ use Illuminate\Support\{Arr};
 
 final class SupplierService {
 
-    public static function paginate(string $word, int $perPage, string $sortDirection = "asc"): LengthAwarePaginator {
+    public static function paginate(string $word, int $perPage, string $sortDirection = "asc"): LengthAwarePaginator|\Illuminate\Pagination\CursorPaginator {
 
         $query = Supplier::query()
             ->with(["contacts", "bankAccounts"])
@@ -32,7 +33,7 @@ final class SupplierService {
 
         }
 
-        $page = $query->orderBy("name", $sortDirection === "desc" ? "desc" : "asc")->orderBy("id")->paginate($perPage);
+        $page = SystemListPagination::paginate($query->orderBy("name", $sortDirection === "desc" ? "desc" : "asc")->orderBy("id"), $perPage);
         $totals = PurchaseHeader::query()
             ->join("currencies", "currencies.id", "=", "purchase_headers.currency_id")
             ->whereIn("purchase_headers.supplier_id", $page->getCollection()->modelKeys())

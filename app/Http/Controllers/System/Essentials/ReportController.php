@@ -7,6 +7,7 @@ namespace App\Http\Controllers\System\Essentials;
 use App\Exports\{BranchExport, CustomerExport, ItemExport, SaleExport, UserExport};
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
+use App\Http\Requests\System\Essentials\{SettlementReportRequest};
 use App\Models\System\Catalogs\{Item};
 use App\Models\System\Customers\{Customer};
 use App\Models\System\Organizations\{Branch, Company};
@@ -508,15 +509,9 @@ class ReportController extends BaseController {
 
     }
 
-    public function settlements(Request $request) {
+    public function settlements(SettlementReportRequest $request) {
 
-        $validated = $request->validate([
-            "type" => "required|in:taxes,payments",
-            "scope" => "nullable|in:sale,purchase,both",
-            "date_from" => "nullable|date",
-            "date_to" => "nullable|date|after_or_equal:date_from",
-            "sort_direction" => "nullable|in:asc,desc",
-        ]);
+        $validated = $request->validated();
 
         return response()->json([
             "bool" => true,

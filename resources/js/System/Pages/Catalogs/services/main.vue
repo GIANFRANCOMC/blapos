@@ -1,5 +1,6 @@
 <template>
     <FgCatalogList
+        ref="catalogList"
         kind="services"
         title="Servicios"
         singular="servicio"
@@ -8,19 +9,25 @@
         description="Administra los precios, la duración y los cupos de tus servicios."
         v-model:filter-by="filterByValue"
         v-model:word="filterWordValue"
+        v-model:status="filterStatusValue"
         :filter-options="filterByOptions"
+        :status-options="statusFilterOptions"
         :placeholder="searchPlaceholder"
         :applied-word="entityList.appliedFilters?.word?.trim()"
+        :applied-status="entityList.appliedFilters?.status?.code"
         :sort-direction="sortDirection"
         :records="entityList.records"
         :initial-loading="initialLoading"
         :loading="entityList.extras.loading"
         :exporting="isExporting"
         :failed="listFailed"
+        :error="listError"
+        :has-cursor="hasListCursor"
         @search="handleSearch"
         @sort="changeSort"
         @page="listEntity"
-        @retry="listEntity({})"
+        @retry="listEntity(listRequestLink)"
+        @reset="resetListCursor"
         @add="openModal()"
         @import="openImportModal"
         @export="downloadRecords">
@@ -42,7 +49,7 @@
         </template>
     </FgCatalogList>
 
-    <OfferingImportModal ref="importModal" type="service" :import-route="routeActions.import" :internal-code-prefix="internalCodePrefixes.service" @imported="listEntity({})"/>
+    <OfferingImportModal ref="importModal" type="service" :import-route="routeActions.import" :internal-code-prefix="internalCodePrefixes.service" :file-validation="options.import_validation ?? null" @imported="listEntity({})"/>
 
     <FormModal
         :modal-id="forms[entity].createUpdate.extras.modals.default.id"
@@ -50,35 +57,39 @@
         modal-class="fg-modal--editor"
         modal-size="modal-lg"
         :close-disabled="isSaving"
-        :submit-disabled="isSaving"
+        :submit-disabled="isSaving || !validationProjection.ready"
         :submit-button-text="isSaving ? 'Guardando…' : isUpdate ? 'Guardar cambios' : 'Guardar servicio'"
         @submit="saveEntity">
         <template #body>
+            <div v-if="!validationProjection.ready" class="fg-notice fg-notice--danger" role="status">
+                <p>{{ validationProjection.error }}</p>
+                <button type="button" class="fg-button fg-button--secondary" :disabled="loadingValidation" @click="reloadValidation()">Actualizar validación</button>
+            </div>
             <div class="fg-editor">
                 <SectionNavigation v-model="activeFormTab" :tabs="formTabs" :has-errors="tabHasErrors" id-prefix="service" controls-prefix="service" label="Secciones del servicio"/>
                 <form class="fg-editor__panel" @submit.prevent="saveEntity">
                     <section v-show="activeFormTab === 'general'" id="service-tab-general" aria-labelledby="service-tab-trigger-general" role="tabpanel" class="fg-stack">
                         <div class="fg-section-heading"><h3 class="fg-section-title">Datos del servicio</h3><span class="fg-help"><span class="fg-required">*</span> Obligatorios</span></div>
                         <div class="fg-grid">
-                            <InternalCodeInput v-model="forms[entity].createUpdate.data.internal_code" v-bind="internalCodeInputProps(forms[entity].createUpdate.data)" title="Código interno" is-required show-char-counter has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.internal_code" :disabled="isSaving" data-validation-field="internal_code">
+                            <InternalCodeInput v-model="forms[entity].createUpdate.data.internal_code" v-bind="{...internalCodeInputProps(forms[entity].createUpdate.data), ...validationProjection.fields.internal_code.attrs}" title="Código interno" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.internal_code" :disabled="isSaving" data-validation-field="internal_code">
                                 <template #action><button type="button" class="fg-link" :disabled="isSaving" :title="MODULE.texts.form.generateCodeTooltip" @click="generateCodeAction($event)">Generar</button></template>
                             </InternalCodeInput>
-                            <InputNumber v-model="forms[entity].createUpdate.data.estimated_duration_minutes" :title="MODULE.texts.form.estimatedDuration" :decimals="0" :min-value="1" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.estimated_duration_minutes" :disabled="isSaving" data-validation-field="estimated_duration_minutes">
+                            <InputNumber v-model="forms[entity].createUpdate.data.estimated_duration_minutes" :title="MODULE.texts.form.estimatedDuration" :decimals="0" v-bind="numericInputValidation(validationProjection.fields.estimated_duration_minutes)" :help="validationProjection.fields.estimated_duration_minutes.rule?.messages.max" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.estimated_duration_minutes" :disabled="isSaving" data-validation-field="estimated_duration_minutes">
                                 <template #inputGroupAppend><span class="fg-field__prefix">min</span></template>
                             </InputNumber>
                         </div>
-                        <InputText v-model="forms[entity].createUpdate.data.name" :title="MODULE.texts.form.name" :placeholder="placeholders.names.service" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.name" :disabled="isSaving" is-required maxlength="100" show-char-counter data-validation-field="name"/>
+                        <InputText v-model="forms[entity].createUpdate.data.name" :title="MODULE.texts.form.name" :placeholder="placeholders.names.service" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.name" :disabled="isSaving || !validationProjection.ready" v-bind="validationProjection.fields.name.attrs" data-validation-field="name"/>
                         <div class="fg-grid">
-                            <InputNumber v-model="forms[entity].createUpdate.data.price" :title="MODULE.texts.form.price" is-required :placeholder="placeholders.price" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.price" :disabled="isSaving" data-validation-field="price">
+                            <InputNumber v-model="forms[entity].createUpdate.data.price" :title="MODULE.texts.form.price" v-bind="numericInputValidation(validationProjection.fields.price)" :placeholder="placeholders.price" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.price" :disabled="isSaving" data-validation-field="price">
                                 <template #inputGroupPrepend><span class="fg-field__prefix">{{ forms[entity].createUpdate.data.currency?.data?.sign }}</span></template>
                             </InputNumber>
-                            <FgField label="Estado" required :error="forms[entity].createUpdate.errors?.status" data-validation-field="status">
+                            <FgField label="Estado" :required="validationProjection.fields.status.required" :error="forms[entity].createUpdate.errors?.status" data-validation-field="status">
                                 <FgSelect v-model="forms[entity].createUpdate.data.status" :options="statuses" :disabled="isSaving" :clearable="false" :searchable="false"/>
                             </FgField>
                         </div>
                         <CatalogTaxFields v-model:price-includes-tax="forms[entity].createUpdate.data.price_includes_tax" v-model:igv-exempt="forms[entity].createUpdate.data.igv_exempt" :disabled="isSaving"/>
                         <FgField label="Categorías" :error="forms[entity].createUpdate.errors?.categories" data-validation-field="categories">
-                            <template #action><AddCategory :internal-code-prefix="internalCodePrefixes.category" :disabled="isSaving" @created="handleCategoryCreated"/></template>
+                            <template #action><AddCategory :internal-code-prefix="internalCodePrefixes.category" :validation-contract="options.reference_validation?.category" :reload-validation="reloadReferenceValidation" :disabled="isSaving" @created="handleCategoryCreated"/></template>
                             <FgSelect v-model="forms[entity].createUpdate.data.categories" :options="categories" :disabled="isSaving" multiple :placeholder="placeholders.categories">
                                 <template #no-options><span>No hay categorías disponibles.</span></template>
                             </FgSelect>
@@ -86,12 +97,12 @@
                         <details class="fg-disclosure" :open="Boolean(forms[entity].createUpdate.errors?.description || forms[entity].createUpdate.errors?.min_price || forms[entity].createUpdate.errors?.max_price)">
                             <summary><span>Descripción y límites de precio</span><span class="fg-chevron" aria-hidden="true"/></summary>
                             <div class="fg-stack">
-                                <InputTextArea v-model="forms[entity].createUpdate.data.description" :title="MODULE.texts.form.description" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.description" :disabled="isSaving" maxlength="100" data-validation-field="description"/>
+                                <InputTextArea v-model="forms[entity].createUpdate.data.description" :title="MODULE.texts.form.description" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.description" :disabled="isSaving || !validationProjection.ready" v-bind="validationProjection.fields.description.attrs" data-validation-field="description"/>
                                 <div class="fg-grid">
-                                    <InputNumber v-model="forms[entity].createUpdate.data.min_price" :title="MODULE.texts.form.minPrice" :placeholder="placeholders.minPrice" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.min_price" :disabled="isSaving" data-validation-field="min_price">
+                                    <InputNumber v-model="forms[entity].createUpdate.data.min_price" :title="MODULE.texts.form.minPrice" v-bind="numericInputValidation(validationProjection.fields.min_price)" :placeholder="placeholders.minPrice" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.min_price" :disabled="isSaving" data-validation-field="min_price">
                                         <template #inputGroupPrepend><span class="fg-field__prefix">{{ forms[entity].createUpdate.data.currency?.data?.sign }}</span></template>
                                     </InputNumber>
-                                    <InputNumber v-model="forms[entity].createUpdate.data.max_price" :title="MODULE.texts.form.maxPrice" :placeholder="placeholders.maxPrice" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.max_price" :disabled="isSaving" data-validation-field="max_price">
+                                    <InputNumber v-model="forms[entity].createUpdate.data.max_price" :title="MODULE.texts.form.maxPrice" v-bind="numericInputValidation(validationProjection.fields.max_price)" :placeholder="placeholders.maxPrice" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.max_price" :disabled="isSaving" data-validation-field="max_price">
                                         <template #inputGroupPrepend><span class="fg-field__prefix">{{ forms[entity].createUpdate.data.currency?.data?.sign }}</span></template>
                                     </InputNumber>
                                 </div>
@@ -99,7 +110,7 @@
                         </details>
                     </section>
                     <section v-show="activeFormTab === 'images'" id="service-tab-images" aria-labelledby="service-tab-trigger-images" role="tabpanel" class="fg-stack">
-                        <CatalogImageLinks :original-value="originalImageUrls" v-model="forms[entity].createUpdate.data.image_urls" :maximum="options.catalog_image_limit" :disabled="isSaving" :errors="forms[entity].createUpdate.errors"/>
+                        <CatalogImageLinks :original-value="originalImageUrls" v-model="forms[entity].createUpdate.data.image_urls" :maximum="options.catalog_image_limit" :validation="options.catalog_image_validation" :disabled="isSaving" :errors="forms[entity].createUpdate.errors"/>
                     </section>
                     <section v-show="activeFormTab === 'configuration'" id="service-tab-configuration" aria-labelledby="service-tab-trigger-configuration" role="tabpanel" class="fg-stack">
                         <CatalogVisibilityFields id-prefix="service" item-label="servicio" v-model:published="forms[entity].createUpdate.data.see_my_web" v-model:show-price="forms[entity].createUpdate.data.see_my_web_price" :disabled="isSaving"/>
@@ -116,7 +127,7 @@
                         <p>Cupos</p>
                         <label class="fg-check"><input v-model="forms[entity].createUpdate.data.capacity_control_enabled" type="checkbox" :disabled="isSaving" @change="delete forms[entity].createUpdate.errors.capacity_limit"/><span>Limitar cupos</span></label>
                         <div class="fg-grid">
-                            <InputNumber v-model="forms[entity].createUpdate.data.capacity_limit" :title="MODULE.texts.form.capacityLimit" :is-required="forms[entity].createUpdate.data.capacity_control_enabled" :disabled="isSaving || !forms[entity].createUpdate.data.capacity_control_enabled" :decimals="0" :min-value="1" :max-value="validationRules.capacity_limit.max" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.capacity_limit" data-validation-field="capacity_limit"/>
+                            <InputNumber v-model="forms[entity].createUpdate.data.capacity_limit" :title="MODULE.texts.form.capacityLimit" v-bind="numericInputValidation(validationProjection.fields.capacity_limit)" :is-required="forms[entity].createUpdate.data.capacity_control_enabled" :disabled="isSaving || !forms[entity].createUpdate.data.capacity_control_enabled" :decimals="0" :help="forms[entity].createUpdate.data.capacity_control_enabled ? validationProjection.fields.capacity_limit.rule?.messages.max : null" has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.capacity_limit" data-validation-field="capacity_limit"/>
                         </div>
                     </section>
                 </form>
@@ -129,12 +140,15 @@
 import CatalogImageLinks from "@System/Components/Catalogs/CatalogImageLinks.vue";
 import {catalogImagesChanged, normalizeCatalogImageUrls, validateCatalogImageUrls} from "@/Shared/catalogImages.js";
 import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
+import {fetchCatalogPage, catalogQueryError, hasCatalogCursor} from "@System/Components/Catalogs/catalogDirectory.js";
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import FgCatalogList from "@System/Components/Catalogs/FgCatalogList.vue";
 import {downloadCatalogList} from "@System/Components/Catalogs/downloadCatalogList.js";
+import {ALL_CATALOG_STATUSES} from "@System/Components/Catalogs/catalogFilterOptions.js";
 import CatalogVisibilityFields from "@System/Components/Catalogs/CatalogVisibilityFields.vue";
 import CatalogTaxFields from "@System/Components/Catalogs/CatalogTaxFields.vue";
 import {catalogFormPlaceholders} from "@System/Components/Catalogs/catalogFormPlaceholders.js";
@@ -150,7 +164,8 @@ import InternalCodePrefixMixin from "@System/Mixins/InternalCodePrefixMixin.js";
 import InternalCodeInput from "@System/Components/Catalogs/InternalCodeInput.vue";
 import InternalCodeValue from "@System/Components/Catalogs/InternalCodeValue.vue";
 import CommissionValueInput from "@System/Components/Catalogs/CommissionValueInput.vue";
-import {OFFERING_CAPACITY_MAX, resetCatalogCommission, validateCatalogCapacity, validateCatalogCommission} from "@System/Components/Catalogs/catalogFormValidation.js";
+import {resetCatalogCommission, validateCatalogCommission} from "@System/Components/Catalogs/catalogFormValidation.js";
+import {numericInputValidation, serviceValidationProjection} from "@System/Components/Catalogs/productServiceValidation.js";
 import FormModal from "@System/Components/Generics/FormModal.vue";
 import SectionNavigation from "@/Shared/SectionNavigation.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
@@ -219,28 +234,6 @@ const FORM_FIELD_CONFIG = {
     see_my_web: {toBoolean: true},
     see_my_web_price: {toBoolean: true},
     status: {getCode: true}
-};
-
-const VALIDATION_RULES = {
-    internal_code: {required: true},
-    name: {required: true},
-    description: {required: false},
-    price: {required: true, number: true, min: 0},
-    price_includes_tax: {required: false},
-    igv_exempt: {required: false},
-    min_price: {required: false, number: true, min: 0},
-    max_price: {required: false, number: true, min: 0},
-    estimated_duration_minutes: {required: false, number: true, min: 1},
-    capacity_control_enabled: {required: false},
-    capacity_limit: {required: false, number: true, min: 1, max: OFFERING_CAPACITY_MAX},
-    commission_type: {required: false},
-    commission_value: {required: false, number: true, min: 0},
-    expires_at: {required: false},
-    currency: {required: true},
-    categories: {required: false},
-    see_my_web: {required: false},
-    see_my_web_price: {required: false},
-    status: {required: true}
 };
 
 const ERROR_LABELS = {
@@ -318,7 +311,6 @@ const MODULE = {
     config: MODULE_CONFIG,
     formFields: FORM_FIELDS,
     formFieldConfig: FORM_FIELD_CONFIG,
-    validationRules: VALIDATION_RULES,
     errorLabels: ERROR_LABELS,
     texts: TEXTS,
     filterOptions: FILTER_OPTIONS
@@ -354,6 +346,8 @@ export default {
         });
 
         crudModule.lists[MODULE.config.entity].filters.filter_by = MODULE.filterOptions[0];
+        crudModule.lists[MODULE.config.entity].filters.status = ALL_CATALOG_STATUSES;
+        crudModule.lists[MODULE.config.entity].records = emptyCursorPagination();
         crudModule.forms[MODULE.config.entity].createUpdate.data = Forms.initFormData(MODULE.formFields);
 
         return {
@@ -361,9 +355,12 @@ export default {
             MODULE: MODULE,
             isInitialized: false,
             isSaving: false,
+            loadingValidation: false,
             originalImageUrls: [],
             isExporting: false,
             listFailed: false,
+            listError: "",
+            listRequestLink: null,
             sortDirection: "asc",
             initialLoading: true,
             activeFormTab: FORM_TABS[0].id,
@@ -389,6 +386,23 @@ export default {
     },
     methods: {
         resetCatalogCommission,
+        numericInputValidation,
+        async reloadValidation() {
+            if(this.loadingValidation) return false;
+            this.loadingValidation = true;
+            try {
+                const result = await Requests.get({route: this.routeActions.initParams, data: {page: "main"}, showAlert: false});
+                if(!Requests.valid({result}) || !result.data?.config) return false;
+                const {validation, reference_validation, catalog_image_validation, catalog_image_limit} = result.data.config;
+                Object.assign(this.options, {validation, reference_validation, catalog_image_validation, catalog_image_limit});
+                return true;
+            } finally {
+                this.loadingValidation = false;
+            }
+        },
+        async reloadReferenceValidation(resource) {
+            return await this.reloadValidation() ? this.options.reference_validation?.[resource] : null;
+        },
         async initParams() {
 
             const response = await Requests.get({
@@ -404,6 +418,10 @@ export default {
                 this.options.statuses   = response.data.config.statuses;
                 this.options.internal_code_prefixes = response.data.config.internal_code_prefixes ?? {};
                 this.options.catalog_image_limit = response.data.config.catalog_image_limit ?? 10;
+                this.options.catalog_image_validation = response.data.config.catalog_image_validation;
+                this.options.validation = response.data.config.validation;
+                this.options.reference_validation = response.data.config.reference_validation;
+                this.options.import_validation = response.data.config.import_validation;
 
             }
 
@@ -412,63 +430,29 @@ export default {
         },
         // List
         async listEntity(params = null) {
+            const list = this.entityList;
             const ticket = this.beginEntityListRequest();
-
-            const entityList   = this.lists[this.entity];
-            const emptyRecords = {total: 0, data: [], links: []};
-            const filters      = (entityList.appliedFilters ??= {...entityList.filters});
-            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
-
-            entityList.extras.loading = true;
+            list.appliedFilters ??= {...list.filters};
+            this.listRequestLink = typeof params === "object" ? params?.url || null : params || null;
+            list.extras.loading = true;
             this.listFailed = false;
-            this.entityList.records = Requests.emptyPagination();
-
+            this.listError = "";
+            list.records = emptyCursorPagination();
             try {
-
-                const url = this.isDefined(params) && typeof params === "object" ? params.url : params;
-
-                let requestUrl  = url || entityList.extras.route;
-                let requestData = {};
-
-                if(this.isDefined(url)) {
-
-                    const urlObj = new URL(url, window.location.origin);
-
-                    Object.entries(filterData).forEach(([key, value]) => {
-
-                        if(value != null) urlObj.searchParams.set(key, value);
-                        else urlObj.searchParams.delete(key);
-
-                    });
-
-                    requestUrl = `${urlObj.pathname}${urlObj.search}`;
-
-                }else {
-
-                    requestData = filterData;
-
-                }
-
-                const response = await Requests.get({route: requestUrl, data: requestData, showAlert: true, signal: ticket.signal});
-                if(!ticket.current()) return;
-                this.listFailed = !response?.bool;
-
-                entityList.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
-
+                const page = await fetchCatalogPage({route: list.extras.route, link: this.listRequestLink, filters: this.getListFilters(), perPage: this.MODULE.config.perPage}, ticket.signal);
+                if(ticket.current()) list.records = page;
             }catch(error) {
                 if(!ticket.current()) return;
                 this.listFailed = true;
-
-                entityList.records = emptyRecords;
-
+                this.listError = catalogQueryError(error);
             }finally {
                 if(!ticket.current()) return;
-
-                entityList.extras.loading = false;
-
+                list.extras.loading = false;
                 this.entityListRequest.finish(ticket);
             }
-
+        },
+        async resetListCursor() {
+            await this.listEntity();
         },
         changeSort(direction) {
             if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;
@@ -481,9 +465,9 @@ export default {
         },
         getListFilters() {
 
-            const filters = this.entityList.appliedFilters;
+            const filters = (this.entityList.appliedFilters ??= {...this.entityList.filters});
 
-            return {filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
+            return {filter_by: filters.filter_by?.code, word: filters.word, ...(filters.status?.code ? {status: filters.status.code} : {}), sort_direction: this.sortDirection};
 
         },
         async downloadRecords() {
@@ -580,7 +564,7 @@ export default {
         },
         async saveEntity() {
 
-            if(this.isSaving) return;
+            if(this.isSaving || this.validationProjection?.ready === false) return;
 
             const entityForms = this.forms[this.entity].createUpdate;
             this.isSaving = true;
@@ -627,10 +611,7 @@ export default {
 
                     Forms.clearFormData(entityForms.data, this.MODULE.formFields);
 
-                    const entityList  = this.entityList;
-                    const currentPage = entityList?.records?.current_page ?? 1;
-
-                    this.listEntity({url: `${entityList?.extras?.route || ""}?page=${currentPage}`});
+                    this.listEntity();
 
                 }else {
 
@@ -661,7 +642,11 @@ export default {
         },
         validateFormData(formData) {
 
-            const result = Forms.validateFormData(formData, this.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
+            const values = this.validationProjection?.normalize
+                ? this.validationProjection.normalize({...formData, ...this.internalCodePayload(formData.internal_code)})
+                : {...formData};
+            if(!values.capacity_control_enabled) values.capacity_limit = null;
+            const result = Forms.validateFormData(values, this.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
 
             // Custom validation for price ranges (only if price is valid)
             if(!result.errors.price) {
@@ -708,11 +693,14 @@ export default {
 
             formData.image_urls = normalizeCatalogImageUrls(formData.image_urls);
             if(!this.isUpdate || catalogImagesChanged(formData.image_urls, this.originalImageUrls)) {
-                Object.assign(result.errors, validateCatalogImageUrls(formData.image_urls, this.options?.catalog_image_limit));
+                Object.assign(result.errors, validateCatalogImageUrls(formData.image_urls, this.options?.catalog_image_limit, this.options?.catalog_image_validation));
             }
             if(Object.keys(result.errors).length) result.bool = false;
             validateCatalogCommission(result, formData);
-            validateCatalogCapacity(result, formData);
+            if(values.capacity_control_enabled && !result.errors.capacity_limit && (values.capacity_limit == null || values.capacity_limit === "")) {
+                result.errors.capacity_limit = [this.validationProjection.fields.capacity_limit.rule.messages.required];
+                result.bool = false;
+            }
 
             return result;
 
@@ -766,6 +754,7 @@ export default {
         },
     },
     computed: {
+        hasListCursor() { return hasCatalogCursor(this.listRequestLink); },
         formTabs() {
 
             return FORM_TABS;
@@ -808,6 +797,13 @@ export default {
 
             return (this.options?.statuses ?? []).map(e => ({code: e.code, label: e.label}));
 
+        },
+        statusFilterOptions() {
+            return [ALL_CATALOG_STATUSES, ...this.statuses];
+        },
+        filterStatusValue: {
+            get() { return this.entityList.filters.status || this.statusFilterOptions[0]; },
+            set(value) { this.entityList.filters.status = value || this.statusFilterOptions[0]; }
         },
         commissionTypeOptions() {
 
@@ -862,11 +858,10 @@ export default {
 
         },
         validationRules() {
-
-            const rules = Utils.cloneJson(this.MODULE.validationRules);
-
-            return rules;
-
+            return this.validationProjection.rules;
+        },
+        validationProjection() {
+            return serviceValidationProjection(this.options?.validation);
         }
     }
 };

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Finance;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Rules\System\Defaults\{ExistsInTenant};
 
 final class StoreCashRegisterMovementRequest extends CashRegisterContextRequest {
@@ -17,4 +18,11 @@ final class StoreCashRegisterMovementRequest extends CashRegisterContextRequest 
     protected function normalizedStringFields(): array {
         return ["movement_type", "reference", "note"];
     }
+
+    public function messages(): array {
+
+        return SystemFormLimits::messages("cashMovement") + parent::messages();
+
+    }
+
 }

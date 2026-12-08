@@ -88,6 +88,17 @@ final class StockTurnoverTest extends TestCase {
             ->assertOk()->assertJsonPath("data.total", 11)->assertJsonPath("data.data.0.product.name", "Producto 01");
         $this->getJson($this->listUrl($filters + ["sort_direction" => "asc"]))
             ->assertOk()->assertJsonPath("data.total", 11)->assertJsonPath("data.data.0.product.name", "Producto 01");
+
+        $filters += ["pagination" => "cursor"];
+        $this->withSession([])->withCookie(config("session.cookie"), session()->getId())->withCredentials();
+        foreach(["priority" => ["Producto 01", "Producto 11"], "desc" => ["Producto 11", "Producto 01"]] as $direction => [$firstName, $lastName]) {
+            $first = $this->getJson($this->listUrl($filters + ["sort_direction" => $direction]))
+                ->assertOk()->assertJsonPath("data.pagination_type", "cursor")->assertJsonMissingPath("data.total")
+                ->assertJsonPath("data.data.0.product.name", $firstName)->assertJsonCount(10, "data.data")->json("data");
+            $last = $this->getJson($first["next_page_url"])->assertOk()->assertJsonPath("data.data.0.product.name", $lastName)
+                ->assertJsonCount(1, "data.data")->assertJsonPath("data.next_page_url", null)->json("data");
+            $this->assertSame($first["data"], $this->getJson($last["prev_page_url"])->assertOk()->json("data.data"));
+        }
     }
 
     public function test_counts_only_net_commercial_movements_on_the_inclusive_kardex_dates(): void {

@@ -53,7 +53,7 @@
                             </td>
                         </tr>
                         <tr v-else-if="entityList.extras.loadFailed" class="fg-table__state" role="row"><td colspan="7" role="cell"><FgEmptyState state="error" title="No se pudieron cargar los dispositivos biométricos" description="Vuelve a intentar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Volver a intentar</button></FgEmptyState></td></tr>
-                        <template v-else-if="entityList.records.total > 0">
+                        <template v-else-if="entityList.records.data?.length > 0">
                             <tr v-for="record in entityList.records.data" :key="record.id" role="row">
                                 <td class="text-center fg-record-table__identity" role="cell">
                                     <span v-text="record.name" class="fw-medium d-block"></span>
@@ -114,7 +114,7 @@
             </ResponsiveTable>
 
             <!-- Pagination -->
-            <Paginator :links="entityList.records.links" :pagination="entityList.records" :loading="entityList.extras.loading" @clickPage="listEntity"/>
+            <Paginator cursor :has-cursor="entityList.extras.hasCursor" :failed="entityList.extras.loadFailed" :links="entityList.records.links" :pagination="entityList.records" :loading="entityList.extras.loading" @clickPage="listEntity"/>
 
             <!-- Modal: Create/Update -->
 
@@ -157,7 +157,7 @@
                                     :title="MODULE.texts.form.name"
                                     :titleClass="[config.forms.classes.title]"
                                     isRequired
-                                    maxlength="50"
+                                    v-bind="systemFieldAttrs('biometricDevices', 'name')"
                                     showCharCounter
                                     hasTextBottom
                                     :textBottomInfo="forms[entity].createUpdate.errors?.name" data-validation-field="name"/>
@@ -168,7 +168,7 @@
                                     hasDiv
                                     :title="MODULE.texts.form.description"
                                     :titleClass="[config.forms.classes.title]"
-                                    maxlength="100"
+                                    v-bind="systemFieldAttrs('biometricDevices', 'description')"
                                     showCharCounter
                                     hasTextBottom
                                     :textBottomInfo="forms[entity].createUpdate.errors?.description" data-validation-field="description"/>
@@ -215,7 +215,7 @@
                                     hasDiv
                                     :title="MODULE.texts.form.serialNumber"
                                     :titleClass="[config.forms.classes.title]"
-                                    maxlength="50"
+                                    v-bind="systemFieldAttrs('biometricDevices', 'serial_number')"
                                     showCharCounter
                                     hasTextBottom
                                     :textBottomInfo="forms[entity].createUpdate.errors?.serial_number" data-validation-field="serial_number"/>
@@ -227,7 +227,7 @@
                                     :title="MODULE.texts.form.ipAddress"
                                     :titleClass="[config.forms.classes.title]"
                                     isRequired
-                                    maxlength="15"
+                                    autocomplete="off"
                                     showCharCounter
                                     hasTextBottom
                                     :textBottomInfo="forms[entity].createUpdate.errors?.ip_address" data-validation-field="ip_address"/>
@@ -239,8 +239,7 @@
                                     :title="MODULE.texts.form.port"
                                     :titleClass="[config.forms.classes.title]"
                                     isRequired
-                                    :minValue="1"
-                                    :maxValue="65535"
+                                    v-bind="systemFieldAttrs('biometricDevices', 'port')"
                                     hasTextBottom
                                     :textBottomInfo="forms[entity].createUpdate.errors?.port" data-validation-field="port"/>
                             </div>
@@ -250,7 +249,7 @@
                                     hasDiv
                                     :title="MODULE.texts.form.deviceId"
                                     :titleClass="[config.forms.classes.title]"
-                                    maxlength="50"
+                                    v-bind="systemFieldAttrs('biometricDevices', 'device_id')"
                                     showCharCounter
                                     hasTextBottom
                                     :textBottomInfo="forms[entity].createUpdate.errors?.device_id" data-validation-field="device_id"/>
@@ -360,7 +359,10 @@
                                 <tr class="fg-table__state" v-if="eventsModal.loading">
                                     <td colspan="6"><FgListLoading label="Buscando eventos del dispositivo…"/></td>
                                 </tr>
-                                <template v-else-if="eventsModal.records.total > 0">
+                                <tr v-else-if="eventsModal.failed" class="fg-table__state">
+                                    <td colspan="6"><FgEmptyState state="error" title="No se pudieron cargar los eventos" description="Vuelve a intentar la consulta."><button type="button" class="fg-button fg-button--secondary" @click="listEvents()">Volver a intentar</button></FgEmptyState></td>
+                                </tr>
+                                <template v-else-if="eventsModal.records.data?.length > 0">
                                     <tr v-for="event in eventsModal.records.data" :key="event.id">
                                         <td>{{ formatDateTime(event.occurred_at) }}</td>
                                         <td>{{ eventTypeLabel(event.event_type) }}</td>
@@ -376,7 +378,7 @@
                             </tbody>
                         </table>
                     </ResponsiveTable>
-                    <Paginator :links="eventsModal.records.links" :pagination="eventsModal.records" :loading="eventsModal.loading" @clickPage="listEvents"/>
+                    <Paginator cursor :has-cursor="eventsModal.hasCursor" :failed="eventsModal.failed" :links="eventsModal.records.links" :pagination="eventsModal.records" :loading="eventsModal.loading" @clickPage="listEvents"/>
                 </div>
                 <div class="modal-footer fg-modal__footer">
                     <button type="button" class="fg-button fg-button--secondary" data-bs-dismiss="modal">Cerrar</button>
@@ -387,10 +389,12 @@
 </template>
 
 <script>
+import {systemFieldAttrs, systemFormRules} from "@System/Helpers/SystemFormLimits.js";
+import {cursorRequest, emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
-import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {createLatestRequest, LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
@@ -435,7 +439,7 @@ const FORM_FIELD_CONFIG = {
     model: {getCode: true},
     serial_number: {trim: true},
     ip_address: {trim: true},
-    port: {toNumber: true, minValue: 1, maxValue: 65535},
+    port: {toNumber: true},
     device_id: {trim: true},
     status: {getCode: true}
 };
@@ -448,7 +452,7 @@ const VALIDATION_RULES = {
     model: {required: true},
     serial_number: {required: false},
     ip_address: {required: true, ip: true},
-    port: {required: true, number: true, min: 1, max: 65535},
+    port: {required: true, number: true},
     device_id: {required: false},
     status: {required: true}
 };
@@ -544,13 +548,16 @@ export default {
                 id: Utils.uuid(),
                 device: null,
                 loading: false,
+                hasCursor: false,
+                failed: false,
                 sortDirection: "desc",
                 sortOptions: [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguos primero"}],
-                records: {total: 0, data: [], links: []}
+                records: emptyCursorPagination()
             }
         };
 
     },
+    beforeUnmount() { this.deviceEventsRequest?.cancel(); },
     mounted: async function() {
 
         navbarItem("menu-parent-people", {addClass: "open"});
@@ -568,6 +575,7 @@ export default {
 
     },
     methods: {
+        systemFieldAttrs,
         async initParams() {
 
             const response = await Requests.get({
@@ -593,45 +601,26 @@ export default {
             const ticket = this.beginEntityListRequest();
 
             const entityList   = this.lists[this.entity];
-            const emptyRecords = {total: 0, data: [], links: []};
+            const emptyRecords = emptyCursorPagination();
             const filters      = (entityList.appliedFilters ??= {...entityList.filters});
-            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
+            const filterData   = {pagination: "cursor", per_page: 10, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
 
             entityList.extras.loading = true;
             entityList.extras.loadFailed = false;
-            this.entityList.records = Requests.emptyPagination();
+            this.entityList.records = emptyCursorPagination();
 
             try {
 
                 const url = this.isDefined(params) && typeof params === "object" ? params.url : params;
 
-                let requestUrl  = url || entityList.extras.route;
-                let requestData = {};
+                const request = cursorRequest(entityList.extras.route, url, filterData);
+                entityList.extras.hasCursor = Boolean(request.data.cursor);
 
-                if(this.isDefined(url)) {
-
-                    const urlObj = new URL(url, window.location.origin);
-
-                    Object.entries(filterData).forEach(([key, value]) => {
-
-                        if(value != null) urlObj.searchParams.set(key, value);
-                        else urlObj.searchParams.delete(key);
-
-                    });
-
-                    requestUrl = `${urlObj.pathname}${urlObj.search}`;
-
-                }else {
-
-                    requestData = filterData;
-
-                }
-
-                const response = await Requests.get({route: requestUrl, data: requestData, signal: ticket.signal});
+                const response = await Requests.get({...request, signal: ticket.signal});
                 if(!ticket.current()) return;
                 entityList.extras.loadFailed = !response?.bool;
 
-                entityList.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
+                entityList.records = response?.bool ? (response.data || emptyCursorPagination()) : emptyCursorPagination();
 
             }catch(error) {
                 if(!ticket.current()) return;
@@ -697,7 +686,7 @@ export default {
 
             this.eventsModal.device = record;
             this.eventsModal.sortDirection = "desc";
-            this.eventsModal.records = {total: 0, data: [], links: []};
+            this.eventsModal.records = emptyCursorPagination();
             Alerts.modals({type: "show", id: this.eventsModal.id});
             await this.listEvents();
 
@@ -708,23 +697,27 @@ export default {
             return this.listEvents();
         },
         async listEvents(url = null) {
-
             if(!this.eventsModal.device?.id) return;
-
-            const requestUrl = typeof url === "object" ? url?.url : url;
+            this.deviceEventsRequest ??= createLatestRequest();
+            const ticket = this.deviceEventsRequest.start();
+            const request = cursorRequest(`${this.routeActions.store}/${this.eventsModal.device.id}/events`, url, {
+                pagination: "cursor", per_page: 10, sort_direction: this.eventsModal.sortDirection
+            });
+            this.eventsModal.hasCursor = Boolean(request.data.cursor);
             this.eventsModal.loading = true;
-
+            this.eventsModal.failed = false;
+            this.eventsModal.records = emptyCursorPagination();
             try {
-                this.eventsModal.records = Requests.emptyPagination();
-                const result = await Requests.get({
-                    route: requestUrl || `${this.routeActions.store}/${this.eventsModal.device.id}/events`,
-                    data: {per_page: 10, sort_direction: this.eventsModal.sortDirection},
-                    showAlert: true
-                });
-
-                if(Requests.valid({result})) this.eventsModal.records = result.data.data;
+                const result = await Requests.get({...request, signal: ticket.signal, showAlert: true});
+                if(!ticket.current()) return;
+                this.eventsModal.failed = !result?.bool;
+                if(result?.bool) this.eventsModal.records = result.data.data || emptyCursorPagination();
+            } catch {
+                if(ticket.current()) this.eventsModal.failed = true;
             } finally {
+                if(!ticket.current()) return;
                 this.eventsModal.loading = false;
+                this.deviceEventsRequest.finish(ticket);
             }
         },
         // Forms
@@ -784,7 +777,7 @@ export default {
                 entityForms.errors = {};
 
                 const formData   = Utils.cloneJson(entityForms.data);
-                const validation = Forms.validateFormData(formData, this.MODULE.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
+                const validation = Forms.validateFormData({...formData, brand: formData.brand?.code ?? formData.brand, model: formData.model?.code ?? formData.model}, systemFormRules("biometricDevices", this.MODULE.validationRules), {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
 
                 if(!validation.bool) {
                     entityForms.errors = validation.errors;
@@ -816,10 +809,7 @@ export default {
 
                     Forms.clearFormData(entityForms.data, this.MODULE.formFields);
 
-                    const entityList  = this.entityList;
-                    const currentPage = entityList?.records?.current_page ?? 1;
-
-                    this.listEntity({url: `${entityList?.extras?.route || ""}?page=${currentPage}`});
+                    this.listEntity({});
 
                 }else {
 

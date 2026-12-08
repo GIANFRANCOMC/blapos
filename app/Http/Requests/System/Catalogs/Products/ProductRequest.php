@@ -6,6 +6,7 @@ namespace App\Http\Requests\System\Catalogs\Products;
 
 use App\Helpers\System\{Numbers};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
+use App\Http\Requests\System\Catalogs\{ProductServiceValidation};
 use App\Http\Requests\System\Concerns\ValidatesCatalogImages;
 use App\Http\Requests\System\Concerns\{ValidatesCatalogCommission, ValidatesInternalCodePrefix};
 use App\Models\System\Catalogs\{Brand, Item};
@@ -28,33 +29,23 @@ abstract class ProductRequest extends CompanyFormRequest {
     public function rules(): array {
 
         $itemId = $this->route("id") ? (int) $this->route("id") : null;
-        $decimalRule = $this->decimalRule();
-        $maxValue = $this->numericMaxValue();
+        $fields = ProductServiceValidation::productFields(!$this->isMethod("PATCH"));
+        $rules = array_map(ProductServiceValidation::rules(...), $fields);
 
         return [
             ...$this->catalogImageRules(),
-            "internal_code" => ["bail", "required", "string", "max:50", 'regex:/\A[A-Za-z0-9._-]+\z/', $this->internalCodePrefixRule(), new UniqueInTenant("items", "internal_code", $itemId, ["type" => "product"], "código interno")],
+            ...$rules,
+            "internal_code" => ["bail", ...$rules["internal_code"], 'regex:/\A'.ProductServiceValidation::INTERNAL_CODE_PATTERN.'\z/', $this->internalCodePrefixRule(), new UniqueInTenant("items", "internal_code", $itemId, ["type" => "product"], "código interno")],
             "barcode" => ["bail", "required", "string", new ValidEan13(), new UniqueInTenant("items", "barcode", $itemId, [], "código de barras")],
-            "name" => ["bail", "required", "string", "max:100"],
-            "description" => ["nullable", "string", "max:100"],
-            "brand_id" => ["nullable", "integer", new ExistsInTenant("brands", [], "La marca seleccionada no pertenece a la empresa.")],
-            "price" => ["bail", "required", "numeric", "gt:0", "max:{$maxValue}", $decimalRule],
-            "price_includes_tax" => ["nullable", "boolean"],
-            "igv_exempt" => ["nullable", "boolean"],
-            "min_price" => ["nullable", "numeric", "min:0", "max:{$maxValue}", $decimalRule],
-            "max_price" => ["nullable", "numeric", "min:0", "max:{$maxValue}", $decimalRule],
-            "commission_type" => ["required", "in:none,percentage,fixed"],
-            "commission_value" => $this->numericRules(min: 0),
-            "currency_id" => ["bail", "required", "integer", new ExistsInTenant("currencies", ["status" => "active"], "La moneda seleccionada no pertenece a la empresa.")],
+            "name" => ["bail", ...$rules["name"]],
+            "brand_id" => [...$rules["brand_id"], new ExistsInTenant("brands", [], "La marca seleccionada no pertenece a la empresa.")],
+            "price" => ["bail", "required", "numeric", "gt:0", "max:".$fields["price"]["max"], $this->decimalRule()],
+            "currency_id" => ["bail", ...$rules["currency_id"], new ExistsInTenant("currencies", ["status" => "active"], "La moneda seleccionada no pertenece a la empresa.")],
             "capacity_control_enabled" => ["prohibited"],
             "capacity_limit" => ["prohibited"],
-            "expires_at" => ["nullable", "date"],
-            "categories" => ["nullable", "array", "max:50"],
             "categories.*.category_id" => ["bail", "required", "integer", "distinct", new ExistsInTenant("categories", ["status" => "active"], "Una o más categorías no pertenecen a la empresa o no están activas.")],
-            "see_my_web" => ["required", "boolean"],
-            "see_my_web_price" => ["required", "boolean"],
-            "inventory" => ["required", "array", "min:1", "max:200"],
-            "inventory.*.warehouse_id" => ["bail", "required", "integer", "distinct",
+            "inventory" => [...$rules["inventory"], "min:1"],
+            "inventory.*.warehouse_id" => ["bail", ...$rules["inventory.*.warehouse_id"], "distinct",
                 new ExistsInTenant(
                     "warehouses",
                     ["warehouses.status" => "active", "branches.status" => "active"],
@@ -63,11 +54,7 @@ abstract class ProductRequest extends CompanyFormRequest {
                     "warehouses.id"
                 ),
             ],
-            "inventory.*.initial_stock" => $this->isMethod("PATCH")
-                ? ["exclude"]
-                : ["required", "numeric", "min:0", "max:{$maxValue}", $decimalRule],
-            "inventory.*.minimum_stock" => ["required", "numeric", "min:0", "max:{$maxValue}", $decimalRule],
-            "status" => ["required", "in:active,inactive"],
+            "inventory.*.initial_stock" => $rules["inventory.*.initial_stock"] ?? ["exclude"],
         ];
 
     }
@@ -98,8 +85,9 @@ abstract class ProductRequest extends CompanyFormRequest {
 
     public function messages(): array {
 
-        return array_merge(parent::messages(), [
-            "internal_code.regex" => "El código interno solo puede contener letras, números, puntos, guiones y guiones bajos.",
+        $fields = ProductServiceValidation::productFields(!$this->isMethod("PATCH"));
+        return array_merge(parent::messages(), ProductServiceValidation::messages($fields), [
+            "price.gt" => str_replace(":min", (string) $fields["price"]["min"], $fields["price"]["messages"]["min"]),
             "inventory.min" => "Debe existir al menos un almacén activo para registrar el producto.",
         ]);
 

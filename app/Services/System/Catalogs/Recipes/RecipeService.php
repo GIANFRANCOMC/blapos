@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\System\Catalogs\Recipes;
 
+use App\Services\System\Catalogs\{CatalogCursorPagination, CatalogCursorPaginator};
+
 use App\Helpers\System\{Numbers, Utilities};
 use App\Models\System\Catalogs\{Item, RecipeDish, RecipeDishComponent, RecipeDishOption, RecipeDishOptionComponent, RecipeDishTopping, RecipeTopping, RecipeToppingComponent};
 use App\Models\System\Warehouses\{Warehouse, WarehouseItem};
@@ -55,6 +57,12 @@ final class RecipeService {
 
     }
 
+    public static function getCursorList(array $filters, int $perPage, int $actorId, int $sessionVersion, ?string $cursor = null): CatalogCursorPaginator {
+
+        return CatalogCursorPagination::paginate(fn() => self::getFilteredListQuery($filters), "recipes", $filters, $perPage, $actorId, $sessionVersion, $cursor);
+
+    }
+
     public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator {
 
         return self::getFilteredListQuery($filters)->paginate($perPage)->appends([...$filters, "per_page" => $perPage]);
@@ -65,6 +73,10 @@ final class RecipeService {
 
         $query = RecipeDish::query()
             ->with(self::RELATIONS);
+
+        if(in_array($filters["status"] ?? null, ["active", "inactive"], true)) {
+            $query->where("status", $filters["status"]);
+        }
 
         $filterBy = $filters["filter_by"] ?? null;
         $word = $filters["word"] ?? null;

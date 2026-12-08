@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\{Controller};
+use App\Http\Requests\Platform\{PlatformFormFields, PlatformLoginRequest};
 use App\Models\System\Tenancy\{PlatformUser};
 use App\Services\System\Tenancy\{TenantAdministrationService};
 use Illuminate\Http\{RedirectResponse, Request};
@@ -21,16 +22,13 @@ final class PlatformAuthController extends Controller {
 
         }
 
-        return view("Platform.auth.login");
+        return view("Platform.auth.login", ["validation" => PlatformFormFields::forClient(PlatformFormFields::LOGIN)]);
 
     }
 
-    public function store(Request $request, TenantAdministrationService $administration): RedirectResponse {
+    public function store(PlatformLoginRequest $request, TenantAdministrationService $administration): RedirectResponse {
 
-        $credentials = $request->validate([
-            "email" => ["required", "email", "max:190"],
-            "password" => ["required", "string", "max:255"],
-        ]);
+        $credentials = $request->validated();
 
         $user = PlatformUser::query()
             ->where("email", strtolower($credentials["email"]))

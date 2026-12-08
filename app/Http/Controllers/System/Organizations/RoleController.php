@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\System\Organizations;
 
+use App\Services\System\Pagination\{SystemListPagination};
+
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Organizations\Roles\{DuplicateRoleRequest, StoreRoleRequest};
@@ -33,10 +35,10 @@ class RoleController extends BaseController {
 
         $filters = $this->getSortableFilters($request);
 
-        return RoleService::query(
+        return SystemListPagination::paginate(RoleService::query(
             (string) ($filters["word"] ?? ""),
             $filters["sort_direction"] ?? null
-        )->paginate($this->getPerPage($request, Utilities::$per_page_default));
+        ), $this->getPerPage($request, Utilities::$per_page_default));
 
     }
 

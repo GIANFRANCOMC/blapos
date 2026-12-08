@@ -1,3 +1,5 @@
+import {systemFormLimitErrors} from "../../../Helpers/SystemFormLimits.js";
+
 /** Refund amounts come from historical payments: never round them to today's input precision. */
 export function formatRefundAmount(value) {
     const match = String(value ?? "").match(/^(-?)(\d+)(?:\.(\d{1,3}))?$/);
@@ -25,16 +27,13 @@ export function refundForm(preview, previous = null) {
 }
 
 export function refundErrors(form, preview) {
-    const errors = {};
+    const payload = refundPayload(form, preview);
+    const errors = Object.fromEntries(Object.entries(systemFormLimitErrors("saleRefund", payload)).map(([field, issues]) => [field, issues[0]]));
     if(!(preview?.sessions || []).some(session => String(session.id) === String(form.cash_session_id))) errors.cash_session_id = "Selecciona un turno abierto de esta sucursal.";
-    const reason = String(form.reason || "").trim();
-    if(!reason) errors.reason = "Indica por qué se devuelve el dinero.";
-    else if(reason.length > 500) errors.reason = "Usa 500 caracteres o menos.";
     if(!form.confirmed) errors.confirmed = "Confirma que el dinero ya fue devuelto al cliente.";
     for(const [index, payment] of (preview?.payments || []).entries()) {
         const reference = String(form.references[payment.id] || "").trim();
         if(payment.referenceRequired && !reference) errors[`payment_references.${index}.reference`] = "Ingresa la constancia de esta devolución.";
-        else if(reference.length > 100) errors[`payment_references.${index}.reference`] = "Usa 100 caracteres o menos.";
     }
     return errors;
 }

@@ -28,7 +28,7 @@ test("servicios en curso conserva sus acciones y distingue su interfaz de restau
     assert.match(styles, /\.fg-service-detail__content[^}]*overflow: auto/);
     assert.match(styles, /\.fg-service-detail__header\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\) auto/);
     assert.match(source, /<Teleport to="body">\s*<div v-if="selectedSession" class="fg-service-detail-backdrop"/);
-    assert.match(source, /<FgField label="Motivo o nota"[^>]*v-slot="\{id, describedBy\}">/);
+    assert.match(source, /<InputText v-model="operationForm.note" title="Motivo o nota" v-bind="systemFieldAttrs\('serviceReassign', 'note'\)"[^>]*:text-bottom-info="operationErrors.note \|\| operationErrors.reason"/);
     assert.match(source, /<FgButton v-if="canEditSession && selectedSession.status === 'in_progress'"[^>]*@click="changeSessionStatus\('complete'\)">Finalizar sin venta/);
     assert.match(source, /@click="changePreparationStatus\(item, nextPreparationAction\(item\).status\)"/);
 

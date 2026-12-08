@@ -8,9 +8,9 @@ import {separatorNumber} from "../../resources/js/Shared/Numbers.js";
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const source = read("resources/js/System/Components/Paginator.vue");
 const {descriptor} = parse(source);
-const paginator = new Function("ListResultCount", descriptor.script.content
+const paginator = new Function("ListResultCount", "CursorPaginator", descriptor.script.content
     .replace(/^import .*;\s*$/gm, "")
-    .replace("export default", "return"))({});
+    .replace("export default", "return"))({}, {});
 
 const context = () => {
     const instance = {align: "start"};

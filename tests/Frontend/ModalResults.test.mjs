@@ -108,6 +108,20 @@ test("un resultado exitoso espera el cierre completo de la modal antes de mostra
     assert.ok(!env.modals[0].classList.contains(hiddenClass));
 });
 
+test("el resultado de exportación conserva el formulario visible y devuelve su foco", async () => {
+    const env = environment();
+    const modal = env.modals[0];
+    const options = await env.Swal.fire({icon: "success", title: "Excel generado correctamente", preserveModal: true});
+    assert.deepEqual(env.log, ["alert"]);
+    assert.equal(Object.hasOwn(options, "preserveModal"), false);
+    assert.equal(modal.classList.contains("show"), true);
+    assert.equal(modal.inert, true);
+    options.didDestroy();
+    assert.equal(modal.inert, false);
+    assert.equal(modal.data.name, "Datos sin guardar");
+    assert.equal(env.document.activeElement, modal.input);
+});
+
 test("un error muestra únicamente el Swal y devuelve el formulario con sus datos y foco al entenderlo", async () => {
     const env = environment();
     const options = await env.Swal.fire({icon: "error", title: "Revisa los campos"});

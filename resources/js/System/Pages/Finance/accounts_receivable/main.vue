@@ -34,7 +34,7 @@
                     @search="searchAccounts"
                     @clear="clearFilters">
                     <div class="fg-field-cell col-12 col-sm-6 col-lg-4">
-                        <SearchInput title="Búsqueda" v-model.trim="filters.search" placeholder="Cliente, documento o número de venta" lg="4"/>
+                        <SearchInput ref="cursorQuery" title="Búsqueda" v-model.trim="filters.search" placeholder="Cliente, documento o número de venta" lg="4"/>
                     </div>
                     <FgField class="col-12 col-sm-6 col-lg-2" label="Estado" input-id="receivable-status">
                         <select id="receivable-status" v-model="filters.status" class="fg-native-select">
@@ -57,7 +57,7 @@
                 <section class="fg-receivables__panel">
                         <div class="fg-list-heading">
                             <h2 class="fg-section-title">{{ appliedFilters?.search?.trim() ? 'Resultados de «' + appliedFilters.search.trim() + '»' : 'Cuentas por cobrar registradas' }}</h2>
-                            <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:model-value="changeSort"/>
+                            <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading.list" @update:model-value="changeSort"/>
                         </div>
                         <ResponsiveTable class="fg-sales-table-scroll">
                             <table role="table" class="fg-receivables-table mb-0 fg-table fg-record-table fg-record-table--receivables">
@@ -136,10 +136,12 @@
                                     </template>
                                     <tr role="row" v-else class="fg-table__state">
                                         <td role="cell" colspan="9">
-                                            <FgEmptyState v-if="failedList" title="No pudimos cargar cuentas por cobrar" description="Vuelve a intentar la consulta.">
-                                                <button type="button" class="fg-button fg-button--secondary" @click="loadAccounts(failedList.url)">Reintentar</button>
+                                            <FgEmptyState v-if="failedList" title="No pudimos cargar cuentas por cobrar" :description="cursorListError || 'Vuelve a intentar la consulta.'">
+                                                <button type="button" class="fg-button fg-button--secondary" @click="retryListCursor">Reintentar</button>
+                                                <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                                             </FgEmptyState>
-                                            <FgEmptyState v-else-if="Object.values(appliedFilters || {}).some(value => String(value ?? 0).trim() && value)" title="No encontramos cuentas por cobrar" description="Ajusta los filtros y vuelve a buscar."/>
+                                            <FgEmptyState v-else-if="hasListCursor" title="No hay registros en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
+                                    <FgEmptyState v-else-if="Object.values(appliedFilters || {}).some(value => String(value ?? 0).trim() && value)" title="No encontramos cuentas por cobrar" description="Ajusta los filtros y vuelve a buscar."/>
                                             <FgEmptyState v-else title="No hay cuentas por cobrar"/>
                                         </td>
                                     </tr>
@@ -147,7 +149,7 @@
                             </table>
                         </ResponsiveTable>
 
-                    <Paginator v-if="!failedList" :links="accounts.links || []" :pagination="accounts" :loading="loading.list" @clickPage="loadAccounts($event.url)"/>
+                    <Paginator v-if="!failedList && (accounts.data?.length || loading.list)" singular="cuenta" plural="cuentas" cursor :has-cursor="hasListCursor" :failed="Boolean(failedList)" :pagination="accounts" :loading="loading.list" @clickPage="loadAccounts($event.url)"/>
                 </section>
             </section>
 
@@ -250,6 +252,8 @@
 </template>
 
 <script>
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {emptyCursorPagination, cursorRequest} from "@System/Helpers/CursorPagination.js";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
@@ -259,15 +263,17 @@ import * as Utils from "@System/Helpers/Utils.js";
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
 
 export default {
-    mixins: [InitialPageMixin],
+    mixins: [LatestListRequestMixin, InitialPageMixin],
     components: {ListOrderSelect, SearchInput},
     name: "AccountsReceivableMain",
     data() {
         return {
+            cursorListLink: null,
+            cursorListError: "",
             sortDirection: "priority",
             sortOptions: [{code: "priority", label: "Prioridad de pago"}, {code: "asc", label: "Vencimiento más próximo"}, {code: "desc", label: "Vencimiento más lejano"}],
             config: Requests.config({entity: "accounts_receivable"}),
-            accounts: {data: [], links: []},
+            accounts: emptyCursorPagination(),
             summary: {accounts: 0, overdue_accounts: 0, amounts: []},
             selectedAccount: null,
             detailModalId: Utils.uuid(),
@@ -286,6 +292,7 @@ export default {
         };
     },
     computed: {
+        hasListCursor() { return Boolean(cursorRequest("", this.cursorListLink).data.cursor); },
         breadcrumbTitles() {
             return [{title: "Gestión de ventas"}, {title: "Cuentas por cobrar", active: true}];
         },
@@ -300,7 +307,7 @@ export default {
     },
     methods: {
         changeSort(direction) {
-            if(this.loading || direction === this.sortDirection || !["priority", "asc", "desc"].includes(direction)) return;
+            if(this.loading.list || direction === this.sortDirection || !["priority", "asc", "desc"].includes(direction)) return;
             this.sortDirection = direction;
             return this.loadAccounts();
         },
@@ -309,30 +316,45 @@ export default {
             this.appliedFilters = {...this.filters};
             return this.loadAccounts();
         },
-        async loadAccounts(pageUrl = null) {
+        async loadAccounts(url = null) {
+            url = typeof url === "object" ? url?.url : url;
             this.appliedFilters ??= {...this.filters};
+            const ticket = this.beginEntityListRequest();
+            this.cursorListLink = url || null;
+            this.cursorListError = "";
             this.loading.list = true;
             this.failedList = null;
-
+            this.accounts = emptyCursorPagination();
+            this.summary = {accounts: 0, overdue_accounts: 0, amounts: []};
             try {
-                this.accounts = Requests.emptyPagination();
-                this.summary = {accounts: 0, overdue_accounts: 0, amounts: []};
-                const result = await Requests.get({
-                    route: pageUrl || this.config.routes.list,
-                    data: {...this.appliedFilters, sort_direction: this.sortDirection}
-                });
-
-                if(!Requests.valid({result})) {
-                    this.failedList = {url: pageUrl};
-                    return;
+                const request = cursorRequest(this.config.routes.list, this.cursorListLink, {...this.appliedFilters, sort_direction: this.sortDirection, pagination: "cursor", per_page: 10});
+                const result = await Requests.get({...request, signal: ticket.signal});
+                if(!ticket.current()) return;
+                const page = result?.data?.data;
+                if(result?.bool && result.data?.bool !== false && page?.pagination_type === "cursor" && Array.isArray(page.data)) {
+                    this.accounts = page;
+                    this.summary = result.data.summary || {accounts: 0, overdue_accounts: 0, amounts: []};
+                }else {
+                    this.failedList = {url: this.cursorListLink};
+                    this.cursorListError = result?.code === 422 ? "La página dejó de estar disponible. Vuelve al inicio para continuar." : "Vuelve a intentar con los filtros aplicados.";
                 }
-
-                this.accounts = result.data.data || {data: [], links: []};
-                this.summary = result.data.summary || {accounts: 0, overdue_accounts: 0, amounts: []};
-                this.$nextTick(() => Alerts.tooltips({}));
-            } finally {
+            }catch(error) {
+                if(!ticket.current()) return;
+                this.failedList = {url: this.cursorListLink};
+                this.cursorListError = "Revisa tu conexión y vuelve a intentar la consulta.";
+            }finally {
+                if(!ticket.current()) return;
                 this.loading.list = false;
+                this.entityListRequest.finish(ticket);
             }
+        },
+        async retryListCursor() {
+            await this.loadAccounts(this.cursorListLink);
+            this.$refs.cursorQuery?.focus();
+        },
+        async resetListCursor() {
+            await this.loadAccounts();
+            this.$refs.cursorQuery?.focus();
         },
         openDetail(account) {
             const request = this.loadDetail(account);

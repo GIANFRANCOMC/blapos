@@ -42,21 +42,25 @@ class SubscriptionController extends BaseController {
     /**
      * Get paginated list with filters
      *
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
+     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator|\App\Services\System\Catalogs\CatalogCursorPaginator
      */
     public function list(Request $request) {
 
-        $filters = $this->getSortableFilters($request);
-        $perPage = $this->getPerPage($request, Utilities::$per_page_default);
+        $filters = $this->getCatalogFilters($request);
+        $cursorOptions = $this->getCatalogCursorOptions($request, "subscriptions");
+        if($cursorOptions !== null) {
+            return SubscriptionService::getCursorList($filters, $cursorOptions["per_page"], $this->getUserId(),
+                (int) $this->getAuthUser()->session_version, $cursorOptions["cursor"]);
+        }
 
-        return SubscriptionService::getPaginatedList($filters, $perPage);
+        return SubscriptionService::getPaginatedList($filters, $this->getPerPage($request, Utilities::$per_page_default));
 
     }
 
     public function export(Request $request): BinaryFileResponse {
 
         return Excel::download(
-            new OfferingListExport(Item::TYPE_SUBSCRIPTION, $this->getSortableFilters($request)),
+            new OfferingListExport(Item::TYPE_SUBSCRIPTION, $this->getCatalogFilters($request)),
             "membresias_".now()->format("Y-m-d_His").".xlsx"
         );
 

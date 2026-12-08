@@ -109,7 +109,7 @@ El mínimo se guarda por almacén y no de forma general. Una sucursal puede tene
 
 Existe una restricción única para `warehouse_id + item_id`, evitando duplicar el inventario de un producto dentro del mismo almacén.
 
-**Ver ficha** abre una consulta de solo lectura con los datos, las imágenes y el inventario. La ficha usa la relación `warehouseItems.warehouse.branch` de la consulta paginada y muestra por sucursal y almacén el stock actual, el mínimo y su estado. Resume el stock total e indica cuántos almacenes requieren atención. Si aún no hay inventario, la ficha presenta esa situación dentro de su sección de existencias.
+**Ver ficha** abre una consulta de solo lectura con los datos, las imágenes y el inventario. La ficha usa la relación `warehouseItems.warehouse.branch` de la consulta paginada y muestra por sucursal y almacén el stock actual, el mínimo y su estado. Resume el stock total. Si aún no hay inventario, la ficha presenta esa situación dentro de su sección de existencias.
 
 ## Relación con recetas y platillos
 
@@ -218,7 +218,7 @@ Si un almacén activo no tiene valores explícitos, se crea con cantidad y míni
 - `ProductConfigService` obtiene también las marcas activas mediante `CompanyReferenceDataService::brands()`.
 - Inventario usa `warehouse_items.minimum_stock` y deja de comparar contra el valor fijo `5`.
 - Al crear un almacén predeterminado, `WarehouseService` genera relaciones en cero para todos los productos existentes.
-- El listado de Productos carga `warehouseItems.warehouse.branch` para resumir stock y alertas sin consultas posteriores desde Vue.
+- El listado de Productos carga `warehouseItems.warehouse.branch` para mostrar las existencias y el estado por almacén en la ficha sin consultas posteriores desde Vue.
 
 ## Mejoras aplicadas
 
@@ -294,12 +294,11 @@ Si un almacén activo no tiene valores explícitos, se crea con cantidad y míni
 - La tabla de Productos se adapta al ancho disponible en escritorio; el ancho mínimo y scroll horizontal se reservan para resoluciones de hasta `991.98px`.
 - La barra de filtros no usa divisor inferior para mantener una composición minimalista.
 - Venta, Mínimo y Máximo se alinean en un bloque de tres filas; únicamente los rótulos Mínimo y Máximo usan acentos discretos danger/success.
-- Cuando hay alertas, el listado indica cuántos almacenes requieren atención junto al nombre del producto.
 - **Ver ficha** usa los datos del listado autorizado y queda disponible para perfiles con permiso de consulta de Productos.
 - Edición y consulta reutilizan `ProductWarehouseInventory`: mismo orden, cifras y semántica por almacén. La creación permite escribir stock inicial y mínimo; la edición solo modifica el mínimo; la consulta no ofrece controles.
 - El almacén es el dato principal de cada fila y la sucursal queda como contexto. Solo se muestra el estado cuando el stock requiere atención o falta registrarlo; los estados saludables no añaden una etiqueta repetida.
 - Las filas usan separadores neutros y una marca warning mínima en lugar de pintar los controles o toda la superficie. El encabezado deja de reutilizar la banda azul del listado para no competir con los datos.
-- La modal de consulta identifica el producto con nombre, código interno, código de barras y marca cuando están disponibles; el total y la cantidad de almacenes con alerta quedan separados del detalle.
+- La modal de consulta identifica el producto con nombre, código interno, código de barras y marca cuando están disponibles. El total se muestra encima del detalle y cada almacén indica su estado de stock.
 - Los switches `Publicar producto` y `Mostrar precio` usan verde success al seleccionarse, foco verde suave y estado neutral al desmarcarse o deshabilitarse, sin heredar el morado del tema base.
 - En edición, el stock actual conserva su comportamiento de solo lectura y se presenta como cifra sin recuadro, formateada con `separatorNumber`; no se renderiza como un control deshabilitado porque la cantidad se modifica desde Inventario, no desde Productos. En creación se conserva `InputNumber` para registrar el stock inicial.
 
@@ -396,3 +395,29 @@ El editor, el listado y la ficha utilizan `items.image_urls`. En alta o edición
 Las pruebas de Productos cubren la ficha de solo lectura, el retorno del foco, el orden por ubicación y los datos que entrega el listado, incluidos el inventario y la marca de platillo. La prueba de permisos comprueba el permiso de consulta y que los enlaces correspondan al tenant autenticado.
 
 El 5 de diciembre de 2026 se corrigió un 500 al editar una galería en la demo local. La base del tenant todavía no tenía `items.image_urls`. Se aplicó la migración puntual y se confirmó que el catálogo conservó sus 20 100 ítems. Productos, Servicios, Planes de membresía y Recetas y platillos requieren esa migración antes de habilitar la versión que escribe galerías. [Orden de actualización](../../despliegue/INSTALACION.md#actualización-posterior)
+
+
+## Filtro de estado · 2026-12-07
+
+- `GET /products/list` admite el parámetro opcional `status=active` o `status=inactive`, con el mismo contrato del directorio de Clientes. Omitir el parámetro, enviarlo vacío o como `null` conserva todos los estados.
+- Un estado diferente o una estructura no válida devuelve `422` con `errors.status`.
+- El estado se aplica en la consulta del catálogo junto con la búsqueda textual, antes de ordenar y paginar. Los enlaces de paginación conservan estado, búsqueda, dirección y tamaño de página.
+- `GET /products/export` usa el mismo estado, búsqueda y orden que el listado. Exporta todo el conjunto filtrado, aunque la petición incluya una página o tamaño de página.
+- El acceso mantiene los permisos de consulta y exportación del módulo y la conexión del tenant autenticado.
+
+`CatalogStatusFiltersTest` comprueba los seis listados, las combinaciones con búsqueda, ambos sentidos de orden, paginación, validación y selección completa de exportaciones. `CatalogStatusFiltersTenantIsolationTest` verifica estados opuestos con IDs locales coincidentes en dos tenants, rechaza la sesión en el tenant contrario y comprueba las exportaciones en su propia base. La regresión conserva las pruebas existentes de orden y carga/descarga de referencias, generación de hojas de Servicios/Planes y tamaños de paginación del catálogo. Las mediciones de escala siguen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).
+
+Validación del filtro de estado, 2026-12-07: 11 pruebas dirigidas y 873 assertions correctas, incluyendo aislamiento HTTP de dos tenants y selección de exportaciones. Se usaron `blapos_testing` y bases tenant temporales; esta validación no ejecutó migraciones sobre bases de operación.
+
+
+## Navegación por cursor · 2026-12-07
+
+El listado admite `pagination=cursor` con diez filas por respuesta, anterior/siguiente y los filtros de estado, texto y orden aplicados. El token está vinculado al recurso, tenant, actor, sesión y filtros, y vence en una hora. No se calcula un total global ni se usa `OFFSET`. La [guía de paginación del catálogo](../../desarrollo/CATALOG_CURSOR_PAGINATION.md) documenta respuesta, errores, controles de seguridad y cobertura de índices. Omitir el modo conserva la paginación anterior; las exportaciones existentes siguen usando el conjunto completo filtrado.
+
+Validación del cursor, 2026-12-07: `CatalogStatusFiltersTest` y `CatalogStatusFiltersTenantIsolationTest` completaron ocho pruebas y 2 281 assertions correctas en bases aisladas, sin acceder a la demo. La guía enlazada distingue la comprobación de consultas de exportación con `Excel::fake()` de una validación de archivos XLSX.
+
+## Contrato de validación del editor
+
+`products.initParams` publica `config.validation.store` y `config.validation.update` desde la misma definición que usa el `FormRequest`. El editor refleja los límites de texto por puntos Unicode, resta el prefijo del espacio editable del código interno, comparte la longitud y la copia del EAN-13 y muestra los límites de cantidades del inventario. La fecha mínima de alta se calcula fuera de la caché de opciones. El editor conserva la fecha histórica al actualizar un producto.
+
+La importación toma formatos y tamaño del archivo de `config.import_validation`. Los límites de texto de sus filas coinciden con el editor. Los errores de cada fila conservan su número. Los permisos, la unicidad y la pertenencia de las referencias se verifican en el servidor.

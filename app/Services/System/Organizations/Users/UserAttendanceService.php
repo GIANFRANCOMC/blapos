@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\System\Organizations\Users;
 
+use App\Services\System\Pagination\{SystemListPagination};
+
 use App\Helpers\System\{Numbers};
 use App\Models\System\Organizations\{Branch, User, UserAttendance, UserAttendanceBreak, UserAttendanceCorrection};
 use App\Services\System\Devices\BiometricDevices\{BiometricDeviceService};
@@ -367,9 +369,9 @@ final class UserAttendanceService {
         array $filters = [],
         int $perPage = 15,
         ?array $allowedBranchIds = null
-    ): LengthAwarePaginator {
+    ): LengthAwarePaginator|\Illuminate\Contracts\Pagination\CursorPaginator {
 
-        return self::getOrderedListQuery($filters, $allowedBranchIds)->paginate($perPage);
+        return SystemListPagination::paginate(self::getOrderedListQuery($filters, $allowedBranchIds), $perPage);
 
     }
 

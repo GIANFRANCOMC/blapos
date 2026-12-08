@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {cashFormValidation} from "./support/cashFormValidation.mjs";
 import test, {beforeEach, afterEach} from "node:test";
 import {readFileSync, existsSync} from "node:fs";
 import {parse, compileScript} from "@vue/compiler-sfc";
@@ -29,7 +30,7 @@ afterEach(() => {globalThis.document = previousDocument;});
 function component(path, dependencies = {}) {
     const {descriptor, errors} = parse(read(path), {filename: path}); assert.deepEqual(errors, []);
     let script = descriptor.scriptSetup ? compileScript(descriptor, {id: path, inlineTemplate: true}).content : descriptor.script.content;
-    const scope = {...dependencies};
+    const scope = {...cashFormValidation, ...dependencies};
     const imports = parseJs(script, {sourceType: "module"}).program.body.filter(node => node.type === "ImportDeclaration");
     for(const declaration of imports) for(const binding of declaration.specifiers) {
         const name = binding.local.name;

@@ -15,6 +15,8 @@
 - Registra toppings/extras con precio adicional y, si corresponde, insumos propios.
 - Registra sabores o variantes flexibles. Esto cubre casos como pizzas de varios sabores, donde el platillo tiene insumos base y cada sabor agrega su formula.
 
+El alta y la edición publican `config.validation` desde la definición de sus FormRequest. El editor usa esa proyección para las notas, los nombres y descripciones de variantes, los límites de filas, las cantidades y las dependencias de los insumos. El aviso de validación identifica la fila y enfoca el control al volver al formulario. La pertenencia de productos, monedas y permisos se comprueba en el servidor. [Contrato de validación](../../../frontend/patrones/FORM_VALIDATION_CONTRACT.md)
+
 ## Tablas asociadas
 
 - `recipe_dishes`: cabecera de la receta asociada a `items`.
@@ -72,3 +74,23 @@ Este apartado adopta los patrones aplicables de Clientes: feedback de campos, co
 ## Imágenes del platillo
 
 El editor modifica la misma galería del producto vinculado, dentro de la transacción de la receta. Omitir `image_urls` conserva la galería actual y enviar `[]` la vacía. Cambiar de producto carga la galería de ese nuevo ítem. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)
+
+
+## Filtro de estado · 2026-12-07
+
+- `GET /recipes/list` admite el parámetro opcional `status=active` o `status=inactive`, con el mismo contrato del directorio de Clientes. Omitir el parámetro, enviarlo vacío o como `null` conserva todos los estados.
+- Un estado diferente o una estructura no válida devuelve `422` con `errors.status`.
+- El estado se aplica en la consulta del catálogo junto con la búsqueda textual, antes de ordenar y paginar. Los enlaces de paginación conservan estado, búsqueda, dirección y tamaño de página.
+- El filtro compara `recipe_dishes.status`, independiente del estado del ítem vinculado. La selección de productos/insumos del formulario conserva sus propias reglas.
+- El acceso mantiene los permisos de consulta del módulo y la conexión del tenant autenticado.
+
+`CatalogStatusFiltersTest` comprueba los seis listados, las combinaciones con búsqueda, ambos sentidos de orden, paginación, validación y selección completa de exportaciones. `CatalogStatusFiltersTenantIsolationTest` verifica estados opuestos con IDs locales coincidentes en dos tenants, rechaza la sesión en el tenant contrario y comprueba las exportaciones en su propia base. La regresión conserva las pruebas existentes de orden y carga/descarga de referencias, generación de hojas de Servicios/Planes y tamaños de paginación del catálogo. Las mediciones de escala siguen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).
+
+Validación del filtro de estado, 2026-12-07: 11 pruebas dirigidas y 873 assertions correctas, incluyendo aislamiento HTTP de dos tenants y selección de exportaciones. Se usaron `blapos_testing` y bases tenant temporales; esta validación no ejecutó migraciones sobre bases de operación.
+
+
+## Navegación por cursor · 2026-12-07
+
+El listado admite `pagination=cursor` con diez filas por respuesta, anterior/siguiente y los filtros de estado, texto y orden aplicados. El token está vinculado al recurso, tenant, actor, sesión y filtros, y vence en una hora. No se calcula un total global ni se usa `OFFSET`. La [guía de paginación del catálogo](../../desarrollo/CATALOG_CURSOR_PAGINATION.md) documenta respuesta, errores, controles de seguridad y cobertura de índices. Omitir el modo conserva la paginación anterior; las exportaciones existentes siguen usando el conjunto completo filtrado.
+
+Validación del cursor, 2026-12-07: `CatalogStatusFiltersTest` y `CatalogStatusFiltersTenantIsolationTest` completaron ocho pruebas y 2 281 assertions correctas en bases aisladas, sin acceder a la demo. La guía enlazada distingue la comprobación de consultas de exportación con `Excel::fake()` de una validación de archivos XLSX.

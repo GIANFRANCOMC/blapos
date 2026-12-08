@@ -9,6 +9,7 @@ use App\Models\System\Catalogs\{Item};
 use App\Models\System\Customers\{Customer, Subscription, SubscriptionEmail};
 use App\Models\System\Organizations\{Branch};
 use App\Services\System\Organizations\Companies\{CompanySettingService};
+use App\Services\System\Pagination\{SystemListCursorPaginator, SystemListPagination};
 use DomainException;
 use Illuminate\Pagination\{LengthAwarePaginator};
 use Illuminate\Support\Facades\{DB};
@@ -42,14 +43,16 @@ class TrackingSubscriptionService {
      * @param  array  $filters Filter parameters
      * @param  int  $perPage Items per page
      */
-    public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator {
+    public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator|SystemListCursorPaginator|array {
 
         $branch = Branch::where("id", $filters["branch_id"] ?? null)
             ->first();
 
         if(!Utilities::isDefined($branch)) {
 
-            return new LengthAwarePaginator([], 0, 1, 1, ["path" => ""]);
+            return SystemListPagination::requested()
+                ? SystemListPagination::emptyPage()
+                : new LengthAwarePaginator([], 0, 1, 1, ["path" => ""]);
 
         }
 
@@ -64,7 +67,9 @@ class TrackingSubscriptionService {
         $query->orderBy("id", $direction === "asc" ? "asc" : "desc")
             ->with(["branch", "saleHeader", "customer"]);
 
-        return $query->paginate($perPage)->appends([...$filters, "per_page" => $perPage]);
+        $records = SystemListPagination::paginate($query, $perPage);
+
+        return $records instanceof LengthAwarePaginator ? $records->appends([...$filters, "per_page" => $perPage]) : $records;
 
     }
 

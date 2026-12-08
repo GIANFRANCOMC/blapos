@@ -6,6 +6,14 @@ import {compile} from "@vue/compiler-dom";
 import * as Vue from "vue";
 import {renderToString} from "@vue/server-renderer";
 
+globalThis.window = {
+    location: {origin: "http://blapos.test"},
+    systemFormLimits: {sale: {version: 1, fields: {
+        "payments.*.reference": {type: "string", required: false, nullable: true, lengthUnit: "codePoint", maxLength: 100, messages: {maxLength: "Usa :max caracteres o menos."}}
+    }}}
+};
+const {systemFieldAttrs, systemFormLimitErrors} = await import("../../resources/js/System/Helpers/SystemFormLimits.js");
+
 const source = readFileSync(new URL("../../resources/js/System/Pages/Sales/pos/main.vue", import.meta.url), "utf8");
 const deferred = () => {let resolve; const promise = new Promise(yes => {resolve = yes;}); return {promise, resolve};};
 const success = session => ({bool: true, data: {bool: true, data: session}});
@@ -17,6 +25,7 @@ function environment({search = "?service_session_id=7", get = async () => succes
     const fakeWindow = {location: {search}, Swal: {close() {}}};
     const dependencies = {
         document: {querySelector: () => null, getElementById: () => null}, presentFormErrors: async value => formErrors.push(value),
+        systemFieldAttrs, systemFormLimitErrors,
         window: fakeWindow, navbarItem() {}, InitialPageMixin: {}, createOptionSearch: () => ({}), requestCustomerValidation() {},
         Requests: {config: () => ({routes: {sessions: "/service_operations/sessions", store: "/sales", initParams: "/sales/initParams"}}),
             get: async request => {reads.push(request); return get(request);},

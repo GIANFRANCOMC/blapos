@@ -12,7 +12,7 @@
             </div>
         </header>
 
-        <form class="platform-card platform-error-filters" aria-label="Filtros de errores HTTP" @submit.prevent="search">
+        <form ref="filtersEditor" class="platform-card platform-error-filters" aria-label="Filtros de errores HTTP" novalidate @submit.prevent="search">
             <FgField class="platform-error-filters__context" label="Origen">
                 <FgSelect
                     :model-value="selectedContext"
@@ -35,26 +35,27 @@
                     </template>
                 </FgSelect>
             </FgField>
-            <FgField class="platform-error-filters__uuid" label="UUID" :error="fieldErrors.uuid">
-                <template #default="field"><input :id="field.id" ref="uuidFilter" v-model="filters.uuid" class="form-control" :class="{'is-invalid': field.invalid}" type="text" maxlength="36" autocomplete="off" spellcheck="false" placeholder="UUID completo del error" :aria-invalid="field.invalid || undefined" :aria-describedby="field.describedBy"></template>
+            <FgField class="platform-error-filters__uuid" data-validation-field="uuid" label="UUID" :error="fieldErrors.uuid">
+                <template #default="field"><input :id="field.id" ref="uuidFilter" v-model="filters.uuid" class="form-control" :class="{'is-invalid': field.invalid}" type="text" :maxlength="filterValidation.fields.uuid.attrs.maxlength" autocomplete="off" spellcheck="false" placeholder="UUID completo del error" :aria-invalid="field.invalid || undefined" :aria-describedby="field.describedBy"></template>
             </FgField>
-            <FgField class="platform-error-filters__code" label="Código HTTP" :error="fieldErrors.code">
-                <template #default="field"><input :id="field.id" v-model="filters.code" class="form-control" :class="{'is-invalid': field.invalid}" type="text" inputmode="numeric" pattern="[45][0-9]{2}" maxlength="3" placeholder="Todos" :aria-invalid="field.invalid || undefined" :aria-describedby="field.describedBy"></template>
+            <FgField class="platform-error-filters__code" data-validation-field="code" label="Código HTTP" :error="fieldErrors.code">
+                <template #default="field"><input :id="field.id" v-model="filters.code" class="form-control" :class="{'is-invalid': field.invalid}" type="text" inputmode="numeric" :maxlength="filterValidation.fields.code.attrs.maxlength" placeholder="Todos" :aria-invalid="field.invalid || undefined" :aria-describedby="field.describedBy"></template>
             </FgField>
-            <FgField label="Desde" :error="fieldErrors.date_from">
+            <FgField data-validation-field="date_from" label="Desde" :error="fieldErrors.date_from">
                 <template #default="field"><input :id="field.id" v-model="filters.date_from" class="form-control" :class="{'is-invalid': field.invalid}" type="date" :aria-invalid="field.invalid || undefined" :aria-describedby="field.describedBy"></template>
             </FgField>
-            <FgField label="Hasta" :error="fieldErrors.date_to">
-                <template #default="field"><input :id="field.id" v-model="filters.date_to" class="form-control" :class="{'is-invalid': field.invalid}" type="date" :min="filters.date_from || undefined" :aria-invalid="field.invalid || undefined" :aria-describedby="field.describedBy"></template>
+            <FgField data-validation-field="date_to" label="Hasta" :error="fieldErrors.date_to">
+                <template #default="field"><input :id="field.id" v-model="filters.date_to" class="form-control" :class="{'is-invalid': field.invalid}" type="date" :min="filterValidation.fields.date_to.attrs.min || undefined" :aria-invalid="field.invalid || undefined" :aria-describedby="field.describedBy"></template>
             </FgField>
             <div class="platform-error-filters__actions">
-                <SearchButton class="platform-error-search-button" type="submit" :loading="loading" :disabled="sessionExpired"/>
+                <SearchButton class="platform-error-search-button" type="submit" :loading="loading" :disabled="sessionExpired || !filterValidation.ready"/>
                 <FgButton class="platform-error-clear-button" tone="secondary" :disabled="loading || sessionExpired" @click="clearFilters">Limpiar filtros</FgButton>
             </div>
             <p class="fg-help platform-error-timezone"><i class="fa-regular fa-clock" aria-hidden="true"></i>Fechas y horas de Lima (UTC−05:00).</p>
+            <p v-if="!filterValidation.ready" class="fg-error" role="alert">{{ filterValidation.error }}</p>
         </form>
 
-        <HttpErrorExport :api-base="apiBase" :tenant-api="tenantApi" :endpoint="endpoint" :context="context" :filters="appliedFilters" :login-url="loginUrl" :disabled="loading || sessionExpired || Boolean(Object.keys(fieldErrors).length)" :pending-filters="pendingFilters" :session-expired="sessionExpired" @session-expired="expireSession"/>
+        <HttpErrorExport :api-base="apiBase" :tenant-api="tenantApi" :endpoint="endpoint" :context="context" :filters="appliedFilters" :login-url="loginUrl" :disabled="loading || sessionExpired || !filterValidation.ready || Boolean(Object.keys(fieldErrors).length)" :pending-filters="pendingFilters" :session-expired="sessionExpired" :dialog-blocked="detailOpen || profileOpen" @session-expired="expireSession"/>
 
         <RecordListSection :title="listTitle">
             <template #heading="{headingId}">
@@ -151,6 +152,7 @@ import HttpErrorReference from "../components/HttpErrorReference.vue";
 import HttpErrorExport from "../components/HttpErrorExport.vue";
 import HttpErrorStatus from "../components/HttpErrorStatus.vue";
 import HttpErrorDetail from "../components/HttpErrorDetail.vue";
+import {platformProjection, platformServerErrors, platformValidation, platformValidationDialog} from "../formValidation.js";
 import {centralErrorContext, emptyErrorFilters, normalizeErrorFilters, errorLocationState, errorLocationUrl, createLatestRequest, ensureErrorResponse, isExpiredPlatformSession, errorQueryMessage, errorReferenceFrom, formatErrorDate} from "../httpErrors.js";
 
 const emptyMeta = () => ({next_cursor: null, previous_cursor: null, per_page: 25, has_more: false, timezone: "America/Lima"});
@@ -161,7 +163,7 @@ export default {
     components: {FgButton, SearchButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, ResponsiveTable, HttpErrorReference, HttpErrorExport, HttpErrorStatus, HttpErrorDetail},
     props: {
         apiBase: {type: String, required: true}, tenantApi: {type: String, required: true}, tenantOptionsApi: {type: String, required: true},
-        pageUrl: {type: String, required: true}, loginUrl: {type: String, default: "/login"}, initialContext: {type: Object, default: null}
+        pageUrl: {type: String, required: true}, loginUrl: {type: String, default: "/login"}, initialContext: {type: Object, default: null}, profileOpen: Boolean, validation: Object
     },
     emits: ["notify"],
     data() {
@@ -176,6 +178,7 @@ export default {
         };
     },
     computed: {
+        filterValidation() { return platformProjection(this.validation?.httpFilters, "httpFilters", this.filters); },
         contextOptions() { return [centralErrorContext(), ...this.tenantOptions.map(option => ({...option, type: "tenant"}))]; },
         pagination() { return {data: this.rows, next_page_url: this.meta.next_cursor, prev_page_url: this.meta.previous_cursor}; },
         hasAppliedFilters() { return ["uuid", "code", "date_from", "date_to"].some(key => Boolean(this.appliedFilters[key])); },
@@ -227,13 +230,24 @@ export default {
                 if(isExpiredPlatformSession(error)) this.expireSession();
                 this.queryError = errorQueryMessage(error);
                 this.queryErrorReference = errorReferenceFrom(error);
-                if(error?.response?.status === 422) this.fieldErrors = error.response.data.errors || {};
+                this.fieldErrors = platformServerErrors(error, "httpFilters");
             } finally { if(request.isCurrent()) this.loading = false; }
         },
-        search() {
+        async search() {
             if(this.loading || this.sessionExpired) return;
+            const checked = platformValidation(this.validation?.httpFilters, "httpFilters", this.filters);
+            if(!checked.available) return;
+            this.fieldErrors = checked.errors;
+            if(Object.keys(this.fieldErrors).length) {
+                await this.$nextTick();
+                return platformValidationDialog(this.$refs.filtersEditor, this.fieldErrors, "httpFilters");
+            }
             this.appliedFilters = normalizeErrorFilters(this.filters);
-            this.loadPage(null);
+            await this.loadPage(null);
+            if(Object.keys(this.fieldErrors).length) {
+                await this.$nextTick();
+                await platformValidationDialog(this.$refs.filtersEditor, this.fieldErrors, "httpFilters");
+            }
         },
         clearFilters() {
             if(this.loading || this.sessionExpired) return;
@@ -278,6 +292,12 @@ export default {
         loadMoreOptions() { if(this.optionsCursor && !this.optionsLoading) this.loadOptions(this.appliedOptionsQuery, this.optionsCursor); },
         async loadOptions(query = "", cursor = null) {
             if(this.sessionExpired) return;
+            const checked = platformValidation(this.validation?.tenantOptions, "tenantOptions", {q: query});
+            if(!checked.available || checked.errors.q?.length) {
+                this.optionsError = checked.errors.q?.[0] || checked.message;
+                this.optionsLoading = false;
+                return;
+            }
             const request = this.optionsRequest.start();
             this.optionsLoading = true; this.optionsError = "";
             if(!cursor) { this.tenantOptions = []; this.optionsCursor = null; }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\System\Sales;
 
+use App\Services\System\Pagination\{SystemListPagination};
 use App\Helpers\System\{Numbers, TranslationHelper, Utilities};
 use App\Models\System\Catalogs\{Item};
 use App\Models\System\Customers\{Subscription};
@@ -1230,7 +1231,7 @@ class SaleService {
 
         $query->orderBy("id", ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc");
 
-        return $query->paginate($perPage);
+        return SystemListPagination::paginate($query, $perPage);
 
     }
 

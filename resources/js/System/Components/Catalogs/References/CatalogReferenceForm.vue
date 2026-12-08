@@ -1,8 +1,9 @@
 <template>
     <div class="fg-editor">
+        <slot name="feedback"/>
         <SectionNavigation v-model="tab" :tabs="tabs" :has-errors="hasTabErrors"
             :id-prefix="idPrefix" :controls-prefix="idPrefix" :label="label"/>
-        <form class="fg-editor__panel" @submit.prevent="$emit('submit')">
+        <form class="fg-editor__panel" novalidate @submit.prevent="$emit('submit')">
             <section v-show="tab === 'general'" :id="`${idPrefix}-tab-general`"
                 :aria-labelledby="`${idPrefix}-tab-trigger-general`" role="tabpanel" class="fg-stack">
                 <slot/>

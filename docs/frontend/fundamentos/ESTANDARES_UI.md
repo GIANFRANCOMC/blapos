@@ -159,6 +159,8 @@ En todos los submódulos, activos o no, las confirmaciones siguen el mismo patr�
 - Mantener la `X` visible arriba a la derecha con `showCloseButton: true` y `closeButtonAriaLabel: "Cerrar confirmación"`. Debe tener un área de clic de al menos `2rem`, sin fondo, con contraste suficiente y separación del título. La X y `Cerrar` descartan la confirmación. No cerrar haciendo clic fuera si se están revisando consecuencias o completando campos.
 - Confirmaciones de descarga también siguen el patrón. Los mensajes de éxito, error y el loader no son decisiones de dos botones y conservan su presentación específica.
 
+En System y Platform, las exportaciones generan un mensaje con **Entendido** al terminar. El título identifica el formato del archivo, por ejemplo **Excel generado correctamente**, **CSV generado correctamente** o **PDF generado correctamente**. En descargas directas, el mensaje aparece después de validar la respuesta e iniciar la descarga. En exportaciones en segundo plano, aparece cuando el servidor confirma que el enlace de descarga está disponible y vigente. Si una ficha está abierta, el resultado conserva sus datos. Las descargas directas devuelven el foco a la ficha y las exportaciones en segundo plano lo llevan al enlace de descarga después de cerrar el aviso.
+
 ### Mensajes de estado SweetAlert
 
 Los mensajes de éxito, advertencia, información, error y pregunta usan `Alerts.showMessage` (texto plano) o `Alerts.generateAlert` (detalle tabular) y la clase visual `fg-swal`. Este patrón se aplica a todos los mensajes de un solo botón, no a las confirmaciones ni al loader.

@@ -34,3 +34,7 @@ export function cursorRequest(baseRoute, link = null, filters = {}) {
 
     return {route: baseRoute, data};
 }
+
+export function hasListCursor(link) {
+    return Boolean(cursorRequest("", link).data.cursor);
+}

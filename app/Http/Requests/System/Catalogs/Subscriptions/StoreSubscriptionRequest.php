@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Catalogs\Subscriptions;
 
-use App\Helpers\System\{Numbers};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 use App\Http\Requests\System\Concerns\ValidatesCatalogImages;
 use App\Http\Requests\System\Concerns\{ValidatesCatalogCommission, ValidatesInternalCodePrefix};
-use App\Rules\System\Catalogs\{DelimitedArrayTextLength};
 use App\Rules\System\Defaults\{ExistsInTenant, UniqueInTenant};
 use Illuminate\Validation\{Validator};
 
@@ -37,41 +35,24 @@ class StoreSubscriptionRequest extends CompanyFormRequest {
      */
     public function rules(): array {
 
-        $decimalRule = $this->decimalRule();
-        $minimumPrice = $this->input("min_price");
-        $maximumPrice = $this->input("max_price");
-        $companyMaximum = $this->numericMaxValue();
-        $minimumBound = is_numeric($minimumPrice) && (float) $minimumPrice > 0 ? $minimumPrice : 0;
-        $minValue = $minimumBound ?: Numbers::decimalStep();
-        $maxValue = is_numeric($maximumPrice) && (float) $maximumPrice > 0 ? $maximumPrice : $companyMaximum;
-
-        $validations = [
-            ...$this->catalogImageRules(),
-            "internal_code" => ["bail", "required", "string", "max:50", $this->internalCodeWhitespaceRule(), $this->internalCodePrefixRule(), new UniqueInTenant("items", "internal_code", null, ["type" => "subscription"], "código interno")],
-            "name" => "required|string|max:100",
-            "description" => "nullable|string|max:100",
-            "duration_value" => "required|integer|min:1|max:$maxValue",
-            "duration_type" => "required|in:hour,day,today,month,year",
-            "price" => "required|numeric|min:$minValue|max:$maxValue|$decimalRule",
-            "min_price" => "nullable|numeric|min:0|max:$companyMaximum|$decimalRule",
-            "max_price" => "nullable|numeric|min:$minimumBound|max:$companyMaximum|$decimalRule",
-            "price_includes_tax" => "nullable|boolean",
-            "igv_exempt" => "nullable|boolean",
-            "commission_type" => "nullable|in:none,percentage,fixed",
-            "commission_value" => $this->numericRules(min: 0),
-            "currency_id" => ["required", "integer", new ExistsInTenant("currencies", ["status" => "active"], "La moneda seleccionada no pertenece a la empresa.")],
-            "capacity_control_enabled" => "nullable|boolean",
-            "capacity_limit" => "nullable|integer|min:1|max:1000000",
-            "expires_at" => "nullable|date",
-            "attendance_limit_per_day" => "nullable|integer|min:1|max:1000",
-            "benefits" => ["nullable", "array", "max:50", new DelimitedArrayTextLength(100, "beneficios")],
-            "benefits.*" => "string|max:100",
-            "restrictions" => ["nullable", "array", "max:50", new DelimitedArrayTextLength(100, "restricciones")],
-            "restrictions.*" => "string|max:100",
-            "status" => "required|in:active,inactive",
-        ];
-
+        $validations = [...$this->catalogImageRules(), ...SubscriptionValidationDefinition::rules($this->input("min_price"), $this->input("max_price"))];
+        array_unshift($validations["internal_code"], "bail");
+        array_push($validations["internal_code"], $this->internalCodeWhitespaceRule(), $this->internalCodePrefixRule(),
+            new UniqueInTenant("items", "internal_code", $this->ignoredItemId(), ["type" => "subscription"], "código interno"));
+        $validations["currency_id"][] = new ExistsInTenant("currencies", ["status" => "active"], "La moneda seleccionada no pertenece a la empresa.");
         return $validations;
+
+    }
+
+    protected function ignoredItemId(): ?int {
+
+        return null;
+
+    }
+
+    public function messages(): array {
+
+        return array_merge(parent::messages(), SubscriptionValidationDefinition::messages());
 
     }
 
@@ -117,7 +98,7 @@ class StoreSubscriptionRequest extends CompanyFormRequest {
 
         if(!$this->filled("capacity_limit")) {
 
-            $validator->errors()->add("capacity_limit", "Indica cuántos cupos estarán disponibles.");
+            $validator->errors()->add("capacity_limit", SubscriptionValidationDefinition::CAPACITY_REQUIRED);
 
         }
 

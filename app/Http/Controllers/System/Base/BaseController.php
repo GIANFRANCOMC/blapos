@@ -6,6 +6,7 @@ namespace App\Http\Controllers\System\Base;
 
 use App\Http\Controllers\System\Concerns\{HandlesApiResponses, HandlesExceptions};
 use App\Http\Controllers\{Controller};
+use App\Services\System\Catalogs\{CatalogCursorPagination};
 use Illuminate\Http\{Request};
 use Illuminate\Support\Facades\{Auth};
 
@@ -64,6 +65,22 @@ abstract class BaseController extends Controller {
         return $this->getFilters($request) + $request->validate([
             "sort_direction" => ["nullable", "in:asc,desc"],
         ]);
+    }
+
+    protected function getCatalogFilters(Request $request): array {
+        return $this->getSortableFilters($request) + $request->validate([
+            "status" => ["nullable", "in:active,inactive"],
+        ]);
+    }
+
+    protected function getCatalogCursorOptions(Request $request, string $resource): ?array {
+        $transport = $request->validate([
+            "pagination" => ["nullable", "in:page,cursor"],
+            "cursor" => ["nullable", "string", "max:4096", "prohibited_unless:pagination,cursor"],
+        ]);
+        if(($transport["pagination"] ?? null) !== "cursor") return null;
+        $request->validate(CatalogCursorPagination::requestRules($resource));
+        return ["per_page" => 10, "cursor" => $transport["cursor"] ?? null];
     }
 
     /**

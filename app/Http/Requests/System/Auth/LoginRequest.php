@@ -3,6 +3,7 @@
 namespace App\Http\Requests\System\Auth;
 
 use App\Helpers\System\{Utilities};
+use App\Http\Requests\System\Validation\{EssentialsFormLimits, SystemFormLimits};
 use App\Models\System\Organizations\{User};
 use App\Services\Security\{TurnstileVerificationService};
 use App\Services\System\Auth\{AuthenticationAuditService};
@@ -32,18 +33,15 @@ class LoginRequest extends FormRequest {
      */
     public function rules(): array {
 
-        return [
-            "email" => ["required", "string", "email"],
-            "password" => ["required", "string"],
-        ];
+        return array_map(static fn(array $field): array => [
+            $field["required"] ? "required" : "nullable", "string", ...array_values(array_intersect_key($field, ["format" => true])),
+        ], EssentialsFormLimits::FORMS["systemLogin"]);
 
     }
 
     public function messages() {
 
-        return [
-
-        ];
+        return SystemFormLimits::messages("systemLogin");
 
     }
 

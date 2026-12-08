@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\{EnsureAuthenticatedSession, EnsureTenantSession, ResolveTenant, TrustHosts};
+use App\Models\System\Organizations\{User};
 use App\Services\System\Customers\Tracking\{TrackingAttendanceBusinessService};
 use App\Services\System\Organizations\Users\{UserAttendanceService};
 use App\Services\System\Sales\{SaleService};
@@ -130,6 +132,48 @@ final class AttendanceFlowsTest extends TestCase {
         $this->assertFalse($result["bool"]);
         $this->assertStringContainsString("límite diario", $result["msg"]);
         $this->assertDatabaseCount("attendances", 1);
+
+    }
+
+    public function test_tracking_cursors_keep_each_directory_scope_and_date_ties(): void {
+
+        $this->actingAs(User::query()->findOrFail($this->userId))->withoutMiddleware([
+            ResolveTenant::class, TrustHosts::class, EnsureTenantSession::class, EnsureAuthenticatedSession::class,
+        ]);
+        $this->withSession([])->withCookie(config("session.cookie"), session()->getId())->withCredentials();
+        $start = "2026-07-02 08:00:00";
+        $attendances = $subscriptions = [];
+        foreach(range(1, 12) as $index) {
+            $attendances[] = DB::table("attendances")->insertGetId([
+                "branch_id" => $this->branchId, "customer_id" => $this->customerId,
+                "start_date" => $start, "end_date" => "2026-07-02 09:00:00",
+                "type" => "manual_form", "status" => "finalized", "created_by" => $this->userId,
+            ]);
+            $subscriptions[] = DB::table("subscriptions")->insertGetId([
+                "branch_id" => $this->branchId, "customer_id" => $this->customerId,
+                "start_date" => $start, "end_date" => "2026-07-31 23:59:59",
+                "type" => "manual", "status" => "active", "created_by" => $this->userId,
+            ]);
+        }
+
+        $filters = [
+            "branch_id" => $this->branchId, "customer_id" => $this->customerId,
+            "start_date" => "2026-07-02", "pagination" => "cursor", "sort_direction" => "asc",
+        ];
+        $attendanceRoute = "tracking_attendances.list";
+        $subscriptionRoute = "tracking_subscriptions.list";
+        $cursors = [];
+        foreach([$attendanceRoute => $attendances, $subscriptionRoute => $subscriptions] as $route => $ids) {
+            $first = $this->getJson(route($route, $filters))->assertOk()
+                ->assertJsonPath("pagination_type", "cursor")->assertJsonMissingPath("total")->json();
+            $last = $this->getJson($first["next_page_url"])->assertOk()->assertJsonPath("next_page_url", null)->json();
+            $this->assertSame($ids, array_column([...$first["data"], ...$last["data"]], "id"));
+            $this->assertSame($first["data"], $this->getJson($last["prev_page_url"])->assertOk()->json("data"));
+            $cursors[$route] = $first["next_cursor"];
+        }
+
+        $this->getJson(route($subscriptionRoute, $filters + ["cursor" => $cursors[$attendanceRoute]]))
+            ->assertUnprocessable()->assertJsonValidationErrors("cursor");
 
     }
 

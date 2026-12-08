@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\System\Catalogs\Products;
 
+use App\Services\System\Catalogs\{CatalogCursorPagination, CatalogCursorPaginator};
+
 use App\Casts\System\{ConfigurableDecimal};
 use App\Helpers\System\{TranslationHelper, Utilities};
 use App\Models\System\Catalogs\{Brand, Item};
@@ -329,6 +331,15 @@ class ProductService {
 
     }
 
+    public static function getCursorList(array $filters, int $perPage, int $actorId, int $sessionVersion, ?string $cursor = null): CatalogCursorPaginator {
+
+        return CatalogCursorPagination::paginate(function() use ($filters) {
+            Item::expireActiveItems();
+            return self::getFilteredListQuery($filters)->withExists("activeRecipeDish as is_dish");
+        }, "products", $filters, $perPage, $actorId, $sessionVersion, $cursor);
+
+    }
+
     /**
      * Get paginated list of records with filters
      *
@@ -367,6 +378,10 @@ class ProductService {
                 "categoryItems.category",
                 "warehouseItems.warehouse.branch",
             ]);
+
+        if(in_array($filters["status"] ?? null, ["active", "inactive"], true)) {
+            $query->where("status", $filters["status"]);
+        }
 
         $filterBy = $filters["filter_by"] ?? null;
         $word = $filters["word"] ?? null;

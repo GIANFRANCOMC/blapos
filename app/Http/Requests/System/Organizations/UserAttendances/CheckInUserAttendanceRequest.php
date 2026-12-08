@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Organizations\UserAttendances;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 use App\Rules\System\Defaults\{ExistsInTenant};
 use App\Services\System\Organizations\Users\{UserAttendanceService};
@@ -26,8 +27,8 @@ final class CheckInUserAttendanceRequest extends CompanyFormRequest {
             ],
             "checked_in_at" => ["nullable", "date"],
             "source_type" => ["nullable", Rule::in(UserAttendanceService::sourceTypes())],
-            "source_reference" => ["nullable", "string", "max:100"],
-            "observation" => ["nullable", "string", "max:500"],
+            "source_reference" => ["nullable", "string", SystemFormLimits::rule("staffCheckIn", "source_reference")],
+            "observation" => ["nullable", "string", SystemFormLimits::rule("staffCheckIn", "observation")],
         ];
 
     }
@@ -42,6 +43,12 @@ final class CheckInUserAttendanceRequest extends CompanyFormRequest {
             "source_reference" => "referencia del origen",
             "observation" => "observación",
         ];
+
+    }
+
+    public function messages(): array {
+
+        return SystemFormLimits::messages("staffCheckIn") + parent::messages();
 
     }
 

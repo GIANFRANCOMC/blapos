@@ -7,7 +7,7 @@
                     <div class="catalog-image-links__preview"><CatalogImage :src="previewUrls[index] || ''" :alt="`Vista previa de la imagen ${index + 1}`"/></div>
                     <div class="catalog-image-links__content">
                         <span v-if="index === 0" class="fg-badge">Portada</span>
-                        <InputText :data-validation-field="`image_urls.${index}`" :model-value="url" :title="`Enlace de imagen ${index + 1}`" inputmode="url" :maxlength="2048" :show-char-counter="false" placeholder="https://ejemplo.com/imagen.jpg" :disabled="disabled" has-text-bottom :text-bottom-info="errors?.[`image_urls.${index}`] || (touched[index] && localErrors[`image_urls.${index}`]) || []" help="Usa un enlace directo y accesible de imagen. No se suben archivos." @update:model-value="update(index, $event)" @blur="commitPreview(index)" @enterKeyPressed="commitPreview(index)"/>
+                        <InputText :data-validation-field="`image_urls.${index}`" :model-value="url" :title="`Enlace de imagen ${index + 1}`" inputmode="url" :maxlength="limits.maxLength" :length-unit="limits.lengthUnit" :show-char-counter="false" placeholder="https://ejemplo.com/imagen.jpg" :disabled="disabled" has-text-bottom :text-bottom-info="errors?.[`image_urls.${index}`] || (touched[index] && localErrors[`image_urls.${index}`]) || []" :help="`Usa un enlace directo de hasta ${limits.maxLength} caracteres.`" @update:model-value="update(index, $event)" @blur="commitPreview(index)" @enterKeyPressed="commitPreview(index)"/>
                         <div class="catalog-image-links__actions">
                             <button type="button" class="fg-button fg-button--secondary" :disabled="disabled || index === 0" :aria-label="`Mover imagen ${index + 1} hacia arriba`" @click="move(index, -1)">Mover arriba</button>
                             <button type="button" class="fg-button fg-button--secondary" :disabled="disabled || index === urls.length - 1" :aria-label="`Mover imagen ${index + 1} hacia abajo`" @click="move(index, 1)">Mover abajo</button>
@@ -24,12 +24,12 @@
 import FgField from '@System/Components/Figma/FgField.vue';
 import InputText from '@System/Components/InputText.vue';
 import CatalogImage from './CatalogImage.vue';
-import {catalogImageLimit, catalogImagesChanged, isCatalogImageUrl, validateCatalogImageUrls} from '@/Shared/catalogImages.js';
+import {catalogImageValidation, catalogImagesChanged, isCatalogImageUrl, validateCatalogImageUrls} from '@/Shared/catalogImages.js';
 
 export default {
     components: {FgField, InputText, CatalogImage},
     emits: ['update:modelValue'],
-    props: {modelValue: {type: Array, default: () => []}, originalValue: {type: Array, default: () => []}, maximum: {type: [String, Number], default: 10}, disabled: Boolean, errors: {type: Object, default: () => ({})}},
+    props: {modelValue: {type: Array, default: () => []}, originalValue: {type: Array, default: () => []}, maximum: {type: [String, Number], default: 10}, validation: Object, disabled: Boolean, errors: {type: Object, default: () => ({})}},
     data() { return {touched: {}, previewUrls: [], pendingUrls: null}; },
     watch: {
         modelValue: {
@@ -38,22 +38,25 @@ export default {
                 // Edits update the form immediately; image requests wait until the URL is committed.
                 if(this.pendingUrls && JSON.stringify(values) === JSON.stringify(this.pendingUrls)) { this.pendingUrls = null; return; }
                 this.pendingUrls = null;
-                this.previewUrls = (Array.isArray(values) ? values : []).map(value => isCatalogImageUrl(String(value || '').trim()) ? String(value).trim() : '');
+                this.previewUrls = (Array.isArray(values) ? values : []).map(value => this.previewUrl(value));
             }
         }
     },
     computed: {
         urls() { return Array.isArray(this.modelValue) ? this.modelValue : []; },
-        limit() { return catalogImageLimit(this.maximum); },
+        limits() { return catalogImageValidation(this.validation, this.maximum); },
+        limit() { return this.limits.maxItems; },
         changed() { return catalogImagesChanged(this.urls, this.originalValue); },
-        localErrors() { return validateCatalogImageUrls(this.urls, this.limit); }
+        localErrors() { return validateCatalogImageUrls(this.urls, this.maximum, this.validation); }
     },
     methods: {
-        isCatalogImageUrl,
+        previewUrl(raw) {
+            const url = typeof raw === 'string' ? raw.trim() : '';
+            return isCatalogImageUrl(url, this.limits.maxLength) ? url : '';
+        },
         commitPreview(index) {
             this.touched[index] = true;
-            const value = String(this.urls[index] || '').trim();
-            this.previewUrls[index] = isCatalogImageUrl(value) ? value : '';
+            this.previewUrls[index] = this.previewUrl(this.urls[index]);
         },
         update(index, value) {
             if(this.disabled) return;

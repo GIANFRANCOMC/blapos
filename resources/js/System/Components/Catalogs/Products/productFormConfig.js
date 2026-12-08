@@ -66,28 +66,6 @@ export const FORM_FIELD_CONFIG = {
     status: {getCode: true}
 };
 
-export const VALIDATION_RULES = {
-    internal_code: {required: true, messages: {required: "Ingresa el código interno o usa Generar."}},
-    barcode: {required: true, messages: {required: "Ingresa un código EAN-13 de 13 dígitos o usa Generar."}},
-    name: {required: true, messages: {required: "Ingresa el nombre del producto."}},
-    description: {required: false},
-    price: {required: true, number: true, min: 0, messages: {required: "Ingresa el precio de venta."}},
-    price_includes_tax: {required: false},
-    igv_exempt: {required: false},
-    expires_at: {required: false},
-    commission_type: {required: true, messages: {required: "Selecciona un tipo de comisión."}},
-    commission_value: {required: false, number: true, min: 0},
-    min_price: {required: false, number: true, min: 0},
-    max_price: {required: false, number: true, min: 0},
-    currency: {required: true, messages: {required: "Selecciona la moneda del precio de venta."}},
-    categories: {required: false},
-    brand: {required: false},
-    see_my_web: {required: false},
-    see_my_web_price: {required: false},
-    inventory: {required: true},
-    status: {required: true, messages: {required: "Selecciona el estado del producto."}}
-};
-
 export const ERROR_LABELS = {
     internal_code: "Código interno",
     barcode: "Código de barras",

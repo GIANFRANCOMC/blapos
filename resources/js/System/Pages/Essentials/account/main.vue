@@ -6,7 +6,7 @@
                 <p class="fg-help">Actualiza tus datos de contacto y consulta tu perfil de acceso.</p>
             </div>
             <div v-if="!loadError" class="fg-page-header__actions">
-                <FgButton type="submit" form="fg-account-data-form" :disabled="loading || confirming" :loading="saving">
+                <FgButton type="submit" form="fg-account-data-form" :disabled="loading || confirming || !validation.ready" :loading="saving">
                     {{ saving ? 'Guardando cambios…' : 'Guardar cambios' }}
                 </FgButton>
             </div>
@@ -23,19 +23,22 @@
             <div v-else class="fg-account-page__layout">
                 <form id="fg-account-data-form" class="fg-account-page__panel" aria-labelledby="account-personal-title" novalidate @submit.prevent="saveAccount">
                     <h2 id="account-personal-title" class="fg-section-title">Datos personales</h2>
+                    <div v-if="!validation.ready" class="fg-notice fg-notice--danger" role="alert">
+                        <p>{{ validation.error }}</p><FgButton tone="secondary" @click="loadAccount">Reintentar</FgButton>
+                    </div>
 
                     <div class="fg-account-page__fields">
                         <div class="fg-account-page__field">
-                            <InputBase data-validation-field="email" v-model="form.email" input-type="email" title="Correo electrónico" :is-required="true" :maxlength="100" :disabled="saving" :has-text-bottom="true" :text-bottom-info="errors.email || []"/>
+                            <InputText data-validation-field="email" v-model="form.email" input-type="email" title="Correo electrónico" v-bind="validation.fields.email.attrs" :disabled="saving || !validation.ready" :has-text-bottom="true" :text-bottom-info="errors.email || []"/>
                         </div>
                         <div class="fg-account-page__field">
-                            <InputText data-validation-field="phone_number" v-model="form.phone_number" title="Celular" :maxlength="15" placeholder="Sin información" :disabled="saving" :has-text-bottom="true" :text-bottom-info="errors.phone_number || []"/>
+                            <InputText data-validation-field="phone_number" v-model="form.phone_number" title="Celular" v-bind="validation.fields.phone_number.attrs" placeholder="Sin información" :disabled="saving || !validation.ready" :has-text-bottom="true" :text-bottom-info="errors.phone_number || []"/>
                         </div>
                         <div class="fg-account-page__field">
-                            <InputSelect data-validation-field="gender" v-model="form.gender" title="Género" :options="genderOptions" default-option-label="Sin especificar" :disabled="saving" :has-text-bottom="true" :text-bottom-info="errors.gender || []"/>
+                            <InputSelect data-validation-field="gender" v-model="form.gender" title="Género" :options="genderOptions" default-option-label="Sin especificar" :disabled="saving || !validation.ready" :has-text-bottom="true" :text-bottom-info="errors.gender || []"/>
                         </div>
                         <div class="fg-account-page__field">
-                            <InputDate data-validation-field="birthdate" v-model="form.birthdate" title="Fecha de nacimiento" :max="today" :disabled="saving" :has-text-bottom="true" :text-bottom-info="errors.birthdate || []"/>
+                            <InputDate data-validation-field="birthdate" v-model="form.birthdate" title="Fecha de nacimiento" :max="validation.fields.birthdate.attrs.max" :disabled="saving || !validation.ready" :has-text-bottom="true" :text-bottom-info="errors.birthdate || []"/>
                         </div>
                     </div>
 
@@ -59,11 +62,18 @@ import FgButton from "@System/Components/Figma/FgButton.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
 import * as Requests from "@System/Helpers/Requests.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
+import {validateForm} from "@System/Helpers/ValidationHelpers.js";
+import {projectFormValidationContract} from "@/Shared/FormValidationContract.js";
+import {normalizeValidationErrors} from "@/Shared/ValidationFeedback.js";
 import AccountSkeleton from "./AccountSkeleton.vue";
 import AccountCompanyCard from "./AccountCompanyCard.vue";
 import AccountUserCard from "./AccountUserCard.vue";
 
 const emptyForm = () => ({email: "", phone_number: "", gender: "", birthdate: ""});
+const expectedFields = Object.keys(emptyForm());
+const genderLabels = {male: "Masculino", female: "Femenino", other: "Otro"};
+const fieldLabels = {email: "Correo electrónico", phone_number: "Celular", gender: "Género", birthdate: "Fecha de nacimiento"};
 
 export default {
     components: {FgButton, InitialLoadTransition, AccountSkeleton, AccountCompanyCard, AccountUserCard},
@@ -72,25 +82,20 @@ export default {
             account: null,
             company: {},
             form: emptyForm(),
+            validationContract: null,
             errors: {},
             loading: true,
             saving: false,
             confirming: false,
-            loadError: "",
-            genderOptions: [
-                {code: "male", label: "Masculino"},
-                {code: "female", label: "Femenino"},
-                {code: "other", label: "Otro"}
-            ]
+            loadError: ""
         };
     },
     computed: {
-        today() {
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, "0");
-            const day = String(now.getDate()).padStart(2, "0");
-            return `${year}-${month}-${day}`;
+        validation() {
+            return projectFormValidationContract({contract: this.validationContract, expectedFields, values: this.form});
+        },
+        genderOptions() {
+            return (this.validationContract?.fields?.gender?.allowedValues || []).map(code => ({code, label: genderLabels[code] || code}));
         }
     },
     mounted() {
@@ -109,9 +114,11 @@ export default {
                     return;
                 }
 
+                const initialLoad = !this.account;
                 this.account = result.data.account;
                 this.company = result.data.company || {};
-                this.fillForm(this.account);
+                this.validationContract = result.data.validation;
+                if(initialLoad) this.fillForm(this.account);
             } catch(error) {
                 this.loadError = "No fue posible cargar los datos de tu cuenta.";
             } finally {
@@ -127,7 +134,10 @@ export default {
             };
         },
         async saveAccount() {
-            if(this.saving || this.confirming) return;
+            if(this.saving || this.confirming || !this.validation.ready) return;
+
+            this.errors = validateForm(this.validation.normalize(this.form), this.validation.rules).errors;
+            if(Object.keys(this.errors).length) return this.showAccountErrors();
 
             this.confirming = true;
             let confirmed = false;
@@ -148,8 +158,9 @@ export default {
             this.saving = false;
 
             if(!result.bool) {
-                this.errors = result.errors || {};
-                if(result.code !== 422) Alerts.toastrs({type: "error", subtitle: result.data?.msg || "No se pudo guardar la cuenta."});
+                this.errors = normalizeValidationErrors(result.data?.errors ?? result.errors, fieldLabels);
+                if(result.code === 422 && Object.keys(this.errors).length) await this.showAccountErrors();
+                else Alerts.toastrs({type: "error", subtitle: result.data?.msg || "No se pudo guardar la cuenta."});
                 return;
             }
 
@@ -159,6 +170,10 @@ export default {
                 type: "success",
                 title: result.data.msg || "Cambios guardados"
             });
+        },
+        async showAccountErrors() {
+            await this.$nextTick();
+            await presentFormErrors({errors: this.errors, labels: fieldLabels, root: document.getElementById("fg-account-data-form")});
         }
     }
 };

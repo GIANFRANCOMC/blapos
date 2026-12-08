@@ -16,6 +16,8 @@ Registra órdenes y facturas de compra, controla lo pendiente por recibir y alim
 
 ## Flujo
 
+Nueva compra y recepción usan los límites y mensajes de `TransactionFormLimits` para series, números, observaciones, referencias y cantidad de filas. El diálogo de validación conserva los datos escritos en el formulario.
+
 1. Se registra proveedor, almacén de recepción, moneda, documento, fechas y productos.
 2. Cada detalle guarda cantidad solicitada y costo unitario.
 3. La compra guarda `delivery_mode`: `immediate` para recibir todo al crear o `pending` para recepciones posteriores.

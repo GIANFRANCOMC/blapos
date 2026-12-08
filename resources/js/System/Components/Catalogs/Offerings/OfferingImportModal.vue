@@ -8,6 +8,7 @@
         :instructions="instructions"
         :import-route="importRoute"
         :template-file-name="templateFileName"
+        :file-validation="fileValidation"
         @imported="$emit('imported', $event)"/>
 </template>
 
@@ -21,6 +22,7 @@ export default {
     emits: ["imported"],
     props: {
         internalCodePrefix: {type: String, default: ""},
+        fileValidation: {type: Object, default: undefined},
         type: {type: String, required: true, validator: value => ["service", "subscription"].includes(value)},
         importRoute: {type: String, required: true}
     },

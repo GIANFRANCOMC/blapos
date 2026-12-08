@@ -20,8 +20,10 @@ function editor({result, confirmed = true} = {}) {
         async post(request) { requests.push(request); return result ?? {bool: true, data: {bool: true, data: {quantity: 9, minimum_stock: 2}}}; }
     };
     const document = {getElementById: () => ({classList: {contains: () => true}, addEventListener: (event, handler) => { hidden = handler; }})};
-    const component = new Function("Alerts", "Requests", "FormModal", "InputNumber", "InputText", "ProductIdentity", "document", descriptor.script.content
-        .replace(/^import .*;\s*$/gm, "").replace("export default", "return"))(Alerts, Requests, {}, {}, {}, {}, document);
+    const dependencies = {Alerts, Requests, FormModal: {}, InputNumber: {}, InputText: {}, ProductIdentity: {}, document,
+        systemFieldAttrs: () => ({}), systemFormLimitErrors: () => ({}), presentFormErrors: async () => {}};
+    const component = new Function(...Object.keys(dependencies), descriptor.script.content
+        .replace(/^import .*;\s*$/gm, "").replace("export default", "return"))(...Object.values(dependencies));
     const context = {
         ...component.data(),
         record: {id: 7, name: "Perno"}, warehouse: {code: 2, label: "Almacén central"},

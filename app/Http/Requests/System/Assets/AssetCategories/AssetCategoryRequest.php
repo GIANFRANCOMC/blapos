@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Assets\AssetCategories;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 use App\Rules\System\Defaults\{UniqueInTenant};
 
@@ -14,8 +15,8 @@ abstract class AssetCategoryRequest extends CompanyFormRequest {
         $categoryId = $this->route("id") ? (int) $this->route("id") : null;
 
         return [
-            "name" => ["required", "string", "max:150", new UniqueInTenant("asset_categories", "name", $categoryId)],
-            "description" => ["nullable", "string", "max:500"],
+            "name" => ["required", "string", SystemFormLimits::rule("assetCategories", "name"), new UniqueInTenant("asset_categories", "name", $categoryId)],
+            "description" => ["nullable", "string", SystemFormLimits::rule("assetCategories", "description")],
             "status" => [$this->isMethod("PATCH") ? "required" : "nullable", "in:active,inactive"],
         ];
 
@@ -24,6 +25,12 @@ abstract class AssetCategoryRequest extends CompanyFormRequest {
     protected function normalizedStringFields(): array {
 
         return ["name", "description", "status"];
+
+    }
+
+    public function messages(): array {
+
+        return SystemFormLimits::messages("assetCategories") + parent::messages();
 
     }
 

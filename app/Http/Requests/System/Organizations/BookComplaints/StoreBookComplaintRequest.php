@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Organizations\BookComplaints;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use Illuminate\Foundation\Http\{FormRequest};
 
 class StoreBookComplaintRequest extends FormRequest {
@@ -25,9 +26,15 @@ class StoreBookComplaintRequest extends FormRequest {
     public function rules(): array {
 
         return [
-            "admin_response" => "required|string|max:600",
+            "admin_response" => ["required", "string", SystemFormLimits::rule("bookComplaintCreate", "admin_response")],
             "status" => "required|string|in:pending,in_progress,resolved",
         ];
+
+    }
+
+    public function messages(): array {
+
+        return SystemFormLimits::messages("bookComplaintCreate") + parent::messages();
 
     }
 

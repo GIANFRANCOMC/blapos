@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\System\Organizations\Users;
 
+use App\Services\System\Pagination\{SystemListPagination};
+
 use App\Helpers\System\{TranslationHelper, Utilities};
 use App\Models\System\Organizations\{Role, User};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
@@ -439,9 +441,9 @@ class UserService {
      * @param  array  $filters Filter parameters (filter_by, word)
      * @param  int  $perPage Items per page
      */
-    public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator {
+    public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator|\Illuminate\Contracts\Pagination\CursorPaginator {
 
-        return self::getFilteredListQuery($filters)->paginate($perPage);
+        return SystemListPagination::paginate(self::getFilteredListQuery($filters), $perPage);
 
     }
 

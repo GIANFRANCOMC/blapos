@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Organizations\Roles;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 use App\Rules\System\Defaults\{ExistsInTenant};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
@@ -31,7 +32,7 @@ class StoreRoleRequest extends CompanyFormRequest {
             "name" => [
                 "required",
                 "string",
-                "max:80",
+                SystemFormLimits::rule("roles", "name"),
                 Rule::unique("roles", "name")
                     ->ignore($roleId),
             ],
@@ -41,16 +42,16 @@ class StoreRoleRequest extends CompanyFormRequest {
             "sub_section_ids.*" => ["integer", "distinct"],
             "permissions" => ["nullable", "array"],
             "permissions.*.sub_section_id" => ["required", "integer", "distinct"],
-            "permissions.*.actions" => ["required", "array", "min:1"],
+            "permissions.*.actions" => ["required", "array", SystemFormLimits::rule("roles", "permissions.*.actions", "minItems")],
             "permissions.*.actions.*" => ["required", "string", Rule::in($actionCodes)],
             "branch_scope_mode" => ["required", Rule::in(["all", "restricted"])],
             "cash_register_scope_mode" => ["required", Rule::in(["all", "restricted"])],
             "warehouse_scope_mode" => ["required", Rule::in(["all", "restricted"])],
-            "branch_ids" => ["required_if:branch_scope_mode,restricted", "array", "min:1"],
+            "branch_ids" => ["required_if:branch_scope_mode,restricted", "array", SystemFormLimits::rule("roles", "branch_ids", "minItems")],
             "branch_ids.*" => ["integer", "distinct", new ExistsInTenant("branches")],
-            "cash_register_ids" => ["required_if:cash_register_scope_mode,restricted", "array", "min:1"],
+            "cash_register_ids" => ["required_if:cash_register_scope_mode,restricted", "array", SystemFormLimits::rule("roles", "cash_register_ids", "minItems")],
             "cash_register_ids.*" => ["integer", "distinct", new ExistsInTenant("cash_registers")],
-            "warehouse_ids" => ["required_if:warehouse_scope_mode,restricted", "array", "min:1"],
+            "warehouse_ids" => ["required_if:warehouse_scope_mode,restricted", "array", SystemFormLimits::rule("roles", "warehouse_ids", "minItems")],
             "warehouse_ids.*" => ["integer", "distinct", new ExistsInTenant("warehouses")],
             "status" => ["required", Rule::in(["active", "inactive"])],
         ];
@@ -78,7 +79,11 @@ class StoreRoleRequest extends CompanyFormRequest {
 
     public function messages(): array {
 
-        return [
+        $messages = SystemFormLimits::messages("roles");
+        return $messages + [
+            "branch_ids.required_if" => $messages["branch_ids.min"],
+            "cash_register_ids.required_if" => $messages["cash_register_ids.min"],
+            "warehouse_ids.required_if" => $messages["warehouse_ids.min"],
             "required" => "Campo obligatorio.",
             "unique" => "Ya existe un perfil con este nombre.",
             "boolean" => "Selecciona una opción válida.",

@@ -1,8 +1,14 @@
 # 18 - Activos
 
+## Navegación con cursor · 2026-12-07
+
+El directorio usa `pagination=cursor&per_page=10`, conserva búsqueda y orden estable nombre/ID, y muestra anterior/siguiente sin calcular un total global. `data`, `count`, `next_cursor`, `prev_cursor` y enlaces forman la respuesta. El cursor cifrado se vincula a ruta, filtros, tenant, actor y sesión; un cursor inválido o vencido produce 422 en `errors.cursor`. Las solicitudes sin ese modo mantienen la paginación numerada y su tamaño anterior. Las opciones de categorías y los permisos de asignación no cambian. Las rutas reales se comprueban en `SystemOrganizationAssetDeviceCursorTest`.
+
 ## Qué hace
 
 Administra los bienes físicos de la empresa, su clasificación, identificación interna, control patrimonial y número de serie. Se encuentra en **Equipo y activos → Activos**.
+
+La ficha de edición y la creación rápida de categorías aplican los límites del FormRequest en los campos de texto. La descripción admite hasta 500 caracteres en ambos editores.
 
 El directorio aplica el orden por nombre sobre todos los activos que coinciden con la búsqueda antes de paginar.
 

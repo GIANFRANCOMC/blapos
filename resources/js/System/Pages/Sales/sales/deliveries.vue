@@ -82,7 +82,7 @@
                 </div>
 
                 <div class="fg-field-cell col-12 col-sm-6 col-lg-7">
-                    <SearchInput
+                    <SearchInput ref="cursorQuery"
                     v-model="filters.search"
                     hasDiv
                     title="Búsqueda"
@@ -113,7 +113,7 @@
                         <tr role="row" class="fg-table__state" v-if="loading">
                             <td role="cell" colspan="6" class="text-center py-4"><FgListLoading label="Buscando entregas…"/></td>
                         </tr>
-                        <template v-else-if="records.total > 0">
+                        <template v-else-if="records.data?.length > 0">
                             <tr role="row" v-for="record in records.data" :key="record.id">
                                 <td role="cell" class="fg-record-table__identity">
                                     <strong class="fg-row-title" v-text="saleLabel(record)"></strong>
@@ -183,10 +183,12 @@
                         </template>
                         <tr role="row" class="fg-table__state" v-else>
                             <td role="cell" colspan="6" class="text-center">
-                                <FgEmptyState v-if="failedList" title="No pudimos cargar entregas pendientes" description="Vuelve a intentar la consulta.">
-                                    <button type="button" class="fg-button fg-button--secondary" @click="listDeliveries({url: failedList.url})">Reintentar</button>
+                                <FgEmptyState v-if="failedList" title="No pudimos cargar entregas pendientes" :description="cursorListError || 'Vuelve a intentar la consulta.'">
+                                    <button type="button" class="fg-button fg-button--secondary" @click="retryListCursor">Reintentar</button>
+                                    <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                                 </FgEmptyState>
-                                <FgEmptyState v-else-if="Object.values(requestFilters()).some(Boolean)" title="No encontramos entregas pendientes" description="Ajusta los filtros y vuelve a buscar."/>
+                                <FgEmptyState v-else-if="hasListCursor" title="No hay registros en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
+                                    <FgEmptyState v-else-if="Object.values(requestFilters()).some(Boolean)" title="No encontramos entregas pendientes" description="Ajusta los filtros y vuelve a buscar."/>
                                 <FgEmptyState v-else title="No hay entregas pendientes"/>
                             </td>
                         </tr>
@@ -194,7 +196,7 @@
                 </table>
             </ResponsiveTable>
 
-            <Paginator v-if="!failedList" :links="records.links" :pagination="records" :loading="loading" @clickPage="listDeliveries"/>
+            <Paginator v-if="!failedList && (records.data?.length || loading)" singular="entrega" plural="entregas" cursor :has-cursor="hasListCursor" :failed="Boolean(failedList)" :pagination="records" :loading="loading" @clickPage="listDeliveries"/>
 
         </div>
     </InitialLoadTransition>
@@ -281,7 +283,7 @@
                         <span v-else-if="remainingDeliveryQuantity > 0">Quedarán {{ separatorNumber(remainingDeliveryQuantity) }} unidades pendientes.</span>
                     </p>
                     <InputTextArea
-                        v-model="form.observation"
+                        v-model="form.observation" data-validation-field="observation" v-bind="systemFieldAttrs('saleDelivery', 'observation')"
                         hasDiv
                         title="Observación"
                         :titleClass="[config.forms.classes.title]"
@@ -317,6 +319,10 @@
 </template>
 
 <script>
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {emptyCursorPagination, cursorRequest} from "@System/Helpers/CursorPagination.js";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
@@ -331,7 +337,7 @@ import SearchInput from "@System/Components/Generics/SearchInput.vue";
 
 export default {
     components: {ListOrderSelect, ProductIdentity, SearchInput},
-    mixins: [InitialPageMixin, createOptionSearch("customers")],
+    mixins: [LatestListRequestMixin, InitialPageMixin, createOptionSearch("customers")],
     mounted: async function() {
 
         navbarItem("menu-parent-sales", {addClass: "open"});
@@ -340,6 +346,8 @@ export default {
     },
     data() {
         return {
+            cursorListLink: null,
+            cursorListError: "",
             sortDirection: "priority",
             sortOptions: [{code: "priority", label: "Estado de entrega"}, {code: "desc", label: "Últimos registrados"}, {code: "asc", label: "Primeros registrados"}],
             optionOrigin: "sales-deliveries",
@@ -347,11 +355,7 @@ export default {
             failedList: null,
             loading: false,
             saving: false,
-            records: {
-                total: 0,
-                data: [],
-                links: []
-            },
+            records: emptyCursorPagination(),
             filters: this.defaultFilters(),
             appliedFilters: null,
             options: {},
@@ -376,6 +380,7 @@ export default {
         };
     },
     methods: {
+        systemFieldAttrs,
         changeSort(direction) {
             if(this.loading || direction === this.sortDirection || !["priority", "desc", "asc"].includes(direction)) return;
             this.sortDirection = direction;
@@ -433,35 +438,42 @@ export default {
                 search: filters.search
             };
         },
-        async listDeliveries({url = null, applyFilters = false}) {
-
+        async listDeliveries({url = null, applyFilters = false} = {}) {
             if(applyFilters || !this.appliedFilters) this.appliedFilters = {...this.filters};
-
-            const filterJson = {...this.requestFilters(), sort_direction: this.sortDirection};
-            let requestUrl = url || this.config.entity.routes.deliveries;
-            let requestData = filterJson;
-
-            if(url) {
-                const urlObj = new URL(url, window.location.origin);
-                Object.entries(filterJson).forEach(([key, value]) => {
-                    if(value != null) urlObj.searchParams.set(key, value);
-                    else urlObj.searchParams.delete(key);
-                });
-                requestUrl = `${urlObj.pathname}${urlObj.search}`;
-                requestData = {};
-            }
-
+            const ticket = this.beginEntityListRequest();
+            this.cursorListLink = applyFilters ? null : (url || null);
+            this.cursorListError = "";
             this.loading = true;
             this.failedList = null;
-
+            this.records = emptyCursorPagination();
             try {
-                this.records = Requests.emptyPagination();
-                const response = await Requests.get({route: requestUrl, data: requestData});
-                if(response?.bool && Array.isArray(response.data?.data)) this.records = response.data;
-                else this.failedList = {url};
-            } finally {
+                const request = cursorRequest(this.config.entity.routes.deliveries, this.cursorListLink, {...this.requestFilters(), sort_direction: this.sortDirection, pagination: "cursor", per_page: 10});
+                const result = await Requests.get({...request, signal: ticket.signal});
+                if(!ticket.current()) return;
+                const page = result?.data;
+                if(result?.bool && result.data?.bool !== false && page?.pagination_type === "cursor" && Array.isArray(page.data)) {
+                    this.records = page;
+                }else {
+                    this.failedList = {url: this.cursorListLink};
+                    this.cursorListError = result?.code === 422 ? "La página dejó de estar disponible. Vuelve al inicio para continuar." : "Vuelve a intentar con los filtros aplicados.";
+                }
+            }catch(error) {
+                if(!ticket.current()) return;
+                this.failedList = {url: this.cursorListLink};
+                this.cursorListError = "Revisa tu conexión y vuelve a intentar la consulta.";
+            }finally {
+                if(!ticket.current()) return;
                 this.loading = false;
+                this.entityListRequest.finish(ticket);
             }
+        },
+        async retryListCursor() {
+            await this.listDeliveries({url: this.cursorListLink});
+            this.$refs.cursorQuery?.focus();
+        },
+        async resetListCursor() {
+            await this.listDeliveries({});
+            this.$refs.cursorQuery?.focus();
         },
         clearFilters() {
             this.filters = this.defaultFilters();
@@ -494,9 +506,6 @@ export default {
                 return;
             }
 
-            this.saving = true;
-            Alerts.swals({type: "create", entity: "entrega"});
-
             const payload = {
                 warehouse_id: this.form.warehouse?.code,
                 delivered_at: this.form.delivered_at,
@@ -507,6 +516,14 @@ export default {
                 }))
             };
 
+            const errors = systemFormLimitErrors("saleDelivery", payload);
+            if(Object.keys(errors).length) {
+                await this.presentDeliveryErrors(errors);
+                return;
+            }
+
+            this.saving = true;
+            Alerts.swals({type: "create", entity: "entrega"});
             const response = await Requests.patch({
                 route: this.config.entity.routes.deliver,
                 id: this.form.id,
@@ -520,10 +537,15 @@ export default {
                 Alerts.modals({type: "hide", id: this.modal.id});
                 Alerts.generateAlert({type: "success", msgContent: response.data?.msg || "Entrega registrada correctamente."});
                 await this.listDeliveries({});
+            }else if(response?.errors || response?.data?.errors) {
+                await this.presentDeliveryErrors(response.errors || response.data.errors);
             }else {
                 Alerts.generateAlert({type: "error", msgContent: response.data?.msg || "No fue posible registrar la entrega."});
             }
 
+        },
+        presentDeliveryErrors(errors) {
+            return presentFormErrors({errors, modalId: this.modal.id, labels: {observation: "Observación", items: "Productos", warehouse_id: "Almacén"}});
         },
         pendingItems(record) {
             return (record?.items || []).filter(item => Number(item.quantity_pending ?? 0) > 0 && item.status !== "delivered");
@@ -547,6 +569,7 @@ export default {
         }
     },
     computed: {
+        hasListCursor() { return Boolean(cursorRequest("", this.cursorListLink).data.cursor); },
         breadcrumbTitles() {
             return [{title: "Ventas"}, this.config.entity.page];
         },

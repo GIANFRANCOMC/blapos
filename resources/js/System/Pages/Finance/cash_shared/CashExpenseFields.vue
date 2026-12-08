@@ -1,7 +1,7 @@
 <template>
     <div class="fg-stack">
         <div class="fg-cash-form-grid">
-            <div class="fg-cash-form-grid__wide" data-validation-field="concept"><InputText data-validation-field="concept" v-model="form.concept" title="Concepto" isRequired maxlength="255" hasTextBottom :text-bottom-info="errors.concept" placeholder="Ej. Movilidad para reparto"/></div>
+            <div class="fg-cash-form-grid__wide" data-validation-field="concept"><InputText data-validation-field="concept" v-model="form.concept" title="Concepto" v-bind="systemFieldAttrs('cashExpense', 'concept')" hasTextBottom :text-bottom-info="errors.concept" placeholder="Ej. Movilidad para reparto"/></div>
             <div data-validation-field="expense_date"><InputDate data-validation-field="expense_date" v-model="form.expense_date" title="Fecha del gasto" isRequired hasTextBottom :text-bottom-info="errors.expense_date"/></div>
             <div data-validation-field="amount"><InputNumber data-validation-field="amount" v-model="form.amount" title="Importe" isRequired :min-value="0" hasTextBottom :text-bottom-info="errors.amount"/></div>
             <FgField label="Moneda" required :error="errors.currency_id" data-validation-field="currency_id"><FgSelect v-model="form.currency_id" :options="currencyOptions" :reduce="option => option.id" :clearable="false" :searchable="false" placeholder="Selecciona una moneda"/></FgField>
@@ -18,8 +18,8 @@
             </div>
         </div>
         <div class="fg-cash-form-grid">
-            <div data-validation-field="reference"><InputText data-validation-field="reference" v-model="form.reference" title="Referencia" maxlength="100" hasTextBottom :text-bottom-info="errors.reference" placeholder="Opcional"/></div>
-            <div data-validation-field="observation"><InputText data-validation-field="observation" v-model="form.observation" title="Observación" maxlength="2000" hasTextBottom :text-bottom-info="errors.observation" placeholder="Opcional"/></div>
+            <div data-validation-field="reference"><InputText data-validation-field="reference" v-model="form.reference" title="Referencia" v-bind="systemFieldAttrs('cashExpense', 'reference')" hasTextBottom :text-bottom-info="errors.reference" placeholder="Opcional"/></div>
+            <div data-validation-field="observation"><InputText data-validation-field="observation" v-model="form.observation" title="Observación" v-bind="systemFieldAttrs('cashExpense', 'observation')" hasTextBottom :text-bottom-info="errors.observation" placeholder="Opcional"/></div>
         </div>
     </div>
 </template>
@@ -29,9 +29,11 @@ import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import InputNumber from "@System/Components/InputNumber.vue";
 import InputText from "@System/Components/InputText.vue";
 import InputDate from "@System/Components/InputDate.vue";
+import {systemFieldAttrs} from "@System/Helpers/SystemFormLimits.js";
 export default {
     components: {FgField, FgSelect, InputNumber, InputText, InputDate},
     props: {form: {type: Object, required: true}, errors: {type: Object, default: () => ({})}, options: {type: Object, required: true}, scoped: Boolean},
+    methods: {systemFieldAttrs},
     computed: {
         branchOptions() {return (this.options.branches || []).map(row => ({...row, label: row.name}));},
         currencyOptions() {return (this.options.currencies || []).map(row => ({...row, label: row.name || row.code}));},

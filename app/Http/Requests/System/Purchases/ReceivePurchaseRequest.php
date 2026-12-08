@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Purchases;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 
 final class ReceivePurchaseRequest extends CompanyFormRequest {
@@ -21,7 +22,7 @@ final class ReceivePurchaseRequest extends CompanyFormRequest {
 
         return [
             "received_at" => ["required", "date"],
-            "observation" => ["nullable", "string", "max:1000"],
+            "observation" => ["nullable", "string", SystemFormLimits::rule("purchaseReceipt", "observation")],
             "items" => ["required", "array", "min:1"],
             "items.*.purchase_item_id" => ["required", "integer", "distinct"],
             "items.*.quantity" => ["required", "numeric", "gt:0", "max:{$maxValue}", $decimalRule],
@@ -31,7 +32,7 @@ final class ReceivePurchaseRequest extends CompanyFormRequest {
 
     public function messages(): array {
 
-        return parent::messages() + [
+        return SystemFormLimits::messages("purchaseReceipt") + parent::messages() + [
             "required" => "Campo obligatorio.",
             "items.min" => "Agrega al menos un producto.",
             "distinct" => "No repitas un producto.",

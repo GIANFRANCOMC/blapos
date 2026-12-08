@@ -1,5 +1,6 @@
 import axios from 'axios';
 import {cursorRequest} from '../../../Helpers/CursorPagination.js';
+import {validateExportFile} from '../../../Helpers/ExportFile.js';
 
 export function cashRecordRoute(baseRoute, id, resource, suffix = '') {
     if((id != null && !/^[1-9]\d{0,19}$/.test(String(id))) || !['movements', 'miscExpenses'].includes(resource)) throw new TypeError('Invalid cash register resource');
@@ -56,8 +57,10 @@ export async function downloadCashRecords({baseRoute, id, filters}, signal, tran
         throw error;
     }
     if(signal?.aborted) throw new DOMException('Request cancelled', 'AbortError');
-    if(!(response.data instanceof Blob) || /application\/json|text\/html/i.test(response.data.type)) throw new Error('Invalid cash export');
-    const url = URL.createObjectURL(response.data), anchor = document.createElement('a');
+    const file = response.data;
+    await validateExportFile(file, 'CSV', response.headers?.['content-type']);
+    if(signal?.aborted) throw new DOMException('Request cancelled', 'AbortError');
+    const url = URL.createObjectURL(file), anchor = document.createElement('a');
     try {anchor.href = url; anchor.download = 'caja_movimientos.csv'; document.body.appendChild(anchor); anchor.click();}
     finally {anchor.remove(); URL.revokeObjectURL(url);}
 }

@@ -31,6 +31,30 @@ test('feedback removes application theme classes without changing decisions, cal
     assert.equal(opened, popup);
 });
 
+test('Platform y System usan el mismo resultado FG para confirmar que una exportación está lista', async () => {
+    const fired = [];
+    const Swal = {fire(options) { fired.push(options); return Promise.resolve({isConfirmed: true}); }};
+    initializeFeedback(Swal);
+    const didDestroy = () => {};
+    await sharedFeedback.showExportReady(Swal);
+    await sharedFeedback.showExportReady(Swal, {format: 'CSV', text: 'Usa Descargar CSV.', returnFocus: false, didDestroy});
+    const [excel, csv] = fired;
+    assert.equal(excel.titleText, 'Excel generado correctamente');
+    assert.equal(csv.titleText, 'CSV generado correctamente');
+    for(const options of [excel, csv]) {
+        assert.equal(options.icon, 'success');
+        assert.equal(options.confirmButtonText, 'Entendido');
+        assert.equal(options.customClass.popup, 'fg-swal fg-swal--result');
+        assert.equal(options.customClass.confirmButton, 'fg-button');
+        assert.equal(options.width, 'min(var(--fg-swal-width, 420px), calc(100vw - 32px))');
+        assert.equal(options.preserveModal, true);
+    }
+    assert.equal(excel.returnFocus, true);
+    assert.equal(csv.text, 'Usa Descargar CSV.');
+    assert.equal(csv.returnFocus, false);
+    assert.equal(csv.didDestroy, didDestroy);
+});
+
 test('Guest initializes shared feedback from its real layout before opening its existing warning', async () => {
     assert.equal(feedbackOptions, sharedFeedback.feedbackOptions);
     assert.equal(feedbackIconHtml, sharedFeedback.feedbackIconHtml);

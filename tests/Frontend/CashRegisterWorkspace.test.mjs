@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {cashFormValidation} from './support/cashFormValidation.mjs';
 import test, {beforeEach, afterEach} from 'node:test';
 import {readFileSync, existsSync} from 'node:fs';
 import {parse, compileScript} from '@vue/compiler-sfc';
@@ -36,7 +37,7 @@ afterEach(()=>{globalThis.document=oldDocument;});
 function actual(path,dependencies={}){
  const {descriptor,errors}=parse(read(path),{filename:path});assert.deepEqual(errors,[]);
  let script=descriptor.scriptSetup?compileScript(descriptor,{id:path,inlineTemplate:true}).content:descriptor.script.content;
- const scope={...dependencies},imports=parseJs(script,{sourceType:'module'}).program.body.filter(node=>node.type==='ImportDeclaration');
+ const scope={...cashFormValidation,...dependencies},imports=parseJs(script,{sourceType:'module'}).program.body.filter(node=>node.type==='ImportDeclaration');
  for(const declaration of imports)for(const binding of declaration.specifiers){const name=binding.local.name;if(name in scope)continue;if(declaration.source.value==='vue')scope[name]=Vue[binding.imported.name];else throw new Error('Missing '+name+' in '+path);}
  for(const declaration of imports.reverse())script=script.slice(0,declaration.start)+script.slice(declaration.end);
  const component=new Function(...Object.keys(scope),script.replace(/\bimport\s*\(/g,'loadChunk(').replace('export default','return'))(...Object.values(scope));
@@ -53,7 +54,7 @@ function present(){
  RecordListSection:actual(components+'Generics/RecordListSection.vue',{separatorNumber}),RecordListStateRow:actual(components+'Generics/RecordListStateRow.vue',{FgButton,FgEmptyState,FgListLoading}),ResponsiveTable:actual('resources/js/Shared/ResponsiveTable.vue'),CursorPaginator:actual(components+'CursorPaginator.vue',{FgButton,separatorNumber})};
 }
 function recordComponent(overrides={}){return actual(dir+'CashRegisterRecordsPanel.vue',{...present(),...Records,...Forms,emptyCursorPagination,createLatestRequest,separatorNumber,formatCurrencyAmount,cashHistoryError,cashHistoryFilterErrors,
- Alerts:{toastrs(){},confirmAction:async()=>true},beginFormValidation:async()=>({active:true,close:async()=>{},showErrors:async()=>({field:null})}),focusValidationField(){},...overrides});}
+ Alerts:{toastrs(){},confirmAction:async()=>true,showExportReady:async()=>{}},beginFormValidation:async()=>({active:true,close:async()=>{},showErrors:async()=>({field:null})}),focusValidationField(){},...overrides});}
 function records(resource,overrides={}){
  const calls=[],emits=[],read=(operation,result)=>(args,signal)=>{calls.push({operation,args:JSON.parse(JSON.stringify(args)),signal});return overrides[operation]?overrides[operation](args,signal):Promise.resolve(result());};
  const Component={...recordComponent({fetchCashRecordOptions:read('options',options),fetchCashRecordPage:read('page',page),storeCashRecord:read('store',()=>({bool:true,msg:'Registrado'})),cancelCashRecord:read('cancel',()=>({bool:true,msg:'Anulado'})),downloadCashRecords:read('download',()=>null),...overrides.dependencies}),render:overrides.render || (()=>null)};
@@ -299,6 +300,57 @@ test('transporte: rutas scoped, tamaño10 y filtros aplicados no provienen del e
 });
 test('exportación: mantiene filtros y extrae el mensaje real del BlobJSON422 sin reintentar',async()=>{
  let calls=0;await assert.rejects(Records.downloadCashRecords({baseRoute:'/cashRegisters',id:7,filters:{search:'QA'}},null,{get:async(route,config)=>{calls++;assert.equal(route,'/cashRegisters/7/movements/export');assert.equal(config.params.filter.search,'QA');assert.equal(config.params.cursor,undefined);throw {response:{status:422,data:new Blob([JSON.stringify({message:'El reporte supera el límite vigente.'})],{type:'application/json'})}};}}),error=>error.publicMessage==='El reporte supera el límite vigente.');assert.equal(calls,1);
+});
+test('exportación de Caja descarga un CSV real y rechaza una respuesta inválida sin abrir un archivo',async()=>{
+ const events=[];
+ globalThis.document.createElement=()=>({click(){events.push(this.download);},remove(){events.push('removed');}});
+ globalThis.document.body={appendChild(){events.push('appended');}};
+ const request={baseRoute:'/cashRegisters',id:null,filters:{search:'QA',branch_id:7,cash_register_id:8}};
+ const file=new Blob(['\uFEFFFecha;Caja;Sucursal;Tipo;Método de pago;Referencia;Responsable;Importe\r\n2026-12-07;Caja;Lima;Ingreso;Efectivo;QA;María;20.00\r\n'],{type:'text/csv'});
+ await Records.downloadCashRecords(request,null,{get:async(route,config)=>{
+  assert.equal(route,'/cashRegisters/movements/export');
+  assert.equal(config.params.filter.cash_register_id,8);
+  return {data:file,headers:{'content-type':'text/csv; charset=UTF-8'}};
+ }});
+ assert.deepEqual(events,['appended','caja_movimientos.csv','removed']);
+ for(const invalid of [new Blob([],{type:'text/csv'}),new Blob(['<html>Iniciar sesión</html>'],{type:'text/html'})]){
+  await assert.rejects(Records.downloadCashRecords(request,null,{get:async()=>({data:invalid})}));
+ }
+ assert.equal(events.length,3);
+});
+test('Caja espera la confirmación CSV, preserva filtros y evita confirmar descargas canceladas o fallidas',async()=>{
+ for(const outcome of ['success','cancel','failure']){
+  const transport=deferred(),dialog=deferred(),ready=[],errors=[];
+  const env=records('movements',{download:()=>transport.promise,dependencies:{Alerts:{
+   showExportReady:options=>{ready.push(options);return dialog.promise;},
+   toastrs:options=>errors.push(options)
+  }}});
+  try{
+   env.props.active=true;await flush();
+   env.vm.applied.search='consulta';
+   const pending=env.vm.download();
+   const request=env.calls.find(call=>call.operation==='download');
+   assert.equal(request.args.filters.search,'consulta');
+   assert.equal(env.vm.downloading,true);
+   assert.deepEqual(ready,[]);
+   if(outcome==='cancel'){env.props.active=false;await flush();assert.equal(request.signal.aborted,true);}
+   if(outcome==='failure') transport.reject(Object.assign(new Error('Sin acceso'),{publicMessage:'Sin acceso'}));
+   else transport.resolve();
+   await flush();
+   if(outcome==='success'){
+    assert.deepEqual(ready,[{format:'CSV'}]);
+    assert.equal(env.vm.downloading,true);
+    await env.vm.download();
+    assert.equal(env.calls.filter(call=>call.operation==='download').length,1);
+    dialog.resolve();
+   }else{
+    assert.deepEqual(ready,[]);
+   }
+   await pending;
+   assert.equal(env.vm.downloading,false);
+   assert.deepEqual(errors.map(error=>error.subtitle),outcome==='failure'?['Sin acceso']:[]);
+  }finally{env.close();}
+ }
 });
 test('tabla: carga, vacío y error ocultan encabezados comprimidos, cursor y limpiar duplicado',async()=>{
  for(const resource of ['movements','miscExpenses'])for(const state of [{loading:false,error:''},{loading:true,error:''},{loading:false,error:'No tienes permiso.'}]){const Component=recordComponent(),Preview={...Component,watch:{},data(){return {...Component.data(),optionsReady:true,options:{...options(),actions:{}},page:emptyCursorPagination(),...state};}};const html=await renderToString(Vue.createSSRApp(Preview,{resource,registerId:7,active:true}));assert.equal((html.match(/Limpiar filtros/g)||[]).length,1);assert.doesNotMatch(html,/<thead|Mostrando 0|Anterior|Siguiente|Anular gasto|Registrar gasto|Registrar movimiento/);assert.match(html,/fg-table-scroll/);assert.match(html,state.loading?/fg-loader/:/fg-empty/);}

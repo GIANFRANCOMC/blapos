@@ -4,7 +4,7 @@
     <InitialLoadTransition>
         <PageSkeleton v-if="initialLoading"/>
         <div v-else class="fg-page-content fg-reports">
-            <form class="fg-filters fg-filter-grid fg-reports__parameters" aria-label="Parámetros del reporte"
+            <form ref="reportForm" class="fg-filters fg-filter-grid fg-reports__parameters" aria-label="Parámetros del reporte" novalidate
                 @submit.prevent="exportReport({})">
                 <FgField data-validation-field="report" label="Reporte" :error="forms.entity.createUpdate.errors.report">
                     <FgSelect :model-value="forms.entity.createUpdate.data.report" :options="reports"
@@ -25,6 +25,7 @@
                     <div v-else class="fg-field__control" :class="{'fg-field__control--invalid': invalid}">
                         <input :id="id" v-model="forms.entity.createUpdate.data[selectedReportCode][field.name]"
                             class="fg-input" :type="field.type" :disabled="isExporting"
+                            :min="field.min" :max="field.max"
                             :aria-required="field.required || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/>
                     </div>
                 </FgField>
@@ -132,6 +133,8 @@ import * as Alerts    from "@System/Helpers/Alerts.js";
 import * as Constants from "@System/Helpers/Constants.js";
 import * as Requests  from "@System/Helpers/Requests.js";
 import * as Utils     from "@System/Helpers/Utils.js";
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
 
 const REPORTS = [
     {code: "customers", label: "Clientes", fileName: "clientes.xlsx", help: "Exporta clientes con documento y nombre según los filtros visibles."},
@@ -260,10 +263,7 @@ export default {
             this.forms.entity.createUpdate.errors = validation.errors;
 
             if(!validation.bool) {
-                Alerts.generateAlert({
-                    type: "warning",
-                    messages: Object.values(validation.errors).flat()
-                });
+                await presentFormErrors({errors: validation.errors, root: this.$refs.reportForm, description: "Corrige los datos para consultar el reporte."});
                 return;
             }
 
@@ -273,23 +273,18 @@ export default {
             }
 
             this.isExporting = true;
-            Alerts.swals({type: "loading", message: `Preparando ${report.label.toLowerCase()}`});
-
-            const result = await Requests.download({
-                route: `${this.config.entity.routes.consult}/${report.code}`,
-                data: payload,
-                fileName: report.fileName || `${report.code}.xlsx`,
-                showAlert: true
-            });
-
-            Alerts.swals({show: false});
-            this.isExporting = false;
-
-            if(!result.bool) {
-                Alerts.generateAlert({
-                    type: "error",
-                    msgContent: result?.data?.msg || "No se pudo generar el reporte. Reduce el rango o intenta nuevamente."
+            try {
+                const result = await Requests.downloadExport({
+                    route: `${this.config.entity.routes.consult}/${report.code}`,
+                    data: payload,
+                    fileName: report.fileName || `${report.code}.xlsx`,
+                    loadingTitle: `Preparando ${report.label.toLowerCase()}`,
+                    showAlert: false
                 });
+                if(!result.bool) Alerts.generateAlert({type: "error",
+                    msgContent: result?.data?.msg || "No se pudo generar el reporte. Reduce el rango o intenta nuevamente."});
+            } finally {
+                this.isExporting = false;
             }
         },
         reportPayload(report) {
@@ -329,6 +324,7 @@ export default {
             this.settlements.loading = true;
             this.settlements.hasConsulted = true;
             this.settlements.records = [];
+            let fieldErrors = null;
             try {
                 const result = await Requests.get({
                     route: `${this.config.entity.routes.consult}/settlements`,
@@ -340,12 +336,20 @@ export default {
                     return;
                 }
 
-                this.settlements.error = result?.data?.msg || "Revisa tu conexión y vuelve a intentar.";
+                const errors = result?.data?.errors ?? result?.errors ?? {};
+                if(result?.code === 422 && Object.keys(errors).length) {
+                    fieldErrors = errors;
+                } else this.settlements.error = result?.data?.msg || "Revisa tu conexión y vuelve a intentar.";
             } catch {
                 this.settlements.error = "Revisa tu conexión y vuelve a intentar.";
             } finally {
                 this.isExporting = false;
                 this.settlements.loading = false;
+            }
+            if(fieldErrors) {
+                this.forms.entity.createUpdate.errors = fieldErrors;
+                await this.$nextTick();
+                await presentFormErrors({errors: fieldErrors, root: this.$refs.reportForm, description: "Corrige los datos para consultar el reporte."});
             }
         },
         validateReport({report, payload}) {
@@ -358,22 +362,8 @@ export default {
             }
 
             if(report.code === "settlements") {
-                const required = (field, message) => {
-                    if(!this.isDefined({value: payload[field]})) {
-                        result.bool = false;
-                        result.errors[field] = [message];
-                    }
-                };
-
-                required("type", "Elige cómo agrupar el resumen.");
-                required("scope", "Selecciona el origen.");
-
-                if(payload.date_from && payload.date_to && payload.date_to < payload.date_from) {
-                    result.bool = false;
-                    result.errors.date_to = ["La fecha hasta no puede ser menor que la fecha desde."];
-                }
-
-                return result;
+                const errors = systemFormLimitErrors("settlementReport", payload);
+                return {bool: Object.keys(errors).length === 0, errors};
             }
 
             if(report.code !== "sales") return result;
@@ -459,10 +449,10 @@ export default {
                 }
                 case "settlements":
                     return [
-                        {name: "scope", label: "Origen", options: this.settlementScope, required: true},
-                        {name: "type", label: "Agrupar por", options: this.settlementType, required: true},
+                        {name: "scope", label: "Origen", options: this.settlementScope, required: systemFieldAttrs("settlementReport", "scope").isRequired},
+                        {name: "type", label: "Agrupar por", options: this.settlementType, required: systemFieldAttrs("settlementReport", "type").isRequired},
                         {name: "date_from", label: "Desde", type: "date"},
-                        {name: "date_to", label: "Hasta", type: "date"}
+                        {name: "date_to", label: "Hasta", type: "date", min: systemFieldAttrs("settlementReport", "date_to", {values: this.forms.entity.createUpdate.data.settlements}).min}
                     ];
                 default:
                     return [];

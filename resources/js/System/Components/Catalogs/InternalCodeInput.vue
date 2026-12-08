@@ -1,5 +1,5 @@
 <template>
-    <InputText v-bind="$attrs" no-whitespace :maxlength="usePrefix ? 50 - prefix.length : 50" :counter-offset="usePrefix ? prefix.length : 0" :transform-value="transformValue">
+    <InputText v-bind="$attrs" no-whitespace :maxlength="editableLimit" :length-unit="lengthUnit" :counter-offset="prefixLength" :transform-value="transformValue">
         <template #default>
             <button v-if="prefix" type="button" class="fg-link" :aria-pressed="usePrefix" @click="$emit('togglePrefix')">{{ usePrefix ? 'Sin prefijo' : 'Usar prefijo' }}</button>
             <slot name="action"/><slot name="default"/>
@@ -19,6 +19,7 @@
 
 <script>
 import InputText from "@System/Components/InputText.vue";
+import {countTextLength} from "@/Shared/TextLength.js";
 
 export default {
     name: "InternalCodeInput",
@@ -28,7 +29,17 @@ export default {
     props: {
         prefix: {type: String, default: ""},
         usePrefix: Boolean,
+        maxlength: {type: [String, Number], default: 50},
+        lengthUnit: {type: String, default: "utf16"},
         transformValue: {type: Function, required: true}
+    },
+    computed: {
+        prefixLength() {
+            return this.usePrefix ? countTextLength(this.prefix, this.lengthUnit) : 0;
+        },
+        editableLimit() {
+            return this.maxlength === null ? null : Math.max(1, Number(this.maxlength) - this.prefixLength);
+        }
     }
 };
 </script>

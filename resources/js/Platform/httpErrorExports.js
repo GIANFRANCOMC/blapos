@@ -8,6 +8,12 @@ const advanceInterval = 1000;
 
 export const isErrorExportActive = job => activeStatuses.has(job?.status);
 
+export function isErrorExportReady(progress, now = Date.now()) {
+    const job = progress?.job;
+    return Boolean(!progress?.pending && !progress?.error && !progress?.sessionExpired && job?.status === "ready"
+        && typeof job.download_url === "string" && job.download_url && Number(job.bytes) > 0 && Date.parse(job.expires_at) > now);
+}
+
 export function errorExportRetryDelay(error, now = Date.now()) {
     const headers = error?.response?.headers;
     const raw = String(headers?.get?.("retry-after") || headers?.["retry-after"] || "").trim();
@@ -52,6 +58,7 @@ export function ensureErrorExportResponse(response, {baseUrl, origin, expectedId
     if(snapshot && (!sameContext(context, snapshot.context) || JSON.stringify(filters) !== JSON.stringify(snapshot.filters))) throw invalidExportResponse();
     let downloadUrl = null;
     if(job.status === "ready") {
+        if(Number(job.bytes) === 0 || Date.parse(job.expires_at) <= Date.now()) throw invalidExportResponse();
         try {
             const expected = new URL(`${baseUrl.replace(/\/$/, "")}/${job.id}/download`, origin);
             const actual = new URL(job.download_url, origin);
@@ -102,12 +109,13 @@ function rememberExport(storage, id) {
 }
 
 /** Controla sólo metadatos pequeños: el navegador descarga el CSV mediante un enlace nativo. */
-export function createErrorExportWorkflow({client, baseUrl, tenantApi, origin, storage, onChange = () => {}, onSessionExpired = () => {}, setTimer = setTimeout, clearTimer = clearTimeout}) {
+export function createErrorExportWorkflow({client, baseUrl, tenantApi, origin, storage, onChange = () => {}, onReady = () => {}, onSessionExpired = () => {}, setTimer = setTimeout, clearTimer = clearTimeout}) {
     let state = {job: null, snapshot: null, pending: "", error: "", errorReference: null, conflict: false, sessionExpired: false, recoverable: false};
     let sequence = 0;
     let controller;
     let timer;
     let disposed = false;
+    const readyJobs = new Set();
     const publish = patch => { state = {...state, ...patch}; if(!disposed) onChange(state); };
     const clearSchedule = () => { if(timer) clearTimer(timer); timer = null; };
     const begin = pending => {
@@ -118,11 +126,14 @@ export function createErrorExportWorkflow({client, baseUrl, tenantApi, origin, s
     };
     const snapshotFor = job => errorExportSnapshot(job.context, job.filters,
         job.context.type === "tenant" ? `${tenantApi.replace(/\/$/, "")}/${encodeURIComponent(job.context.id)}/httpErrors` : baseUrl.replace(/\/exports\/?$/, ""));
-    const accept = (job, snapshot = snapshotFor(job), conflict = false) => {
+    const accept = (job, snapshot = snapshotFor(job), {conflict = false, silent = false} = {}) => {
         rememberExport(storage, job.id);
         publish({job, snapshot, pending: "", error: "", errorReference: null, conflict, recoverable: true});
         if(isErrorExportActive(job)) timer = setTimer(() => advance(), advanceInterval);
         else if(job.status === "ready") timer = setTimer(() => refresh(), Math.min(2147483647, Math.max(1000, Date.parse(job.expires_at) - Date.now() + 100)));
+        if(disposed || !isErrorExportReady(state) || readyJobs.has(job.id)) return;
+        readyJobs.add(job.id);
+        if(!silent) onReady(job);
     };
     const failure = error => {
         if(isExpiredPlatformSession(error)) {
@@ -157,19 +168,20 @@ export function createErrorExportWorkflow({client, baseUrl, tenantApi, origin, s
         } catch(error) {
             if(!request.current()) return;
             if(recoverConflict && error?.response?.status === 409 && error?.response?.data?.data) {
-                try { accept(ensureErrorExportResponse(error.response, {baseUrl, origin}), undefined, true); return; } catch(validationError) { failure(validationError); return; }
+                try { accept(ensureErrorExportResponse(error.response, {baseUrl, origin}), undefined, {conflict: true, silent: true}); return; } catch(validationError) { failure(validationError); return; }
             }
             failure(error);
         }
     }
     async function refresh(id = state.job?.id || readErrorExportId(storage), restoring = false) {
         if(disposed || state.sessionExpired || !id || state.pending) return;
+        const silent = !state.job && !state.snapshot;
         const request = begin(restoring ? "restoring" : "refreshing");
         publish({recoverable: true});
         try {
             const response = await client.get(`${baseUrl}/${encodeURIComponent(id)}`, {signal: request.signal});
             if(!request.current()) return;
-            accept(ensureErrorExportResponse(response, {baseUrl, origin, expectedId: id, snapshot: state.job?.id === id ? state.snapshot : null}));
+            accept(ensureErrorExportResponse(response, {baseUrl, origin, expectedId: id, snapshot: state.job?.id === id ? state.snapshot : null}), undefined, {silent});
         } catch(error) { if(request.current() && !retryRateLimit(error, id)) failure(error); }
     }
     async function advance() {
@@ -179,7 +191,7 @@ export function createErrorExportWorkflow({client, baseUrl, tenantApi, origin, s
         try {
             const response = await client.post(`${baseUrl}/${encodeURIComponent(id)}/advance`, {}, {signal: request.signal});
             if(!request.current()) return;
-            accept(ensureErrorExportResponse(response, {baseUrl, origin, expectedId: id, snapshot: state.snapshot}), state.snapshot, state.conflict);
+            accept(ensureErrorExportResponse(response, {baseUrl, origin, expectedId: id, snapshot: state.snapshot}), state.snapshot, {conflict: state.conflict});
         } catch(error) { if(request.current() && !retryRateLimit(error, id)) failure(error); }
     }
     async function cancel() {
@@ -189,7 +201,7 @@ export function createErrorExportWorkflow({client, baseUrl, tenantApi, origin, s
         try {
             const response = await client.post(`${baseUrl}/${encodeURIComponent(id)}/cancel`, {}, {signal: request.signal});
             if(!request.current()) return;
-            accept(ensureErrorExportResponse(response, {baseUrl, origin, expectedId: id, snapshot: state.snapshot}));
+            accept(ensureErrorExportResponse(response, {baseUrl, origin, expectedId: id, snapshot: state.snapshot}), undefined, {silent: true});
         } catch(error) { if(request.current() && !retryRateLimit(error, id, "cancel")) failure(error); }
     }
     return {

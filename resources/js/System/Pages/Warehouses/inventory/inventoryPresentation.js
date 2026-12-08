@@ -27,10 +27,10 @@ export const inventoryFilters = {
     transfers: [
         {key: "sourceWarehouse", label: "Almacén de origen", kind: "warehouse", options: "transferWarehouseOptions"},
         {key: "destinationWarehouse", label: "Almacén de destino", kind: "warehouse", options: "transferWarehouseOptions"},
-        {key: "transferReference", label: "Referencia", kind: "search", placeholder: "Buscar referencia", maxlength: 40, compact: true},
+        {key: "transferReference", label: "Referencia", kind: "search", placeholder: "Buscar referencia", validationField: "reference", compact: true},
         ...dates,
         {key: "movementUser", label: "Registrado por", options: "movementUsers", searchable: true},
-        product,
+        {...product, validationField: "product_search"},
         {key: "transferStatus", label: "Estado del traslado", options: "transferStatusFilters", compact: true}
     ],
     kardex: movementFilters,

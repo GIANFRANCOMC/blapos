@@ -15,8 +15,10 @@ const routes = [
 
 test("los cuatro catálogos usan el skeleton solo durante parámetros", () => {
     const list = readFileSync(new URL("../../resources/js/System/Components/Catalogs/FgCatalogList.vue", import.meta.url), "utf8");
+    const stateRow = readFileSync(new URL("../../resources/js/System/Components/Generics/RecordListStateRow.vue", import.meta.url), "utf8");
     assert.match(list, /<CatalogListSkeleton v-if="initialLoading"/);
-    assert.match(list, /<tr\b[^>]*\bv-if="loading"[^>]*\bclass="fg-table__state"[^>]*>\s*<td\b[^>]*>\s*<FgListLoading\b/);
+    assert.match(list, /<RecordListStateRow\b[^>]*v-if="loading \|\| failed \|\| !records\.data\?\.length"[^>]*:loading="loading"/);
+    assert.match(stateRow, /<tr\b[^>]*class="fg-table__state"[^>]*>\s*<td\b[^>]*>\s*<FgListLoading v-if="loading"/);
     for(const [route, label] of routes) {
         const page = readFileSync(new URL(`../../resources/js/System/Pages/Catalogs/${route}/main.vue`, import.meta.url), "utf8");
         const entry = readFileSync(new URL(`../../resources/js/System/Pages/Catalogs/${route}/main.js`, import.meta.url), "utf8");

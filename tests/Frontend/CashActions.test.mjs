@@ -12,6 +12,7 @@ import {cashRegisterTabs} from "../../resources/js/System/Pages/Finance/cash_reg
 import * as CashForms from "../../resources/js/System/Pages/Finance/cash_shared/cashForms.js";
 import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
 import {newCashExpenseForm} from "../../resources/js/System/Pages/Finance/cash_shared/cashForms.js";
+import {cashFormValidation} from "./support/cashFormValidation.mjs";
 
 const base = "resources/js/System/";
 const all = () => ({view: true, history: true, create: true, operate: true, export: true});
@@ -25,7 +26,7 @@ function component(path, dependencies = {}) {
     const source = readFileSync(new URL("../../" + path, import.meta.url), "utf8");
     const descriptor = path.endsWith(".vue") ? parse(source, {filename: path}).descriptor : null;
     const script = descriptor?.scriptSetup ? compileScript(descriptor, {id: path, inlineTemplate: true}).content : descriptor?.script.content || source;
-    const scope = {...dependencies};
+    const scope = {...cashFormValidation, presentFormErrors: async () => {}, ...dependencies};
     const code = script.replace(/import\s+([\s\S]*?)\s+from\s+["']([^"']+)["'];?/g, (_all, specifier, module) => {
         const names = specifier.trim().startsWith("{") ? specifier.replace(/[{}]/g, "").split(",") : [specifier.replace(/^\* as\s+/, "")];
         for(const name of names) {const [original, alias = original] = name.trim().split(/\s+as\s+/); scope[alias] ??= module === "vue" ? Vue[original] : Pass;}

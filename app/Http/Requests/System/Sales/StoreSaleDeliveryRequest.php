@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Sales;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 
 class StoreSaleDeliveryRequest extends CompanyFormRequest {
@@ -42,8 +43,8 @@ class StoreSaleDeliveryRequest extends CompanyFormRequest {
         return [
             "warehouse_id" => "required|integer",
             "delivered_at" => "nullable|date",
-            "observation" => "nullable|string|max:500",
-            "items" => "required|array|min:1|max:100",
+            "observation" => "nullable|string|".SystemFormLimits::rule("saleDelivery", "observation"),
+            "items" => "required|array|min:1|".SystemFormLimits::rule("saleDelivery", "items", "maxItems"),
             "items.*.sale_delivery_item_id" => "required|integer",
             "items.*.quantity" => "required|numeric|min:0|max:$maxValue|$decimalRule",
         ];
@@ -52,7 +53,7 @@ class StoreSaleDeliveryRequest extends CompanyFormRequest {
 
     public function messages(): array {
 
-        return [
+        return SystemFormLimits::messages("saleDelivery") + [
             "warehouse_id.required" => "Selecciona el almacén desde donde se entregará.",
             "items.required" => "Indica al menos un producto a entregar.",
             "items.*.quantity.numeric" => "La cantidad debe ser un número válido.",

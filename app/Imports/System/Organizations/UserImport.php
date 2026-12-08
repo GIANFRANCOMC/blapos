@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Imports\System\Organizations;
 
 use App\Http\Requests\System\Organizations\Users\{UserValidationRules};
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Models\System\General\{IdentityDocumentType};
 use App\Models\System\Organizations\{Role};
 use App\Services\System\Organizations\Users\{UserService};
@@ -16,6 +17,8 @@ use Maatwebsite\Excel\Concerns\{SkipsEmptyRows, ToCollection, WithHeadingRow};
 use PhpOffice\PhpSpreadsheet\Shared\{Date};
 
 final class UserImport implements SkipsEmptyRows, ToCollection, WithHeadingRow {
+
+    public const MAX_ROWS = 500;
 
     private int $importedCount = 0;
 
@@ -30,9 +33,9 @@ final class UserImport implements SkipsEmptyRows, ToCollection, WithHeadingRow {
 
         }
 
-        if($rows->count() > 500) {
+        if($rows->count() > self::MAX_ROWS) {
 
-            throw ValidationException::withMessages(["file" => ["El archivo puede contener como máximo 500 colaboradores."]]);
+            throw ValidationException::withMessages(["file" => ["El archivo puede contener como máximo ".self::MAX_ROWS." colaboradores."]]);
 
         }
 
@@ -58,7 +61,7 @@ final class UserImport implements SkipsEmptyRows, ToCollection, WithHeadingRow {
                     "gender" => $this->optionalText($values["genero"] ?? null),
                     "birthdate" => $this->dateText($values["fecha_de_nacimiento"] ?? null),
                     "status" => "inactive",
-                    "password" => Str::random(18)."A1",
+                    "password" => Str::random(SystemFormLimits::bound("userCreation", "password") - 2)."A1",
                     "branch_scope_mode" => "inherit",
                     "cash_register_scope_mode" => "inherit",
                     "warehouse_scope_mode" => "inherit",
@@ -67,7 +70,11 @@ final class UserImport implements SkipsEmptyRows, ToCollection, WithHeadingRow {
                     "warehouse_ids" => [],
                 ];
 
-                $validator = Validator::make($data, UserValidationRules::forDocumentType((int) $documentTypeId));
+                $validator = Validator::make(
+                    $data,
+                    UserValidationRules::forDocumentType((int) $documentTypeId),
+                    SystemFormLimits::messages("users") + SystemFormLimits::messages("userCreation")
+                );
 
                 if($validator->fails()) {
 

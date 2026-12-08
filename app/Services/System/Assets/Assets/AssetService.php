@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\System\Assets\Assets;
 
+use App\Services\System\Pagination\{SystemListPagination};
+
 use App\Helpers\System\{TranslationHelper, Utilities};
 use App\Models\System\Assets\{Asset};
 use Illuminate\Contracts\Pagination\{LengthAwarePaginator};
@@ -206,7 +208,7 @@ class AssetService {
      * @param  array  $filters Filter parameters (filter_by, word)
      * @param  int  $perPage Items per page
      */
-    public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator {
+    public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator|\Illuminate\Contracts\Pagination\CursorPaginator {
 
         $query = Asset::query();
 
@@ -252,8 +254,7 @@ class AssetService {
 
         $direction = ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc";
 
-        return $query->orderBy("name", $direction)->orderBy("id", $direction)
-            ->paginate($perPage);
+        return SystemListPagination::paginate($query->orderBy("name", $direction)->orderBy("id", $direction), $perPage);
 
     }
 

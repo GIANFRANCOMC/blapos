@@ -1,5 +1,9 @@
 # 20 - Dispositivos biométricos
 
+## Navegación con cursor · 2026-12-07
+
+El directorio y `GET /biometric_devices/{id}/events` aceptan `pagination=cursor&per_page=10`. Conservan filtros y órdenes nombre/ID y fecha/ID, respectivamente; los conteos de eventos fallidos y pendientes por dispositivo permanecen disponibles. Los eventos conservan la envoltura `bool/data`. Cada página devuelve registros, `count`, cursores y enlaces anterior/siguiente, sin total global. El cursor cifrado se vincula al dispositivo de la ruta, filtros, tenant, actor y sesión: reutilizarlo para otro dispositivo o contexto produce 422 en `errors.cursor`. El listado y el historial tienen solicitudes cancelables independientes en la interfaz. Sin el modo nuevo se mantiene el contrato numerado. La regresión de ambas rutas y sus permisos está en `SystemOrganizationAssetDeviceCursorTest`.
+
 Se encuentra en **Equipo y activos → Control de acceso**.
 
 El directorio ordena los dispositivos filtrados por nombre y el historial de un dispositivo ordena los eventos por fecha. Ambas consultas aplican el orden antes de paginar.

@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace App\Services\System\Finance;
 
+use App\Services\System\Pagination\{SystemListPagination};
 use App\Models\System\Sales\{SaleAccountReceivable};
 use App\Services\System\Base\{CompanyReferenceDataService};
 use Carbon\{Carbon};
+use Illuminate\Support\Facades\{DB};
 use Illuminate\Contracts\Pagination\{LengthAwarePaginator};
 use Illuminate\Database\Eloquent\{Builder};
 
 final class AccountsReceivableService {
 
-    public function paginate(int $userId, array $filters, int $perPage): LengthAwarePaginator {
+    public function paginate(int $userId, array $filters, int $perPage): LengthAwarePaginator|\Illuminate\Pagination\CursorPaginator {
 
         $query = $this->query($userId, $filters)->with($this->listRelations());
         $direction = $filters["sort_direction"] ?? null;
@@ -20,9 +22,16 @@ final class AccountsReceivableService {
             $query->orderByRaw("CASE WHEN status IN ('paid', 'canceled') THEN 1 ELSE 0 END");
         }
 
-        $paginator = $query->orderBy("due_date", $direction === "desc" ? "desc" : "asc")
-            ->orderByDesc("id")
-            ->paginate($perPage);
+        $cursorOrder = [];
+        if(!in_array($direction, ["asc", "desc"], true)) {
+            $cursorOrder[] = ["column" => DB::raw("CASE WHEN status IN ('paid', 'canceled') THEN 1 ELSE 0 END"), "direction" => "asc", "key" => "__cursor_priority"];
+        }
+        $cursorOrder[] = ["column" => $query->getModel()->qualifyColumn("due_date"), "direction" => $direction === "desc" ? "desc" : "asc"];
+        $cursorOrder[] = ["column" => $query->getModel()->qualifyColumn("id"), "direction" => "desc"];
+        $paginator = SystemListPagination::paginate(
+            $query->orderBy("due_date", $direction === "desc" ? "desc" : "asc")->orderByDesc("id"),
+            $perPage, ["*"], "page", null, $cursorOrder
+        );
 
         $paginator->setCollection(
             $paginator->getCollection()->map(fn(SaleAccountReceivable $account) => $this->formatAccount($account))

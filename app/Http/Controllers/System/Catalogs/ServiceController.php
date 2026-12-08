@@ -42,21 +42,25 @@ class ServiceController extends BaseController {
     /**
      * Get paginated list with filters
      *
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
+     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator|\App\Services\System\Catalogs\CatalogCursorPaginator
      */
     public function list(Request $request) {
 
-        $filters = $this->getSortableFilters($request);
-        $perPage = $this->getPerPage($request, Utilities::$per_page_default);
+        $filters = $this->getCatalogFilters($request);
+        $cursorOptions = $this->getCatalogCursorOptions($request, "services");
+        if($cursorOptions !== null) {
+            return ServiceService::getCursorList($filters, $cursorOptions["per_page"], $this->getUserId(),
+                (int) $this->getAuthUser()->session_version, $cursorOptions["cursor"]);
+        }
 
-        return ServiceService::getPaginatedList($filters, $perPage);
+        return ServiceService::getPaginatedList($filters, $this->getPerPage($request, Utilities::$per_page_default));
 
     }
 
     public function export(Request $request): BinaryFileResponse {
 
         return Excel::download(
-            new OfferingListExport(Item::TYPE_SERVICE, $this->getSortableFilters($request)),
+            new OfferingListExport(Item::TYPE_SERVICE, $this->getCatalogFilters($request)),
             "servicios_".now()->format("Y-m-d_His").".xlsx"
         );
 

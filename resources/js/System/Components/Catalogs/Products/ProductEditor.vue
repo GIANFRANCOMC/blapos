@@ -2,43 +2,47 @@
 
 <FormModal :modal-id="modalId" :title="isUpdate ? 'Editar producto' : 'Agregar producto'"
         :modal-class="'fg-modal--editor'" modal-size="modal-lg"
-        :close-disabled="isSaving" :submit-disabled="isSaving || productForm.data.inventory.length === 0" :submit-button-text="submitButtonText" @submit="saveEntity">
+        :close-disabled="isSaving" :submit-disabled="isSaving || !validationProjection.ready || productForm.data.inventory.length === 0" :submit-button-text="submitButtonText" @submit="saveEntity">
         <template #body>
+            <div v-if="!validationProjection.ready" class="fg-notice fg-notice--danger" role="status">
+                <p>{{ validationProjection.error }}</p>
+                <button type="button" class="fg-button fg-button--secondary" :disabled="loadingValidation" @click="reloadValidation()">Actualizar validación</button>
+            </div>
             <div class="fg-editor">
                 <SectionNavigation v-model="activeFormTab" :tabs="formTabs" :has-errors="tabHasErrors" :id-prefix="modalId" :controls-prefix="modalId" label="Secciones del producto"/>
                 <form ref="validationForm" class="fg-editor__panel" @submit.prevent="saveEntity">
                     <section v-show="activeFormTab === 'general'" :id="modalId + '-tab-general'" :aria-labelledby="modalId + '-tab-trigger-general'" role="tabpanel" class="fg-stack">
                         <div class="fg-section-heading"><h3 class="fg-section-title">Datos del producto</h3><span class="fg-help"><span class="fg-required">*</span> Obligatorios</span></div>
                         <div class="fg-grid">
-                            <InternalCodeInput data-validation-field="internal_code" v-model="productForm.data.internal_code" v-bind="internalCodeInputProps(productForm.data)" title="Código interno" is-required show-char-counter has-text-bottom :text-bottom-info="productForm.errors?.internal_code" :disabled="isSaving">
+                            <InternalCodeInput data-validation-field="internal_code" v-model="productForm.data.internal_code" v-bind="{...internalCodeInputProps(productForm.data), ...validationProjection.fields.internal_code.attrs}" title="Código interno" has-text-bottom :text-bottom-info="productForm.errors?.internal_code" :disabled="isSaving || !validationProjection.ready">
                                 <template #action><button class="fg-link" type="button" :disabled="isSaving" :title="MODULE.texts.form.generateInternalCodeTooltip" @click="generateInternalCode($event)">Generar</button></template>
                             </InternalCodeInput>
-                            <InputText data-validation-field="barcode" v-model="productForm.data.barcode" title="Código de barras" no-whitespace is-required maxlength="13" show-char-counter has-text-bottom :text-bottom-info="productForm.errors?.barcode" :disabled="isSaving">
+                            <InputText data-validation-field="barcode" v-model="productForm.data.barcode" v-bind="validationProjection.fields.barcode.attrs" title="Código de barras" no-whitespace has-text-bottom :text-bottom-info="productForm.errors?.barcode" :disabled="isSaving || !validationProjection.ready">
                                 <template #default><button class="fg-link" type="button" :disabled="isSaving" :title="MODULE.texts.form.generateBarcodeTooltip" @click="generateBarcode($event)">Generar</button></template>
                             </InputText>
                         </div>
-                        <InputText data-validation-field="name" v-model="productForm.data.name" title="Nombre del producto" is-required maxlength="100" show-char-counter :placeholder="placeholders.names.product" has-text-bottom :text-bottom-info="productForm.errors?.name" :disabled="isSaving"/>
+                        <InputText data-validation-field="name" v-model="productForm.data.name" v-bind="validationProjection.fields.name.attrs" title="Nombre del producto" :placeholder="placeholders.names.product" has-text-bottom :text-bottom-info="productForm.errors?.name" :disabled="isSaving || !validationProjection.ready"/>
                         <div class="fg-grid fg-grid--price">
-                            <InputNumber data-validation-field="price" v-model="productForm.data.price" title="Precio de venta" is-required :placeholder="placeholders.price" has-text-bottom :text-bottom-info="productForm.errors?.price" :disabled="isSaving">
+                            <InputNumber data-validation-field="price" v-model="productForm.data.price" v-bind="numericInputValidation(validationProjection.fields.price)" title="Precio de venta" :placeholder="placeholders.price" has-text-bottom :text-bottom-info="productForm.errors?.price" :disabled="isSaving">
                                 <template #inputGroupPrepend><span class="fg-field__prefix">{{ currencySign }}</span></template>
                             </InputNumber>
-                            <FgField data-validation-field="currency" label="Moneda" required :input-id="modalId + '-currency'" :error="productForm.errors?.currency || productForm.errors?.currency_id">
+                            <FgField data-validation-field="currency" label="Moneda" :required="validationProjection.fields.currency.required" :input-id="modalId + '-currency'" :error="productForm.errors?.currency || productForm.errors?.currency_id">
                                 <FgSelect :input-id="modalId + '-currency'" v-model="productForm.data.currency" :options="currencies" class="fg-select" :clearable="false" :searchable="false" :disabled="isSaving"/>
                             </FgField>
-                            <FgField data-validation-field="status" label="Estado" required :input-id="modalId + '-status'" :error="productForm.errors?.status">
+                            <FgField data-validation-field="status" label="Estado" :required="validationProjection.fields.status.required" :input-id="modalId + '-status'" :error="productForm.errors?.status">
                                 <FgSelect :input-id="modalId + '-status'" v-model="productForm.data.status" :options="statuses" class="fg-select" :clearable="false" :searchable="false" :disabled="isSaving"/>
                             </FgField>
                         </div>
                         <CatalogTaxFields v-model:price-includes-tax="productForm.data.price_includes_tax" v-model:igv-exempt="productForm.data.igv_exempt" :disabled="isSaving" :errors="productForm.errors"/>
                         <div class="fg-grid">
                             <FgField data-validation-field="categories" label="Categorías" :input-id="modalId + '-categories'" :error="productForm.errors?.categories">
-                                <template #action><AddCategory :internal-code-prefix="internalCodePrefixes.category" :disabled="isSaving" @created="handleCategoryCreated"/></template>
+                                <template #action><AddCategory :internal-code-prefix="internalCodePrefixes.category" :validation-contract="options.reference_validation?.category" :reload-validation="reloadReferenceValidation" :disabled="isSaving" @created="handleCategoryCreated"/></template>
                                 <FgSelect :input-id="modalId + '-categories'" v-model="productForm.data.categories" :options="categories" class="fg-select" multiple :disabled="isSaving" :placeholder="placeholders.categories">
                                     <template #no-options><span>No hay categorías disponibles.</span></template>
                                 </FgSelect>
                             </FgField>
                             <FgField data-validation-field="brand" label="Marca" :input-id="modalId + '-brand'" :error="productForm.errors?.brand || productForm.errors?.brand_id">
-                                <template #action><AddBrand :internal-code-prefix="internalCodePrefixes.brand" :disabled="isSaving" @created="handleBrandCreated"/></template>
+                                <template #action><AddBrand :internal-code-prefix="internalCodePrefixes.brand" :validation-contract="options.reference_validation?.brand" :reload-validation="reloadReferenceValidation" :disabled="isSaving" @created="handleBrandCreated"/></template>
                                 <FgSelect :input-id="modalId + '-brand'" v-model="productForm.data.brand" :options="brands" class="fg-select" :disabled="isSaving" placeholder="Selecciona una marca">
                                     <template #no-options><span>No hay marcas disponibles.</span></template>
                                 </FgSelect>
@@ -47,23 +51,23 @@
                         <details class="fg-disclosure" :open="detailsOpen" @toggle="detailsOpen = $event.target.open">
                             <summary><span><span>Descripción y límites de precio</span><small class="fg-help">{{ productForm.data.description || productForm.data.min_price || productForm.data.max_price ? 'Configurado' : 'Opcional · Sin configurar' }}</small></span><span class="fg-chevron" aria-hidden="true"></span></summary>
                             <div class="fg-stack">
-                                <InputTextArea data-validation-field="description" v-model="productForm.data.description" title="Descripción comercial" maxlength="100" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="productForm.errors?.description" :disabled="isSaving"/>
+                                <InputTextArea data-validation-field="description" v-model="productForm.data.description" v-bind="validationProjection.fields.description.attrs" title="Descripción comercial" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="productForm.errors?.description" :disabled="isSaving || !validationProjection.ready"/>
                                 <div class="fg-grid">
-                                    <InputNumber data-validation-field="min_price" v-model="productForm.data.min_price" title="Precio mínimo" :placeholder="placeholders.minPrice" has-text-bottom :text-bottom-info="productForm.errors?.min_price" :disabled="isSaving"><template #inputGroupPrepend><span class="fg-field__prefix">{{ currencySign }}</span></template></InputNumber>
-                                    <InputNumber data-validation-field="max_price" v-model="productForm.data.max_price" title="Precio máximo" :placeholder="placeholders.maxPrice" has-text-bottom :text-bottom-info="productForm.errors?.max_price" :disabled="isSaving"><template #inputGroupPrepend><span class="fg-field__prefix">{{ currencySign }}</span></template></InputNumber>
+                                    <InputNumber data-validation-field="min_price" v-model="productForm.data.min_price" v-bind="numericInputValidation(validationProjection.fields.min_price)" title="Precio mínimo" :placeholder="placeholders.minPrice" has-text-bottom :text-bottom-info="productForm.errors?.min_price" :disabled="isSaving"><template #inputGroupPrepend><span class="fg-field__prefix">{{ currencySign }}</span></template></InputNumber>
+                                    <InputNumber data-validation-field="max_price" v-model="productForm.data.max_price" v-bind="numericInputValidation(validationProjection.fields.max_price)" title="Precio máximo" :placeholder="placeholders.maxPrice" has-text-bottom :text-bottom-info="productForm.errors?.max_price" :disabled="isSaving"><template #inputGroupPrepend><span class="fg-field__prefix">{{ currencySign }}</span></template></InputNumber>
                                 </div>
                             </div>
                         </details>
                     </section>
                     <section v-show="activeFormTab === 'images'" :id="modalId + '-tab-images'" :aria-labelledby="modalId + '-tab-trigger-images'" role="tabpanel" class="fg-stack">
-                        <CatalogImageLinks :original-value="originalImageUrls" v-model="productForm.data.image_urls" :maximum="options.catalog_image_limit" :disabled="isSaving" :errors="productForm.errors"/>
+                        <CatalogImageLinks :original-value="originalImageUrls" v-model="productForm.data.image_urls" :maximum="options.catalog_image_limit" :validation="options.catalog_image_validation" :disabled="isSaving" :errors="productForm.errors"/>
                     </section>
                     <section v-show="activeFormTab === 'inventory'" :id="modalId + '-tab-inventory'" :aria-labelledby="modalId + '-tab-trigger-inventory'" role="tabpanel" class="fg-stack">
                         <h3 class="fg-section-title">Stock por almacén</h3>
                         <div class="fg-product-summary"><strong class="fg-section-title">{{ productName || 'Producto sin nombre' }}</strong><span class="fg-help">{{ productForm.data.inventory.length }} almacenes</span></div>
                         <div data-validation-field="inventory" class="fg-stack" tabindex="-1">
                             <div v-if="productForm.errors?.inventory" class="fg-notice fg-notice--danger" role="alert">{{ firstError(productForm.errors.inventory) }}</div>
-                            <ProductWarehouseInventory v-if="productForm.data.inventory.length" v-model:rows="productForm.data.inventory" mode="edit" :is-update="isUpdate" :disabled="isSaving" :measurement-unit="measurementUnit" :errors="productForm.errors"/>
+                            <ProductWarehouseInventory v-if="productForm.data.inventory.length" v-model:rows="productForm.data.inventory" :validation-fields="validationProjection.fields" mode="edit" :is-update="isUpdate" :disabled="isSaving" :measurement-unit="measurementUnit" :errors="productForm.errors"/>
                             <FgEmptyState v-else title="No hay almacenes activos" description="Crea una sucursal con almacén antes de registrar productos."/>
                         </div>
                         <p class="fg-help">{{ isUpdate ? 'El stock actual se modifica desde Inventario. Aquí puedes ajustar el stock mínimo.' : 'Indica las existencias iniciales y el stock mínimo de cada almacén.' }}</p>
@@ -72,9 +76,9 @@
                         <CatalogVisibilityFields :id-prefix="modalId" item-label="producto" v-model:published="productForm.data.see_my_web" v-model:show-price="productForm.data.see_my_web_price" :disabled="isSaving" :errors="productForm.errors"/>
                         <div class="fg-section-divider"/>
                         <p>Vigencia y comisión</p>
-                        <InputDate data-validation-field="expires_at" v-model="productForm.data.expires_at" title="Disponible hasta" :min="minimumExpiryDate || undefined" :help="isUpdate ? 'Sin fecha, el producto no tiene límite de venta.' : 'Sin fecha, el producto no tiene límite de venta. Elige hoy o una fecha futura.'" has-text-bottom :text-bottom-info="productForm.errors?.expires_at" :disabled="isSaving"/>
+                        <InputDate data-validation-field="expires_at" v-model="productForm.data.expires_at" title="Disponible hasta" :min="validationProjection.fields.expires_at.attrs.min" :help="expiryHelp" has-text-bottom :text-bottom-info="productForm.errors?.expires_at" :disabled="isSaving"/>
                         <div class="fg-grid">
-                            <FgField data-validation-field="commission_type" label="Comisión" :input-id="modalId + '-commission'" :error="productForm.errors?.commission_type" help="La comisión es interna y no cambia el precio que paga el cliente.">
+                            <FgField data-validation-field="commission_type" label="Comisión" :required="validationProjection.fields.commission_type.required" :input-id="modalId + '-commission'" :error="productForm.errors?.commission_type" help="La comisión es interna y no cambia el precio que paga el cliente.">
                                 <FgSelect :input-id="modalId + '-commission'" v-model="productForm.data.commission_type" :options="commissionTypeOptions" :reduce="option => option.code" class="fg-select" :clearable="false" :searchable="false" :disabled="isSaving" @update:modelValue="resetCatalogCommission(productForm)"/>
                             </FgField>
                             <CommissionValueInput data-validation-field="commission_value" v-model="productForm.data.commission_value" :commission-type="productForm.data.commission_type" :currency-sign="currencySign" :disabled="isSaving" title="Valor de comisión" has-text-bottom :text-bottom-info="productForm.errors?.commission_value"/>
@@ -91,7 +95,8 @@
 import CatalogImageLinks from "@System/Components/Catalogs/CatalogImageLinks.vue";
 import {catalogImagesChanged, normalizeCatalogImageUrls, validateCatalogImageUrls} from "@/Shared/catalogImages.js";
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
-import {productToday, validateProductExpiry} from "./productDate.js";
+import {productToday} from "./productDate.js";
+import {numericInputValidation, productValidationProjection} from "../productServiceValidation.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import {showFormValidationDialog} from "@System/Helpers/FormValidationDialog.js";
@@ -103,6 +108,7 @@ import {initCrudModule} from "@System/Helpers/ModuleFactory.js";
 import * as Forms from "@System/Helpers/Forms.js";
 import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
+import {validateField} from "@System/Helpers/ValidationHelpers.js";
 import AddBrand from "@System/Components/Catalogs/AddBrand.vue";
 import AddCategory from "@System/Components/Catalogs/AddCategory.vue";
 import SectionNavigation from "@/Shared/SectionNavigation.vue";
@@ -119,13 +125,12 @@ import {catalogFormPlaceholders} from "@System/Components/Catalogs/catalogFormPl
 import CommissionValueInput from "@System/Components/Catalogs/CommissionValueInput.vue";
 import {resetCatalogCommission, validateCatalogCommission} from "@System/Components/Catalogs/catalogFormValidation.js";
 import {upsertCatalogOption} from "@System/Helpers/CatalogReferenceOptions.js";
-import {FORM_TABS, FORM_FIELDS, FORM_FIELD_CONFIG, VALIDATION_RULES, ERROR_LABELS, PRODUCT_TEXTS, generateEan13, isValidEan13} from "./productFormConfig.js";
+import {FORM_TABS, FORM_FIELDS, FORM_FIELD_CONFIG, ERROR_LABELS, PRODUCT_TEXTS, generateEan13, isValidEan13} from "./productFormConfig.js";
 
 const MODULE = {
     config: {entity: "products", internalCodeEntity: "product"},
     formFields: FORM_FIELDS,
     formFieldConfig: FORM_FIELD_CONFIG,
-    validationRules: VALIDATION_RULES,
     errorLabels: ERROR_LABELS,
     texts: PRODUCT_TEXTS
 };
@@ -172,7 +177,7 @@ export default {
             MODULE,
             placeholders: catalogFormPlaceholders,
             activeFormTab: FORM_TABS[0].id,
-            minimumExpiryDate: "",
+            loadingValidation: false,
             isSaving: false,
             originalImageUrls: [],
             detailsOpen: false,
@@ -194,6 +199,23 @@ export default {
 
     },
     methods: {
+        numericInputValidation,
+        async reloadValidation() {
+            if(this.loadingValidation) return false;
+            this.loadingValidation = true;
+            try {
+                const result = await Requests.get({route: this.routeActions.initParams, data: {page: "main"}, showAlert: false});
+                if(!Requests.valid({result}) || !result.data?.config) return false;
+                const {validation, reference_validation, catalog_image_validation, catalog_image_limit} = result.data.config;
+                Object.assign(this.options, {validation, reference_validation, catalog_image_validation, catalog_image_limit});
+                return true;
+            } finally {
+                this.loadingValidation = false;
+            }
+        },
+        async reloadReferenceValidation(resource) {
+            return await this.reloadValidation() ? this.options.reference_validation?.[resource] : null;
+        },
         async ensureOptions() {
 
             if(this.optionsLoaded) {
@@ -261,7 +283,11 @@ export default {
 
             Alerts.tooltips({show: false});
             this.resetProductForm();
-            this.minimumExpiryDate = this.isDefined(record) ? "" : productToday(this.options.timezone || "America/Lima");
+            const expiryMinimum = this.options.validation?.store?.fields?.expires_at?.minDate;
+            if(!this.isDefined(record) && expiryMinimum && expiryMinimum !== productToday(this.options.timezone || "America/Lima")) {
+                const updated = await this.reloadValidation();
+                if(!updated) this.options.validation = {...this.options.validation, store: null};
+            }
 
             if(this.isDefined(record)) {
 
@@ -397,7 +423,7 @@ export default {
         resetCatalogCommission,
         async saveEntity() {
 
-            if(this.isSaving) {
+            if(this.isSaving || this.validationProjection?.ready === false) {
 
                 return;
 
@@ -513,53 +539,34 @@ export default {
         },
         validateFormData(formData) {
 
-            const result = Forms.validateFormData(formData, this.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
+            const values = this.validationProjection?.normalize
+                ? this.validationProjection.normalize({...formData, ...this.internalCodePayload(formData.internal_code)})
+                : formData;
+            const result = Forms.validateFormData(values, this.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
 
             formData.image_urls = normalizeCatalogImageUrls(formData.image_urls);
             if(!this.isUpdate || catalogImagesChanged(formData.image_urls, this.originalImageUrls)) {
-                Object.assign(result.errors, validateCatalogImageUrls(formData.image_urls, this.options?.catalog_image_limit));
+                Object.assign(result.errors, validateCatalogImageUrls(formData.image_urls, this.options?.catalog_image_limit, this.options?.catalog_image_validation));
             }
             if(Object.keys(result.errors).length) result.bool = false;
             validateCatalogCommission(result, formData);
-            validateProductExpiry(result, formData, {isUpdate: this.isUpdate, today: productToday(this.options.timezone || "America/Lima")});
-
-            if(!isValidEan13(formData.barcode)) {
-
-                result.errors.barcode = ["Ingresa un código EAN-13 válido de 13 dígitos o usa Generar."];
+            if(!result.errors.barcode && !isValidEan13(formData.barcode)) {
+                result.errors.barcode = [this.validationProjection.fields.barcode.rule.messages.checksum];
                 result.bool = false;
-
             }
 
-            if(!Array.isArray(formData.inventory) || formData.inventory.length === 0) {
-
-                result.errors.inventory = ["Se requiere al menos un almacén activo."];
-                result.bool = false;
-
-            }else {
-
+            if(!result.errors.inventory && Array.isArray(formData.inventory)) {
                 formData.inventory.forEach((inventory, index) => {
-
-                    const inventoryFields = this.isUpdate
-                        ? ["minimum_stock"]
-                        : ["initial_stock", "minimum_stock"];
-
-                    inventoryFields.forEach(field => {
-
-                        const value = Number(inventory[field]);
-
-                        if(!Number.isFinite(value) || value < 0) {
-
-                            result.errors[`inventory.${index}.${field}`] = [
-                                "Debe ser mayor o igual a 0."
-                            ];
+                    const inventoryFields = this.isUpdate ? ["warehouse_id", "minimum_stock"] : ["warehouse_id", "initial_stock", "minimum_stock"];
+                    for(const field of inventoryFields) {
+                        const rule = this.validationProjection?.rules["inventory.*." + field];
+                        const errors = rule ? validateField(inventory[field], rule) : [];
+                        if(errors.length) {
+                            result.errors["inventory." + index + "." + field] = errors;
                             result.bool = false;
-
                         }
-
-                    });
-
+                    }
                 });
-
             }
 
             if(!result.errors.price) {
@@ -751,9 +758,14 @@ export default {
 
         },
         validationRules() {
-
-            return Utils.cloneJson(this.MODULE.validationRules);
-
+            return Object.fromEntries(Object.entries(this.validationProjection.rules).filter(([field]) => !field.includes(".*.")));
+        },
+        validationProjection() {
+            return productValidationProjection(this.options?.validation?.[this.isUpdate ? "update" : "store"], this.isUpdate);
+        },
+        expiryHelp() {
+            const dateCopy = this.validationProjection.fields.expires_at.rule?.messages.minDate;
+            return ["Sin fecha, el producto no tiene límite de venta.", dateCopy].filter(Boolean).join(" ");
         },
         validationAliases() {
 

@@ -9,6 +9,7 @@
         'initialTenantId' => $initialTenantId,
         'initialSection' => $initialSection,
         'initialErrorContext' => $initialErrorContext,
+        'validation' => \App\Http\Requests\Platform\PlatformFormFields::forShell(),
         'routes' => [
             'tenants' => route('platform.tenants.index'),
             'tenantApi' => url('/api/tenants'),

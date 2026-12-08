@@ -72,7 +72,7 @@ test("guías conserva la fecha, el número y los contratos paginados", () => {
     assert.match(controller, /private const MAX_LIST_PER_PAGE = 30;/);
     assert.match(controller, /return min\(self::MAX_LIST_PER_PAGE, max\(1, \$this->getPerPage\(\$request, Utilities::\$per_page_default\)\)\);/);
     assert.equal((controller.match(/this->inventoryPerPage\(\$request\)/g) || []).length, 7);
-    assert.match(service, /getPaginatedConsolidatedStock\([\s\S]*?->paginate\(\$perPage\)/);
+    assert.match(service, /getPaginatedConsolidatedStock\([\s\S]*?SystemListPagination::paginate\(self::applyStockFilters[\s\S]*?\), \$perPage\)/);
     assert.match(service, /getConsolidatedStock\([\s\S]*?->get\(\)/);
 });
 
@@ -83,12 +83,12 @@ test("Registrar traslado comparte la modal y mantiene motivos, filas y validaci�
     assert.match(page, /data-bs-target="#inventoryTransferModal"/);
     assert.match(page, /<FormModal modal-id="inventoryTransferModal" title="Registrar traslado"/);
     assert.match(page, /class="fg-transfer-route"[\s\S]*?transferSource[\s\S]*?Selecciona el almacén que envía[\s\S]*?fa-right-long[\s\S]*?transferDestination[\s\S]*?Selecciona el almacén que recibe[\s\S]*?transferFormStatus/);
-    assert.match(page, /v-model\.trim="transferForm\.reason"[\s\S]*?maxlength="255"[\s\S]*?show-char-counter/);
+    assert.match(page, /v-model\.trim="transferForm\.reason"[^>]*systemFieldAttrs\('inventoryTransfer', 'reason'\)/);
     assert.match(page, /<QuickCreateTrigger[^>]*title="Motivos frecuentes"[^>]*aria-controls="transferReasonsDialog"/);
     assert.match(page, /modal-id="transferReasonsDialog"[\s\S]*?<InventoryTable[^>]*:columns="transferReasonColumns"[^>]*scroll-records/);
     assert.match(page, /<a href="#transferReason"[^>]*@click\.prevent="applyTransferReason\(option\.text\)"/);
     assert.match(page, /transferReasonColumns: \(\) => \[\{label: "Motivo"\}, \{label: "Acción"/);
-    assert.match(request, /"reason" => \["required", "string", "max:255"\]/);
+    assert.match(request, /"reason" => \["required", "string", SystemFormLimits::rule\("inventoryTransfer", "reason"\)\]/);
     assert.match(page, /Productos incluidos[\s\S]*?@click="addTransferItem"[\s\S]*?@click="clearTransferItems"[\s\S]*?ref="transferItemsScroll" class="fg-table-scroll fg-table-scroll--records"/);
     assert.match(page, /Producto<\/th>[\s\S]*?Stock disponible<\/th>[\s\S]*?Cantidad a trasladar<\/th>/);
     assert.match(page, /v-model="item\.product"[\s\S]*?summarize-selection[\s\S]*?:value="transferAvailability\[item\.product\.code\]"/);
@@ -107,8 +107,8 @@ test("la operación conserva tipo, motivo, plantilla, productos y costo opcional
     const request = read("app/Http/Requests/System/Warehouses/StoreInventoryOperationRequest.php");
     assert.match(stock, /<FormModal modal-id="inventoryMovementModal" title="Registrar operación"/);
     assert.match(stock, /Almacén de la operación[\s\S]*?Tipo de operación[\s\S]*?:selectable="option => !option\.isGroup"[\s\S]*?inventoryOperationEffect[\s\S]*?title="Motivo"/);
-    assert.match(stock, /v-model\.trim="movementForm\.reason"[^>]*maxlength="100"/);
-    assert.match(request, /"reason" => \["required", "string", "max:100"\]/);
+    assert.match(stock, /v-model\.trim="movementForm\.reason"[^>]*systemFieldAttrs\('inventoryOperation', 'reason'\)/);
+    assert.match(request, /"reason" => \["required", "string", SystemFormLimits::rule\("inventoryOperation", "reason"\)\]/);
     assert.match(stock, /Productos incluidos[\s\S]*?<TemplateFilePicker[\s\S]*?class="fg-table fg-inventory-items"/);
     assert.match(stock, /Costo unitario[\s\S]*?Opcional[\s\S]*?title="Si se omite, se conserva el costo promedio actual\."/);
     assert.match(stock, /v-for="\(item, index\) in movementForm\.items"[\s\S]*?v-model="item\.product"[\s\S]*?v-model="item\.amount"/);

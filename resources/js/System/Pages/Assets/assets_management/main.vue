@@ -41,7 +41,7 @@
                         role="alert">
                         <button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Reintentar</button>
                     </FgEmptyState>
-                    <ResponsiveTable v-else-if="lists.entity.records.total > 0" role="region" aria-label="Activos asignados">
+                    <ResponsiveTable v-else-if="lists.entity.records.data?.length > 0" role="region" aria-label="Activos asignados">
                         <table class="fg-table fg-entity-table fg-entity-table--directory mb-0 fg-record-table" role="table">
                             <thead class="fg-table-header-surface" role="rowgroup">
                                 <tr role="row">
@@ -85,7 +85,7 @@
                         v-else
                         title="La sucursal aún no tiene activos"
                         description="Puedes agregar un activo desde el catálogo disponible."/>
-                    <Paginator v-if="Number(lists.entity.records.last_page) > 1" :links="lists.entity.records.links" :pagination="lists.entity.records" :loading="lists.entity.extras.loading" singular="activo" plural="activos" @clickPage="listEntity"/>
+                    <Paginator cursor :has-cursor="lists.entity.extras.hasCursor" :failed="lists.entity.extras.loadFailed" :links="lists.entity.records.links" :pagination="lists.entity.records" :loading="lists.entity.extras.loading" singular="activo" plural="activos" @clickPage="listEntity"/>
                 </section>
                 <section v-if="!lists.entity.extras.loading && !lists.entity.extras.loadFailed" aria-labelledby="available-assets-title">
                     <header class="fg-list-heading">
@@ -138,6 +138,7 @@
                                 v-model="forms.entity.assetInBranch.data.quantity"
                                 hasDiv
                                 title="Cantidad"
+                                v-bind="systemFieldAttrs('assetAssignment', 'quantity')"
                                 hasTextBottom
                                 :textBottomInfo="forms.entity.assetInBranch.errors?.quantity"/>
                         </div>
@@ -146,6 +147,7 @@
                                 v-model="forms.entity.assetInBranch.data.acquisition_value"
                                 hasDiv
                                 title="Valor de adquisición"
+                                v-bind="systemFieldAttrs('assetAssignment', 'acquisition_value')"
                                 hasTextBottom
                                 :textBottomInfo="forms.entity.assetInBranch.errors?.acquisition_value"/>
                         </div>
@@ -162,7 +164,7 @@
                                 v-model="forms.entity.assetInBranch.data.note"
                                 hasDiv
                                 title="Nota"
-                                maxlength="100"
+                                v-bind="systemFieldAttrs('assetAssignment', 'note')"
                                 hasTextBottom
                                 :textBottomInfo="forms.entity.assetInBranch.errors?.note"/>
                         </div>
@@ -186,7 +188,7 @@
                 </div>
                 <div class="fg-modal__footer">
                     <button type="button" class="fg-button fg-button--secondary" data-bs-dismiss="modal">Cerrar</button>
-                    <button type="button" class="fg-button" @click="assetInBranch()">
+                    <button type="button" class="fg-button" :disabled="assetAssignmentSaving" @click="assetInBranch()">
                         <i class="fa fa-save"></i>
                         <span class="ms-2">Guardar activo</span>
                     </button>
@@ -359,6 +361,11 @@
 </template>
 
 <script>
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {beginFormValidation} from "@System/Helpers/FormValidationDialog.js";
+import {focusValidationField} from "@/Shared/ValidationFeedback.js";
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {cursorRequest, emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
@@ -377,7 +384,7 @@ import {STATUS_BADGE_CUSTOM_ASSET_MAINTENANCE_PRIMARY} from "@System/Helpers/Mod
 
 export default {
     components: {ListOrderSelect, ResponsiveTable, TableActionsDropdown, FgEmptyState, FgSelect, FgField, FgPageHeader, SearchButton},
-    mixins: [InitialPageMixin],
+    mixins: [LatestListRequestMixin, InitialPageMixin],
     mounted: async function() {
 
         navbarItem("menu-parent-people", {addClass: "open"});
@@ -394,6 +401,7 @@ export default {
         return {
             sortDirection: "asc",
             availableSortDirection: "asc",
+            assetAssignmentSaving: false,
             lists: {
                 entity: {
                     extras: {
@@ -463,6 +471,7 @@ export default {
         };
     },
     methods: {
+        systemFieldAttrs,
         // Init
         async initParams({}) {
 
@@ -495,24 +504,34 @@ export default {
             return this.listEntity({});
         },
         async listEntity({url = null, applyFilters = false} = {}) {
-            if(applyFilters || !this.lists.entity.appliedFilters) {
-                this.lists.entity.appliedFilters = {...this.lists.entity.filters};
-            }
-
+            if(applyFilters || !this.lists.entity.appliedFilters) this.lists.entity.appliedFilters = {...this.lists.entity.filters};
             const filters = this.lists.entity.appliedFilters;
-            if(!filters.branch?.code) return;
-            const filterJson = {branch_id: filters.branch.code, sort_direction: this.sortDirection};
-
+            if(!filters.branch?.code) {
+                this.entityListRequest?.cancel();
+                this.lists.entity.records = emptyCursorPagination();
+                this.lists.entity.extras.loading = false;
+                this.lists.entity.extras.hasCursor = false;
+                return;
+            }
+            const ticket = this.beginEntityListRequest();
+            const request = cursorRequest(this.lists.entity.extras.route, applyFilters ? null : url, {
+                pagination: "cursor", per_page: 10, branch_id: filters.branch.code, sort_direction: this.sortDirection
+            });
+            this.lists.entity.extras.hasCursor = Boolean(request.data.cursor);
             this.lists.entity.extras.loading = true;
             this.lists.entity.extras.loadFailed = false;
-
             try {
-                this.lists.entity.records = Requests.emptyPagination();
-                const response = await Requests.get({route: url || this.lists.entity.extras.route, data: filterJson});
+                this.lists.entity.records = emptyCursorPagination();
+                const response = await Requests.get({...request, signal: ticket.signal});
+                if(!ticket.current()) return;
                 this.lists.entity.extras.loadFailed = !response?.bool;
-                if(response?.bool) this.lists.entity.records = response.data || Requests.emptyPagination();
+                if(response?.bool) this.lists.entity.records = response.data || emptyCursorPagination();
+            } catch {
+                if(ticket.current()) this.lists.entity.extras.loadFailed = true;
             } finally {
+                if(!ticket.current()) return;
                 this.lists.entity.extras.loading = false;
+                this.entityListRequest.finish(ticket);
             }
         },
         // Forms - To branch
@@ -592,7 +611,7 @@ export default {
                             Alerts.generateAlert({type: "success", msgContent: assignAssetToBranch?.data?.msg});
 
                             // el.clearForm({functionName});
-                            el.listEntity({url: `${el.lists.entity.extras.route}?page=${el.lists.entity.records?.current_page ?? 1}`});
+                            el.listEntity({});
 
                         }else {
 
@@ -663,7 +682,7 @@ export default {
                             Alerts.generateAlert({type: "success", msgContent: unassignAssetFromBranch?.data?.msg});
 
                             // el.clearForm({functionName});
-                            el.listEntity({url: `${el.lists.entity.extras.route}?page=${el.lists.entity.records?.current_page ?? 1}`});
+                            el.listEntity({});
 
                         }else {
 
@@ -719,16 +738,32 @@ export default {
         },
         async assetInBranch() {
 
+            if(this.assetAssignmentSaving) return;
+            this.assetAssignmentSaving = true;
             const functionName = "assetInBranch";
-
-            Alerts.swals({});
+            const modalId = this.forms.entity.assetInBranch.extras.modals.default.id;
+            const labels = {quantity: "Cantidad", acquisition_value: "Valor de adquisición", acquisition_date: "Fecha de adquisición", note: "Nota", status: "Estado"};
             this.formErrors({functionName, type: "clear"});
 
-            let form = Utils.cloneJson(this.forms.entity.assetInBranch.data);
+            let feedback;
+            const presentErrors = async errors => {
+                this.formErrors({functionName, type: "set", errors});
+                const result = await feedback.showErrors({errors, labels});
+                await this.$nextTick();
+                if(result?.field) focusValidationField(document.getElementById(modalId), result.field);
+            };
 
-            const validateForm = this.validateForm({functionName, form, extras: {type: "descriptive"}});
-
-            if(validateForm?.bool) {
+            try {
+                feedback = await beginFormValidation({title: "Validando asignación…"});
+                if(!feedback.active) return;
+                const form = Utils.cloneJson(this.forms.entity.assetInBranch.data);
+                const errors = systemFormLimitErrors("assetAssignment", form);
+                const validateForm = this.validateForm({functionName, form, extras: {type: "descriptive"}});
+                if(!validateForm?.bool) errors._form = validateForm?.msg || [];
+                if(Object.keys(errors).length) {
+                    await presentErrors(errors);
+                    return;
+                }
 
                 form.status = form?.status?.code;
 
@@ -739,34 +774,23 @@ export default {
                 delete form.updated_at;
                 delete form.updated_by;
 
-                let assetInBranch = await (this.isDefined({value: form.id}) ? Requests.patch({route: this.config.entity.routes.assetInBranch, data: form, id: form.id}) :
-                                                                              Requests.post({route: this.config.entity.routes.assetInBranch, data: form}));
-
-                if(Requests.valid({result: assetInBranch})) {
-
-                    Alerts.modals({type: "hide", id: this.forms.entity.assetInBranch.extras.modals.default.id});
-                    // Alerts.toastrs({type: "success", subtitle: assetInBranch?.data?.msg});
-                    // Alerts.swals({show: false});
-                    Alerts.generateAlert({type: "success", msgContent: assetInBranch?.data?.msg});
-
-                    // this.clearForm({functionName});
-                    this.listEntity({url: `${this.lists.entity.extras.route}?page=${this.lists.entity.records?.current_page ?? 1}`});
-
-                }else {
-
-                    this.formErrors({functionName, type: "set", errors: assetInBranch?.errors ?? []});
-                    Alerts.toastrs({type: "error", subtitle: assetInBranch?.data?.msg});
-                    Alerts.swals({show: false});
-
+                const result = await Requests.patch({route: this.config.entity.routes.assetInBranch, data: form, id: form.id});
+                if(Requests.valid({result})) {
+                    await feedback.close();
+                    Alerts.modals({type: "hide", id: modalId});
+                    Alerts.generateAlert({type: "success", msgContent: result.data?.msg});
+                    await this.listEntity({});
+                    return;
                 }
-
-            }else {
-
-                // this.formErrors({functionName, type: "set", errors: validateForm});
-                // Alerts.toastrs({type: "error", subtitle: this.config.messages.errorValidate});
-                // Alerts.swals({show: false});
-                Alerts.generateAlert({messages: Utils.getErrors({errors: validateForm}), msgContent: `<div class="fw-semibold mb-2">${this.config.messages.errorValidate}</div>`});
-
+                const serverErrors = result?.errors || result?.data?.errors || {};
+                if(result?.code === 422 && Object.keys(serverErrors).length) {
+                    await presentErrors(serverErrors);
+                } else {
+                    await presentErrors({_form: [result?.data?.msg || "Revisa la asignación antes de volver a guardar."]});
+                }
+            } finally {
+                await feedback?.close();
+                this.assetAssignmentSaving = false;
             }
 
         },
@@ -847,7 +871,7 @@ export default {
                     Alerts.generateAlert({type: "success", msgContent: assignToUser?.data?.msg});
 
                     this.clearForm({functionName});
-                    // this.listEntity({url: `${this.lists.entity.extras.route}?page=${this.lists.entity.records?.current_page ?? 1}`});
+                    // this.listEntity({});
 
                 }else {
 
@@ -1104,13 +1128,6 @@ export default {
                 if(!this.isDefined({value: form?.asset_id})) {
 
                     result.msg.push(`${isDescriptive ? "Activo:" : ""} ${this.config.forms.errors.labels.required}`);
-                    result.bool = false;
-
-                }
-
-                if(!Utils.isNumber({value: form?.quantity, minValue: Utils.decimalStep()})) {
-
-                    result.msg.push(`${isDescriptive ? "Cantidad:" : ""} ${this.config.forms.errors.functions.min.numeric(Utils.decimalStep())}`);
                     result.bool = false;
 
                 }

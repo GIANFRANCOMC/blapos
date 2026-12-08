@@ -12,16 +12,21 @@
         </header>
 
         <InitialLoadTransition>
-            <CatalogListSkeleton v-if="initialLoading" :kind="kind" :label="plural" show-order/>
+            <CatalogListSkeleton v-if="initialLoading" :kind="kind" :label="plural" show-order show-status/>
             <div v-else>
-                <form class="fg-filters fg-catalog-filters" role="search" :aria-label="`Buscar ${plural}`" @submit.prevent="$emit('search')">
+                <form class="fg-filters fg-catalog-filters fg-catalog-filters--status" role="search" :aria-label="`Buscar ${plural}`" @submit.prevent="$emit('search')">
                     <FgField label="Filtrar por" v-slot="{id}">
                         <FgSelect :input-id="id" v-model="filterBy" :options="filterOptions" :searchable="false" :clearable="false" :disabled="loading"/>
                     </FgField>
                     <FgField label="Búsqueda" v-slot="{id}">
-                        <div class="fg-field__control"><input :id="id" v-model="word" class="fg-input" type="search" :placeholder="placeholder" :disabled="loading" autocomplete="off"/></div>
+                        <div class="fg-field__control"><input ref="searchInput" :id="id" v-model="word" class="fg-input" type="search" :placeholder="placeholder" :disabled="loading" autocomplete="off"/></div>
                     </FgField>
-                    <FgFilterActions submit :loading="loading" @clear="clearFilters"/>
+                    <FgField label="Estado" v-slot="{id}">
+                        <FgSelect :input-id="id" v-model="status" :options="statusOptions" :clearable="false" :searchable="false" :disabled="loading"/>
+                    </FgField>
+                    <div class="fg-filter-bar__actions">
+                        <FgFilterActions submit :loading="loading" @clear="clearFilters"/>
+                    </div>
                 </form>
 
                 <div class="fg-list-heading">
@@ -37,50 +42,47 @@
                                 <span :class="{'visually-hidden': column.hideHeading}">{{ column.title }}</span>
                             </th></tr></thead>
                             <tbody role="rowgroup">
-                                <tr role="row" v-if="loading" class="fg-table__state"><td role="cell" :colspan="columns.length"><FgListLoading :label="`Buscando ${plural}…`"/></td></tr>
-                                <template v-else-if="records.data?.length">
-                                    <tr role="row" v-for="record in records.data" :key="record.id"><slot name="row" :record="record"/></tr>
-                                </template>
-                                <tr role="row" v-else class="fg-table__state">
-                                    <td role="cell" :colspan="columns.length">
-                                        <FgEmptyState :state="failed ? 'error' : 'empty'" :title="emptyTitle" :description="emptyDescription">
-                                            <div v-if="failed || emptyPage || !appliedWord" class="fg-empty__actions">
-                                                <FgButton v-if="failed" @click="$emit('retry')">Volver a intentar</FgButton>
-                                                <FgButton v-else-if="emptyPage" tone="secondary" @click="$emit('retry')">Volver al inicio</FgButton>
-                                                <template v-else>
-                                                    <FgButton icon="fa-solid fa-plus" @click="$emit('add')">{{ addLabel }}</FgButton>
-                                                    <FgButton v-if="allowImport" tone="secondary" @click="$emit('import')">Importar {{ plural }}</FgButton>
-                                                </template>
-                                            </div>
-                                        </FgEmptyState>
-                                    </td>
-                                </tr>
+                                <RecordListStateRow v-if="loading || failed || !records.data?.length" :column-count="columns.length"
+                                    :loading="loading" :failed="failed" :loading-label="`Buscando ${plural}…`"
+                                    error-title="No se pudo cargar el listado" :error-description="error || 'Revisa tu conexión y vuelve a intentar la consulta.'"
+                                    :empty-title="emptyTitle" :empty-description="emptyDescription" @retry="recover('retry')">
+                                    <template v-if="hasCursor || !hasAppliedFilters" #default>
+                                        <FgButton v-if="hasCursor" tone="secondary" @click="recover('reset')">Volver al inicio</FgButton>
+                                        <template v-else>
+                                            <FgButton icon="fa-solid fa-plus" @click="$emit('add')">{{ addLabel }}</FgButton>
+                                            <FgButton v-if="allowImport" tone="secondary" @click="$emit('import')">Importar {{ plural }}</FgButton>
+                                        </template>
+                                    </template>
+                                    <template #error-actions><FgButton v-if="hasCursor" tone="secondary" @click="recover('reset')">Volver al inicio</FgButton></template>
+                                </RecordListStateRow>
+                                <tr role="row" v-else v-for="record in records.data" :key="record.id"><slot name="row" :record="record"/></tr>
                             </tbody>
                         </table>
                     </ResponsiveTable>
                 </section>
-                <Paginator v-if="records.data?.length && !failed" :singular="singular" :plural="plural" :aria-label="`Paginación de ${plural}`" :links="records.links" :pagination="records" :loading="loading" @click-page="$emit('page', $event)"/>
+                <CursorPaginator v-if="showPagination" :singular="singular" :plural="plural" :aria-label="`Paginación de ${plural}`"
+                    :pagination="records" :loading="loading" :failed="failed" :has-cursor="hasCursor" @navigate="$emit('page', $event)" @reset="recover('reset')"/>
             </div>
         </InitialLoadTransition>
     </main>
 </template>
 
 <script setup>
-import {computed} from "vue";
+import {computed, nextTick, ref, watch} from "vue";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import ActionsDropdown from "@System/Components/Generics/ActionsDropdown.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import FgFilterActions from "@System/Components/Figma/FgFilterActions.vue";
-import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
-import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
-import Paginator from "@System/Components/Paginator.vue";
+import CursorPaginator from "@System/Components/CursorPaginator.vue";
+import RecordListStateRow from "@System/Components/Generics/RecordListStateRow.vue";
 import {showFiltersCleared} from "@System/Helpers/Alerts.js";
 import CatalogListSkeleton from "./CatalogListSkeleton.vue";
 import {catalogColumns} from "./catalogColumns.js";
+import {ALL_CATALOG_STATUSES} from "./catalogFilterOptions.js";
 
 const props = defineProps({
     kind: {type: String, required: true},
@@ -90,38 +92,59 @@ const props = defineProps({
     plural: {type: String, required: true},
     listTitle: {type: String, required: true},
     filterOptions: {type: Array, required: true},
+    statusOptions: {type: Array, required: true},
     records: {type: Object, required: true},
     placeholder: String,
     appliedWord: String,
+    appliedStatus: String,
     sortDirection: {type: String, default: "asc"},
     sortOptions: Array,
     initialLoading: Boolean,
     loading: Boolean,
     exporting: Boolean,
     failed: Boolean,
+    error: String,
+    hasCursor: Boolean,
     allowImport: {type: Boolean, default: true},
     allowExport: {type: Boolean, default: true}
 });
-defineEmits(["add", "import", "export", "search", "page", "retry", "sort"]);
+const emit = defineEmits(["add", "import", "export", "search", "page", "retry", "reset", "sort"]);
 const filterBy = defineModel("filterBy", {type: Object});
 const word = defineModel("word", {type: String});
+const status = defineModel("status", {type: Object});
 const columns = computed(() => catalogColumns[props.kind]);
 const addLabel = computed(() => `Agregar ${props.singular}`);
-const emptyPage = computed(() => Number(props.records.current_page) > 1 && !props.records.data?.length);
+const searchInput = ref(null);
+const hadPagination = ref(Boolean(props.records.data?.length));
+let recoveryPending = false;
+const showPagination = computed(() => !props.failed && (props.loading ? hadPagination.value : Boolean(props.records.data?.length)));
+watch(() => [props.loading, props.records.data?.length || 0], ([loading, count], [wasLoading, previousCount]) => {
+    hadPagination.value = loading ? Boolean(previousCount) || (wasLoading && hadPagination.value) : Boolean(count);
+    if(!loading && recoveryPending) {
+        recoveryPending = false;
+        nextTick(focusSearch);
+    }
+});
+const hasAppliedFilters = computed(() => Boolean(props.appliedWord || props.appliedStatus));
 const emptyTitle = computed(() => {
-    if (props.failed) return "No se pudo cargar el listado";
-    if (emptyPage.value) return "Esta página ya no tiene registros";
-    return props.appliedWord ? `No encontramos ${props.plural} con esta búsqueda` : `Aún no hay ${props.plural}`;
+    if (props.hasCursor) return `No hay ${props.plural} en esta página`;
+    return hasAppliedFilters.value ? `No encontramos ${props.plural} con estos filtros` : `Aún no hay ${props.plural}`;
 });
 const emptyDescription = computed(() => {
-    if (props.failed) return "Vuelve a intentar la consulta.";
-    if (emptyPage.value) return "Vuelve al inicio para consultar los registros disponibles con los filtros aplicados.";
-    return props.appliedWord ? "Prueba con otro término o limpia los filtros y pulsa Buscar." : props.allowImport ? "Agrega un registro o importa un archivo para empezar." : "Agrega un registro para empezar.";
+    if (props.hasCursor) return "Los registros pueden haber cambiado. Vuelve al inicio para continuar.";
+    return hasAppliedFilters.value ? "Ajusta los filtros o pulsa Limpiar filtros." : props.allowImport ? "Agrega un registro o importa un archivo para empezar." : "Agrega un registro para empezar.";
 });
+
+function focusSearch() { searchInput.value?.focus({preventScroll: true}); }
+function recover(action) { recoveryPending = true; emit(action); }
+defineExpose({focusSearch});
 
 function clearFilters() {
     filterBy.value = props.filterOptions[0] ?? null;
     word.value = "";
+    status.value = props.statusOptions[0] ?? ALL_CATALOG_STATUSES;
+    recoveryPending = true;
+    emit("search");
     showFiltersCleared();
 }
 </script>

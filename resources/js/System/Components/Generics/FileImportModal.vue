@@ -6,9 +6,9 @@
                 <button type="button" class="fg-button fg-button--template" :disabled="busy" @click="downloadTemplate"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"/>{{ downloadingTemplate ? 'Preparando plantilla…' : 'Plantilla Excel' }}</button>
             </section>
             <section class="fg-import__section" :aria-labelledby="fileId + '-upload'"><h3 :id="fileId + '-upload'" class="fg-section-title">{{ uploadTitle }}</h3>
-                <div class="fg-import__fields"><slot name="fields" :errors="errors" :busy="busy"/><p :id="fileId + '-help'" class="fg-help">{{ help }}</p>
+                <div class="fg-import__fields"><slot name="fields" :errors="errors" :busy="busy"/><p :id="fileId + '-help'" class="fg-help">{{ fileHelp }}</p>
                     <div class="fg-import__picker">
-                        <input :id="fileId" ref="fileInput" class="fg-sr-only" type="file" accept=".xlsx,.xls,.csv" aria-required="true" :aria-invalid="Boolean(errors.file)" :aria-describedby="fileId + '-help ' + fileId + '-status' + (errors.file ? ' ' + fileId + '-error' : '')" :disabled="busy" @change="selectFile"/>
+                        <input :id="fileId" ref="fileInput" class="fg-sr-only" type="file" :accept="acceptedExtensions" aria-required="true" :aria-invalid="Boolean(errors.file)" :aria-describedby="fileId + '-help ' + fileId + '-status' + (errors.file ? ' ' + fileId + '-error' : '')" :disabled="busy" @change="selectFile"/>
                         <label :id="fileId + '-action'" :for="fileId" class="fg-button fg-button--secondary" :aria-disabled="busy"><i class="fa-solid fa-folder-open" aria-hidden="true"/>{{ file ? 'Cambiar archivo' : 'Seleccionar archivo' }}</label>
                         <span :id="fileId + '-status'" :class="['fg-import__filename', {'fg-import__filename--selected': file}]" aria-live="polite">{{ file?.name || 'Ningún archivo seleccionado' }}</span>
                     </div>
@@ -17,7 +17,7 @@
             </section>
         </form></template>
         <template #footerClose><button type="button" class="fg-button fg-button--secondary" data-bs-dismiss="modal" :disabled="busy">Cerrar</button></template>
-        <template #footer><button type="submit" :form="modalId + '-form'" class="fg-button" :disabled="busy">{{ importing ? 'Importando ' + resource + '…' : resolvedActionLabel }}</button></template>
+        <template #footer><button type="submit" :form="modalId + '-form'" class="fg-button" :disabled="busy || fileValidation === null">{{ importing ? 'Importando ' + resource + '…' : resolvedActionLabel }}</button></template>
     </FormModal>
 
 
@@ -47,6 +47,7 @@ export default {
         importRoute: {type: String, required: true},
         templateFileName: {type: String, required: true},
         help: {type: String, default: "Usa un archivo Excel o CSV de hasta 500 registros."},
+        fileValidation: {type: Object, default: undefined},
         additionalData: {type: Object, default: () => ({})},
         requiredFields: {type: Object, default: () => ({})}
     },
@@ -62,6 +63,13 @@ export default {
         },
         fileId() {
             return `${this.modalId}-file`;
+        },
+        acceptedExtensions() {
+            return this.fileValidation?.extensions?.map(extension => "." + extension).join(",") || ".xlsx,.xls,.csv";
+        },
+        fileHelp() {
+            if(this.fileValidation === null) return "Actualiza la página para recuperar los formatos y el límite del archivo.";
+            return [this.help, this.fileValidation?.messages?.["file.max"]].filter(Boolean).join(" ");
         }
     },
     mounted() {
@@ -101,10 +109,16 @@ export default {
             }
         },
         async importRecords() {
-            if(this.busy) return;
+            if(this.busy || this.fileValidation === null) return;
 
             this.errors = {};
-            if(!this.file) this.errors.file = "Selecciona el archivo que completaste.";
+            if(!this.file) {
+                this.errors.file = this.fileValidation?.messages?.["file.required"] || "Selecciona el archivo que completaste.";
+            }else if(this.fileValidation && this.file.size > this.fileValidation.maxSizeKb * 1024) {
+                this.errors.file = this.fileValidation.messages["file.max"];
+            }else if(this.fileValidation && !this.fileValidation.extensions.includes(this.file.name.split(".").pop().toLowerCase())) {
+                this.errors.file = this.fileValidation.messages["file.mimes"];
+            }
             for(const [field, message] of Object.entries(this.requiredFields)) {
                 const value = this.additionalData[field];
                 if(value == null || value === "") this.errors[field] = message;

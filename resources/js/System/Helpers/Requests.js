@@ -3,6 +3,7 @@ import * as Alerts from "./Alerts.js";
 import * as Utils from "./Utils.js";
 import { requestRoute, generalConfig, applyGeneralConfig } from "./Constants.js";
 import {currentQueryRoute} from "./ListState.js";
+import {validateExportFile} from "./ExportFile.js";
 
 const DEFAULT_GET_TIMEOUT_MS = 20000;
 
@@ -99,7 +100,8 @@ export async function download({
     route = "",
     data = {},
     fileName = "reporte.xlsx",
-    showAlert = false
+    showAlert = false,
+    expectedFormat = null
 }) {
 
     try {
@@ -108,6 +110,7 @@ export async function download({
             params: {...data},
             responseType: "blob"
         });
+        if(expectedFormat) await validateExportFile(response.data, expectedFormat, response.headers?.["content-type"]);
         const objectUrl = window.URL.createObjectURL(response.data);
         const link = document.createElement("a");
 
@@ -146,6 +149,23 @@ export async function download({
 
     }
 
+}
+
+export async function downloadExport({format = "Excel", loadingTitle = "Preparando la exportación", successText, showAlert = true, ...request} = {}) {
+    Alerts.loading({title: loadingTitle});
+    let result;
+    try {
+        result = await download({...request, showAlert, expectedFormat: format});
+    } catch {
+        const msg = "Vuelve a intentar la descarga.";
+        result = {bool: false, data: {msg}};
+        if(showAlert) Alerts.toastrs({type: "error", title: "No se pudo preparar la exportación", subtitle: msg});
+    } finally {
+        Alerts.close();
+    }
+
+    if(result?.bool) await Alerts.showExportReady({format, text: successText});
+    return result;
 }
 
 function resolveDownloadFileName(contentDisposition, fallback) {

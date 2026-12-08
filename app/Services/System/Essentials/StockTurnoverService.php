@@ -8,6 +8,7 @@ use App\Helpers\System\{Numbers, StockStatus, Utilities};
 use App\Models\System\Catalogs\{Item};
 use App\Models\System\Organizations\{User};
 use App\Services\System\Organizations\{AccessScopeService};
+use App\Services\System\Pagination\{SystemListCursorPaginator, SystemListPagination};
 use App\Services\System\Warehouses\Inventory\{InventoryMovementService};
 use Carbon\{CarbonImmutable};
 use Illuminate\Database\Query\{Builder};
@@ -36,15 +37,17 @@ final class StockTurnoverService {
 
     }
 
-    public function report(User $user, array $filters): LengthAwarePaginator {
+    public function report(User $user, array $filters): LengthAwarePaginator|SystemListCursorPaginator {
 
         $warehouses = $this->warehouses($user, $filters);
         $outgoing = $this->netOutgoing((clone $warehouses)->select("warehouses.id"), $filters);
         $quantity = Numbers::sqlRound("stock.quantity");
         $minimum = Numbers::sqlRound("stock.minimum_stock");
         $direction = $filters["sort_direction"] ?? "priority";
+        $nameOrder = $direction === "desc" ? "desc" : "asc";
+        $priority = "CASE WHEN {$quantity} <= 0 THEN 0 WHEN {$quantity} <= {$minimum} THEN 1 ELSE 2 END";
 
-        return DB::transaction(fn(): LengthAwarePaginator => $warehouses
+        $query = $warehouses
             ->join("warehouse_items as stock", "stock.warehouse_id", "=", "warehouses.id")
             ->join("items", "items.id", "=", "stock.item_id")
             ->leftJoin("measurement_units as units", "units.id", "=", "items.measurement_unit_id")
@@ -57,15 +60,24 @@ final class StockTurnoverService {
             ->where("items.status", "active")
             ->when($filters["replenishment_only"] ?? false, fn(Builder $query) => $query
                 ->whereRaw("({$quantity} <= 0 OR {$quantity} <= {$minimum})"))
-            ->when($direction === "priority", fn(Builder $query) => $query
-                ->orderByRaw("CASE WHEN {$quantity} <= 0 THEN 0 WHEN {$quantity} <= {$minimum} THEN 1 ELSE 2 END"))
-            ->orderBy("items.name", $direction === "desc" ? "desc" : "asc")
-            ->orderBy("items.id")->orderBy("warehouses.id")
-            ->paginate(self::PER_PAGE, [
+            ->when($direction === "priority", fn(Builder $query) => $query->orderByRaw($priority))
+            ->orderBy("items.name", $nameOrder)
+            ->orderBy("items.id")->orderBy("warehouses.id");
+
+        $orders = [
+            ["column" => "items.name", "direction" => $nameOrder],
+            ["column" => "items.id", "key" => "item_id", "direction" => "asc"],
+            ["column" => "warehouses.id", "key" => "warehouse_id", "direction" => "asc"],
+        ];
+        if($direction === "priority") {
+            array_unshift($orders, ["column" => DB::raw($priority), "key" => "__cursor_priority", "direction" => "asc"]);
+        }
+
+        return DB::transaction(fn() => SystemListPagination::paginate($query, self::PER_PAGE, [
                 "stock.id", "stock.quantity", "stock.minimum_stock", "outgoing.net_outgoing",
                 "items.id as item_id", "items.name", "items.internal_code", "items.barcode", "units.abbreviation",
-                "branches.name as branch_name", "warehouses.name as warehouse_name",
-            ], "page", (int) ($filters["page"] ?? 1))
+                "branches.name as branch_name", "warehouses.name as warehouse_name", "warehouses.id as warehouse_id",
+            ], uniqueKey: "stock.id", cursorOrders: $orders, page: (int) ($filters["page"] ?? 1))
             ->through(fn(object $row): array => $this->row($row)));
 
     }

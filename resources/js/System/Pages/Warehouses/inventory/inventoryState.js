@@ -1,8 +1,11 @@
 
 import {navbarItem} from "@System/Layout/Menu.js";
+import {systemFieldAttrs, systemFormBound, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Constants from "@System/Helpers/Constants.js";
 import * as Requests from "@System/Helpers/Requests.js";
+import {cursorRequest, emptyCursorPagination, hasListCursor} from "@System/Helpers/CursorPagination.js";
 import * as Utils from "@System/Helpers/Utils.js";
 import * as Numbers from "../../../../Shared/Numbers.js";
 import * as StockStatus from "../../../../Shared/StockStatus.js";
@@ -26,6 +29,12 @@ import StockTraceabilityModal from "./StockTraceabilityModal.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
 
 const STOCK_PAGE_SIZE = 10;
+
+function inventoryPage(type, link, filters) {
+    return cursorRequest(Requests.config({entity: "stocks_management", type}), link, {
+        ...filters, pagination: "cursor", per_page: STOCK_PAGE_SIZE
+    });
+}
 const DEFAULT_TRANSFER_STATUS = "awaiting_dispatch";
 const ALL_TRANSFER_STATUSES = {code: "", label: "Todos los estados"};
 const ALL_TRANSFER_WAREHOUSES = {code: "", label: "Todos los almacenes"};
@@ -146,6 +155,7 @@ export default {
             initialLoading: true,
             initializationFailed: false,
             listError: "",
+            listHasCursor: false,
             loadingStock: false,
             loadingKardex: false,
             loadingTransfers: false,
@@ -154,12 +164,14 @@ export default {
             loadingTraceability: false,
             traceabilityProduct: null,
             traceabilityWarehouse: null,
-            traceabilityRecords: {data: [], total: 0, links: []},
+            traceabilityRecords: emptyCursorPagination(),
             traceabilityError: "",
+            traceabilityHasCursor: false,
             traceabilityRequest: 0,
             traceabilitySortDirection: "desc",
             downloadingAlerts: false,
             stockAlertsError: "",
+            alertsHaveCursor: false,
             alertProductSearch: "",
             appliedAlertProductSearch: "",
             alertMinimumStatus: STOCK_MINIMUM_OPTIONS[0],
@@ -172,17 +184,18 @@ export default {
             previewingOperation: false,
             downloadingOperation: false,
             operationFileName: "",
+            operationFileValidation: null,
             operationPreviewVersion: 0,
             savingTransfer: false,
             canOperateTransfers: false,
             focusTransferReasonAfterClose: false,
             exporting: false,
             scannedProductId: null,
-            stockRecords: {total: 0, data: []},
-            stockAlerts: {total: 0, data: []},
-            kardexRecords: {total: 0, data: []},
-            guideRecords: {total: 0, data: []},
-            transferRecords: {total: 0, data: [], links: []},
+            stockRecords: emptyCursorPagination(),
+            stockAlerts: emptyCursorPagination(),
+            kardexRecords: emptyCursorPagination(),
+            guideRecords: emptyCursorPagination(),
+            transferRecords: emptyCursorPagination(),
             filters: createInventoryFilters(),
             appliedFilters: createInventoryFilters(),
             movementForm: {
@@ -228,6 +241,8 @@ export default {
         };
     },
     methods: {
+        systemFieldAttrs,
+        systemFormBound,
         async loadInventory() {
             this.initialLoading = true;
             this.listError = "";
@@ -271,6 +286,7 @@ export default {
             this.options.transferStatuses = result.data?.config?.transfer_statuses || [];
             this.canOperateTransfers = Boolean(result.data?.config?.can_operate_transfers);
             this.canUpdateStock = Boolean(result.data?.config?.can_update_stock);
+            this.operationFileValidation = result.data?.config?.operation_file_validation || null;
             return Requests.valid({result});
         },
         async listStock({url = null} = {}) {
@@ -283,25 +299,22 @@ export default {
 
             this.loadingStock = true;
             this.listError = "";
+            this.listHasCursor = hasListCursor(url);
 
             try {
-                this.stockRecords = Requests.emptyPagination();
+                this.stockRecords = emptyCursorPagination();
 
-                const result = await Requests.get({
-                    route: url || Requests.config({entity: "stocks_management", type: "list"}),
-                    data: {
-                        warehouse_id: warehouseId,
-                        per_page: STOCK_PAGE_SIZE,
-                        product_search: productSearch,
-                        situation,
-                        sort_direction: this.sortDirection,
-                        ...this.currentStockAdvancedFilters(this.appliedFilters)
-                    }
-                });
+                const result = await Requests.get(inventoryPage("list", url, {
+                    warehouse_id: warehouseId,
+                    product_search: productSearch,
+                    situation,
+                    sort_direction: this.sortDirection,
+                    ...this.currentStockAdvancedFilters(this.appliedFilters)
+                }));
 
                 if(requestVersion !== this.requestVersion) return;
 
-                this.stockRecords = result?.bool ? result.data : Requests.emptyPagination();
+                if(result?.bool) this.stockRecords = result.data;
                 if(!result?.bool) this.listError = "No se pudieron consultar las existencias del almacén.";
             } finally {
                 if(requestVersion === this.requestVersion) this.loadingStock = false;
@@ -313,8 +326,9 @@ export default {
 
             const requestVersion = this.requestVersion;
             this.loadingAlerts = true;
+            this.alertsHaveCursor = hasListCursor(url);
             this.stockAlertsError = "";
-            this.stockAlerts = Requests.emptyPagination();
+            this.stockAlerts = emptyCursorPagination();
             Alerts.loading({message: "Consultando alertas de stock"});
 
             try {
@@ -325,17 +339,13 @@ export default {
                     this.appliedAlertMinimumStatus = "";
                 }
 
-                const result = await Requests.get({
-                    route: url || Requests.config({entity: "stocks_management", type: "alerts"}),
-                    data: {
-                        warehouse_id: warehouseId,
-                        per_page: STOCK_PAGE_SIZE,
-                        status: "open",
-                        product_search: this.appliedAlertProductSearch,
-                        minimum_status: this.appliedAlertMinimumStatus,
-                        sort_direction: this.alertSortDirection
-                    }
-                });
+                const result = await Requests.get(inventoryPage("alerts", url, {
+                    warehouse_id: warehouseId,
+                    status: "open",
+                    product_search: this.appliedAlertProductSearch,
+                    minimum_status: this.appliedAlertMinimumStatus,
+                    sort_direction: this.alertSortDirection
+                }));
 
                 if(requestVersion !== this.requestVersion || warehouseId !== this.appliedFilters.warehouse?.code) return;
 
@@ -372,14 +382,14 @@ export default {
             if(!warehouseId || !itemId || this.loadingTraceability) return;
             const sequence = ++this.traceabilityRequest;
             this.loadingTraceability = true;
-            this.traceabilityRecords = Requests.emptyPagination();
+            this.traceabilityHasCursor = hasListCursor(url);
+            this.traceabilityRecords = emptyCursorPagination();
             this.traceabilityError = "";
             Alerts.loading({message: "Consultando trazabilidad del producto"});
             try {
-                const result = await Requests.get({
-                    route: url || Requests.config({entity: "stocks_management", type: "traceability"}),
-                    data: {warehouse_id: warehouseId, item_id: itemId, per_page: STOCK_PAGE_SIZE, sort_direction: this.traceabilitySortDirection}
-                });
+                const result = await Requests.get(inventoryPage("traceability", url, {
+                    warehouse_id: warehouseId, item_id: itemId, sort_direction: this.traceabilitySortDirection
+                }));
                 if(sequence !== this.traceabilityRequest || Number(warehouseId) !== Number(this.appliedFilters.warehouse?.code)) return;
                 if(result?.bool) this.traceabilityRecords = result.data;
                 else this.traceabilityError = result?.data?.msg || "No fue posible cargar la trazabilidad.";
@@ -433,34 +443,41 @@ export default {
         },
         async downloadStockAlerts(format) {
             const warehouseId = this.appliedFilters.warehouse?.code;
-            if(!warehouseId || this.loadingAlerts || this.downloadingAlerts || !this.stockAlerts.total || !["pdf", "excel"].includes(format)) return;
+            if(!warehouseId || this.loadingAlerts || this.downloadingAlerts || !this.stockAlerts.data?.length || !["pdf", "excel"].includes(format)) return;
 
             this.downloadingAlerts = true;
-            Alerts.loading({message: `Generando ${format === "pdf" ? "PDF" : "Excel"} de alertas`});
-
-            let result;
+            const fileFormat = format === "pdf" ? "PDF" : "Excel";
 
             try {
-                result = await Requests.download({
-                    route: Requests.config({entity: "stocks_management", type: "alertsExport"}),
-                    data: {
-                        warehouse_id: warehouseId,
-                        export: format,
-                        product_search: this.appliedAlertProductSearch,
-                        minimum_status: this.appliedAlertMinimumStatus,
-                        sort_direction: this.alertSortDirection
-                    },
-                    fileName: `alertas_stock_${warehouseId}.${format === "pdf" ? "pdf" : "xlsx"}`
-                });
-            }catch(error) {
-                result = {bool: false, data: {msg: "No se pudo generar el archivo de alertas."}};
-            }finally {
-                Alerts.close();
-                this.downloadingAlerts = false;
-            }
+                Alerts.loading({message: `Generando ${fileFormat} de alertas`});
+                let result;
 
-            if(!result?.bool) {
-                Alerts.toastrs({type: "error", subtitle: result?.data?.msg || "No se pudo descargar el archivo de alertas."});
+                try {
+                    result = await Requests.download({
+                        route: Requests.config({entity: "stocks_management", type: "alertsExport"}),
+                        data: {
+                            warehouse_id: warehouseId,
+                            export: format,
+                            product_search: this.appliedAlertProductSearch,
+                            minimum_status: this.appliedAlertMinimumStatus,
+                            sort_direction: this.alertSortDirection
+                        },
+                        fileName: `alertas_stock_${warehouseId}.${format === "pdf" ? "pdf" : "xlsx"}`,
+                        expectedFormat: fileFormat
+                    });
+                }catch {
+                    result = {bool: false};
+                }finally {
+                    Alerts.close();
+                }
+
+                if(result?.bool) {
+                    await Alerts.showExportReady({format: fileFormat});
+                }else {
+                    Alerts.toastrs({type: "error", subtitle: result?.data?.msg || "No se pudo descargar el archivo de alertas."});
+                }
+            }finally {
+                this.downloadingAlerts = false;
             }
         },
         async listKardex({url = null} = {}) {
@@ -471,18 +488,16 @@ export default {
 
             this.loadingKardex = true;
             this.listError = "";
+            this.listHasCursor = hasListCursor(url);
 
             try {
-                this.kardexRecords = Requests.emptyPagination();
+                this.kardexRecords = emptyCursorPagination();
 
-                const result = await Requests.get({
-                    route: url || Requests.config({entity: "stocks_management", type: "movements"}),
-                    data: filters
-                });
+                const result = await Requests.get(inventoryPage("movements", url, filters));
 
                 if(requestVersion !== this.requestVersion) return;
 
-                this.kardexRecords = result?.bool ? result.data : Requests.emptyPagination();
+                if(result?.bool) this.kardexRecords = result.data;
                 if(!result?.bool) this.listError = "No se pudieron consultar los movimientos del almacén.";
             } finally {
                 if(requestVersion === this.requestVersion) this.loadingKardex = false;
@@ -502,18 +517,16 @@ export default {
 
             this.loadingGuides = true;
             this.listError = "";
+            this.listHasCursor = hasListCursor(url);
 
             try {
-                this.guideRecords = Requests.emptyPagination();
+                this.guideRecords = emptyCursorPagination();
 
-                const result = await Requests.get({
-                    route: url || Requests.config({entity: "stocks_management", type: "guides"}),
-                    data: filters
-                });
+                const result = await Requests.get(inventoryPage("guides", url, filters));
 
                 if(requestVersion !== this.requestVersion) return;
 
-                this.guideRecords = result?.bool ? result.data : Requests.emptyPagination();
+                if(result?.bool) this.guideRecords = result.data;
                 if(!result?.bool) this.listError = "No se pudieron consultar las guías del almacén.";
             } finally {
                 if(requestVersion === this.requestVersion) this.loadingGuides = false;
@@ -523,12 +536,12 @@ export default {
             const requestVersion = ++this.requestVersion;
             this.loadingTransfers = true;
             this.listError = "";
-            this.transferRecords = Requests.emptyPagination();
+            this.listHasCursor = hasListCursor(url);
+            this.transferRecords = emptyCursorPagination();
 
             try {
                 const result = await Requests.get({
-                    route: url || Requests.config({entity: "stocks_management", type: "transfers"}),
-                    data: this.currentReportFilters(),
+                    ...inventoryPage("transfers", url, this.currentReportFilters()),
                     showAlert: true
                 });
 
@@ -584,20 +597,23 @@ export default {
             this.loadingTraceability = false;
             this.traceabilityProduct = null;
             this.traceabilityWarehouse = null;
-            this.traceabilityRecords = {data: [], total: 0, links: []};
+            this.traceabilityRecords = emptyCursorPagination();
             this.traceabilityError = "";
+            this.traceabilityHasCursor = false;
             this.loadingStock = false;
             this.loadingKardex = false;
             this.loadingTransfers = false;
             this.loadingAlerts = false;
             this.stockAlertsError = "";
+            this.alertsHaveCursor = false;
             this.loadingGuides = false;
             this.scannedProductId = null;
-            this.stockRecords = {total: 0, data: []};
-            this.stockAlerts = {total: 0, data: []};
-            this.kardexRecords = {total: 0, data: []};
-            this.guideRecords = {total: 0, data: []};
-            this.transferRecords = Requests.emptyPagination();
+            this.listHasCursor = false;
+            this.stockRecords = emptyCursorPagination();
+            this.stockAlerts = emptyCursorPagination();
+            this.kardexRecords = emptyCursorPagination();
+            this.guideRecords = emptyCursorPagination();
+            this.transferRecords = emptyCursorPagination();
         },
         listCurrentView({url = null} = {}) {
             if(this.activeView === "stock") return this.listStock({url});
@@ -656,22 +672,35 @@ export default {
         async exportCurrentView() {
             if((this.activeView !== "transfers" && !this.appliedFilters.warehouse?.code) || this.exporting || this.isCurrentViewLoading) return;
 
-            const confirmed = await Alerts.confirmDownload({resource: `el reporte de ${this.currentView.title.toLocaleLowerCase("es")}`});
-
-            if(!confirmed || this.isCurrentViewLoading) return;
-
             this.exporting = true;
-            Alerts.swals({type: "loading", message: "Preparando reporte"});
-            const result = await Requests.download({
-                route: this.config.entity.routes.export,
-                data: {...this.currentReportFilters(), view: this.activeView},
-                fileName: `inventario_${this.activeView}.xlsx`
-            });
-            this.exporting = false;
-            Alerts.swals({show: false});
 
-            if(!result?.bool) {
-                Alerts.toastrs({type: "error", subtitle: result?.data?.msg || "No se pudo descargar el reporte."});
+            try {
+                const confirmed = await Alerts.confirmDownload({resource: `el reporte de ${this.currentView.title.toLocaleLowerCase("es")}`});
+                if(!confirmed || this.isCurrentViewLoading) return;
+
+                Alerts.loading({message: "Preparando reporte"});
+                let result;
+
+                try {
+                    result = await Requests.download({
+                        route: this.config.entity.routes.export,
+                        data: {...this.currentReportFilters(), view: this.activeView},
+                        fileName: `inventario_${this.activeView}.xlsx`,
+                        expectedFormat: "Excel"
+                    });
+                }catch {
+                    result = {bool: false};
+                }finally {
+                    Alerts.close();
+                }
+
+                if(result?.bool) {
+                    await Alerts.showExportReady({format: "Excel"});
+                }else {
+                    Alerts.toastrs({type: "error", subtitle: result?.data?.msg || "No se pudo descargar el reporte."});
+                }
+            }finally {
+                this.exporting = false;
             }
         },
         newOperationItem(product = null) {
@@ -701,7 +730,7 @@ export default {
 
             if(!this.canConfigureMovement) return;
 
-            if(this.movementForm.items.length < 100) {
+            if(this.movementForm.items.length < systemFormBound("inventoryOperation", "items", "maxItems")) {
                 this.disposeInventoryModalTooltips("inventoryMovementModal");
                 this.movementForm.items.push(this.newOperationItem());
                 this.refreshInventoryModalTooltips("inventoryMovementModal");
@@ -777,6 +806,12 @@ export default {
         },
         async previewOperation(file) {
             if(!file || !this.movementForm.operation?.code || !this.movementForm.warehouse?.code) return;
+
+            const fileRules = this.operationFileValidation;
+            if(fileRules && file.size > fileRules.maxSizeKb * 1024) {
+                await this.presentInventoryErrors({file: [fileRules.maxSizeMessage]}, "inventoryMovementModal");
+                return;
+            }
 
             const warehouseId = this.movementForm.warehouse.code;
             const operationCode = this.movementForm.operation.code;
@@ -878,16 +913,12 @@ export default {
         async saveMovement() {
             if(this.savingMovement || this.confirmingMovement || this.previewingOperation || !this.movementForm.warehouse?.code || !this.movementForm.items.length) return;
 
-            this.movementErrors = {};
+            this.movementErrors = systemFormLimitErrors("inventoryOperation", this.movementForm);
             const operation = this.movementForm.operation;
             const amountField = this.movementAmountField;
 
             if(!operation?.code) {
                 this.movementErrors.operation = ["Selecciona un tipo de operación."];
-            }
-
-            if(!this.movementForm.reason?.trim()) {
-                this.movementErrors.reason = ["Campo obligatorio."];
             }
 
             this.movementForm.items.forEach((item, index) => {
@@ -898,11 +929,7 @@ export default {
             });
 
             if(Object.keys(this.movementErrors).length) {
-                Alerts.showMessage({
-                    type: "warning",
-                    title: "Revisa la operación",
-                    text: "Selecciona un tipo de operación y completa el motivo, los productos y sus cantidades antes de continuar."
-                });
+                await this.presentInventoryErrors(this.movementErrors, "inventoryMovementModal");
                 return;
             }
 
@@ -946,12 +973,8 @@ export default {
             }
 
             this.movementErrors = result?.errors || result?.data?.errors || {};
-            Alerts.generateAlert({
-                type: "error",
-                messages: Object.values(this.movementErrors).flat().length
-                    ? Object.values(this.movementErrors).flat()
-                    : [result?.data?.msg || "No se pudo registrar la operación."]
-            });
+            if(Object.keys(this.movementErrors).length) await this.presentInventoryErrors(this.movementErrors, "inventoryMovementModal");
+            else Alerts.generateAlert({type: "error", msgContent: result?.data?.msg || "No se pudo registrar la operación."});
         },
         newTransferItem() {
             return {
@@ -997,7 +1020,7 @@ export default {
 
             if(!this.canConfigureTransfer || this.savingTransfer) return;
 
-            if(this.transferForm.items.length < 100) {
+            if(this.transferForm.items.length < systemFormBound("inventoryTransfer", "items", "maxItems")) {
                 this.disposeInventoryModalTooltips("inventoryTransferModal");
                 this.transferForm.items.push(this.newTransferItem());
                 this.refreshInventoryModalTooltips("inventoryTransferModal");
@@ -1067,7 +1090,11 @@ export default {
         async saveTransfer() {
             if(this.savingTransfer || !this.canConfigureTransfer || !this.transferForm.items.length || this.hasTransferQuantityOverStock) return;
 
-            this.transferErrors = {};
+            this.transferErrors = systemFormLimitErrors("inventoryTransfer", this.transferForm);
+            if(Object.keys(this.transferErrors).length) {
+                await this.presentInventoryErrors(this.transferErrors, "inventoryTransferModal");
+                return;
+            }
             this.savingTransfer = true;
             Alerts.swals({type: "loading", message: "Registrando traslado"});
             const result = await Requests.post({
@@ -1096,12 +1123,11 @@ export default {
 
             this.transferErrors = result?.errors ?? result?.data?.errors ?? {};
             this.loadTransferAvailability(this.transferAvailabilityQuery);
-            Alerts.generateAlert({
-                type: "error",
-                messages: Object.values(this.transferErrors).flat().length
-                    ? Object.values(this.transferErrors).flat()
-                    : [result?.data?.msg || "No se pudo registrar el traslado."]
-            });
+            if(Object.keys(this.transferErrors).length) await this.presentInventoryErrors(this.transferErrors, "inventoryTransferModal");
+            else Alerts.generateAlert({type: "error", msgContent: result?.data?.msg || "No se pudo registrar el traslado."});
+        },
+        presentInventoryErrors(errors, modalId) {
+            return presentFormErrors({errors, modalId, labels: {reason: "Motivo", items: "Productos", file: "Plantilla", operation: "Tipo de operación", source_warehouse_id: "Almacén de origen", destination_warehouse_id: "Almacén de destino"}});
         },
         stockStatus(record) {
             const {stock_quantity: stock, minimum_stock: minimum} = record;

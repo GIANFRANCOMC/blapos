@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\System\Catalogs\Brands;
 
+use App\Services\System\Catalogs\{CatalogCursorPagination, CatalogCursorPaginator};
+
 use App\Helpers\System\{Utilities};
 use App\Models\System\Catalogs\{Brand};
 use Illuminate\Contracts\Pagination\{LengthAwarePaginator};
@@ -82,6 +84,12 @@ final class BrandService {
 
     }
 
+    public static function getCursorList(array $filters, int $perPage, int $actorId, int $sessionVersion, ?string $cursor = null): CatalogCursorPaginator {
+
+        return CatalogCursorPagination::paginate(fn() => self::getFilteredListQuery($filters), "brands", $filters, $perPage, $actorId, $sessionVersion, $cursor);
+
+    }
+
     public static function getPaginatedList(
         array $filters = [],
         int $perPage = 15
@@ -100,6 +108,10 @@ final class BrandService {
                 "items as active_subscriptions_count" => fn(Builder $items) => $items->where("status", "active")->where("type", "subscription"),
                 "products as active_items_count" => fn(Builder $products) => $products->where("status", "active"),
             ]);
+
+        if(in_array($filters["status"] ?? null, ["active", "inactive"], true)) {
+            $query->where("status", $filters["status"]);
+        }
 
         $filterBy = $filters["filter_by"] ?? null;
         $word = $filters["word"] ?? null;

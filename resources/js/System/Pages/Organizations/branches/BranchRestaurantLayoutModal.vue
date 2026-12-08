@@ -9,27 +9,27 @@
                         <FgButton v-if="canCreate" :disabled="saving || branch?.status !== 'active'" @click="editTable()">Agregar mesa</FgButton>
                     </div>
                 </header>
-                <form v-if="editor" ref="editor" class="fg-stack" @submit.prevent="save">
+                <form v-if="editor" ref="editor" class="fg-stack" novalidate @submit.prevent="save">
                     <p v-if="form.has_active_session" class="fg-help mb-0" role="status">Hay una atención en curso. Puedes corregir los datos y la ubicación; finaliza la atención para cambiar el piso, el tipo o inactivar la mesa.</p>
                     <div class="fg-branch-restaurant__fields">
-                        <div class="fg-branch-restaurant__wide" data-validation-field="name"><InputText data-validation-field="name" v-model="form.name" :title="editor === 'floors' ? 'Nombre del piso' : 'Nombre de la mesa'" maxlength="150" show-char-counter is-required has-text-bottom :text-bottom-info="errors.name" :disabled="saving"/></div>
-                        <div data-validation-field="code"><InputText data-validation-field="code" v-model="form.code" title="Código" maxlength="50" show-char-counter is-required has-text-bottom :text-bottom-info="errors.code" :disabled="saving"/></div>
+                        <div class="fg-branch-restaurant__wide" data-validation-field="name"><InputText data-validation-field="name" v-model="form.name" :title="editor === 'floors' ? 'Nombre del piso' : 'Nombre de la mesa'" v-bind="systemFieldAttrs(editor === 'floors' ? 'branchRestaurantFloors' : 'branchRestaurantTables', 'name')" show-char-counter is-required has-text-bottom :text-bottom-info="errors.name" :disabled="saving"/></div>
+                        <div data-validation-field="code"><InputText data-validation-field="code" v-model="form.code" title="Código" v-bind="systemFieldAttrs(editor === 'floors' ? 'branchRestaurantFloors' : 'branchRestaurantTables', 'code')" show-char-counter is-required has-text-bottom :text-bottom-info="errors.code" :disabled="saving"/></div>
                         <FgField label="Estado" required :error="errors.status" data-validation-field="status"><FgSelect v-model="form.status" :options="statuses" :reduce="option => option.code" :clearable="false" :searchable="false" :disabled="saving || form.has_active_session"/></FgField>
                         <template v-if="editor === 'floors'">
-                            <div data-validation-field="level_number"><InputNumber data-validation-field="level_number" v-model="form.level_number" title="Nivel" is-required :has-negative="true" :min-value="-20" :max-value="200" :decimals="0" :disabled="saving" has-text-bottom :text-bottom-info="errors.level_number"/></div>
-                            <div data-validation-field="sort_order"><InputNumber data-validation-field="sort_order" v-model="form.sort_order" title="Orden" :min-value="1" :max-value="999" :decimals="0" :disabled="saving" has-text-bottom :text-bottom-info="errors.sort_order"/></div>
+                            <div data-validation-field="level_number"><InputNumber v-model="form.level_number" title="Nivel" :has-negative="true" v-bind="systemFieldAttrs('branchRestaurantFloors', 'level_number')" :decimals="0" :disabled="saving" has-text-bottom :text-bottom-info="errors.level_number"/></div>
+                            <div data-validation-field="sort_order"><InputNumber v-model="form.sort_order" title="Orden" v-bind="systemFieldAttrs('branchRestaurantFloors', 'sort_order')" :decimals="0" :disabled="saving" has-text-bottom :text-bottom-info="errors.sort_order"/></div>
                             <RestaurantColorPicker v-model="form.background_color" class="fg-branch-restaurant__wide" label="Fondo del plano" :colors="floorColors" :disabled="saving" :error="errors.background_color" data-validation-field="background_color"/>
                         </template>
                         <template v-else>
                             <FgField label="Piso" :error="errors.service_floor_id" data-validation-field="service_floor_id"><FgSelect v-model="form.service_floor_id" :options="floorOptions" :reduce="option => option.id" :clearable="true" :searchable="false" :disabled="saving || form.has_active_session" placeholder="Sin piso"/></FgField>
                             <FgField label="Tipo" required :error="errors.station_type" data-validation-field="station_type"><FgSelect v-model="form.station_type" :options="options.stationTypes || []" :reduce="option => option.code" :clearable="false" :searchable="false" :disabled="saving || form.has_active_session"/></FgField>
-                            <div data-validation-field="capacity"><InputNumber data-validation-field="capacity" v-model="form.capacity" title="Capacidad" is-required :min-value="1" :max-value="999" :decimals="0" :disabled="saving" has-text-bottom :text-bottom-info="errors.capacity"/></div>
+                            <div data-validation-field="capacity"><InputNumber v-model="form.capacity" title="Capacidad" v-bind="systemFieldAttrs('branchRestaurantTables', 'capacity')" :decimals="0" :disabled="saving" has-text-bottom :text-bottom-info="errors.capacity"/></div>
                             <FgField label="Forma" :error="errors.shape" data-validation-field="shape"><FgSelect v-model="form.shape" :options="options.stationShapes || []" :reduce="option => option.code" :clearable="false" :searchable="false" :disabled="saving"/></FgField>
-                            <div data-validation-field="position_x"><InputNumber data-validation-field="position_x" v-model="form.position_x" title="Posición horizontal (%)" :min-value="0" :max-value="100" :decimals="2" :disabled="saving" has-text-bottom :text-bottom-info="errors.position_x"/></div>
-                            <div data-validation-field="position_y"><InputNumber data-validation-field="position_y" v-model="form.position_y" title="Posición vertical (%)" :min-value="0" :max-value="100" :decimals="2" :disabled="saving" has-text-bottom :text-bottom-info="errors.position_y"/></div>
+                            <div data-validation-field="position_x"><InputNumber v-model="form.position_x" title="Posición horizontal (%)" v-bind="systemFieldAttrs('branchRestaurantTables', 'position_x')" :decimals="2" :disabled="saving" has-text-bottom :text-bottom-info="errors.position_x"/></div>
+                            <div data-validation-field="position_y"><InputNumber v-model="form.position_y" title="Posición vertical (%)" v-bind="systemFieldAttrs('branchRestaurantTables', 'position_y')" :decimals="2" :disabled="saving" has-text-bottom :text-bottom-info="errors.position_y"/></div>
                             <RestaurantColorPicker v-model="form.color" class="fg-branch-restaurant__wide" label="Color de referencia" :colors="tableColors" :disabled="saving" :error="errors.color" data-validation-field="color"/>
                         </template>
-                        <div class="fg-branch-restaurant__wide" data-validation-field="description"><InputTextArea data-validation-field="description" v-model="form.description" title="Descripción" :rows="2" maxlength="500" has-text-bottom :text-bottom-info="errors.description" :disabled="saving"/></div>
+                        <div class="fg-branch-restaurant__wide" data-validation-field="description"><InputTextArea data-validation-field="description" v-model="form.description" title="Descripción" :rows="2" v-bind="systemFieldAttrs(editor === 'floors' ? 'branchRestaurantFloors' : 'branchRestaurantTables', 'description')" has-text-bottom :text-bottom-info="errors.description" :disabled="saving"/></div>
                     </div>
                 </form>
                 <template v-else>
@@ -62,6 +62,7 @@
     </FormModal>
 </template>
 <script>
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
 import FormModal from '@System/Components/Generics/FormModal.vue';
 import FgButton from '@System/Components/Figma/FgButton.vue';
 import FgField from '@System/Components/Figma/FgField.vue';
@@ -109,6 +110,7 @@ export default {
     watch: {allowed(value) {if(!value && this.visible) this.revoke();}},
     beforeUnmount() {this.readRequest.cancel(); this.writeRequest.cancel(); this.$refs.floorPlan?.cancelDrag();},
     methods: {
+        systemFieldAttrs,
         sameId(left, right) {return left == null || right == null ? left == null && right == null : String(left) === String(right);},
         tableCount(id) {return this.tables.filter(row => this.sameId(row.service_floor_id, id)).length;},
         typeLabel(code) {return this.options.stationTypes?.find(row => row.code === code)?.label || code;},
@@ -160,6 +162,13 @@ export default {
             try {
                 feedback = await beginFormValidation({title: layout ? 'Guardando distribución…' : (kind === 'floors' ? 'Guardando piso…' : 'Guardando mesa…'), signal: ticket.signal});
                 if(!ticket.current() || !this.allowed || !this.visible || !this.sameId(branchId, this.branch?.id) || !(form.id ? this.actions.update : this.actions.create)) return;
+                const contract = kind === 'floors' ? 'branchRestaurantFloors' : 'branchRestaurantTables';
+                const fields = layout ? ['service_floor_id', 'position_x', 'position_y'] : undefined;
+                const errors = systemFormLimitErrors(contract, form, {fields});
+                if(Object.keys(errors).length) {
+                    await this.presentErrors(errors, feedback, ticket);
+                    return;
+                }
                 const result = await saveBranchRestaurantLayout(branchId, kind, form, ticket.signal, layout);
                 if(!ticket.current() || !this.visible || !this.sameId(branchId, this.branch?.id)) return;
                 await feedback.close(); this.editor = null; this.form = {}; this.$emit('changed', branchId); Alerts.toastrs({type: 'success', subtitle: result.msg || (layout ? 'Distribución guardada.' : (kind === 'floors' ? 'Piso guardado.' : 'Mesa guardada.'))});
@@ -168,9 +177,18 @@ export default {
             } catch(error) {
                 if(!ticket.current()) return;
                 const errors = error?.response?.data?.errors;
-                if(errors && typeof errors === 'object') {this.errors = errors; const result = await feedback?.showErrors({errors, labels: LABELS}); if(result?.field && ticket.current() && this.editor) {await this.$nextTick(); focusValidationField(this.$refs.editor, result.field);}}
+                if(errors && typeof errors === 'object') {await this.presentErrors(errors, feedback, ticket);}
                 else {await feedback?.close(); Alerts.toastrs({type: 'error', subtitle: error?.response?.data?.msg || error?.response?.data?.message || 'No pudimos confirmar los cambios. Revisa la distribución antes de volver a guardar.'}); if([401, 403, 404].includes(error?.response?.status)) await this.load();}
             } finally {await feedback?.close(); if(ticket.current()) {this.saving = false; this.writeRequest.finish(ticket);}}
+        },
+        async presentErrors(errors, feedback, ticket) {
+            this.errors = errors;
+            const result = await feedback?.showErrors({errors, labels: LABELS});
+            if(result?.field && ticket.current() && this.editor) {
+                this.saving = false;
+                await this.$nextTick();
+                focusValidationField(this.$refs.editor, result.field);
+            }
         },
         revoke() {this.readRequest.cancel(); this.writeRequest.cancel(); this.$refs.floorPlan?.cancelDrag(); this.saving = false; this.loading = false; this.floors = []; this.tables = []; this.actions = emptyActions(); this.options = {}; this.editor = null; this.form = {}; this.errors = {}; Alerts.modals({type: 'hide', id: this.modalId});},
         closing(event) {if(this.saving) {event?.preventDefault(); return;} this.readRequest.cancel(); this.$refs.floorPlan?.cancelDrag(); this.loading = false;},

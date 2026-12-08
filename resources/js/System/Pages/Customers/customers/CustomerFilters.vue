@@ -3,7 +3,7 @@
         <FgField label="Buscar por" v-slot="{id}">
             <FgSelect :input-id="id" :model-value="filters.filter_by" :options="fields" :clearable="false" :searchable="false" @update:model-value="update('filter_by', $event)"/>
         </FgField>
-        <SearchInput ref="search" title="Búsqueda" :model-value="filters.word" :placeholder="placeholder" :maxlength="255" @update:model-value="update('word', $event)" @search="$emit('search')"/>
+        <SearchInput ref="search" title="Búsqueda" :model-value="filters.word" :placeholder="placeholder" v-bind="systemFieldAttrs('customerDirectoryFilters', 'word')" @update:model-value="update('word', $event)" @search="$emit('search')"/>
         <FgField label="Estado" v-slot="{id}">
             <FgSelect :input-id="id" :model-value="filters.status" :options="statuses" :clearable="false" :searchable="false" @update:model-value="update('status', $event)"/>
         </FgField>
@@ -18,6 +18,7 @@ import FgField from "@System/Components/Figma/FgField.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgFilterActions from "@System/Components/Figma/FgFilterActions.vue";
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
+import {systemFieldAttrs} from "@System/Helpers/SystemFormLimits.js";
 const props = defineProps({filters: {type: Object, required: true}, fields: Array, statuses: Array, loading: Boolean, allowContact: {type: Boolean, default: true}});
 const emit = defineEmits(["update:filters", "search", "clear"]);
 const search = ref(null);

@@ -107,4 +107,6 @@ Para entradas biométricas, el dispositivo y `device_user_id` deben resolver una
 
 El encabezado concentra el registro y el modo público. Los filtros quedan visibles en dos columnas en móvil y se aplican al pulsar Buscar. El listado y el CSV comparten sucursal, cliente, estado y fechas aplicadas. El filtro Hasta usa el parámetro existente `end_date`. Si se deja vacío, la consulta queda abierta. La tabla presenta cliente, sucursal, ingreso, salida, origen, estado y menú de acciones. En móvil, los mismos registros se muestran como tarjetas.
 
+La tabla navega hasta diez asistencias por página con **Anterior** y **Siguiente**. El CSV abarca los resultados de los filtros aplicados con su límite de exportación habitual.
+
 El resumen de actividad se expande después del listado y agrupa los registros de la página visible por estado y franja horaria. El registro manual, la cámara, el lector y el modo público usan el modal FG. La fecha se presenta como referencia de solo lectura y el contrato de alta y salida se conserva. [Asistencias de clientes en Figma](https://www.figma.com/design/2ceKgscx8nuls2K5a32v4k?node-id=1-445).

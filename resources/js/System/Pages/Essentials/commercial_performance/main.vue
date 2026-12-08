@@ -19,13 +19,14 @@
             <FgEmptyState v-else-if="initFailed" title="No se pudieron cargar los filtros" description="Vuelve a intentar para consultar las ventas.">
                 <FgButton tone="secondary" @click="initialize">Volver a intentar</FgButton>
             </FgEmptyState>
-            <form v-else class="fg-filters fg-filter-grid fg-filter-grid--analytics" role="search"
+            <form v-else ref="filtersForm" class="fg-filters fg-filter-grid fg-filter-grid--analytics" role="search" novalidate
                 aria-label="Filtrar rendimiento comercial" @submit.prevent="search()">
                 <FgField :data-validation-field="field.key" v-for="field in dates" :key="field.key" :label="field.label" :error="errors[field.key]"
                     class="fg-filter-grid__field fg-filter-grid__field--compact" v-slot="{id, invalid, describedBy}">
                     <div class="fg-field__control" :class="{'is-invalid': invalid}">
                         <input :id="id" v-model="draft[field.key]" type="date" class="fg-input"
-                            :aria-invalid="invalid || undefined" :aria-describedby="describedBy" :disabled="loading" required/>
+                            :min="periodField(field.key).min" :max="periodField(field.key).max" :required="periodField(field.key).isRequired"
+                            :aria-invalid="invalid || undefined" :aria-describedby="describedBy" :disabled="loading"/>
                     </div>
                 </FgField>
                 <FgField data-validation-field="branch_id" :label="filterLabels[2]" :error="errors.branch_id" class="fg-filter-grid__field">
@@ -100,8 +101,8 @@
                         </tbody>
                     </table>
                 </ResponsiveTable>
-                <Paginator v-if="!initialLoading && !failed && !Object.keys(errors).length" :links="records.links" :pagination="records"
-                    :loading="loading" @click-page="goToPage"/>
+                <Paginator v-if="!initialLoading && !Object.keys(errors).length" cursor aria-label="Paginación del rendimiento comercial"
+                    :pagination="records" :loading="loading" :failed="failed" :has-cursor="hasCursor" @click-page="goToPage"/>
             </section>
         </template>
     </main>
@@ -122,7 +123,10 @@ import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransi
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import Paginator from "@System/Components/Paginator.vue";
 import {showFiltersCleared} from "@System/Helpers/Alerts.js";
-import {emptyPagination, get} from "@System/Helpers/Requests.js";
+import {get} from "@System/Helpers/Requests.js";
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
+import {cursorRequest, emptyCursorPagination, hasListCursor} from "@System/Helpers/CursorPagination.js";
 import PerformanceChart from "./PerformanceChart.vue";
 
 const props = defineProps({paramsUrl: {type: String, required: true}, listUrl: {type: String, required: true}});
@@ -137,13 +141,16 @@ const applied = shallowRef(null);
 const sortDirection = ref("asc");
 const branches = shallowRef([]);
 const types = shallowRef([]);
-const records = shallowRef(emptyPagination());
+const records = shallowRef(emptyCursorPagination());
 const evolution = shallowRef(null);
 const errors = shallowRef({});
+const filtersForm = ref(null);
+const periodField = field => systemFieldAttrs("analyticsPeriod", field, {values: draft});
 const initialLoading = ref(true);
 const initFailed = ref(false);
 const loading = ref(false);
 const failed = ref(false);
+const hasCursor = ref(false);
 const failureMessage = ref("");
 let lastQuery;
 
@@ -193,43 +200,48 @@ function clearFilters() {
 
 function search() {
     if (loading.value) return;
+    errors.value = systemFormLimitErrors("analyticsPeriod", draft);
+    if (Object.keys(errors.value).length) return presentFormErrors({errors: errors.value, root: filtersForm.value, description: "Corrige los filtros para realizar la búsqueda."});
     applied.value = {...draft};
-    return query(1, true);
+    return query(null, true);
 }
 
 function goToPage({url}) {
     if (loading.value) return;
-    const page = new URL(url, props.listUrl).searchParams.get("page");
-    if (page) return query(page, false);
+    return query(url, !evolution.value);
 }
 
 function changeSort(direction) {
     if (loading.value || !applied.value || sortDirection.value === direction) return;
     sortDirection.value = direction;
-    return query(1, !evolution.value);
+    return query(null, !evolution.value);
 }
 
 function retry() {
-    if (!loading.value && lastQuery) return query(lastQuery.page, lastQuery.includeEvolution);
+    if (!loading.value && lastQuery) return query(lastQuery.url, lastQuery.includeEvolution);
 }
 
-async function query(page, includeEvolution) {
-    lastQuery = {page, includeEvolution};
-    records.value = emptyPagination();
+async function query(url, includeEvolution) {
+    lastQuery = {url, includeEvolution};
+    hasCursor.value = hasListCursor(url);
+    records.value = emptyCursorPagination();
     if (includeEvolution) evolution.value = null;
     errors.value = {};
     failed.value = false;
     loading.value = true;
 
     const {from, to, branch_id, type} = applied.value;
-    const response = await get({
-        route: props.listUrl,
-        data: {from, to, branch_id: branch_id === all ? null : branch_id, type: type === all ? null : type, page, include_evolution: includeEvolution ? 1 : 0, sort_direction: sortDirection.value},
-    });
+    const response = await get(cursorRequest(props.listUrl, url, {
+        from, to, branch_id: branch_id === all ? null : branch_id, type: type === all ? null : type,
+        pagination: "cursor", include_evolution: includeEvolution ? 1 : 0, sort_direction: sortDirection.value,
+    }));
     if (response.bool) {
         records.value = response.data.data.items;
         if (includeEvolution) evolution.value = response.data.data.evolution;
-    } else if (response.code === 422 && response.data.errors) {
+    } else if (response.code === 422 && response.data?.errors?.cursor) {
+        failed.value = true;
+        failureMessage.value = response.data.errors.cursor[0];
+    } else if (response.code === 422 && response.data?.errors) {
         errors.value = response.data.errors;
     } else {
         failed.value = true;

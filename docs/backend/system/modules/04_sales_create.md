@@ -16,6 +16,7 @@ Permite crear una venta con productos, servicios o membresias. Una venta puede g
 
 ## Reglas
 
+- Venta, POS venta, entregas, reembolsos y cotizaciones reflejan los límites de sus FormRequest con `TransactionFormLimits`. Los campos de texto cuentan puntos de código Unicode y el diálogo de validación conserva el borrador. La precisión de importes y cantidades sigue la configuración de la empresa.
 - Debe existir almacen para la sucursal.
 - El correlativo se genera por serie.
 - El total se calcula desde detalles.
@@ -219,4 +220,4 @@ Validación: `PointOfSaleBootstrapPermissionTest`, `PointOfSaleNavigationTest` y
 
 ## Imágenes del catálogo en POS
 
-El selector de POS venta recibe la galería desde `items.image_urls`. La portada acompaña la identificación de cada ítem. La ficha permite recorrer los enlaces y muestra la imagen predeterminada según el tipo cuando la galería está vacía o el enlace no carga. Una receta activa identifica al ítem como platillo para elegir su portada. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)
+El selector de POS venta recibe la galería desde `items.image_urls`. La portada acompaña la identificación de cada ítem. La ficha permite recorrer los enlaces en un marco cuadrado y muestra la imagen predeterminada según el tipo cuando la galería está vacía o el enlace no carga. Una receta activa identifica al ítem como platillo para elegir su portada. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)

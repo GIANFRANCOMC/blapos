@@ -1,6 +1,6 @@
 <template>
     <InventoryListing ref="inventoryListing" :page="page" v-model:filters="filters" :options="listingOptions"
-        :initial-loading="initialLoading" :loading="isCurrentViewLoading" :records="currentRecords"
+        :initial-loading="initialLoading" :loading="isCurrentViewLoading" :records="currentRecords" :has-cursor="listHasCursor"
         :exporting="exporting" :applied-filters="appliedFilters" :sort-direction="sortDirection" :sort-options="inventorySortOptions" :applied-warehouse="Boolean(appliedFilters.warehouse?.code)" :error="listError"
         @sort="changeInventorySort" @search="searchCurrentView" @clear="clearFilters" @export="exportCurrentView" @page="listCurrentView" @retry="retryInventoryList">
         <template #actions>
@@ -46,6 +46,7 @@
         :has-search="Boolean(appliedAlertProductSearch || appliedAlertMinimumStatus)"
         :downloading="downloadingAlerts"
         :loading="loadingAlerts"
+        :has-cursor="alertsHaveCursor"
         :can-edit="canUpdateStock"
         :error="stockAlertsError"
         @page="listStockAlerts"
@@ -60,6 +61,7 @@
         :warehouse="traceabilityWarehouse"
         :records="traceabilityRecords"
         :loading="loadingTraceability"
+        :has-cursor="traceabilityHasCursor"
         :sort-direction="traceabilitySortDirection"
         :error="traceabilityError"
         :formatters="{formatDate, movementTypeLabel, originLabel}"
@@ -88,21 +90,21 @@
                     </FgField>
                 </div>
                 <p v-if="movementForm.operation" class="fg-inventory-notice" aria-live="polite">{{ inventoryOperationEffect }}</p>
-                <InputText v-model.trim="movementForm.reason" :disabled="!canConfigureMovement || savingMovement" title="Motivo"
-                    placeholder="Describe por qué se realiza la operación" maxlength="100" show-char-counter is-required has-text-bottom
+                <InputText v-model.trim="movementForm.reason" v-bind="systemFieldAttrs('inventoryOperation', 'reason')" data-validation-field="reason" :disabled="!canConfigureMovement || savingMovement" title="Motivo"
+                    placeholder="Describe por qué se realiza la operación" is-required has-text-bottom
                     :text-bottom-info="movementErrors.reason || []"/>
 
                 <section class="fg-stack" aria-labelledby="inventoryOperationItemsTitle">
                     <h3 id="inventoryOperationItemsTitle" class="fg-section-title">Productos incluidos <span class="fg-required" aria-hidden="true">*</span></h3>
                     <div v-if="movementForm.operation" class="fg-field">
-                        <TemplateFilePicker :key="movementForm.operation.code" id="operationFile"
+                        <TemplateFilePicker :key="movementForm.operation.code" id="operationFile" data-validation-field="file" :accept="operationFileValidation?.accept"
                             :template-href="operationTemplateUrl" :file-name="operationFileName" :busy="previewingOperation || downloadingOperation"
                             :busy-text="downloadingOperation ? 'Generando plantilla…' : 'Revisando archivo…'"
                             :download-disabled="!operationTemplateUrl || !canConfigureMovement || downloadingOperation || previewingOperation"
                             :upload-disabled="!canConfigureMovement || previewingOperation || downloadingOperation || savingMovement"
                             described-by="operationFileHelp" @download="downloadOperationTemplate" @select="previewOperation"/>
                         <small id="operationFileHelp" class="fg-help">
-                            Plantilla para {{ movementForm.operation.label.toLocaleLowerCase("es") }}. Solo se cargarán las filas con {{ operationAmountLabel.toLocaleLowerCase("es") }}. Máximo 100 productos.
+                            Plantilla para {{ movementForm.operation.label.toLocaleLowerCase("es") }}. Solo se cargarán las filas con {{ operationAmountLabel.toLocaleLowerCase("es") }}. Máximo {{ systemFormBound("inventoryOperation", "items", "maxItems") }} productos.
                         </small>
                         <small v-if="operationFileName" class="fg-help" role="status">{{ movementForm.items.length }} productos listos para revisar antes de guardar.</small>
                     </div>
@@ -157,7 +159,7 @@
         </template>
         <template #footer>
             <div class="fg-inventory-dialog-actions">
-                <FgButton tone="secondary" :disabled="savingMovement || previewingOperation || !canConfigureMovement || movementForm.items.length >= 100" @click="addMovementItem">Agregar producto</FgButton>
+                <FgButton tone="secondary" :disabled="savingMovement || previewingOperation || !canConfigureMovement || movementForm.items.length >= systemFormBound('inventoryOperation', 'items', 'maxItems')" @click="addMovementItem">Agregar producto</FgButton>
                 <FgButton :loading="savingMovement" :disabled="confirmingMovement || previewingOperation || !movementForm.warehouse?.code || !movementForm.items.length" @click="saveMovement">Guardar operación</FgButton>
             </div>
         </template>

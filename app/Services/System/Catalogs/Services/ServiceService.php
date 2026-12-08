@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\System\Catalogs\Services;
 
+use App\Services\System\Catalogs\{CatalogCursorPagination, CatalogCursorPaginator};
+
 use App\Helpers\System\{Numbers, TranslationHelper, Utilities};
 use App\Models\System\Catalogs\{Item};
 use App\Services\System\Catalogs\Categories\{CategoryItemService};
@@ -348,6 +350,12 @@ class ServiceService {
 
     }
 
+    public static function getCursorList(array $filters, int $perPage, int $actorId, int $sessionVersion, ?string $cursor = null): CatalogCursorPaginator {
+
+        return CatalogCursorPagination::paginate(fn() => self::getFilteredListQuery($filters), "services", $filters, $perPage, $actorId, $sessionVersion, $cursor);
+
+    }
+
     /**
      * Get paginated list of records with filters
      *
@@ -373,6 +381,10 @@ class ServiceService {
             ->with($relations);
 
         // Apply filters
+
+        if(in_array($filters["status"] ?? null, ["active", "inactive"], true)) {
+            $query->where("status", $filters["status"]);
+        }
 
         $filterBy = $filters["filter_by"] ?? null;
 

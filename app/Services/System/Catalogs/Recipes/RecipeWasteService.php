@@ -8,9 +8,11 @@ use App\Helpers\System\{Numbers, Utilities};
 use App\Models\System\Catalogs\{Item, RecipeDish, RecipeWasteRecord};
 use App\Models\System\Warehouses\{Warehouse, WarehouseItem};
 use App\Services\System\Warehouses\Inventory\{InventoryMovementService};
+use App\Services\System\Pagination\SystemListPagination;
 use Carbon\{Carbon};
 use DomainException;
 use Illuminate\Contracts\Pagination\{LengthAwarePaginator};
+use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Facades\{DB};
 
 final class RecipeWasteService {
@@ -19,9 +21,9 @@ final class RecipeWasteService {
         array $filters,
         int $perPage,
         ?array $allowedWarehouseIds = null
-    ): LengthAwarePaginator {
+    ): LengthAwarePaginator|CursorPaginator {
 
-        return RecipeWasteRecord::query()
+        $query = RecipeWasteRecord::query()
             ->with(["recipe.item", "warehouse.branch", "item", "inventoryMovement", "createdBy"])
             ->when($allowedWarehouseIds !== null, fn($query) => $query->whereIn("warehouse_id", $allowedWarehouseIds))
             ->when($filters["recipe_dish_id"] ?? null, fn($query, $id) => $query->where("recipe_dish_id", $id))
@@ -29,8 +31,8 @@ final class RecipeWasteService {
             ->when($filters["item_id"] ?? null, fn($query, $id) => $query->where("item_id", $id))
             ->when($filters["date_from"] ?? null, fn($query, $date) => $query->where("occurred_at", ">=", Utilities::startOfDay($date)))
             ->when($filters["date_to"] ?? null, fn($query, $date) => $query->where("occurred_at", "<=", Utilities::endOfDay($date)))
-            ->latest("occurred_at")
-            ->paginate($perPage);
+            ->latest("occurred_at");
+        return SystemListPagination::paginate($query, $perPage);
 
     }
 

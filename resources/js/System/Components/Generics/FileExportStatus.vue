@@ -3,7 +3,7 @@
         <p class="fg-file-export__message" role="status" aria-live="polite" aria-atomic="true"><strong>{{ title }}</strong><span v-if="details">{{ details }}</span></p>
         <div class="fg-file-export__actions">
             <a v-if="progress.sessionExpired" class="fg-button fg-button--secondary" href="/login">Volver a ingresar</a>
-            <a v-else-if="downloadUrl" class="fg-button" :href="downloadUrl">Descargar {{ format }}</a>
+            <a v-else-if="downloadUrl" ref="downloadLink" class="fg-button" :href="downloadUrl">Descargar {{ format }}</a>
             <FgButton v-if="active && !progress.sessionExpired && !progress.forbidden" tone="secondary" :disabled="progress.pending === 'cancelling'" @click="$emit('cancel')">{{ progress.pending === 'cancelling' ? 'Cancelando…' : 'Cancelar' }}</FgButton>
             <FgButton v-if="canRetry" tone="secondary" :disabled="Boolean(progress.pending)" @click="$emit('retry')">{{ progress.task ? 'Consultar estado' : 'Reintentar' }}</FgButton>
             <FgButton v-else-if="restartable" tone="secondary" @click="$emit('restart')">Exportar de nuevo</FgButton>
@@ -13,7 +13,7 @@
 </template>
 <script>
 import FgButton from "@System/Components/Figma/FgButton.vue";
-import {isFileExportActive} from "@System/Helpers/FileExportTask.js";
+import {isFileExportActive, isFileExportReady} from "@System/Helpers/FileExportTask.js";
 
 const numbers = new Intl.NumberFormat("es-PE");
 export default {
@@ -24,7 +24,7 @@ export default {
     computed: {
         visible() {return Boolean(this.progress.task || this.progress.pending || this.progress.error);},
         active() {return isFileExportActive(this.progress.task);},
-        downloadUrl() {return !this.progress.error && !this.progress.pending && !this.progress.sessionExpired && !this.progress.forbidden && this.progress.task?.status === "ready" ? this.progress.task.download_url : null;},
+        downloadUrl() {return isFileExportReady(this.progress) ? this.progress.task.download_url : null;},
         canRetry() {return Boolean(this.progress.error && (this.progress.task || this.progress.filters)) && !this.progress.sessionExpired && !this.progress.forbidden;},
         restartable() {return !this.progress.forbidden && !this.progress.sessionExpired && ((!this.progress.error && ["failed", "cancelled", "expired"].includes(this.progress.task?.status)) || (this.progress.error && !this.canRetry));},
         title() {
@@ -45,6 +45,15 @@ export default {
             const noun = String(this.progress.task?.rows) === "1" ? this.singular : this.plural;
             const processed = String(this.progress.task?.rows) === "1" ? " procesado" : " procesados";
             return this.progress.task ? `${rows} ${noun}${this.progress.task.status === "ready" ? "" : processed}` : "Puedes seguir trabajando en esta página.";
+        }
+    },
+    methods: {
+        focusDownload(taskId) {
+            if(this.progress.task?.id !== taskId || !this.downloadUrl) return false;
+            const link = this.$refs.downloadLink;
+            if(!link) return false;
+            link.focus({preventScroll: true});
+            return true;
         }
     }
 };

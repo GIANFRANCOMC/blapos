@@ -1,6 +1,6 @@
 <template>
     <InventoryListing ref="inventoryListing" :page="page" v-model:filters="filters" :options="listingOptions"
-        :initial-loading="initialLoading" :loading="isCurrentViewLoading" :records="currentRecords"
+        :initial-loading="initialLoading" :loading="isCurrentViewLoading" :records="currentRecords" :has-cursor="listHasCursor"
         :exporting="exporting" :applied-filters="appliedFilters" :sort-direction="sortDirection" :sort-options="inventorySortOptions" :applied-warehouse="Boolean(appliedFilters.warehouse?.code)" :error="listError"
         @sort="changeInventorySort" @search="searchCurrentView" @clear="clearFilters" @export="exportCurrentView" @page="listCurrentView" @retry="retryInventoryList">
         <tr role="row" v-for="movement in kardexRecords.data" :key="movement.id">

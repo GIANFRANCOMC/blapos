@@ -2,7 +2,7 @@
     <div class="fg-catalog-skeleton fg-skeleton" role="status" aria-live="polite" aria-busy="true" :aria-label="`Cargando ${label}`">
         <span class="fg-sr-only">Cargando {{ label }}</span>
         <div aria-hidden="true">
-            <FgSkeletonFilters/>
+            <FgSkeletonFilters :show-status="showStatus"/>
             <div class="fg-list-heading">
                 <span class="fg-catalog-skeleton__heading"><span class="fg-skeleton-line"/></span>
                 <div v-if="showOrder || kind === 'products'" class="fg-catalog-skeleton__order"><span class="fg-skeleton-line fg-catalog-skeleton__order-label"/><span class="fg-skeleton-control"><span class="fg-skeleton-line fg-catalog-skeleton__value"/></span></div>
@@ -34,7 +34,8 @@ export default {
     props: {
         kind: {type: String, required: true, validator: value => Object.prototype.hasOwnProperty.call(catalogColumns, value)},
         label: {type: String, required: true},
-        showOrder: Boolean
+        showOrder: Boolean,
+        showStatus: Boolean
     },
     computed: {
         columns() { return catalogColumns[this.kind] || []; }

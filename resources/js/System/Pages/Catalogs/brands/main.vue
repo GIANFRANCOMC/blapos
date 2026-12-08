@@ -1,5 +1,6 @@
 <template>
     <FgCatalogList
+        ref="catalogList"
         kind="brands"
         title="Marcas"
         singular="marca"
@@ -8,19 +9,25 @@
         description="Identifica las marcas que usas en tu catálogo."
         v-model:filter-by="filterByValue"
         v-model:word="filterWordValue"
+        v-model:status="entityList.filters.status"
         :filter-options="filterByOptions"
+        :status-options="statusFilterOptions"
         :placeholder="searchPlaceholder"
         :applied-word="entityList.appliedFilters?.word?.trim()"
+        :applied-status="entityList.appliedFilters?.status?.code"
         :sort-direction="sortDirection"
         :records="entityList.records"
         :initial-loading="initialLoading"
         :loading="entityList.extras.loading"
         :exporting="isExporting"
         :failed="listFailed"
+        :error="listError"
+        :has-cursor="hasListCursor"
         @search="handleSearch"
         @sort="changeSort"
         @page="listEntity"
-        @retry="listEntity({})"
+        @retry="listEntity(listRequestLink)"
+        @reset="resetListCursor"
         @add="openModal()"
         @import="openImportModal"
         @export="downloadRecords">
@@ -51,6 +58,7 @@
         template-file-name="plantilla_marcas.xlsx"
         :import-route="routeActions.import"
         :internal-code-prefix="internalCodePrefixes.brand"
+        :file-validation="options.import_validation"
         @imported="listEntity({})"/>
 
     <FormModal
@@ -59,28 +67,34 @@
         modal-class="fg-modal--editor"
         modal-size="modal-lg"
         :close-disabled="isSaving"
-        :submit-disabled="isSaving"
+        :submit-disabled="formDisabled"
         :submit-button-text="isSaving ? 'Guardando…' : isUpdate ? 'Guardar cambios' : 'Guardar marca'"
         @submit="saveEntity">
         <template #body>
             <CatalogReferenceForm v-model:tab="activeFormTab" id-prefix="brand" label="Secciones de la marca"
                 :errors="brandForm.errors" @submit="saveEntity">
+                <template #feedback>
+                    <div v-if="!referenceValidation.ready" class="fg-notice fg-notice--danger" role="alert">
+                        <p>{{ referenceValidation.error }}</p>
+                        <button type="button" class="fg-button fg-button--secondary" :disabled="loadingValidation" @click="retryValidationConfig">{{ loadingValidation ? 'Cargando…' : 'Reintentar' }}</button>
+                    </div>
+                </template>
                 <div class="fg-section-heading"><h3 class="fg-section-title">Datos de la marca</h3><span class="fg-help"><span class="fg-required">*</span> Obligatorios</span></div>
                 <div class="fg-grid">
-                    <InternalCodeInput v-model="brandForm.data.internal_code" v-bind="internalCodeInputProps(brandForm.data)" title="Código interno" is-required show-char-counter has-text-bottom :text-bottom-info="brandForm.errors?.internal_code" :disabled="isSaving" data-validation-field="internal_code">
-                        <template v-if="!isUpdate" #action><button type="button" class="fg-link" :disabled="isSaving" title="Generar un nuevo código interno para la marca" @click="generateInternalCode($event)">Generar</button></template>
+                    <InternalCodeInput v-model="brandForm.data.internal_code" v-bind="{...internalCodeInputProps(brandForm.data), ...referenceFields.internal_code.attrs}" title="Código interno" has-text-bottom :text-bottom-info="brandForm.errors?.internal_code" :disabled="formDisabled" data-validation-field="internal_code">
+                        <template v-if="!isUpdate" #action><button type="button" class="fg-link" :disabled="formDisabled" title="Generar un nuevo código interno para la marca" @click="generateInternalCode($event)">Generar</button></template>
                     </InternalCodeInput>
-                    <InputText v-model="brandForm.data.name" title="Nombre de la marca" :placeholder="placeholders.names.brand" has-text-bottom :text-bottom-info="brandForm.errors?.name" :disabled="isSaving" is-required show-char-counter maxlength="100" data-validation-field="name"/>
+                    <InputText v-model="brandForm.data.name" v-bind="referenceFields.name.attrs" title="Nombre de la marca" :placeholder="placeholders.names.brand" has-text-bottom :text-bottom-info="brandForm.errors?.name" :disabled="formDisabled" data-validation-field="name"/>
                 </div>
                 <div class="fg-grid">
-                    <InputText v-model="brandForm.data.description" title="Descripción" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="brandForm.errors?.description" :disabled="isSaving" show-char-counter maxlength="250" data-validation-field="description"/>
-                    <FgField label="Estado" required :error="brandForm.errors?.status" data-validation-field="status">
-                        <FgSelect v-model="brandForm.data.status" :options="statuses" :disabled="isSaving" :clearable="false" :searchable="false"/>
+                    <InputText v-model="brandForm.data.description" v-bind="referenceFields.description.attrs" title="Descripción" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="brandForm.errors?.description" :disabled="formDisabled" data-validation-field="description"/>
+                    <FgField label="Estado" :required="referenceFields.status.required" :error="brandForm.errors?.status" data-validation-field="status">
+                        <FgSelect v-model="brandForm.data.status" :options="statuses" :disabled="formDisabled" :clearable="false" :searchable="false"/>
                     </FgField>
                 </div>
-                <InputText v-model="brandForm.data.website_url" title="Sitio oficial" has-text-bottom :text-bottom-info="brandForm.errors?.website_url" :disabled="isSaving" placeholder="https://" maxlength="500" data-validation-field="website_url"/>
+                <InputText v-model="brandForm.data.website_url" v-bind="referenceFields.website_url.attrs" title="Sitio oficial" inputmode="url" has-text-bottom :text-bottom-info="brandForm.errors?.website_url" :disabled="formDisabled" placeholder="https://" data-validation-field="website_url"/>
                 <template #images>
-                    <CatalogImageLinks :original-value="originalImageUrls" v-model="brandForm.data.image_urls" :maximum="options.catalog_image_limit" :disabled="isSaving" :errors="brandForm.errors"/>
+                    <CatalogImageLinks :original-value="originalImageUrls" v-model="brandForm.data.image_urls" :maximum="options.catalog_image_limit" :validation="options.catalog_image_validation" :disabled="formDisabled" :errors="brandForm.errors"/>
                 </template>
             </CatalogReferenceForm>
         </template>
@@ -92,11 +106,14 @@ import CatalogRowIdentity from "@System/Components/Catalogs/CatalogRowIdentity.v
 import CatalogImageLinks from "@System/Components/Catalogs/CatalogImageLinks.vue";
 import {catalogImagesChanged, normalizeCatalogImageUrls, validateCatalogImageUrls} from "@/Shared/catalogImages.js";
 import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
+import {fetchCatalogPage, catalogQueryError, hasCatalogCursor} from "@System/Components/Catalogs/catalogDirectory.js";
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import FgCatalogList from "@System/Components/Catalogs/FgCatalogList.vue";
+import {ALL_CATALOG_STATUSES} from "@System/Components/Catalogs/catalogFilterOptions.js";
 import {downloadCatalogList} from "@System/Components/Catalogs/downloadCatalogList.js";
 import {navbarItem} from "@System/Layout/Menu.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
@@ -110,6 +127,7 @@ import {catalogFormPlaceholders} from "@System/Components/Catalogs/catalogFormPl
 import CatalogUsageBreakdown from "@System/Components/Catalogs/CatalogUsageBreakdown.vue";
 import CatalogReferenceImportModal from "@System/Components/Catalogs/References/CatalogReferenceImportModal.vue";
 import CatalogReferenceForm from "@System/Components/Catalogs/References/CatalogReferenceForm.vue";
+import {referenceValidationProjection} from "@System/Components/Catalogs/References/referenceValidation.js";
 import InternalCodeValue from "@System/Components/Catalogs/InternalCodeValue.vue";
 import FormModal from "@System/Components/Generics/FormModal.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
@@ -136,13 +154,6 @@ const MODULE = {
         description: {normalize: true},
         website_url: {normalize: true},
         status: {getCode: true}
-    },
-    validationRules: {
-        internal_code: {required: true},
-        name: {required: true},
-        description: {required: false},
-        website_url: {required: false},
-        status: {required: true}
     },
     errorLabels: {
         image_urls: "Imágenes",
@@ -186,17 +197,22 @@ export default {
         });
 
         crudModule.lists[MODULE.entity].filters.filter_by = MODULE.filters[0];
+        crudModule.lists[MODULE.entity].filters.status = ALL_CATALOG_STATUSES;
+        crudModule.lists[MODULE.entity].records = emptyCursorPagination();
         crudModule.forms[MODULE.entity].createUpdate.data = Forms.initFormData(MODULE.fields);
 
         return {
             ...crudModule,
             MODULE,
             isSaving: false,
+            loadingValidation: false,
             originalImageUrls: [],
             activeFormTab: "general",
             placeholders: catalogFormPlaceholders,
             isExporting: false,
             listFailed: false,
+            listError: "",
+            listRequestLink: null,
             sortDirection: "asc",
             initialLoading: true
         };
@@ -227,12 +243,12 @@ export default {
 
     },
     methods: {
-        async initParams() {
+        async initParams(showAlert = true) {
 
             const response = await Requests.get({
                 route: this.routeActions.initParams,
                 data: {page: "main"},
-                showAlert: true
+                showAlert
             });
 
             if(response?.data?.config) {
@@ -240,10 +256,19 @@ export default {
                 this.options.internal_code_prefixes = response.data.config.internal_code_prefixes ?? {};
                 this.options.usage_types = response.data.config.usage_types ?? [];
                 this.options.catalog_image_limit = response.data.config.catalog_image_limit ?? 10;
+                this.options.catalog_image_validation = response.data.config.catalog_image_validation;
+                this.options.import_validation = response.data.config.import_validation;
+                this.options.validation = response.data.config.validation;
             }
 
             return Requests.valid({result: response});
 
+        },
+        async retryValidationConfig() {
+            if(this.loadingValidation) return;
+            this.loadingValidation = true;
+            try { await this.initParams(false); }
+            finally { this.loadingValidation = false; }
         },
         changeSort(direction) {
             if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;
@@ -255,72 +280,33 @@ export default {
             return this.listEntity({});
         },
         async listEntity(params = null) {
+            const list = this.entityList;
             const ticket = this.beginEntityListRequest();
-
-            const emptyRecords = {total: 0, data: [], links: []};
-            const filters = (this.entityList.appliedFilters ??= {...this.entityList.filters});
-            const filterData = {
-                per_page: MODULE.perPage,
-                filter_by: filters.filter_by?.code,
-                word: filters.word,
-                sort_direction: this.sortDirection
-            };
-
-            this.entityList.extras.loading = true;
+            list.appliedFilters ??= {...list.filters};
+            this.listRequestLink = typeof params === "object" ? params?.url || null : params || null;
+            list.extras.loading = true;
             this.listFailed = false;
-            this.entityList.records = Requests.emptyPagination();
-
+            this.listError = "";
+            list.records = emptyCursorPagination();
             try {
-
-                const url = this.isDefined(params) && typeof params === "object" ? params.url : params;
-                let requestUrl = url || this.entityList.extras.route;
-                let requestData = filterData;
-
-                if(this.isDefined(url)) {
-
-                    const urlObject = new URL(url, window.location.origin);
-
-                    Object.entries(filterData).forEach(([key, value]) => {
-
-                        if(value != null) {
-
-                            urlObject.searchParams.set(key, value);
-
-                        } else {
-                            urlObject.searchParams.delete(key);
-                        }
-
-                    });
-
-                    requestUrl = `${urlObject.pathname}${urlObject.search}`;
-                    requestData = {};
-
-                }
-
-                const response = await Requests.get({
-                    route: requestUrl,
-                    data: requestData,
-                    showAlert: true, signal: ticket.signal});
-                if(!ticket.current()) return;
-
-                this.listFailed = !response?.bool;
-                this.entityList.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
-
+                const page = await fetchCatalogPage({route: list.extras.route, link: this.listRequestLink, filters: this.getListFilters(), perPage: MODULE.perPage}, ticket.signal);
+                if(ticket.current()) list.records = page;
             }catch(error) {
                 if(!ticket.current()) return;
-
                 this.listFailed = true;
-                this.entityList.records = emptyRecords;
-
+                this.listError = catalogQueryError(error);
             }finally {
                 if(!ticket.current()) return;
-
-                this.entityList.extras.loading = false;
-                this.$nextTick(() => Alerts.tooltips({}));
-
+                list.extras.loading = false;
                 this.entityListRequest.finish(ticket);
             }
-
+        },
+        async resetListCursor() {
+            await this.listEntity();
+        },
+        getListFilters() {
+            const filters = (this.entityList.appliedFilters ??= {...this.entityList.filters});
+            return {filter_by: filters.filter_by?.code, word: filters.word || "", status: filters.status?.code || null, sort_direction: this.sortDirection};
         },
         async downloadRecords() {
             if(this.isExporting) return;
@@ -329,11 +315,7 @@ export default {
                 await downloadCatalogList({
                     resource: "marcas",
                     route: this.routeActions.export,
-                    filters: {
-                        filter_by: this.entityList.appliedFilters?.filter_by?.code,
-                        word: this.entityList.appliedFilters?.word || "",
-                        sort_direction: this.sortDirection
-                    },
+                    filters: this.getListFilters(),
                     fileName: "marcas.xlsx"
                 });
             } finally {
@@ -397,7 +379,7 @@ export default {
         },
         async saveEntity() {
 
-            if(this.isSaving) return;
+            if(this.formDisabled) return;
 
             const entityForms = this.brandForm;
             this.isSaving = true;
@@ -408,15 +390,16 @@ export default {
                 entityForms.errors = {};
 
                 const formData = Utils.cloneJson(this.brandForm.data);
+                const validationData = {...this.referenceValidation.normalize(formData), ...this.internalCodePayload(formData.internal_code)};
                 const validation = Forms.validateFormData(
-                    formData,
-                    MODULE.validationRules,
+                    validationData,
+                    this.referenceValidation.rules,
                     {isDescriptive: true, errorLabels: MODULE.errorLabels}
                 );
 
                 formData.image_urls = normalizeCatalogImageUrls(formData.image_urls);
                 if(!this.isUpdate || catalogImagesChanged(formData.image_urls, this.originalImageUrls)) {
-                    Object.assign(validation.errors, validateCatalogImageUrls(formData.image_urls, this.options?.catalog_image_limit));
+                    Object.assign(validation.errors, validateCatalogImageUrls(formData.image_urls, this.options?.catalog_image_limit, this.options?.catalog_image_validation));
                 }
                 if(Object.keys(validation.errors).length) validation.bool = false;
                 if(!validation.bool) {
@@ -448,8 +431,7 @@ export default {
                         text: result.data.msg
                     });
 
-                    const page = this.entityList?.records?.current_page ?? 1;
-                    await this.listEntity({url: `${this.entityList?.extras?.route || ""}?page=${page}`});
+                    await this.listEntity();
 
                 }else {
 
@@ -489,6 +471,10 @@ export default {
         }
     },
     computed: {
+        referenceValidation() { return referenceValidationProjection(this.options?.validation, "brand", this.brandForm.data); },
+        referenceFields() { return this.referenceValidation.fields; },
+        formDisabled() { return this.isSaving || !this.referenceValidation.ready; },
+        hasListCursor() { return hasCatalogCursor(this.listRequestLink); },
         brandForm() {
 
             return this.forms[MODULE.entity].createUpdate;
@@ -503,6 +489,9 @@ export default {
 
             return this.config.entity.routes;
 
+        },
+        statusFilterOptions() {
+            return [ALL_CATALOG_STATUSES, ...this.statuses];
         },
         statuses() {
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\System\Sales;
 
+use App\Services\System\Pagination\{SystemListPagination};
 use App\Helpers\System\{Numbers};
 use App\Models\System\Organizations\{User};
 use App\Models\System\Sales\{SaleBody, SaleDelivery, SaleDeliveryEvent, SaleDeliveryEventItem, SaleDeliveryItem, SaleHeader};
@@ -186,7 +187,7 @@ final class SaleDeliveryService {
         array $filters = [],
         int $perPage = 15,
         ?int $userId = null
-    ): LengthAwarePaginator {
+    ): LengthAwarePaginator|\Illuminate\Pagination\CursorPaginator {
 
         $query = self::queryPending($filters, $userId);
         $direction = $filters["sort_direction"] ?? null;
@@ -194,7 +195,7 @@ final class SaleDeliveryService {
             $query->orderBy("status");
         }
 
-        return $query->orderBy("id", $direction === "desc" ? "desc" : "asc")->paginate($perPage);
+        return SystemListPagination::paginate($query->orderBy("id", $direction === "desc" ? "desc" : "asc"), $perPage);
 
     }
 

@@ -14,6 +14,14 @@ La interfaz autenticada utiliza un único shell Vue. Cambiar entre el listado y 
 
 Las vistas Blade anteriores de listado y detalle se eliminaron. Ninguna página autenticada debe agregar un nuevo `@vite` propio: las funcionalidades deben incorporarse al entry `resources/js/Platform/app.js` y dividirse en componentes.
 
+### Validación de formularios
+
+Los `FormRequest` de Platform y `PlatformFormFields` publican las reglas para el acceso, el perfil, la creación de clientes tenant, su estado y módulos, los avisos y los filtros de Clientes tenant y Errores HTTP. El acceso recibe sólo su propio contrato. Los controles de texto usan los mismos máximos Unicode que Laravel y cuentan caracteres en los editores. Los controles de contraseña conservan la indicación de longitud mínima cuando corresponde. Los filtros conservan sus controles compactos.
+
+Los errores de campos usan **Revisa los datos**, mantienen el borrador y enfocan el control pendiente al pulsar **Corregir datos**. Los rechazos 422 reutilizan las etiquetas y los mensajes junto a los campos. La unicidad, las credenciales y la pertenencia de avisos se comprueban en el servidor. Consulta el [contrato de validación](../patrones/FORM_VALIDATION_CONTRACT.md).
+
+El 7 de diciembre de 2026 se comprobó el límite Unicode de creación de clientes tenant a 1.280 px. A 390 px se probaron el perfil, el motivo de cambio de estado, la relación de fechas de un aviso y el rango de códigos HTTP. Se verificaron la conservación del editor y el foco de corrección. El contrato del acceso, los máximos de texto, la cantidad de módulos, los filtros y la pertenencia de avisos cuentan con pruebas automatizadas.
+
 ### Listados
 
 Clientes tenant y Errores HTTP reutilizan la tabla FG del directorio de Clientes. La cabecera, el borde, el espaciado, el alternado de filas y los estados de consulta comparten los mismos estilos. La tabla conserva el desplazamiento horizontal cuando las columnas lo requieren. En móvil, las filas pasan al formato de registros con etiquetas visibles y conservan sus datos y acciones. El encabezado y el pie de paginación quedan fuera de la superficie de la tabla. El encabezado muestra el título de los resultados y **Ordenado por**. Los botones **Buscar** conservan la lupa y la etiqueta visible.
@@ -40,8 +48,10 @@ Consulta [el contrato de acceso y consulta](../../backend/seguridad/PLATFORM_HTT
 
 ### Exportación CSV de errores
 
-`HttpErrorExport.vue` presenta una acción secundaria compacta sobre el listado y un estado local, sin overlay que bloquee filtros o paginación. Exporta todos los resultados de los **filtros aplicados**; avisa si existen cambios aún sin Buscar. El panel conserva el origen y filtros de la tarea aunque se cambie la consulta. Muestra filas procesadas y estados de preparación, listo, cancelado, vencido y fallo; no inventa porcentaje ni total.
+`HttpErrorExport.vue` presenta una acción secundaria compacta sobre el listado y un estado local que permite seguir usando los filtros y la paginación durante la preparación. Exporta todos los resultados de los **filtros aplicados** y avisa si existen cambios aún sin Buscar. El panel conserva el origen y filtros de la tarea aunque se cambie la consulta. Muestra filas procesadas y estados de preparación, listo, cancelado, vencido y fallo.
 
 `httpErrorExports.js` concentra contrato, snapshot, autorización de URL de descarga, peticiones cancelables y recuperación. Sólo guarda el UUID de tarea en `sessionStorage`; cada restauración se autoriza en backend. Los avances usan JSON pequeño y la descarga del archivo listo usa un enlace nativo del mismo origen, sin acumular el CSV en un Blob. La acción Cancelar y los reintentos conservan el foco; un archivo listo sigue disponible hasta su vencimiento para repetir una descarga.
+
+El origen central y los clientes tenant usan el mismo diálogo FG **CSV generado correctamente**. Se muestra una vez por tarea al confirmar el archivo vigente y habilitar **Descargar CSV**. Si está abierto el detalle de un error o el perfil, el aviso espera a que se cierre. **Entendido** lleva el foco al enlace. Al recargar una exportación que ya estaba lista, el panel conserva el enlace sin volver a mostrar el aviso.
 
 Las acciones mantienen sus anchos, etiquetas e iconos FG; el panel se apila en móvil y la tabla conserva su contenedor responsive. Consulta [el contrato de exportación](../../backend/seguridad/PLATFORM_HTTP_ERROR_EXPORTS.md) y [su revisión de calidad](../calidad/PLATFORM_HTTP_ERROR_EXPORTS_REVIEW.md).

@@ -127,6 +127,7 @@
             window.user     = @json($user ?? null);
             window.company  = @json($company ?? null);
             window.numericInputConfig = @json(\App\Helpers\System\Numbers::inputConfig());
+            window.systemFormLimits = {{ \Illuminate\Support\Js::from(\App\Http\Requests\System\Validation\SystemFormLimits::forClient()) }};
             window.sections = @json($navigationSections);
             window.preferences = @json($preferences ?? []);
         </script>

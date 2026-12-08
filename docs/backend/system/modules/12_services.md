@@ -53,3 +53,29 @@ Este apartado adopta los patrones aplicables de Clientes: feedback de campos, co
 ## Imágenes por enlace
 
 El editor y el listado utilizan `items.image_urls`. En alta o edición se validan el formato, los duplicados y el máximo vigente por empresa. Omitir el campo conserva la galería y enviar `[]` la vacía. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)
+
+
+## Filtro de estado · 2026-12-07
+
+- `GET /services/list` admite el parámetro opcional `status=active` o `status=inactive`, con el mismo contrato del directorio de Clientes. Omitir el parámetro, enviarlo vacío o como `null` conserva todos los estados.
+- Un estado diferente o una estructura no válida devuelve `422` con `errors.status`.
+- El estado se aplica en la consulta del catálogo junto con la búsqueda textual, antes de ordenar y paginar. Los enlaces de paginación conservan estado, búsqueda, dirección y tamaño de página.
+- `GET /services/export` usa el mismo estado, búsqueda y orden que el listado. Exporta todo el conjunto filtrado, aunque la petición incluya una página o tamaño de página.
+- El acceso mantiene los permisos de consulta y exportación del módulo y la conexión del tenant autenticado.
+
+`CatalogStatusFiltersTest` comprueba los seis listados, las combinaciones con búsqueda, ambos sentidos de orden, paginación, validación y selección completa de exportaciones. `CatalogStatusFiltersTenantIsolationTest` verifica estados opuestos con IDs locales coincidentes en dos tenants, rechaza la sesión en el tenant contrario y comprueba las exportaciones en su propia base. La regresión conserva las pruebas existentes de orden y carga/descarga de referencias, generación de hojas de Servicios/Planes y tamaños de paginación del catálogo. Las mediciones de escala siguen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).
+
+Validación del filtro de estado, 2026-12-07: 11 pruebas dirigidas y 873 assertions correctas, incluyendo aislamiento HTTP de dos tenants y selección de exportaciones. Se usaron `blapos_testing` y bases tenant temporales; esta validación no ejecutó migraciones sobre bases de operación.
+
+
+## Navegación por cursor · 2026-12-07
+
+El listado admite `pagination=cursor` con diez filas por respuesta, anterior/siguiente y los filtros de estado, texto y orden aplicados. El token está vinculado al recurso, tenant, actor, sesión y filtros, y vence en una hora. No se calcula un total global ni se usa `OFFSET`. La [guía de paginación del catálogo](../../desarrollo/CATALOG_CURSOR_PAGINATION.md) documenta respuesta, errores, controles de seguridad y cobertura de índices. Omitir el modo conserva la paginación anterior; las exportaciones existentes siguen usando el conjunto completo filtrado.
+
+Validación del cursor, 2026-12-07: `CatalogStatusFiltersTest` y `CatalogStatusFiltersTenantIsolationTest` completaron ocho pruebas y 2 281 assertions correctas en bases aisladas, sin acceder a la demo. La guía enlazada distingue la comprobación de consultas de exportación con `Excel::fake()` de una validación de archivos XLSX.
+
+## Contrato de validación del editor
+
+`services.initParams` publica `config.validation` desde la definición que comparten alta y edición. El editor usa las mismas longitudes de código, nombre y descripción que el `FormRequest`, y refleja el intervalo permitido de duración y cupos. El límite de cupos se exige cuando se habilita su control. La precisión y los topes de precios corresponden a la empresa.
+
+La importación usa `config.import_validation` para formatos y tamaño del archivo. Los límites de código, nombre, descripción y duración se mantienen en los errores de filas. El servidor conserva los controles de permisos, unicidad y pertenencia al tenant.

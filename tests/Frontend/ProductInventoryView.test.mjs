@@ -5,10 +5,10 @@ import {parse} from "@vue/compiler-sfc";
 import {compile} from "@vue/compiler-dom";
 import {renderToString} from "vue/server-renderer";
 import * as Vue from "vue";
-import {inventoryStockStatus, summarizeProductStock} from "../../resources/js/System/Components/Catalogs/Products/productInventory.js";
+import {inventoryStockStatus, productStockTotal} from "../../resources/js/System/Components/Catalogs/Products/productInventory.js";
 import {editableNumber, separatorNumber} from "../../resources/js/Shared/Numbers.js";
 
-test("el listado y la ficha comparten las alertas de stock", () => {
+test("la ficha calcula el total y cada almacén conserva su estado de stock", () => {
 
     const record = {
         warehouse_items: [
@@ -17,8 +17,9 @@ test("el listado y la ficha comparten las alertas de stock", () => {
         ]
     };
 
-    assert.deepEqual(summarizeProductStock(record), {total: "10.00", alerts: 1});
-    assert.deepEqual(summarizeProductStock({warehouse_items: []}), {total: "0.00", alerts: 0});
+    assert.equal(productStockTotal(record), "10.00");
+    assert.equal(productStockTotal({...record, total_stock_quantity: "11.00"}), "11.00");
+    assert.equal(productStockTotal({warehouse_items: []}), "0.00");
     assert.deepEqual(inventoryStockStatus({initial_stock: "10", minimum_stock: "2"}), {code: "healthy", text: "Stock saludable"});
     assert.deepEqual(inventoryStockStatus({initial_stock: 2, minimum_stock: 2}), {code: "low", text: "Stock bajo"});
     assert.deepEqual(inventoryStockStatus({initial_stock: 0, minimum_stock: 3}), {code: "empty", text: "Agotado"});
@@ -37,7 +38,7 @@ test("el acceso abre una ficha de consulta con los datos, imágenes y tabla de i
  assert.match(page,/<CatalogRowIdentity :kind="record.is_dish \? 'recipe' : 'product'" :cover="record.image_urls\?\.\[0\]"/);
  assert.match(modal,/:show-submit="false"/);
  assert.match(modal,/<ProductWarehouseInventory/);
- assert.match(modal,/<CatalogImageGallery :urls="record.image_urls" :name="record.name" :kind="record.is_dish \? 'recipe' : 'product'"/);
+ assert.match(modal,/<CatalogImageGallery :urls="record.image_urls" :name="record.name" :kind="record.is_dish \? 'recipe' : 'product'"\/>/);
  for(const field of ["record.internal_code","record.barcode","record.brand?.name"]) assert.ok(modal.includes(field));
  assert.match(editor,/v-model:rows="productForm.data.inventory"/);
  assert.match(inventory,/Sucursal y almacén/);
@@ -65,7 +66,7 @@ function productDetailFixture() {
         QuantityValue: {props: ["value"], render() {return Vue.h("span", this.value);}},
         StatusBadge: {props: ["status"], render() {return Vue.h("span", this.status);}},
         Alerts: {modals: config => show.push(config)},
-        summarizeProductStock
+        productStockTotal
     };
     const component = new Function(...Object.keys(setup), code)(...Object.values(setup));
     component.render = new Function("Vue", compile(descriptor.template.content, {mode: "function", prefixIdentifiers: true}).code)(Vue);
@@ -86,11 +87,12 @@ test("la ficha consulta la galería del producto y conserva cantidades y orden p
     };
     const html = await render(record);
     assert.match(html, /aria-label="Ficha del producto"/);
-    assert.match(html, /Hamburguesa[\s\S]*Datos del producto[\s\S]*PRO-042[\s\S]*1234567890128[\s\S]*Exonerado de IGV[\s\S]*Marca de prueba[\s\S]*Comidas[\s\S]*Con vegetales/);
+    assert.match(html, /Hamburguesa[\s\S]*Imágenes[\s\S]*Datos del producto[\s\S]*PRO-042[\s\S]*1234567890128[\s\S]*Exonerado de IGV[\s\S]*Marca de prueba[\s\S]*Comidas[\s\S]*Con vegetales/);
     assert.match(html, /data-kind="recipe">https:\/\/images\.example\.test\/uno\.webp,https:\/\/images\.example\.test\/dos\.webp/);
-    assert.match(html, /Inventario por almacén[\s\S]*1 almacén con alerta[\s\S]*Barranco · Bodega · 90071992547409.91[\s\S]*Zarumilla · Principal · 2.00/);
+    assert.match(html, /Inventario por almacén[\s\S]*Stock total[\s\S]*90071992547411.91[\s\S]*Barranco · Bodega · 90071992547409.91[\s\S]*Zarumilla · Principal · 2.00/);
+    assert.doesNotMatch(html, /almacén con alerta|almacenes con alerta/);
     assert.match(await render({...record, is_dish: false, image_urls: [], warehouse_items: []}), /data-kind="product"[\s\S]*Sin inventario registrado/);
-    assert.match(await render({...record, warehouse_items: undefined}), /Datos del producto[\s\S]*Imágenes[\s\S]*El inventario no está disponible para esta ficha/);
+    assert.match(await render({...record, warehouse_items: undefined}), /Imágenes[\s\S]*Datos del producto[\s\S]*El inventario no está disponible para esta ficha/);
 });
 
 test("cerrar la ficha limpia el registro y devuelve el foco al botón que la abrió", () => {

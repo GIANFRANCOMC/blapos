@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\System\Operations;
 
+use App\Services\System\Pagination\{SystemListPagination};
 use App\Helpers\System\{Numbers, Utilities};
 use App\Models\System\Catalogs\{Item};
 use App\Models\System\Customers\{Customer};
@@ -424,7 +425,7 @@ final class ServiceOperationService {
         int $actorId,
         array $filters = [],
         int $perPage = 15
-    ): LengthAwarePaginator {
+    ): LengthAwarePaginator|\Illuminate\Pagination\CursorPaginator {
 
         $query = ServiceSession::query()
             ->with(["branch", "station", "customer", "assignedUser", "items.assignedUser", "sale"]);
@@ -469,7 +470,7 @@ final class ServiceOperationService {
 
         }
 
-        return $query->orderBy("id", ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc")->paginate($perPage);
+        return SystemListPagination::paginate($query->orderBy("id", ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc"), $perPage);
 
     }
 

@@ -1,13 +1,13 @@
 <template>
-    <FgCatalogList kind="recipes" title="Recetas y platillos"
+    <FgCatalogList ref="catalogList" kind="recipes" title="Recetas y platillos"
         description="Define qué consume cada platillo y cuánto rinde su preparación."
         singular="receta" plural="recetas" list-title="Recetas registradas"
-        v-model:filter-by="filterBy" v-model:word="word" :filter-options="filterOptions"
+        v-model:filter-by="filterBy" v-model:word="word" v-model:status="statusFilter" :filter-options="filterOptions" :status-options="statusFilterOptions"
         placeholder="Buscar platillo, código o nota"
-        :applied-word="appliedFilters.word?.trim()" :sort-direction="sortDirection" :sort-options="sortOptions"
+        :applied-word="appliedFilters.word?.trim()" :applied-status="appliedFilters.status" :sort-direction="sortDirection" :sort-options="sortOptions"
         :records="records" :initial-loading="initialLoading"
-        :loading="loading" :failed="listFailed" :allow-import="false" :allow-export="false"
-        @search="searchRecipes" @sort="changeSort" @page="listRecipes" @retry="listRecipes()" @add="openModal()">
+        :loading="loading" :failed="listFailed" :error="listError" :has-cursor="hasListCursor" :allow-import="false" :allow-export="false"
+        @search="searchRecipes" @sort="changeSort" @page="listRecipes" @retry="listRecipes(listRequestLink)" @reset="resetListCursor" @add="openModal()">
         <template #row="{record}">
             <td role="cell" class="text-center">
                 <span class="fg-record-table__label" aria-hidden="true">Código interno</span>
@@ -60,7 +60,7 @@
         dialog-class="modal-dialog-scrollable"
         :close-disabled="saving"
         :keyboard="!saving"
-        :submit-disabled="saving"
+        :submit-disabled="saving || !recipeValidation.ready"
         :submit-button-text="saving ? 'Guardando…' : isUpdate ? 'Guardar cambios' : 'Guardar receta'"
         @submit="saveRecipe">
         <template #body>
@@ -82,7 +82,7 @@
                                 hasDiv
                                 title="Producto o platillo"
                                 :titleClass="formTitleClass"
-                                isRequired
+                                :is-required="recipeValidation.fields.item_id?.required"
                                 hasTextBottom
                                 :textBottomInfo="errors.item_id"
                                 xl="6"
@@ -104,7 +104,7 @@
                                 hasDiv
                                 title="Estado"
                                 :titleClass="formTitleClass"
-                                isRequired
+                                :is-required="recipeValidation.fields.status?.required"
                                 hasTextBottom
                                 :textBottomInfo="errors.status"
                                 xl="3"
@@ -123,33 +123,32 @@
 
                             <InputNumber data-validation-field="yield_quantity"
                                 v-model="form.yield_quantity"
+                                v-bind="recipeNumber('yield_quantity')"
                                 hasDiv
                                 title="Rendimiento"
                                 :titleClass="formTitleClass"
-                                isRequired
+                                :is-required="recipeValidation.fields.yield_quantity?.required"
                                 hasTextBottom
                                 :textBottomInfo="errors.yield_quantity"
                                 :hasNegative="false"
-                                :minValue="quantityStep"
                                 xl="3"
                                 lg="3"/>
 
                             <InputNumber data-validation-field="waste_percentage"
                                 v-model="form.waste_percentage"
+                                v-bind="recipeNumber('waste_percentage')"
                                 hasDiv
                                 title="Merma esperada"
                                 :titleClass="formTitleClass"
                                 hasTextBottom
                                 :textBottomInfo="errors.waste_percentage"
                                 :hasNegative="false"
-                                minValue="0"
-                                maxValue="100"
                                 xl="3"
                                 lg="3">
                                 <template #inputGroupAppend><span class="input-group-text fg-input-unit-suffix">%</span></template>
                             </InputNumber>
 
-                            <InputTextArea data-validation-field="preparation_notes"
+                            <InputTextArea v-bind="recipeValidation.fields.preparation_notes?.attrs" data-validation-field="preparation_notes"
                                 v-model="form.preparation_notes"
                                 hasDiv
                                 title="Notas operativas"
@@ -165,7 +164,7 @@
                 <section v-show="activeTab === 'components'" id="recipe-tab-components" class="fg-entity-form-section fg-tab-panel" role="tabpanel" aria-labelledby="recipe-tab-trigger-components">
                     <FormGroup title="Insumos base" icon="fa-solid fa-basket-shopping" stacked>
                         <template #actions>
-                            <button type="button" class="fg-button fg-button--small" @click="addComponent">
+                            <button type="button" class="fg-button fg-button--small" :disabled="!canAddRows('components', form.components)" @click="addComponent">
                                 <i class="fa-solid fa-plus" aria-hidden="true"></i>
                                 <span>Agregar insumo</span>
                             </button>
@@ -173,9 +172,9 @@
                         <p class="small text-muted mb-3">Indica qué insumos y cantidades se usan para preparar el platillo.</p>
                         <div class="fg-recipe-lines">
                             <div v-for="(row, index) in form.components" :key="row.uid" class="fg-recipe-line">
-                                <FgField :data-validation-field="`components.${index}.item_id`" label="Insumo" :error="errors[`components.${index}.item_id`]"><RecipeItemSelect v-model="row.item" resource="ingredients" placeholder="Buscar insumo" append-to-body/></FgField>
-                                <InputNumber v-model="row.quantity" :hasNegative="false" :minValue="quantityStep" aria-label="Cantidad de insumo" placeholder="Cantidad" :data-validation-field="`components.${index}.quantity`" title="Cantidad de insumo" has-text-bottom :text-bottom-info="errors[`components.${index}.quantity`]"/>
-                                <InputNumber v-model="row.waste_percentage" :hasNegative="false" minValue="0" maxValue="100" aria-label="Merma del insumo, en porcentaje" placeholder="Merma %" :data-validation-field="`components.${index}.waste_percentage`" title="Merma del insumo (%)" has-text-bottom :text-bottom-info="errors[`components.${index}.waste_percentage`]"/>
+                                <FgField :required="recipeValidation.fields[`components.${index}.item_id`]?.required" :data-validation-field="`components.${index}.item_id`" label="Insumo" :error="errors[`components.${index}.item_id`]"><RecipeItemSelect v-model="row.item" resource="ingredients" placeholder="Buscar insumo" append-to-body/></FgField>
+                                <InputNumber v-bind="recipeNumber(`components.${index}.quantity`)" v-model="row.quantity" :hasNegative="false" aria-label="Cantidad de insumo" placeholder="Cantidad" :data-validation-field="`components.${index}.quantity`" title="Cantidad de insumo" has-text-bottom :text-bottom-info="errors[`components.${index}.quantity`]"/>
+                                <InputNumber v-bind="recipeNumber(`components.${index}.waste_percentage`)" v-model="row.waste_percentage" :hasNegative="false" aria-label="Merma del insumo, en porcentaje" placeholder="Merma %" :data-validation-field="`components.${index}.waste_percentage`" title="Merma del insumo (%)" has-text-bottom :text-bottom-info="errors[`components.${index}.waste_percentage`]"/>
                                 <button type="button" class="fg-icon-action fg-button--danger" aria-label="Quitar insumo" title="Quitar insumo" @click="removeRow(form.components, index)">
                                     <i class="fa-solid fa-minus" aria-hidden="true"></i>
                                 </button>
@@ -187,7 +186,7 @@
                 <section v-show="activeTab === 'toppings'" id="recipe-tab-toppings" class="fg-entity-form-section fg-tab-panel" role="tabpanel" aria-labelledby="recipe-tab-trigger-toppings">
                     <FormGroup title="Extras" icon="fa-solid fa-circle-plus" stacked>
                         <template #actions>
-                            <button type="button" class="fg-button fg-button--small" @click="addTopping">
+                            <button type="button" class="fg-button fg-button--small" :disabled="!canAddRows('toppings', form.toppings)" @click="addTopping">
                                 <i class="fa-solid fa-plus" aria-hidden="true"></i>
                                 <span>Agregar extra</span>
                             </button>
@@ -195,25 +194,25 @@
                         <p class="small text-muted mb-3">Define el precio de cada extra y los insumos que consume.</p>
                         <div v-for="(topping, index) in form.toppings" :key="topping.uid" class="fg-recipe-card">
                             <div class="fg-recipe-card__grid">
-                                <InputText v-model="topping.name" placeholder="Nombre del extra" :data-validation-field="`toppings.${index}.name`" title="Nombre del extra" has-text-bottom :text-bottom-info="errors[`toppings.${index}.name`]"/>
-                                <InputNumber v-model="topping.price" aria-label="Precio del extra" placeholder="Precio" :hasNegative="false" minValue="0" :data-validation-field="`toppings.${index}.price`" title="Precio del extra" has-text-bottom :text-bottom-info="errors[`toppings.${index}.price`]">
+                                <InputText v-bind="recipeValidation.fields[`toppings.${index}.name`]?.attrs" v-model="topping.name" placeholder="Nombre del extra" :data-validation-field="`toppings.${index}.name`" title="Nombre del extra" has-text-bottom :text-bottom-info="errors[`toppings.${index}.name`]"/>
+                                <InputNumber v-bind="recipeNumber(`toppings.${index}.price`)" v-model="topping.price" aria-label="Precio del extra" placeholder="Precio" :hasNegative="false" :data-validation-field="`toppings.${index}.price`" title="Precio del extra" has-text-bottom :text-bottom-info="errors[`toppings.${index}.price`]">
                                     <template #inputGroupPrepend>
                                         <span class="input-group-text fg-currency-prefix">{{ currencySign }}</span>
                                     </template>
                                 </InputNumber>
-                                <InputNumber v-model="topping.max_quantity" :hasNegative="false" minValue="1" :decimals="0" aria-label="Cantidad máxima del extra" placeholder="Cantidad máx." :data-validation-field="`toppings.${index}.max_quantity`" title="Cantidad máxima del extra" has-text-bottom :text-bottom-info="errors[`toppings.${index}.max_quantity`]"/>
+                                <InputNumber v-bind="recipeNumber(`toppings.${index}.max_quantity`)" v-model="topping.max_quantity" :hasNegative="false" :decimals="0" aria-label="Cantidad máxima del extra" placeholder="Cantidad máx." :data-validation-field="`toppings.${index}.max_quantity`" title="Cantidad máxima del extra" has-text-bottom :text-bottom-info="errors[`toppings.${index}.max_quantity`]"/>
                                 <button type="button" class="fg-icon-action fg-button--danger" aria-label="Quitar extra" title="Quitar extra" @click="removeRow(form.toppings, index)">
                                     <i class="fa-solid fa-minus" aria-hidden="true"></i>
                                 </button>
                             </div>
-                            <button type="button" class="fg-quick-create-trigger fg-quick-create-trigger--link mt-2" @click="addToppingComponent(topping)">
+                            <button type="button" class="fg-quick-create-trigger fg-quick-create-trigger--link mt-2" :disabled="!canAddRows('toppings.*.components', topping.components)" @click="addToppingComponent(topping)">
                                 <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
                                 <span>Agregar insumo del extra</span>
                             </button>
                             <div v-for="(component, componentIndex) in topping.components" :key="component.uid" class="fg-recipe-line mt-2">
-                                <FgField :data-validation-field="`toppings.${index}.components.${componentIndex}.item_id`" label="Insumo" :error="errors[`toppings.${index}.components.${componentIndex}.item_id`]"><RecipeItemSelect v-model="component.item" resource="ingredients" placeholder="Buscar insumo" append-to-body/></FgField>
-                                <InputNumber v-model="component.quantity" :hasNegative="false" :minValue="quantityStep" aria-label="Cantidad de insumo" placeholder="Cantidad" :data-validation-field="`toppings.${index}.components.${componentIndex}.quantity`" title="Cantidad de insumo" has-text-bottom :text-bottom-info="errors[`toppings.${index}.components.${componentIndex}.quantity`]"/>
-                                <InputNumber v-model="component.waste_percentage" :hasNegative="false" minValue="0" maxValue="100" aria-label="Merma del insumo, en porcentaje" placeholder="Merma %" :data-validation-field="`toppings.${index}.components.${componentIndex}.waste_percentage`" title="Merma del insumo (%)" has-text-bottom :text-bottom-info="errors[`toppings.${index}.components.${componentIndex}.waste_percentage`]"/>
+                                <FgField :required="recipeValidation.fields[`toppings.${index}.components.${componentIndex}.item_id`]?.required" :data-validation-field="`toppings.${index}.components.${componentIndex}.item_id`" label="Insumo" :error="errors[`toppings.${index}.components.${componentIndex}.item_id`]"><RecipeItemSelect v-model="component.item" resource="ingredients" placeholder="Buscar insumo" append-to-body/></FgField>
+                                <InputNumber v-bind="recipeNumber(`toppings.${index}.components.${componentIndex}.quantity`)" v-model="component.quantity" :hasNegative="false" aria-label="Cantidad de insumo" placeholder="Cantidad" :data-validation-field="`toppings.${index}.components.${componentIndex}.quantity`" title="Cantidad de insumo" has-text-bottom :text-bottom-info="errors[`toppings.${index}.components.${componentIndex}.quantity`]"/>
+                                <InputNumber v-bind="recipeNumber(`toppings.${index}.components.${componentIndex}.waste_percentage`)" v-model="component.waste_percentage" :hasNegative="false" aria-label="Merma del insumo, en porcentaje" placeholder="Merma %" :data-validation-field="`toppings.${index}.components.${componentIndex}.waste_percentage`" title="Merma del insumo (%)" has-text-bottom :text-bottom-info="errors[`toppings.${index}.components.${componentIndex}.waste_percentage`]"/>
                                 <button type="button" class="fg-icon-action fg-button--danger" aria-label="Quitar insumo del extra" title="Quitar insumo del extra" @click="removeRow(topping.components, componentIndex)">
                                     <i class="fa-solid fa-minus" aria-hidden="true"></i>
                                 </button>
@@ -225,7 +224,7 @@
                 <section v-show="activeTab === 'options'" id="recipe-tab-options" class="fg-entity-form-section fg-tab-panel mb-0" role="tabpanel" aria-labelledby="recipe-tab-trigger-options">
                     <FormGroup title="Sabores y variantes" icon="fa-solid fa-layer-group" stacked>
                         <template #actions>
-                            <button type="button" class="fg-button fg-button--small" @click="addOption">
+                            <button type="button" class="fg-button fg-button--small" :disabled="!canAddRows('options', form.options)" @click="addOption">
                                 <i class="fa-solid fa-plus" aria-hidden="true"></i>
                                 <span>Agregar sabor</span>
                             </button>
@@ -233,21 +232,21 @@
                         <p class="small text-muted mb-3">Configura las variantes por porción y los insumos de cada una.</p>
                         <div v-for="(option, index) in form.options" :key="option.uid" class="fg-recipe-card">
                             <div class="fg-recipe-card__grid">
-                                <InputText v-model="option.name" placeholder="Nombre del sabor" :data-validation-field="`options.${index}.name`" title="Nombre del sabor" has-text-bottom :text-bottom-info="errors[`options.${index}.name`]"/>
-                                <InputText v-model="option.description" placeholder="Descripción breve" :data-validation-field="`options.${index}.description`" title="Descripción del sabor" has-text-bottom :text-bottom-info="errors[`options.${index}.description`]"/>
-                                <InputNumber v-model="option.max_portions" :hasNegative="false" minValue="1" :decimals="0" aria-label="Porciones máximas del sabor" placeholder="Porciones máx." :data-validation-field="`options.${index}.max_portions`" title="Porciones máximas del sabor" has-text-bottom :text-bottom-info="errors[`options.${index}.max_portions`]"/>
+                                <InputText v-bind="recipeValidation.fields[`options.${index}.name`]?.attrs" v-model="option.name" placeholder="Nombre del sabor" :data-validation-field="`options.${index}.name`" title="Nombre del sabor" has-text-bottom :text-bottom-info="errors[`options.${index}.name`]"/>
+                                <InputText v-bind="recipeValidation.fields[`options.${index}.description`]?.attrs" v-model="option.description" placeholder="Descripción breve" :data-validation-field="`options.${index}.description`" title="Descripción del sabor" has-text-bottom :text-bottom-info="errors[`options.${index}.description`]"/>
+                                <InputNumber v-bind="recipeNumber(`options.${index}.max_portions`)" v-model="option.max_portions" :hasNegative="false" :decimals="0" aria-label="Porciones máximas del sabor" placeholder="Porciones máx." :data-validation-field="`options.${index}.max_portions`" title="Porciones máximas del sabor" has-text-bottom :text-bottom-info="errors[`options.${index}.max_portions`]"/>
                                 <button type="button" class="fg-icon-action fg-button--danger" aria-label="Quitar sabor" title="Quitar sabor" @click="removeRow(form.options, index)">
                                     <i class="fa-solid fa-minus" aria-hidden="true"></i>
                                 </button>
                             </div>
-                            <button type="button" class="fg-quick-create-trigger fg-quick-create-trigger--link mt-2" @click="addOptionComponent(option)">
+                            <button type="button" class="fg-quick-create-trigger fg-quick-create-trigger--link mt-2" :disabled="!canAddRows('options.*.components', option.components)" @click="addOptionComponent(option)">
                                 <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
                                 <span>Agregar insumo del sabor</span>
                             </button>
                             <div v-for="(component, componentIndex) in option.components" :key="component.uid" class="fg-recipe-line mt-2">
-                                <FgField :data-validation-field="`options.${index}.components.${componentIndex}.item_id`" label="Insumo" :error="errors[`options.${index}.components.${componentIndex}.item_id`]"><RecipeItemSelect v-model="component.item" resource="ingredients" placeholder="Buscar insumo" append-to-body/></FgField>
-                                <InputNumber v-model="component.quantity" :hasNegative="false" :minValue="quantityStep" aria-label="Cantidad de insumo" placeholder="Cantidad" :data-validation-field="`options.${index}.components.${componentIndex}.quantity`" title="Cantidad de insumo" has-text-bottom :text-bottom-info="errors[`options.${index}.components.${componentIndex}.quantity`]"/>
-                                <InputNumber v-model="component.waste_percentage" :hasNegative="false" minValue="0" maxValue="100" aria-label="Merma del insumo, en porcentaje" placeholder="Merma %" :data-validation-field="`options.${index}.components.${componentIndex}.waste_percentage`" title="Merma del insumo (%)" has-text-bottom :text-bottom-info="errors[`options.${index}.components.${componentIndex}.waste_percentage`]"/>
+                                <FgField :required="recipeValidation.fields[`options.${index}.components.${componentIndex}.item_id`]?.required" :data-validation-field="`options.${index}.components.${componentIndex}.item_id`" label="Insumo" :error="errors[`options.${index}.components.${componentIndex}.item_id`]"><RecipeItemSelect v-model="component.item" resource="ingredients" placeholder="Buscar insumo" append-to-body/></FgField>
+                                <InputNumber v-bind="recipeNumber(`options.${index}.components.${componentIndex}.quantity`)" v-model="component.quantity" :hasNegative="false" aria-label="Cantidad de insumo" placeholder="Cantidad" :data-validation-field="`options.${index}.components.${componentIndex}.quantity`" title="Cantidad de insumo" has-text-bottom :text-bottom-info="errors[`options.${index}.components.${componentIndex}.quantity`]"/>
+                                <InputNumber v-bind="recipeNumber(`options.${index}.components.${componentIndex}.waste_percentage`)" v-model="component.waste_percentage" :hasNegative="false" aria-label="Merma del insumo, en porcentaje" placeholder="Merma %" :data-validation-field="`options.${index}.components.${componentIndex}.waste_percentage`" title="Merma del insumo (%)" has-text-bottom :text-bottom-info="errors[`options.${index}.components.${componentIndex}.waste_percentage`]"/>
                                 <button type="button" class="fg-icon-action fg-button--danger" aria-label="Quitar insumo del sabor" title="Quitar insumo del sabor" @click="removeRow(option.components, componentIndex)">
                                     <i class="fa-solid fa-minus" aria-hidden="true"></i>
                                 </button>
@@ -256,9 +255,13 @@
                     </FormGroup>
                 </section>
                 <section v-show="activeTab === 'images'" id="recipe-tab-images" class="fg-stack" role="tabpanel" aria-labelledby="recipe-tab-trigger-images">
-                    <CatalogImageLinks :original-value="originalImageUrls" v-model="form.image_urls" :maximum="catalogImageMaximum" :disabled="saving" :errors="errors"/>
+                    <CatalogImageLinks :original-value="originalImageUrls" v-model="form.image_urls" :maximum="catalogImageMaximum" :validation="catalogImageValidation" :disabled="saving" :errors="errors"/>
                 </section>
             </form>
+            <div v-if="!recipeValidation.ready" class="fg-notice fg-notice--danger" role="status">
+                <span>{{ recipeValidation.error }}</span>
+                <button type="button" class="fg-button fg-button--secondary" :disabled="validationLoading" @click="reloadRecipeValidation">Reintentar validación</button>
+            </div>
             </div>
         </template>
     </FormModal>
@@ -269,6 +272,8 @@ import RecipeItemSelect from "./RecipeItemSelect.vue";
 import CatalogImageLinks from "@System/Components/Catalogs/CatalogImageLinks.vue";
 import {catalogImagesChanged, normalizeCatalogImageUrls, validateCatalogImageUrls} from "@/Shared/catalogImages.js";
 import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
+import {fetchCatalogPage, catalogQueryError, hasCatalogCursor} from "@System/Components/Catalogs/catalogDirectory.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import FgField from "@System/Components/Figma/FgField.vue";
@@ -276,11 +281,13 @@ import FormGroup from "@/Shared/FormGroup.vue";
 import FormModal from "@System/Components/Generics/FormModal.vue";
 import SectionNavigation from "@/Shared/SectionNavigation.vue";
 import FgCatalogList from "@System/Components/Catalogs/FgCatalogList.vue";
+import {ALL_CATALOG_STATUSES} from "@System/Components/Catalogs/catalogFilterOptions.js";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Requests from "@System/Helpers/Requests.js";
-import {decimalStep} from "../../../../Shared/Numbers.js";
+import {validateFormData} from "@System/Helpers/Forms.js";
+import {recipeValidationLabels, recipeValidationProjection} from "./recipeValidation.js";
 import InternalCodeValue from "@System/Components/Catalogs/InternalCodeValue.vue";
 import CatalogRowIdentity from "@System/Components/Catalogs/CatalogRowIdentity.vue";
 
@@ -322,15 +329,18 @@ export default {
         return {
             filterBy: ALL_RECIPES_FILTER,
             word: "",
-            appliedFilters: {filter_by: "all", word: ""},
+            statusFilter: ALL_CATALOG_STATUSES,
+            appliedFilters: {filter_by: "all", word: "", status: null},
             sortDirection: "desc",
             sortOptions: [
                 {code: "desc", label: "Más recientes primero"},
                 {code: "asc", label: "Más antiguas primero"}
             ],
-            records: {data: [], links: [], total: 0},
+            records: emptyCursorPagination(),
             loading: false,
             listFailed: false,
+            listError: "",
+            listRequestLink: null,
             saving: false,
             originalImageUrls: [],
             imageItemId: null,
@@ -341,6 +351,9 @@ export default {
             currencies: [],
             statuses: [],
             catalogImageMaximum: 10,
+            catalogImageValidation: null,
+            recipeValidationContract: null,
+            validationLoading: false,
             activeTab: "general",
             formTitleClass: ["form-label", "colon-at-end"],
             tabs: [
@@ -360,8 +373,12 @@ export default {
         };
     },
     computed: {
-        quantityStep() {
-            return decimalStep();
+        hasListCursor() { return hasCatalogCursor(this.listRequestLink); },
+        statusFilterOptions() {
+            return [ALL_CATALOG_STATUSES, ...this.statuses];
+        },
+        recipeValidation() {
+            return recipeValidationProjection(this.recipeValidationContract, this.buildPayload());
         },
         currencySign() {
             return this.currencies?.[0]?.sign || "S/";
@@ -381,7 +398,7 @@ export default {
         this.listRecipes();
     },
     methods: {
-        async initParams() {
+        async initParams({preserveDraft = false} = {}) {
             const response = await Requests.get({route: CONFIG.routes.initParams, data: {page: "main"}});
             const config = response?.bool ? response.data?.config : null;
             if(!config) {
@@ -390,11 +407,30 @@ export default {
             }
 
             this.catalogImageMaximum = config.catalog_image_limit ?? 10;
+            this.catalogImageValidation = config.catalog_image_validation;
+            this.recipeValidationContract = config.validation;
             this.currencies = config.currencies?.records || [];
             this.statuses = config.statuses || [];
-            this.form.status = this.statuses.find(status => status.code === "active") || this.form.status;
+            if(!preserveDraft) this.form.status = this.statuses.find(status => status.code === "active") || this.form.status;
             this.configReady = true;
             return true;
+        },
+        async reloadRecipeValidation() {
+            if(this.validationLoading) return;
+            this.validationLoading = true;
+            try {
+                await this.initParams({preserveDraft: true});
+            } finally {
+                this.validationLoading = false;
+            }
+        },
+        recipeNumber(field) {
+            const {isRequired, minValue, maxValue} = this.recipeValidation.fields[field]?.attrs ?? {};
+            return {isRequired, minValue, maxValue};
+        },
+        canAddRows(field, rows) {
+            const limit = this.recipeValidationContract?.fields?.[field]?.maxItems;
+            return this.recipeValidation.ready && !this.saving && Number.isSafeInteger(limit) && rows.length < limit;
         },
         changeSort(direction) {
             if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;
@@ -402,33 +438,31 @@ export default {
             return this.listRecipes();
         },
         searchRecipes() {
-            this.appliedFilters = {filter_by: this.filterBy?.code || "all", word: this.word};
+            this.appliedFilters = {filter_by: this.filterBy?.code || "all", word: this.word, status: this.statusFilter?.code || null};
             return this.listRecipes();
         },
-        async listRecipes(page = "") {
+        async listRecipes(link = null) {
             const ticket = this.beginEntityListRequest();
-            page = typeof page === "object" ? page?.url : page;
+            this.listRequestLink = typeof link === "object" ? link?.url || null : link || null;
             this.loading = true;
             this.listFailed = false;
-
+            this.listError = "";
+            this.records = emptyCursorPagination();
             try {
-                this.records = Requests.emptyPagination();
-                const response = await Requests.get({
-                    route: page || CONFIG.routes.list,
-                    data: {...this.appliedFilters, sort_direction: this.sortDirection},
-                    showAlert: false, signal: ticket.signal
-                });
-                if(!ticket.current()) return;
-                this.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
-                this.listFailed = !response?.bool;
-            } catch {
+                const page = await fetchCatalogPage({route: CONFIG.routes.list, link: this.listRequestLink, filters: {...this.appliedFilters, sort_direction: this.sortDirection}, perPage: 10}, ticket.signal);
+                if(ticket.current()) this.records = page;
+            }catch(error) {
                 if(!ticket.current()) return;
                 this.listFailed = true;
-            } finally {
+                this.listError = catalogQueryError(error);
+            }finally {
                 if(!ticket.current()) return;
                 this.loading = false;
                 this.entityListRequest.finish(ticket);
             }
+        },
+        async resetListCursor() {
+            await this.listRecipes();
         },
         async openModal(record = null) {
             if(!this.configReady && !await this.initParams()) return;
@@ -560,8 +594,15 @@ export default {
         tabHasErrors(tab) {
             return Boolean(this.errorsByTab[tab]?.size);
         },
+        showRecipeErrors(feedback) {
+            return this.presentEntityErrors(this.errors, {feedback, modalId: "recipeModal", labels: recipeValidationLabels,
+                reveal: field => {
+                    const section = field.startsWith("image_urls") ? "images" : field.split(".")[0];
+                    this.activeTab = ["images", "components", "toppings", "options"].includes(section) ? section : "general";
+                }});
+        },
         async saveRecipe() {
-            if(this.saving) return;
+            if(this.saving || !this.recipeValidation.ready) return;
             this.saving = true;
             let feedback;
             try {
@@ -569,11 +610,13 @@ export default {
                 if(!feedback.active) return;
                 this.errors = {};
                 const payload = this.buildPayload();
-                const imageErrors = Object.hasOwn(payload, "image_urls") ? validateCatalogImageUrls(payload.image_urls, this.catalogImageMaximum) : {};
-                if(Object.keys(imageErrors).length) {
-                    this.errors = this.normalizeErrors(imageErrors);
+                const {values, rules} = recipeValidationProjection(this.recipeValidationContract, payload);
+                const {errors} = validateFormData(values, rules);
+                const imageErrors = Object.hasOwn(payload, "image_urls") ? validateCatalogImageUrls(payload.image_urls, this.catalogImageMaximum, this.catalogImageValidation) : {};
+                this.errors = this.normalizeErrors({...errors, ...imageErrors});
+                if(Object.keys(this.errors).length) {
                     this.saving = false;
-                    await this.presentEntityErrors(this.errors, {feedback, modalId: "recipeModal", labels: {image_urls: "Imágenes", "image_urls.*": "Enlace de imagen"}, reveal: () => {this.activeTab = "images";}});
+                    await this.showRecipeErrors(feedback);
                     return;
                 }
                 const response = this.isUpdate
@@ -584,9 +627,7 @@ export default {
                     this.errors = this.normalizeErrors(response?.errors ?? response?.data?.errors ?? {});
                     if(response?.code === 422 && Object.keys(this.errors).length) {
                         this.saving = false;
-                        await this.presentEntityErrors(this.errors, {feedback, modalId: "recipeModal",
-                            labels: {item_id: "Producto o platillo", yield_quantity: "Rendimiento", waste_percentage: "Merma (%)", status: "Estado", preparation_notes: "Notas operativas", components: "Insumos", toppings: "Extras", options: "Sabores", image_urls: "Imágenes", "image_urls.*": "Enlace de imagen"},
-                            reveal: field => {const section = field.startsWith("image_urls") ? "images" : field.split(".")[0]; this.activeTab = ["images", "components", "toppings", "options"].includes(section) ? section : "general";}});
+                        await this.showRecipeErrors(feedback);
                     } else {
                         await feedback.close();
                         Alerts.toastrs({type: "error", title: "No pudimos confirmar el guardado",

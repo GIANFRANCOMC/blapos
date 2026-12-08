@@ -47,6 +47,50 @@ final class CatalogReferenceImagesTest extends TestCase {
             'name' => ucfirst($resource).' '.$suffix, 'description' => 'Referencia con galería', 'status' => 'active'];
     }
 
+    public function test_reference_editor_metadata_matches_unicode_boundaries_and_errors_on_create_and_update(): void {
+        foreach(['brands' => [100, 250], 'categories' => [50, 100]] as $resource => [$nameLimit, $descriptionLimit]) {
+            $isBrand = $resource === 'brands';
+            $entity = $isBrand ? 'brand' : 'category';
+            $config = $this->getJson(route("{$resource}.initParams"))->assertOk()
+                ->assertJsonPath('config.validation.version', 1)
+                ->assertJsonPath('config.validation.fields.internal_code.maxLength', 50)
+                ->assertJsonPath('config.validation.fields.name.maxLength', $nameLimit)
+                ->assertJsonPath('config.validation.fields.name.lengthUnit', 'codePoint')
+                ->assertJsonPath('config.validation.fields.description.maxLength', $descriptionLimit)
+                ->assertJsonPath('config.validation.fields.description.required', false)
+                ->assertJsonPath('config.validation.fields.status.allowedValues', ['active', 'inactive'])
+                ->assertJsonPath('config.import_validation.maxRows', 500);
+            $this->assertEqualsCanonicalizing(['xlsx', 'xls', 'csv'], $config->json('config.import_validation.extensions'));
+            $fields = $config->json('config.validation.fields');
+
+            $this->getJson(route('products.initParams'))->assertOk()
+                ->assertJsonPath("config.reference_validation.{$entity}.fields.name.maxLength", $nameLimit);
+
+            $prefix = $isBrand ? 'MAR-' : 'CAT-';
+            $name = str_repeat('😀', $nameLimit);
+            $description = str_repeat('ñ', $descriptionLimit);
+            $payload = ['internal_code' => $prefix.str_repeat('A', 50 - strlen($prefix)), 'name' => $name, 'description' => $description, 'status' => 'active'];
+            if($isBrand) {
+                $site = 'https://marca.example.test/';
+                $payload['website_url'] = $site.str_repeat('a', 500 - strlen($site));
+                $config->assertJsonPath('config.validation.fields.website_url.maxLength', 500);
+            }
+
+            $record = $this->postJson(route("{$resource}.store"), $payload)->assertSuccessful()
+                ->assertJsonPath("{$entity}.name", $name)->json($entity);
+            $this->patchJson(route("{$resource}.update", $record['id']), $payload)->assertSuccessful();
+            foreach(array_intersect_key($payload, array_flip(['internal_code', 'name', 'description', 'website_url'])) as $field => $value) {
+                $maximum = $fields[$field]['maxLength'];
+                $error = str_replace(':max', (string) $maximum, $fields[$field]['messages']['maxLength']);
+                $invalid = [...$payload, $field => $value.'A'];
+                $this->postJson(route("{$resource}.store"), $invalid)
+                    ->assertUnprocessable()->assertJsonPath("errors.{$field}.0", $error);
+                $this->patchJson(route("{$resource}.update", $record['id']), $invalid)
+                    ->assertUnprocessable()->assertJsonPath("errors.{$field}.0", $error);
+            }
+        }
+    }
+
     public function test_reference_galleries_persist_with_order_and_clear_explicitly_while_legacy_and_quick_create_remain_optional(): void {
         foreach(['brands' => Brand::class, 'categories' => Category::class] as $resource => $model) {
             $payload = $this->payload($resource);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\System\Purchases;
 
+use App\Services\System\Pagination\{SystemListPagination};
 use App\Exports\System\Purchases\{PurchaseListExport};
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
@@ -46,14 +47,16 @@ final class PurchaseController extends BaseController {
 
     public function list(Request $request) {
 
-        return PurchaseService::getFilteredQuery(
+        $query = PurchaseService::getFilteredQuery(
             [
                 "word" => $request->input("word"),
                 "status" => $request->input("status"),
                 "sort_direction" => $request->input("sort_direction"),
             ],
             $this->getUserId()
-        )->paginate($this->getPerPage($request, Utilities::$per_page_default));
+        );
+
+        return SystemListPagination::paginate($query, $this->getPerPage($request, Utilities::$per_page_default));
 
     }
 

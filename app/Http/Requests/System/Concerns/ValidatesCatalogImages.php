@@ -5,27 +5,27 @@ declare(strict_types=1);
 namespace App\Http\Requests\System\Concerns;
 
 use App\Rules\System\Catalogs\{CatalogImageList, CatalogImageUrl};
-use App\Services\System\Organizations\Companies\CompanySettingService;
 use Illuminate\Validation\Validator;
 
 trait ValidatesCatalogImages {
     public function withValidator(Validator $validator): void {
         parent::withValidator($validator);
+        $copy = CatalogImageValidation::MESSAGES;
         $validator->setCustomMessages([
-            "image_urls.array" => "Ingresa una lista de enlaces de imagen.",
-            "image_urls.max" => "Agrega como máximo :max enlaces de imagen.",
-            "image_urls.*.required" => "Ingresa el enlace de la imagen o elimina esta fila.",
-            "image_urls.*.string" => "Ingresa un enlace de imagen, no un archivo.",
-            "image_urls.*.distinct" => "No repitas el mismo enlace de imagen.",
-            "image_urls.*.max" => "Usa un enlace de imagen de hasta :max caracteres.",
+            "image_urls.array" => $copy["listType"],
+            "image_urls.max" => $copy["maxItems"],
+            "image_urls.*.required" => $copy["required"],
+            "image_urls.*.string" => $copy["type"],
+            "image_urls.*.distinct" => $copy["distinct"],
+            "image_urls.*.max" => $copy["maxLength"],
         ]);
     }
 
     protected function catalogImageRules(): array {
-        $maximum = CompanySettingService::catalogImageLimit();
+        ["maxItems" => $maximum, "maxLength" => $maxLength] = CatalogImageValidation::forClient();
         return [
             "image_urls" => ["bail", "sometimes", "array", "max:{$maximum}", new CatalogImageList()],
-            "image_urls.*" => ["bail", "required", "string", "max:2048", "distinct:strict", new CatalogImageUrl()],
+            "image_urls.*" => ["bail", "required", "string", "max:{$maxLength}", "distinct:strict", new CatalogImageUrl()],
         ];
     }
 }

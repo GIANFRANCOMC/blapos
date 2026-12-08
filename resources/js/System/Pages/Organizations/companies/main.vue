@@ -61,7 +61,7 @@
                             :title="MODULE.texts.form.legalName"
                             :titleClass="[config.forms.classes.title]"
                             isRequired
-                            maxlength="100"
+                            v-bind="systemFieldAttrs('company', 'legal_name')"
                             showCharCounter
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.legal_name"
@@ -73,7 +73,7 @@
                             :title="MODULE.texts.form.commercialName"
                             :titleClass="[config.forms.classes.title]"
                             isRequired
-                            maxlength="100"
+                            v-bind="systemFieldAttrs('company', 'commercial_name')"
                             showCharCounter
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.commercial_name"
@@ -84,7 +84,7 @@
                             hasDiv
                             :title="MODULE.texts.form.address"
                             :titleClass="[config.forms.classes.title]"
-                            maxlength="100"
+                            v-bind="systemFieldAttrs('company', 'address')"
                             showCharCounter
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.address"
@@ -95,7 +95,7 @@
                             hasDiv
                             :title="MODULE.texts.form.tagline"
                             :titleClass="[config.forms.classes.title]"
-                            maxlength="200"
+                            v-bind="systemFieldAttrs('company', 'tagline')"
                             showCharCounter
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.tagline"
@@ -107,7 +107,7 @@
                             hasDiv
                             :title="MODULE.texts.form.description"
                             :titleClass="[config.forms.classes.title]"
-                            maxlength="200"
+                            v-bind="systemFieldAttrs('company', 'description')"
                             showCharCounter
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.description"
@@ -122,7 +122,7 @@
                             hasDiv
                             :title="MODULE.texts.form.telephone"
                             :titleClass="[config.forms.classes.title]"
-                            maxlength="15"
+                            v-bind="systemFieldAttrs('company', 'telephone')"
                             showCharCounter
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.telephone"
@@ -134,7 +134,7 @@
                             hasDiv
                             :title="MODULE.texts.form.email"
                             :titleClass="[config.forms.classes.title]"
-                            maxlength="100"
+                            v-bind="systemFieldAttrs('company', 'email')"
                             showCharCounter
                             hasTextBottom
                             :textBottomInfo="forms[entity].createUpdate.errors?.email"
@@ -277,6 +277,7 @@
 </template>
 
 <script>
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
@@ -439,6 +440,7 @@ export default {
         this.$nextTick(() => this.tooltips({show: true, time: 500}));
     },
     methods: {
+        systemFieldAttrs,
         async initParams() {
 
             const response = await Requests.get({
@@ -658,6 +660,13 @@ export default {
             this.validateImageFile(result, "logotypeFileId", "logotype", sections.branding.label, "Logotipo");
             this.validateImageFile(result, "combinationmarkFileId", "combinationmark", sections.branding.label, "Marca combinada");
             this.validateImageFile(result, "loginImageFileId", "login_image", sections.branding.label, "Imagen de login");
+
+            const errors = systemFormLimitErrors("company", formData);
+            for(const [field, messages] of Object.entries(errors)) {
+                if(result[field]?.length) continue;
+                result[field] = messages.map(msg => ({msg}));
+                result.bool = false;
+            }
 
             return result;
 

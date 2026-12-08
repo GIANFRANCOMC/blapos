@@ -8,6 +8,7 @@ use App\Casts\System\{ConfigurableDecimal};
 use App\Helpers\System\{Numbers, StockStatus};
 use App\Models\System\Catalogs\{Item};
 use App\Models\System\Warehouses\{InventoryStockAlert, Warehouse, WarehouseItem};
+use App\Services\System\Pagination\{SystemListPagination};
 use App\Services\System\Warehouses\Inventory\{InventoryMovementService};
 use DomainException;
 use Illuminate\Database\Eloquent\{Builder};
@@ -53,7 +54,6 @@ class StockManagementService {
      *
      * @param  int  $warehouseId Warehouse ID
      * @param  int  $perPage Items per page
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
      */
     public static function getPaginatedList(
         int $warehouseId,
@@ -63,12 +63,11 @@ class StockManagementService {
         array $filters = []
     ) {
 
-        return self::applyStockFilters(
+        return SystemListPagination::paginate(self::applyStockFilters(
             self::applySituationFilter(self::stockQuery($warehouseId, $search, ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc"), $situation, $warehouseId),
             $filters,
             $warehouseId
-        )
-            ->paginate($perPage);
+        ), $perPage);
 
     }
 
@@ -119,7 +118,7 @@ class StockManagementService {
         array $filters = []
     ) {
 
-        return self::applyStockFilters(
+        return SystemListPagination::paginate(self::applyStockFilters(
             self::applySituationFilter(
                 self::consolidatedStockQuery($search, $allowedWarehouseIds, ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc"),
                 $situation,
@@ -129,8 +128,7 @@ class StockManagementService {
             $filters,
             null,
             $allowedWarehouseIds
-        )
-            ->paginate($perPage)
+        ), $perPage)
             ->through(fn(Item $item) => self::enrichConsolidatedStock($item));
 
     }
@@ -492,12 +490,13 @@ class StockManagementService {
 
     public static function getProductTraceability(int $warehouseId, int $itemId, int $perPage, string $direction = "desc") {
 
-        return InventoryMovementService::getKardexQuery(["warehouse_id" => $warehouseId, "item_id" => $itemId])
+        $query = InventoryMovementService::getKardexQuery(["warehouse_id" => $warehouseId, "item_id" => $itemId])
             ->setEagerLoads([])
             ->with("user:id,name")
             ->select(["id", "warehouse_id", "item_id", "user_id", "movement_type", "origin_type", "quantity_before", "quantity_change", "quantity_after", "reason", "created_at", "metadata"])
-            ->orderBy("id", $direction === "asc" ? "asc" : "desc")
-            ->paginate($perPage)
+            ->orderBy("id", $direction === "asc" ? "asc" : "desc");
+
+        return SystemListPagination::paginate($query, $perPage)
             ->through(static fn($movement): array => [
                 "id" => $movement->id,
                 "created_at" => $movement->created_at?->toJSON(),
@@ -552,42 +551,53 @@ class StockManagementService {
 
         $warehouseId = (int) ($filters["warehouse_id"] ?? 0);
         $status = (string) ($filters["status"] ?? "open");
-        $records = self::stockAlertsQuery(
+        $direction = ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc";
+        $query = self::stockAlertsQuery(
             $warehouseId,
             $status,
             (string) ($filters["product_search"] ?? ""),
             (string) ($filters["minimum_status"] ?? ""),
-            (string) ($filters["sort_direction"] ?? "desc")
-        )->paginate($perPage);
+            $direction
+        );
 
         if($status !== "open") {
 
-            return $records;
+            return SystemListPagination::paginate($query, $perPage);
 
         }
 
-        return $records->through(static fn(object $row): array => [
-            "id" => $row->id,
-            "warehouse_item_id" => $row->warehouse_item_id,
-            "quantity" => (float) $row->quantity,
-            "minimum_stock" => (float) $row->minimum_stock,
-            "status" => "open",
-            "detected_at" => $row->detected_at ? Carbon::parse($row->detected_at)->toJSON() : null,
-            "warehouse_item" => [
-                "id" => $row->warehouse_item_id,
-                "warehouse_id" => $warehouseId,
-                "item" => [
-                    "id" => $row->id,
-                    "name" => $row->product_name,
-                    "internal_code" => $row->internal_code,
-                    "barcode" => $row->barcode,
-                    "measurement_unit" => [
-                        "id" => $row->measurement_unit_id,
-                        "abbreviation" => $row->unit_abbreviation,
+        $orders = [
+            ["column" => "detected.detected_at", "direction" => $direction],
+            ["column" => "products.name", "key" => "product_name", "direction" => "asc"],
+            ["column" => "products.id", "direction" => "asc"],
+        ];
+        if($direction === "asc") {
+            array_unshift($orders, ["column" => DB::raw("detected.detected_at IS NULL"), "key" => "__cursor_undetected", "direction" => "asc"]);
+        }
+
+        return SystemListPagination::paginate($query, $perPage, uniqueKey: "products.id", cursorOrders: $orders)
+            ->through(static fn(object $row): array => [
+                "id" => $row->id,
+                "warehouse_item_id" => $row->warehouse_item_id,
+                "quantity" => (float) $row->quantity,
+                "minimum_stock" => (float) $row->minimum_stock,
+                "status" => "open",
+                "detected_at" => $row->detected_at ? Carbon::parse($row->detected_at)->toJSON() : null,
+                "warehouse_item" => [
+                    "id" => $row->warehouse_item_id,
+                    "warehouse_id" => $warehouseId,
+                    "item" => [
+                        "id" => $row->id,
+                        "name" => $row->product_name,
+                        "internal_code" => $row->internal_code,
+                        "barcode" => $row->barcode,
+                        "measurement_unit" => [
+                            "id" => $row->measurement_unit_id,
+                            "abbreviation" => $row->unit_abbreviation,
+                        ],
                     ],
                 ],
-            ],
-        ]);
+            ]);
 
     }
 

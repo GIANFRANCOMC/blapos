@@ -17,7 +17,7 @@
                 <section class="fg-filters fg-filter-grid fg-inventory-filters" :class="{'fg-inventory-filters--expanded': advancedFiltersOpen}" :aria-label="`Filtros de ${view.title.toLocaleLowerCase('es')}`">
                     <div v-for="field in fields" :id="filterFieldId(field)" :key="field.key" class="fg-filter-grid__field" :class="{'fg-filter-grid__field--compact': field.compact, 'fg-inventory-filters__advanced': isAdvancedField(field)}">
                         <SearchInput v-if="field.kind === 'search'" :ref="field.key === 'productSearch' ? setProductSearch : undefined"
-                            :model-value="filters[field.key]" :title="field.label" :placeholder="field.placeholder" :maxlength="field.maxlength"
+                            :model-value="filters[field.key]" :title="field.label" :placeholder="field.placeholder" v-bind="field.validationField ? systemFieldAttrs('inventoryTransferFilters', field.validationField) : {maxlength: field.maxlength}"
                             :disabled="fieldDisabled(field)" @update:model-value="updateFilter(field, $event)" @search="!searchDisabled && $emit('search')"/>
                         <InputDate v-else-if="field.kind === 'date'" :model-value="filters[field.key]" :title="field.label"
                             :disabled="fieldDisabled(field)" @update:model-value="updateFilter(field, $event)"/>
@@ -47,8 +47,8 @@
                         :empty-description="emptyDescription" @retry="$emit('retry')">
                         <slot/>
                     </InventoryTable>
-                    <Paginator v-if="showResults" :aria-label="`Paginación de ${view.title.toLocaleLowerCase('es')}`" :links="records.links"
-                        :pagination="records" :loading="loading" @click-page="$emit('page', $event)"/>
+                    <Paginator v-if="showResults" cursor :aria-label="`Paginación de ${view.title.toLocaleLowerCase('es')}`"
+                        :pagination="records" :loading="loading" :failed="Boolean(error)" :has-cursor="hasCursor" @click-page="$emit('page', $event)"/>
                 </section>
             </div>
         </InitialLoadTransition>
@@ -56,6 +56,7 @@
 </template>
 
 <script setup>
+import {systemFieldAttrs} from "@System/Helpers/SystemFormLimits.js";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import {computed, nextTick, ref, shallowRef} from "vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
@@ -78,6 +79,7 @@ const props = defineProps({
     records: {type: Object, required: true},
     initialLoading: Boolean,
     loading: Boolean,
+    hasCursor: Boolean,
     sortDirection: {type: String, required: true},
     sortOptions: Array,
     exporting: Boolean,

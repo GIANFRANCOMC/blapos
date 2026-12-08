@@ -7,7 +7,10 @@ namespace App\Http\Controllers\System\Catalogs;
 use App\Exports\System\Catalogs\Products\{ProductImportTemplateExport, ProductListExport};
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
+use App\Http\Requests\System\Catalogs\{CatalogImportValidation, ProductServiceValidation};
 use App\Http\Requests\System\Catalogs\Products\{ImportProductsRequest, StoreProductRequest, UpdateProductRequest};
+use App\Http\Requests\System\Catalogs\References\{CatalogReferenceValidation};
+use App\Http\Requests\System\Concerns\{CatalogImageValidation};
 use App\Imports\System\Catalogs\Products\{ProductBasicImport};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
 use App\Services\System\Catalogs\Products\{ProductConfigService, ProductService};
@@ -37,6 +40,13 @@ class ProductController extends BaseController {
 
         $params = clone ProductConfigService::getInitParams($page, $this->getUserId());
         $params->config = clone $params->config;
+        $params->config->validation = [
+            "store" => ProductServiceValidation::forClient(ProductServiceValidation::productFields(true)),
+            "update" => ProductServiceValidation::forClient(ProductServiceValidation::productFields(false)),
+        ];
+        $params->config->reference_validation = CatalogReferenceValidation::forQuickCreate();
+        $params->config->catalog_image_validation = CatalogImageValidation::forClient();
+        $params->config->import_validation = CatalogImportValidation::forClient();
         $actor = $this->getAuthUser();
         $params->config->actions = [
             "view" => RolePermissionService::canAccessRoute($actor, "products.index", "GET"),
@@ -53,14 +63,18 @@ class ProductController extends BaseController {
     /**
      * Get paginated list with filters
      *
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
+     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator|\App\Services\System\Catalogs\CatalogCursorPaginator
      */
     public function list(Request $request) {
 
-        $filters = $this->getFilters($request);
-        $perPage = $this->getPerPage($request, Utilities::$per_page_default);
+        $filters = $this->getCatalogFilters($request);
+        $cursorOptions = $this->getCatalogCursorOptions($request, "products");
+        if($cursorOptions !== null) {
+            return ProductService::getCursorList($filters, $cursorOptions["per_page"], $this->getUserId(),
+                (int) $this->getAuthUser()->session_version, $cursorOptions["cursor"]);
+        }
 
-        return ProductService::getPaginatedList($filters, $perPage);
+        return ProductService::getPaginatedList($filters, $this->getPerPage($request, Utilities::$per_page_default));
 
     }
 
@@ -82,7 +96,7 @@ class ProductController extends BaseController {
         $fileName = "productos_".now()->format("Y-m-d_His").".xlsx";
 
         return Excel::download(
-            new ProductListExport($this->getFilters($request)),
+            new ProductListExport($this->getCatalogFilters($request)),
             $fileName
         );
 

@@ -109,12 +109,13 @@ test("el tooltip Acciones se oculta cuando se abre el menú de la fila", () => {
     assert.equal(listeners.size, 0);
 });
 
-test("control de stock muestra el total filtrado a la derecha del paginador", () => {
+test("control de stock usa el pie por cursor y el paginador numerado conserva su conteo", () => {
 
  const page=read("resources/js/System/Pages/Warehouses/inventory/InventoryListing.vue"),paginator=read("resources/js/System/Components/Paginator.vue"),count=read("resources/js/System/Components/Generics/ListResultCount.vue");
- assert.match(page,/<Paginator\s+v-if="showResults"[^>]*:pagination="records"[^>]*:loading="loading"/);
+ assert.match(page,/<Paginator\b[^>]*\bcursor\b[^>]*:pagination="records"[^>]*:loading="loading"/);
+ assert.match(paginator,/<CursorPaginator v-if="cursorMode"[^>]*:pagination="pagination"/);
  assert.match(paginator,/<ListResultCount[^>]*:pagination="pagination"[^>]*:loading="loading"[^>]*:singular="singular"[^>]*:plural="plural"/);
- assert.match(paginator,/<div v-if="!loading && pagination.data\?.length" class="fg-pagination"/);
+ assert.match(paginator,/<div v-else-if="!loading && pagination.data\?.length" class="fg-pagination"/);
  assert.match(count,/Mostrando/);
  assert.match(count,/formatNumber\(total\)/);
  assert.match(count,/aria-live="polite"/);
@@ -132,7 +133,7 @@ function component(file, dependencies = {}) {
 
 test("los pies se ocultan al cargar o quedar vacíos y conservan recuperación del cursor", async () => {
     const ListResultCount = component("resources/js/System/Components/Generics/ListResultCount.vue", {normalizeNumber, separatorNumber});
-    const Paginator = component("resources/js/System/Components/Paginator.vue", {ListResultCount});
+    const Paginator = component("resources/js/System/Components/Paginator.vue", {ListResultCount, CursorPaginator: {}});
     const links = [{url: null, label: "Anterior"}, {url: "/items?page=1", label: "1", active: true}, {url: null, label: "Siguiente"}];
     for(const [total, loading, pageLinks] of [[0, false, []], [1, false, links], [75, false, links], [75, true, links]]) {
         const html = await renderToString(Vue.createSSRApp(Paginator, {

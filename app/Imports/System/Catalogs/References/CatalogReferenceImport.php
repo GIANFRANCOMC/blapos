@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Imports\System\Catalogs\References;
 
-use App\Models\System\Catalogs\{Brand, Category};
+use App\Http\Requests\System\Catalogs\{ImportCatalogReferencesRequest};
+use App\Http\Requests\System\Catalogs\References\{CatalogReferenceValidation};
 use App\Services\System\Base\{InternalCodeService};
 use App\Services\System\Catalogs\Brands\{BrandService};
 use App\Services\System\Catalogs\Categories\{CategoryService};
@@ -33,10 +34,11 @@ final class CatalogReferenceImport implements SkipsEmptyRows, ToCollection, With
 
     public function collection(Collection $rows): void {
 
-        if($rows->isEmpty() || $rows->count() > 500) {
+        if($rows->isEmpty() || $rows->count() > ImportCatalogReferencesRequest::MAX_ROWS) {
+            $maxRows = ImportCatalogReferencesRequest::MAX_ROWS;
 
             throw ValidationException::withMessages([
-                "file" => ["El archivo debe contener entre 1 y 500 registros."],
+                "file" => ["El archivo debe contener entre 1 y {$maxRows} registros."],
             ]);
 
         }
@@ -47,7 +49,7 @@ final class CatalogReferenceImport implements SkipsEmptyRows, ToCollection, With
 
                 $rowNumber = $index + 2;
                 $data = $this->normalizeRow($row->toArray());
-                $validator = Validator::make($data, $this->rules());
+                $validator = Validator::make($data, $this->rules(), CatalogReferenceValidation::messages($this->entity(), forImport: true));
 
                 if($validator->fails()) {
 
@@ -113,23 +115,17 @@ final class CatalogReferenceImport implements SkipsEmptyRows, ToCollection, With
 
         $table = $this->type;
 
-        $rules = [
-            "internal_code" => ["bail", "required", "string", "max:50", 'regex:/\A[A-Za-z0-9._-]+\z/', InternalCodeService::prefixRule($table === "brands" ? "brand" : "category"), Rule::unique($table, "internal_code")],
-            "name" => ["required", "string", "max:".($this->type === "brands" ? 100 : 50), Rule::unique($table, "name")],
-            "description" => ["nullable", "string", "max:".($this->type === "brands" ? 250 : 100)],
-            "status" => ["required", Rule::in(["active", "inactive"])],
-        ];
-
-        if($this->type === "brands") {
-
-            return $rules + [
-                "website_url" => ["nullable", "url", "max:500"],
-            ];
-
-        }
+        $entity = $this->entity();
+        $rules = CatalogReferenceValidation::rules($entity, forImport: true);
+        $rules["internal_code"] = ["bail", ...$rules["internal_code"], InternalCodeService::prefixRule($entity), Rule::unique($table, "internal_code")];
+        $rules["name"][] = Rule::unique($table, "name");
 
         return $rules;
 
+    }
+
+    private function entity(): string {
+        return $this->type === "brands" ? "brand" : "category";
     }
 
     private function optionalString(mixed $value): ?string {

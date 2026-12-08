@@ -1,4 +1,4 @@
-﻿<template>
+<template>
     <Breadcrumb :list="breadcrumbTitles"/>
     <FgPageHeader title="Libro de reclamaciones" description="Revisa los casos registrados y da seguimiento a su atención."/>
 
@@ -61,7 +61,7 @@
                                     </FgEmptyState>
                                 </td>
                             </tr>
-                            <template v-else-if="entityList.records.total > 0">
+                            <template v-else-if="entityList.records.data?.length > 0">
                                 <tr v-for="record in entityList.records.data" :key="record.id" role="row">
                                     <td role="cell" class="fg-record-table__identity"><span class="fg-entity-code">#{{ record.id }}</span></td>
                                     <td role="cell">
@@ -114,7 +114,7 @@
             </section>
 
             <!-- Pagination -->
-            <Paginator :links="entityList.records.links" :pagination="entityList.records" :loading="entityList.extras.loading" @clickPage="listEntity"/>
+            <Paginator cursor :has-cursor="entityList.extras.hasCursor" :failed="entityList.extras.loadFailed" :links="entityList.records.links" :pagination="entityList.records" :loading="entityList.extras.loading" @clickPage="listEntity"/>
 
             <!-- Modal: Create/Update -->
 
@@ -291,7 +291,8 @@
                                                 hasDiv
                                                 :title="MODULE.texts.form.publicResponse"
                                                 :titleClass="[config.forms.classes.title, 'fw-semibold']"
-                                                maxlength="600"
+                                                v-bind="systemFieldAttrs('bookComplaintResponse', 'public_response')"
+                                                :is-required="requiresResponses"
                                                 rows="4"
                                                 hasTextBottom
                                                 :textBottomInfo="forms[entity].createUpdate.errors?.public_response"
@@ -302,8 +303,8 @@
                                                 hasDiv
                                                 :title="MODULE.texts.form.adminResponse"
                                                 :titleClass="[config.forms.classes.title, 'fw-semibold']"
-                                                isRequired
-                                                maxlength="600"
+                                                v-bind="systemFieldAttrs(isUpdate ? 'bookComplaintResponse' : 'bookComplaintCreate', 'admin_response')"
+                                                :is-required="!isUpdate || requiresResponses"
                                                 rows="5"
                                                 hasTextBottom
                                                 :textBottomInfo="forms[entity].createUpdate.errors?.admin_response"
@@ -314,7 +315,7 @@
                                                 hasDiv
                                                 :title="MODULE.texts.form.statusNote"
                                                 :titleClass="[config.forms.classes.title, 'fw-semibold']"
-                                                maxlength="500"
+                                                v-bind="systemFieldAttrs('bookComplaintResponse', 'status_note')"
                                                 rows="2"
                                                 hasTextBottom
                                                 :textBottomInfo="forms[entity].createUpdate.errors?.status_note"
@@ -348,6 +349,8 @@
 </template>
 
 <script>
+import {systemFieldAttrs, systemFormLimitErrors, systemFormRules} from "@System/Helpers/SystemFormLimits.js";
+import {cursorRequest, emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
@@ -549,6 +552,7 @@ export default {
 
     },
     methods: {
+        systemFieldAttrs,
         async initParams() {
 
             const response = await Requests.get({route: this.routeActions.initParams, data: {page: "main"}, showAlert: true});
@@ -565,51 +569,31 @@ export default {
             const ticket = this.beginEntityListRequest();
 
             const entityList   = this.lists[this.entity];
-            const emptyRecords = {total: 0, data: []};
             const filters      = (entityList.appliedFilters ??= {...entityList.filters});
-            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
+            const filterData   = {pagination: "cursor", per_page: 10, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
 
             entityList.extras.loading = true;
             entityList.extras.loadFailed = false;
-            this.entityList.records = Requests.emptyPagination();
+            this.entityList.records = emptyCursorPagination();
 
             try {
 
                 const url = this.isDefined(params) && typeof params === "object" ? params.url : params;
 
-                let requestUrl  = url || entityList.extras.route;
-                let requestData = {};
+                const request = cursorRequest(entityList.extras.route, url, filterData);
+                entityList.extras.hasCursor = Boolean(request.data.cursor);
 
-                if(this.isDefined(url)) {
-
-                    const urlObj = new URL(url, window.location.origin);
-
-                    Object.entries(filterData).forEach(([key, value]) => {
-
-                        if(value != null) urlObj.searchParams.set(key, value);
-                        else urlObj.searchParams.delete(key);
-
-                    });
-
-                    requestUrl = `${urlObj.pathname}${urlObj.search}`;
-
-                }else {
-
-                    requestData = filterData;
-
-                }
-
-                const response = await Requests.get({route: requestUrl, data: requestData, signal: ticket.signal});
+                const response = await Requests.get({...request, signal: ticket.signal});
                 if(!ticket.current()) return;
                 entityList.extras.loadFailed = !response?.bool;
 
-                entityList.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
+                entityList.records = response?.bool ? (response.data || emptyCursorPagination()) : emptyCursorPagination();
 
             }catch(error) {
                 if(!ticket.current()) return;
 
                 entityList.extras.loadFailed = true;
-                entityList.records = emptyRecords;
+                entityList.records = emptyCursorPagination();
 
             }finally {
                 if(!ticket.current()) return;
@@ -690,10 +674,16 @@ export default {
                 entityForms.errors = {};
 
                 const formData   = Utils.cloneJson(entityForms.data);
-                const validation = Forms.validateFormData(formData, this.MODULE.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
+                const contract = this.isUpdate ? "bookComplaintResponse" : "bookComplaintCreate";
+                const validation = Forms.validateFormData(formData, systemFormRules(contract, this.MODULE.validationRules), {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
+                const limits = systemFormLimitErrors(contract, formData);
+                const requiredResponse = this.requiresResponses
+                    ? Object.fromEntries(["admin_response", "public_response"].filter(field => !formData[field]?.trim()).map(field => [field, ["Campo obligatorio al resolver la reclamación."]]))
+                    : {};
+                const errors = {...validation.errors, ...limits, ...requiredResponse};
 
-                if(!validation.bool) {
-                    entityForms.errors = validation.errors;
+                if(Object.keys(errors).length) {
+                    entityForms.errors = errors;
                     this.isSaving = false;
                     await this.presentEntityErrors(entityForms.errors, {feedback});
                     return;
@@ -726,10 +716,7 @@ export default {
 
                     Forms.clearFormData(entityForms.data, this.MODULE.formFields);
 
-                    const entityList  = this.entityList;
-                    const currentPage = entityList?.records?.current_page ?? 1;
-
-                    this.listEntity({url: `${entityList?.extras?.route || ""}?page=${currentPage}`});
+                    this.listEntity({});
 
                 }else {
 
@@ -842,6 +829,9 @@ export default {
 
             return this.isDefined(this.forms[this.entity].createUpdate.data.id);
 
+        },
+        requiresResponses() {
+            return this.isUpdate && this.forms[this.entity].createUpdate.data.status?.code === "resolved";
         },
         modalTitles() {
 

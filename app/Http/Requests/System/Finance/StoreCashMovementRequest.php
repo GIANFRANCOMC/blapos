@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Finance;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 
 final class StoreCashMovementRequest extends CompanyFormRequest {
@@ -18,8 +19,8 @@ final class StoreCashMovementRequest extends CompanyFormRequest {
             "payment_method_id" => ["nullable", "integer"],
             "movement_type" => ["required", "in:income,expense,adjustment"],
             "amount" => ["required", "numeric", "gt:0", "max:{$maxValue}", $decimalRule],
-            "reference" => ["nullable", "string", "max:100"],
-            "note" => ["nullable", "string", "max:300"],
+            "reference" => ["nullable", "string", SystemFormLimits::rule("cashMovement", "reference")],
+            "note" => ["nullable", "string", SystemFormLimits::rule("cashMovement", "note")],
         ];
 
     }
@@ -27,6 +28,13 @@ final class StoreCashMovementRequest extends CompanyFormRequest {
     protected function normalizedStringFields(): array {
 
         return ["movement_type", "reference", "note"];
+
+    }
+
+
+    public function messages(): array {
+
+        return SystemFormLimits::messages("cashMovement") + parent::messages();
 
     }
 

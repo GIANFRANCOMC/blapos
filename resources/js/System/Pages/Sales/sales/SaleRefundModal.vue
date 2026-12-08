@@ -36,14 +36,14 @@
                         <section class="fg-sale-refund__payments" aria-label="Importes por método de pago">
                             <div v-for="(payment, index) in preview.payments" :key="payment.id" class="fg-sale-refund__payment">
                                 <div class="fg-sale-refund__payment-summary"><div><strong>{{ payment.name }}</strong><span v-if="variant(payment)" class="fg-help">{{ variant(payment) }}</span></div><strong>{{ money(payment.amount) }}</strong></div>
-                                <FgField :label="payment.referenceRequired ? 'Constancia de devolución' : 'Constancia de devolución (opcional)'" :required="payment.referenceRequired" :error="errors[`payment_references.${index}.reference`]" :data-validation-field="`payment_references.${index}.reference`">
-                                    <template #default="{id, invalid, describedBy}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="form.references[payment.id]" class="fg-input" type="text" maxlength="100" :disabled="busy" :aria-invalid="invalid || undefined" :aria-describedby="describedBy" :required="payment.referenceRequired" autocomplete="off"/></div></template>
-                                </FgField>
+                                <InputText v-model="form.references[payment.id]" v-bind="systemFieldAttrs('saleRefund', 'payment_references.*.reference')"
+                                    :title="payment.referenceRequired ? 'Constancia de devolución' : 'Constancia de devolución (opcional)'"
+                                    :data-validation-field="'payment_references.' + index + '.reference'" :is-required="payment.referenceRequired" :disabled="busy"
+                                    has-text-bottom :text-bottom-info="errors['payment_references.' + index + '.reference'] ? [errors['payment_references.' + index + '.reference']] : []"/>
                             </div>
                         </section>
-                        <FgField class="fg-field--textarea" label="Motivo del reembolso" required :error="errors.reason" data-validation-field="reason">
-                            <template #default="{id, invalid, describedBy}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><textarea :id="id" v-model="form.reason" class="fg-input" rows="2" maxlength="500" :disabled="busy" :aria-invalid="invalid || undefined" :aria-describedby="describedBy" required></textarea><span class="fg-field__counter">{{ form.reason.length }} / 500</span></div></template>
-                        </FgField>
+                        <InputTextArea v-model="form.reason" v-bind="systemFieldAttrs('saleRefund', 'reason')" title="Motivo del reembolso"
+                            :rows="2" :disabled="busy" is-required data-validation-field="reason" has-text-bottom :text-bottom-info="errors.reason ? [errors.reason] : []"/>
                         <FgField label="Devolución del dinero" required :error="errors.confirmed" data-validation-field="confirmed">
                             <template #default="{id, invalid, describedBy}"><label class="fg-check"><input :id="id" v-model="form.confirmed" type="checkbox" :disabled="busy" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/><span>Confirmo que el dinero fue devuelto al cliente por los métodos e importes indicados.</span></label></template>
                         </FgField>
@@ -57,6 +57,9 @@
     </FormModal>
 </template>
 <script>
+import {systemFieldAttrs} from "@System/Helpers/SystemFormLimits.js";
+import InputText from "@System/Components/InputText.vue";
+import InputTextArea from "@System/Components/InputTextArea.vue";
 import FormModal from '@System/Components/Generics/FormModal.vue';
 import FgButton from '@System/Components/Figma/FgButton.vue';
 import FgField from '@System/Components/Figma/FgField.vue';
@@ -72,7 +75,7 @@ import {showModalWithFocusReturn, clearModalFocusReturn} from '@/Shared/modal-fo
 import {formatRefundAmount, refundVariant, refundForm, refundErrors, refundPayload, refundLabels} from './saleRefund.js';
 
 export default {
-    name: 'SaleRefundModal', components: {FormModal, FgButton, FgField, FgSelect, FgListLoading, FgEmptyState},
+    name: 'SaleRefundModal', components: {FormModal, FgButton, FgField, FgSelect, FgListLoading, FgEmptyState, InputText, InputTextArea},
     emits: ['recorded', 'closed'],
     props: {modalId: {type: String, default: 'saleRefundModal'}, allowed: Boolean},
     data() {return {visible: false, disposed: false, selected: null, preview: null, form: refundForm(null), loading: false, loadError: '', mutationError: '', errors: {}, pending: false, saving: false, needsReview: false, epoch: 0, submitAbort: null, opener: null};},
@@ -91,6 +94,7 @@ export default {
         clearModalFocusReturn(element); window.bootstrap?.Modal?.getInstance(element)?.hide();
     },
     methods: {
+        systemFieldAttrs,
         async open(record, {parent = null, opener = null} = {}) {
             if(this.disposed || this.busy || !/^[1-9]\d*$/.test(String(record?.id))) return false;
             this.epoch++; this.selected = {id: record.id}; this.preview = null; this.form = refundForm(null); this.errors = {}; this.mutationError = ''; this.needsReview = false;

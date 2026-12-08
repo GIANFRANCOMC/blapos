@@ -26,8 +26,8 @@
                                         <FgField class="col-lg-6 col-xl-3" label="Tipo de comprobante" required>
                                             <FgSelect v-model="purchaseForm.documentType" :options="documentTypes" :clearable="false" :searchable="false" placeholder="Seleccione"/>
                                         </FgField>
-                                        <InputText v-model="purchaseForm.documentSeries" hasDiv title="Serie" :titleClass="[config.forms.classes.title]" maxlength="20" showCharCounter xl="3" lg="6"/>
-                                        <InputText v-model="purchaseForm.documentNumber" hasDiv title="Nro. de comprobante" :titleClass="[config.forms.classes.title]" maxlength="50" showCharCounter xl="3" lg="6"/>
+                                        <InputText v-model="purchaseForm.documentSeries" hasDiv title="Serie" :titleClass="[config.forms.classes.title]" data-validation-field="document_series" v-bind="systemFieldAttrs('purchase', 'document_series')" xl="3" lg="6"/>
+                                        <InputText v-model="purchaseForm.documentNumber" hasDiv title="Nro. de comprobante" :titleClass="[config.forms.classes.title]" data-validation-field="document_number" v-bind="systemFieldAttrs('purchase', 'document_number')" xl="3" lg="6"/>
                                         <InputDate v-model="purchaseForm.issueDate" hasDiv title="Fecha de emisión" :titleClass="[config.forms.classes.title]" isRequired xl="3" lg="6"/>
                                         <FgField class="col-lg-4" label="Sucursal" required>
                                             <FgSelect v-model="purchaseForm.branch" :options="branches" :clearable="false" :searchable="false" placeholder="Seleccione"/>
@@ -227,7 +227,9 @@
                                                         <span class="input-group-text fg-currency-prefix">{{ purchaseForm.currency?.sign }}</span>
                                                     </template>
                                                 </InputNumber>
-                                                <input v-if="paymentRequiresReference(payment)" v-model.trim="payment.reference" type="text" class="form-control" maxlength="100" placeholder="Referencia">
+                                                <InputText v-if="paymentRequiresReference(payment)" v-model.trim="payment.reference"
+                                                    v-bind="systemFieldAttrs('purchase', 'payments.*.reference')" :data-validation-field="'payments.' + index + '.reference'"
+                                                    title="Referencia del pago" is-required :show-char-counter="false" placeholder="Referencia"/>
                                                 <button type="button" class="fg-icon-action" :disabled="purchaseForm.payments.length <= 1" title="Quitar método" @click="removePurchasePayment(index)">
                                                     <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                                                 </button>
@@ -296,7 +298,8 @@
                                     title="Observaciones"
                                     :titleClass="[config.forms.classes.title]"
                                     rows="5"
-                                    maxlength="1000"
+                                    data-validation-field="observation"
+                                    v-bind="systemFieldAttrs('purchase', 'observation')"
                                     showCharCounter
                                     placeholder="Escribe aquí la observación de la compra..."/>
                             </div>
@@ -316,7 +319,7 @@
                     @search="listPurchases({applyFilters: true})"
                     @clear="clearFilters">
                     <div class="fg-field-cell">
-                        <SearchInput v-model.trim="filters.word" title="Búsqueda" placeholder="Proveedor, referencia o producto"/>
+                        <SearchInput ref="cursorQuery" v-model.trim="filters.word" title="Búsqueda" placeholder="Proveedor, referencia o producto"/>
                     </div>
                     <FgField :label="activeMode === 'receipts' ? 'Estado del ingreso' : 'Estado'" input-id="purchase-filter-status">
                         <FgSelect v-model="filters.status" :options="statuses" :clearable="false" :searchable="false"/>
@@ -347,8 +350,9 @@
                                 </tr>
                                 <tr role="row" v-else-if="listError" class="fg-table__state">
                                     <td role="cell" colspan="7">
-                                        <FgEmptyState title="No se pudo completar la consulta" description="Vuelve a intentar con los filtros aplicados.">
-                                            <button type="button" class="fg-button fg-button--secondary" @click="listPurchases()">Reintentar</button>
+                                        <FgEmptyState title="No se pudo completar la consulta" :description="cursorListError || 'Vuelve a intentar con los filtros aplicados.'">
+                                            <button type="button" class="fg-button fg-button--secondary" @click="retryListCursor">Reintentar</button>
+                                            <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                                         </FgEmptyState>
                                     </td>
                                 </tr>
@@ -414,14 +418,14 @@
                                     </tr>
                                 </template>
                                 <tr role="row" class="fg-table__state" v-else>
-                                    <td role="cell" colspan="7"><FgEmptyState :title="emptyTitle" :description="emptyDescription"/></td>
+                                    <td role="cell" colspan="7"><FgEmptyState :title="hasListCursor ? 'No hay registros en esta página' : emptyTitle" :description="hasListCursor ? 'Vuelve al inicio para continuar con los filtros aplicados.' : emptyDescription"><template v-if="hasListCursor" #default><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></template></FgEmptyState></td>
                                 </tr>
                             </tbody>
                         </table>
                     </ResponsiveTable>
                 </section>
 
-                <Paginator v-if="activeMode !== 'new' && !listError" :links="records.links" :pagination="records" :loading="loading" @clickPage="listPurchases"/>
+                <Paginator v-if="activeMode !== 'new' && !listError && (records.data?.length || loading)" singular="compra" plural="compras" cursor :has-cursor="hasListCursor" :failed="listError" :pagination="records" :loading="loading" @clickPage="listPurchases"/>
             </main>
 
         </div>
@@ -471,8 +475,8 @@
                                 <input id="purchase-receipt-date" v-model="receiptForm.receivedAt" type="datetime-local" class="form-control">
                             </div>
                             <div class="col-md-7">
-                                <label for="purchase-receipt-observation" class="form-label">Observación</label>
-                                <textarea id="purchase-receipt-observation" v-model.trim="receiptForm.observation" class="form-control" rows="2"></textarea>
+                                <InputTextArea id="purchase-receipt-observation" v-model.trim="receiptForm.observation" title="Observación"
+                                    :rows="2" data-validation-field="observation" v-bind="systemFieldAttrs('purchaseReceipt', 'observation')"/>
                             </div>
                         </div>
                     </template>
@@ -487,6 +491,10 @@
 </template>
 
 <script>
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {emptyCursorPagination, cursorRequest} from "@System/Helpers/CursorPagination.js";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import FgResponsiveFilters from "@System/Components/Figma/FgResponsiveFilters.vue";
@@ -505,7 +513,7 @@ import FgField from "@System/Components/Figma/FgField.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 
 export default {
-    mixins: [InitialPageMixin],
+    mixins: [LatestListRequestMixin, InitialPageMixin],
     components: {ListOrderSelect, FgPageHeader, FgResponsiveFilters, FgListLoading, FgEmptyState, ResponsiveTable, ProductIdentity, SearchInput, FgField, FgSelect},
     async mounted() {
         navbarItem("menu-parent-purchases", {addClass: "open"});
@@ -523,6 +531,8 @@ export default {
     },
     data() {
         return {
+            cursorListLink: null,
+            cursorListError: "",
             sortDirection: "desc",
             sortOptions: [{code: "desc", label: "Últimos registrados"}, {code: "asc", label: "Primeros registrados"}],
             activeMode: this.initialModeFromPath(),
@@ -535,7 +545,7 @@ export default {
             receiptPurchaseId: null,
             savingReceipt: false,
             exporting: false,
-            records: {total: 0, data: []},
+            records: emptyCursorPagination(),
             appliedFilters: null,
             filters: {
                 word: "",
@@ -576,6 +586,7 @@ export default {
         };
     },
     methods: {
+        systemFieldAttrs,
         changeSort(direction) {
             if(this.loading || direction === this.sortDirection || !["desc", "asc"].includes(direction)) return;
             this.sortDirection = direction;
@@ -668,22 +679,41 @@ export default {
             return Alerts.showFiltersCleared();
         },
         async listPurchases({url = null, applyFilters = false} = {}) {
-            if(this.loading) return;
-            this.listError = false;
             if(applyFilters || !this.appliedFilters) this.appliedFilters = {...this.filters};
+            const ticket = this.beginEntityListRequest();
+            this.cursorListLink = applyFilters ? null : (url || null);
+            this.cursorListError = "";
             this.loading = true;
-
+            this.listError = false;
+            this.records = emptyCursorPagination();
             try {
-                this.records = Requests.emptyPagination();
-                const result = await Requests.get({
-                    route: url || this.config.entity.routes.list,
-                    data: this.purchaseListFilters()
-                });
-                this.listError = !result.bool;
-                if(!this.listError) this.records = result.data || Requests.emptyPagination();
-            } finally {
+                const request = cursorRequest(this.config.entity.routes.list, this.cursorListLink, {...this.purchaseListFilters(), pagination: "cursor", per_page: 10});
+                const result = await Requests.get({...request, signal: ticket.signal});
+                if(!ticket.current()) return;
+                const page = result?.data;
+                if(result?.bool && result.data?.bool !== false && page?.pagination_type === "cursor" && Array.isArray(page.data)) {
+                    this.records = page;
+                }else {
+                    this.listError = true;
+                    this.cursorListError = result?.code === 422 ? "La página dejó de estar disponible. Vuelve al inicio para continuar." : "Vuelve a intentar con los filtros aplicados.";
+                }
+            }catch(error) {
+                if(!ticket.current()) return;
+                this.listError = true;
+                this.cursorListError = "Revisa tu conexión y vuelve a intentar la consulta.";
+            }finally {
+                if(!ticket.current()) return;
                 this.loading = false;
+                this.entityListRequest.finish(ticket);
             }
+        },
+        async retryListCursor() {
+            await this.listPurchases({url: this.cursorListLink});
+            this.$refs.cursorQuery?.focus();
+        },
+        async resetListCursor() {
+            await this.listPurchases({});
+            this.$refs.cursorQuery?.focus();
         },
         purchaseListFilters() {
             const status = this.appliedFilters?.status?.code || "";
@@ -843,37 +873,40 @@ export default {
         },
         async savePurchase() {
             if(this.saving) return;
+            const payload = {
+                supplier_id: this.purchaseForm.supplier?.code,
+                warehouse_id: this.purchaseForm.warehouse?.code,
+                currency_id: this.purchaseForm.currency?.code,
+                document_type: this.purchaseForm.documentType?.code,
+                document_series: this.purchaseForm.documentSeries || null,
+                document_number: this.purchaseForm.documentNumber,
+                issue_date: this.purchaseForm.issueDate,
+                expected_date: this.purchaseForm.expectedDate || null,
+                delivery_mode: this.purchaseForm.deliveryMode?.code || "immediate",
+                tax: this.purchaseTaxTotal,
+                taxes: this.purchaseTaxBreakdown.map(tax => ({
+                    tax_id: tax.id,
+                    quantity: tax.quantity,
+                    amount: tax.amount,
+                    base_amount: this.purchaseSubtotal,
+                    is_required: tax.isRequired
+                })),
+                payments: this.purchasePaymentPayload,
+                observation: this.purchaseForm.observation,
+                items: this.purchaseForm.items.map(item => ({
+                    item_id: item.product?.code,
+                    quantity: item.quantity,
+                    unit_cost: item.unitCost
+                }))
+            };
+            const errors = systemFormLimitErrors("purchase", payload);
+            if(Object.keys(errors).length) {
+                await this.presentPurchaseErrors(errors);
+                return;
+            }
             this.saving = true;
             Alerts.swals({type: "loading", message: "Registrando compra"});
-            const result = await Requests.post({
-                route: this.config.entity.routes.store,
-                data: {
-                    supplier_id: this.purchaseForm.supplier?.code,
-                    warehouse_id: this.purchaseForm.warehouse?.code,
-                    currency_id: this.purchaseForm.currency?.code,
-                    document_type: this.purchaseForm.documentType?.code,
-                    document_series: this.purchaseForm.documentSeries || null,
-                    document_number: this.purchaseForm.documentNumber,
-                    issue_date: this.purchaseForm.issueDate,
-                    expected_date: this.purchaseForm.expectedDate || null,
-                    delivery_mode: this.purchaseForm.deliveryMode?.code || "immediate",
-                    tax: this.purchaseTaxTotal,
-                    taxes: this.purchaseTaxBreakdown.map(tax => ({
-                        tax_id: tax.id,
-                        quantity: tax.quantity,
-                        amount: tax.amount,
-                        base_amount: this.purchaseSubtotal,
-                        is_required: tax.isRequired
-                    })),
-                    payments: this.purchasePaymentPayload,
-                    observation: this.purchaseForm.observation,
-                    items: this.purchaseForm.items.map(item => ({
-                        item_id: item.product?.code,
-                        quantity: item.quantity,
-                        unit_cost: item.unitCost
-                    }))
-                }
-            });
+            const result = await Requests.post({route: this.config.entity.routes.store, data: payload});
             this.saving = false;
             Alerts.swals({show: false});
             if(Requests.valid({result})) {
@@ -883,7 +916,14 @@ export default {
                 await this.listPurchases({});
                 return;
             }
-            Alerts.generateAlert({type: "error", messages: this.responseErrors(result)});
+            const fieldErrors = result?.errors || result?.data?.errors;
+            if(fieldErrors && Object.keys(fieldErrors).length) await this.presentPurchaseErrors(fieldErrors);
+            else Alerts.generateAlert({type: "error", msgContent: result?.data?.msg || "No se pudo registrar la compra."});
+        },
+        presentPurchaseErrors(errors) {
+            return presentFormErrors({errors, root: document.getElementById("app"), labels: {observation: "Observación", items: "Productos", payments: "Pagos"}, reveal: field => {
+                if(field === "observation") this.openObservationsModal();
+            }});
         },
         async prepareReceipt(id) {
             const request = ++this.receiptRequest;
@@ -917,21 +957,25 @@ export default {
         },
         async saveReceipt() {
             if(!this.canSaveReceipt) return;
+            const payload = {
+                received_at: this.receiptForm.receivedAt,
+                observation: this.receiptForm.observation,
+                items: this.receiptForm.items
+                    .filter(item => Number(item.quantity) > 0)
+                    .map(item => ({
+                        purchase_item_id: item.purchaseItemId,
+                        quantity: item.quantity
+                    }))
+            };
+            const errors = systemFormLimitErrors("purchaseReceipt", payload);
+            if(Object.keys(errors).length) {
+                await this.presentReceiptErrors(errors);
+                return;
+            }
             this.savingReceipt = true;
             Alerts.swals({type: "loading", message: "Registrando recepción"});
-            const result = await Requests.post({
-                route: `${this.config.entity.routes.consult}/${this.receiptForm.purchase.id}/receive`,
-                data: {
-                    received_at: this.receiptForm.receivedAt,
-                    observation: this.receiptForm.observation,
-                    items: this.receiptForm.items
-                        .filter(item => Number(item.quantity) > 0)
-                        .map(item => ({
-                            purchase_item_id: item.purchaseItemId,
-                            quantity: item.quantity
-                        }))
-                }
-            });
+            const route = this.config.entity.routes.consult + "/" + this.receiptForm.purchase.id + "/receive";
+            const result = await Requests.post({route, data: payload});
             this.savingReceipt = false;
             Alerts.swals({show: false});
             if(Requests.valid({result})) {
@@ -940,7 +984,12 @@ export default {
                 await this.listPurchases({});
                 return;
             }
-            Alerts.generateAlert({type: "error", messages: this.responseErrors(result)});
+            const fieldErrors = result?.errors || result?.data?.errors;
+            if(fieldErrors && Object.keys(fieldErrors).length) await this.presentReceiptErrors(fieldErrors);
+            else Alerts.generateAlert({type: "error", msgContent: result?.data?.msg || "No se pudo registrar la recepción."});
+        },
+        presentReceiptErrors(errors) {
+            return presentFormErrors({errors, modalId: "purchaseReceiptModal", labels: {observation: "Observación", items: "Productos", received_at: "Fecha de recepción"}});
         },
         async cancelPurchase(purchase) {
             const accepted = await Alerts.generateAlert({
@@ -965,25 +1014,18 @@ export default {
         async exportPurchases() {
             if(this.exporting) return;
             this.exporting = true;
-            Alerts.swals({type: "loading", message: "Preparando reporte"});
-            const result = await Requests.download({
-                route: this.config.entity.routes.export,
-                data: this.purchaseListFilters(),
-                fileName: "compras.xlsx"
-            });
-            Alerts.swals({show: false});
-            this.exporting = false;
-
-            if(!result.bool) {
-                Alerts.generateAlert({
-                    type: "error",
-                    msgContent: result.data?.msg || "No se pudo descargar el reporte."
+            try {
+                const result = await Requests.downloadExport({
+                    route: this.config.entity.routes.export,
+                    data: this.purchaseListFilters(),
+                    fileName: "compras.xlsx",
+                    loadingTitle: "Preparando el Excel de compras",
+                    showAlert: false
                 });
+                if(!result.bool) Alerts.generateAlert({type: "error", msgContent: result.data?.msg || "No se pudo descargar el reporte."});
+            } finally {
+                this.exporting = false;
             }
-        },
-        responseErrors(result) {
-            const errors = Object.values(result?.errors || result?.data?.errors || {}).flat();
-            return errors.length ? errors : [result?.data?.msg || "No se pudo completar la operación."];
         },
         formatDate(value) {
             if(!value) return "";
@@ -1007,6 +1049,7 @@ export default {
         }
     },
     computed: {
+        hasListCursor() { return Boolean(cursorRequest("", this.cursorListLink).data.cursor); },
         purchaseListTitle() {
             const word = this.appliedFilters?.word?.trim();
             if(word) return "Resultados de «" + word + "»";

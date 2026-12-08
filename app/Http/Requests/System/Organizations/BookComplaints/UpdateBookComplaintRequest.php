@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Organizations\BookComplaints;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use Illuminate\Foundation\Http\{FormRequest};
 
 class UpdateBookComplaintRequest extends FormRequest {
@@ -25,11 +26,20 @@ class UpdateBookComplaintRequest extends FormRequest {
     public function rules(): array {
 
         return [
-            "admin_response" => "nullable|string|max:2000|required_if:status,resolved",
-            "public_response" => "nullable|string|max:2000|required_if:status,resolved",
-            "status_note" => "nullable|string|max:500",
+            "admin_response" => ["nullable", "string", SystemFormLimits::rule("bookComplaintResponse", "admin_response"), "required_if:status,resolved"],
+            "public_response" => ["nullable", "string", SystemFormLimits::rule("bookComplaintResponse", "public_response"), "required_if:status,resolved"],
+            "status_note" => ["nullable", "string", SystemFormLimits::rule("bookComplaintResponse", "status_note")],
             "status" => "required|string|in:pending,in_progress,resolved",
         ];
+
+    }
+
+    public function messages(): array {
+
+        return SystemFormLimits::messages("bookComplaintResponse") + [
+            "admin_response.required_if" => "Campo obligatorio al resolver la reclamación.",
+            "public_response.required_if" => "Campo obligatorio al resolver la reclamación.",
+        ] + parent::messages();
 
     }
 

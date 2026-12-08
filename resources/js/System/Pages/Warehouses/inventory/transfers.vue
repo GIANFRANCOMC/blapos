@@ -1,6 +1,6 @@
 <template>
     <InventoryListing ref="inventoryListing" :page="page" v-model:filters="filters" :options="listingOptions"
-        :initial-loading="initialLoading" :loading="isCurrentViewLoading" :records="currentRecords"
+        :initial-loading="initialLoading" :loading="isCurrentViewLoading" :records="currentRecords" :has-cursor="listHasCursor"
         :exporting="exporting" :applied-filters="appliedFilters" :sort-direction="sortDirection" :sort-options="inventorySortOptions" :applied-warehouse="Boolean(appliedFilters.warehouse?.code)" :error="listError"
         @sort="changeInventorySort" @search="searchCurrentView" @clear="clearFilters" @export="exportCurrentView" @page="listCurrentView" @retry="retryInventoryList">
         <template #actions>
@@ -85,9 +85,9 @@
                 </div>
 
                 <template v-if="canConfigureTransfer">
-                    <InputText id="transferReason" ref="transferReason" v-model.trim="transferForm.reason" title="Motivo del traslado"
+                    <InputText id="transferReason" ref="transferReason" v-model.trim="transferForm.reason" v-bind="systemFieldAttrs('inventoryTransfer', 'reason')" data-validation-field="reason" title="Motivo del traslado"
                         :disabled="savingTransfer" is-required placeholder="Describe por qué se realiza el traslado"
-                        maxlength="255" show-char-counter has-text-bottom :text-bottom-info="transferErrors.reason || []">
+                        has-text-bottom :text-bottom-info="transferErrors.reason || []">
                         <template #default>
                             <QuickCreateTrigger mode="icon" title="Motivos frecuentes" icon="fa-solid fa-arrow-up-right-from-square"
                                 custom-class="fg-field__action" aria-haspopup="dialog" aria-controls="transferReasonsDialog" :disabled="savingTransfer"
@@ -98,7 +98,7 @@
                         <div class="fg-inventory-section-actions">
                             <h3 id="inventoryTransferItemsTitle" class="fg-section-title">Productos incluidos <span class="fg-required" aria-hidden="true">*</span></h3>
                             <div class="fg-inventory-dialog-actions">
-                                <button ref="addTransferProduct" type="button" class="fg-link" :disabled="savingTransfer || transferForm.items.length >= 100"
+                                <button ref="addTransferProduct" type="button" class="fg-link" :disabled="savingTransfer || transferForm.items.length >= systemFormBound('inventoryTransfer', 'items', 'maxItems')"
                                     @click="addTransferItem"><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar producto</button>
                                 <button type="button" class="fg-link fg-error" :disabled="savingTransfer || !transferForm.items.length"
                                     @click="clearTransferItems">Eliminar productos</button>
@@ -207,6 +207,8 @@
 </template>
 
 <script>
+import {systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
 import WarehouseSelectionField from "@System/Components/Generics/WarehouseSelectionField.vue";
 import * as Requests from "@System/Helpers/Requests.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
@@ -291,7 +293,9 @@ export default {
                         text: "El traslado quedará registrado como cancelado.",
                         icon: "warning",
                         confirmButtonText: "Confirmar cancelación",
-                        target: "#inventoryTransferDetailModal"
+                        target: "#inventoryTransferDetailModal",
+                        reasonLimit: this.systemFormBound("inventoryTransferCancellation", "cancellation_reason"),
+                        validateReason: reason => systemFormLimitErrors("inventoryTransferCancellation", {cancellation_reason: reason}).cancellation_reason?.[0]
                     });
                     if(reason === null) return;
 
@@ -347,7 +351,12 @@ export default {
                 Alerts.showMessage({type: "success", title: result.data.msg});
             }else {
                 this.transferStatusError = result?.data?.msg || result?.data?.message || "No se pudo registrar la operación. Revisa los datos e intenta nuevamente.";
-                Alerts.showMessage({type: "error", title: "No se pudo guardar", text: this.transferStatusError});
+                const errors = result?.errors || result?.data?.errors;
+                if(errors && Object.keys(errors).length) {
+                    await presentFormErrors({errors, modalId: "inventoryTransferDetailModal", labels: {reason: "Motivo", items: "Productos"}});
+                } else {
+                    Alerts.showMessage({type: "error", title: "No se pudo guardar", text: this.transferStatusError});
+                }
             }
         },
         openTransferProductOptions() {

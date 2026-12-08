@@ -5,7 +5,8 @@
         upload-title="2. Selecciona el archivo"
         :resource="resource"
         :instructions="`${intro} ${internalCodeImportHelp(internalCodePrefix)}`"
-        :help="help"
+        :help="fileHelp"
+        :file-validation="fileValidation"
         :import-route="importRoute"
         :template-file-name="templateFileName"
         @imported="$emit('imported', $event)"/>
@@ -26,7 +27,13 @@ export default {
         templateFileName: {type: String, required: true},
         importRoute: {type: String, required: true},
         intro: {type: String, default: "Completa el nombre de cada registro en la plantilla."},
-        help: {type: String, default: "Usa un archivo Excel o CSV de hasta 500 registros."}
+        fileValidation: {type: Object, default: null}
+    },
+    computed: {
+        fileHelp() {
+            const maxRows = this.fileValidation?.maxRows;
+            return Number.isSafeInteger(maxRows) && maxRows > 0 ? "Usa un archivo Excel o CSV de hasta " + maxRows + " registros." : "Usa la plantilla de importación.";
+        }
     },
     methods: {
         internalCodeImportHelp,

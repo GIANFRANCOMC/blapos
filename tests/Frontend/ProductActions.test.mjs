@@ -7,7 +7,8 @@ import {compile} from "@vue/compiler-dom";
 import {parse, compileScript} from "@vue/compiler-sfc";
 import {formatValidationDetail} from "../../resources/js/Shared/ValidationFeedback.js";
 import {PRODUCT_TEXTS} from "../../resources/js/System/Components/Catalogs/Products/productFormConfig.js";
-import {summarizeProductStock} from "../../resources/js/System/Components/Catalogs/Products/productInventory.js";
+import {hasCatalogCursor} from "../../resources/js/System/Components/Catalogs/catalogDirectory.js";
+import {emptyCursorPagination} from "../../resources/js/System/Helpers/CursorPagination.js";
 
 const root = "resources/js/System/";
 const allActions = () => ({view: true, create: true, update: true, import: true, export: true});
@@ -44,17 +45,16 @@ function page(overrides = {}) {
     const FgEmptyIllustration = component(root + "Components/Figma/FgEmptyIllustration.vue");
     const FgEmptyState = component(root + "Components/Figma/FgEmptyState.vue", {FgEmptyIllustration});
     const BarcodeDownloadButton = component(root + "Components/BarcodeDownloadButton.vue");
-    const Requests = {valid: ({result}) => result?.bool === true, emptyPagination: () => ({data: [], links: [], total: 0}), ...overrides.Requests};
+    const Requests = {valid: ({result}) => result?.bool === true, ...overrides.Requests};
     const Main = component(root + "Pages/Catalogs/products/main.vue", {
         FgButton, FgField, ActionsDropdown, TableActionsDropdown, FgEmptyState, BarcodeDownloadButton,
-        PRODUCT_TEXTS, summarizeProductStock, Requests,
+        PRODUCT_TEXTS, Requests, emptyCursorPagination, hasCatalogCursor,
         ProductImportModal: marker("product-import"), ProductDetailModal: marker("product-detail"), AddProduct: marker("product-editor"),
         Alerts: {tooltips: options => calls.push(["tooltip", options])},
-        Utils: {isDefined: ({value}) => value != null},
         downloadCatalogList: options => {calls.push(["export", options]); return overrides.exportResult?.();},
         initCrudModule: () => ({
             options: {},
-            lists: {products: {filters: {}, appliedFilters: null, extras: {loading: false, route: "/products/list"}, records: {total: 0, data: [], links: []}}},
+            lists: {products: {filters: {}, appliedFilters: null, extras: {loading: false, route: "/products/list"}, records: emptyCursorPagination()}},
             config: {entity: {routes: {initParams: "/products/initParams", import: "/products/import", export: "/products/export"}, page: {menu: {id: "products"}}}}
         })
     });
@@ -79,7 +79,7 @@ function page(overrides = {}) {
             const data = Main.data.call(this);
             data.options.actions = actions;
             data.initialLoading = initialLoading;
-            data.lists.products.records = {total: records.length, data: records, links: []};
+            data.lists.products.records = {...emptyCursorPagination(), data: records, count: records.length};
             return data;
         }};
         const app = Vue.createSSRApp(ActualMain);
@@ -105,10 +105,11 @@ test("Productos permanece cerrado a acciones y editores sin capacidades válidas
 
 test("sólo consulta conserva la ficha y la descarga del código de barras", async () => {
     const env = page();
-    const html = await env.render({view: true});
+    const html = await env.render({view: true}, [{...record(), warehouse_items: [{quantity: "1.00", minimum_stock: "2.00"}]}]);
     assert.match(html, /Producto tenant B/);
     assert.match(html, /Ver ficha de Producto tenant B/);
     assert.doesNotMatch(html, /Ver inventario/);
+    assert.doesNotMatch(html, /almacén con alerta|almacenes con alerta/);
     assert.match(html, /Descargar código de barras/);
     assert.match(html, /data-product-detail="mounted"/);
     assert.doesNotMatch(html, /Agregar producto|Editar producto|Importar productos|Exportar productos|data-product-editor|data-product-import|fg-page-header__actions/);
@@ -185,14 +186,15 @@ test("acciones autorizadas conservan el registro, filtros aplicados, orden y exc
     assert.deepEqual(env.calls.at(-1), ["import"]);
     vm.entityList.filters.word = "todavía sin aplicar";
     vm.entityList.appliedFilters = {filter_by: {code: "name"}, word: "café"};
-    vm.entityList.records = {total: 12, data: [selected], links: []};
+    vm.entityList.records = {...emptyCursorPagination(), data: [selected], count: 1};
+    vm.listRequestLink = "/products/list?pagination=cursor&cursor=opaque";
     vm.sortDirection = "desc";
     const pending = vm.downloadRecords();
     assert.equal(vm.isExporting, true);
     await vm.downloadRecords();
     const exports = env.calls.filter(([kind]) => kind === "export");
     assert.equal(exports.length, 1);
-    assert.deepEqual(exports[0][1], {resource: "productos", route: "/products/export", filters: {filter_by: "name", word: "café", sort_direction: "desc"}, fileName: "productos.xlsx", total: 12});
+    assert.deepEqual(exports[0][1], {resource: "productos", route: "/products/export", filters: {filter_by: "name", word: "café", sort_direction: "desc"}, fileName: "productos.xlsx"});
     assert.equal(vm.entityList.filters.word, "todavía sin aplicar");
     assert.equal(vm.entityList.records.data[0].id, selected.id);
     finish(); await pending;

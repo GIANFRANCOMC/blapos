@@ -19,7 +19,7 @@ test("toma física descarga plantilla y revisa el archivo antes de guardar", () 
     const inventoryStyles = read("resources/css/System/fg/inventory.css");
 
     assert.match(page, /Productos incluidos[\s\S]*?<TemplateFilePicker[\s\S]*?id="operationFile"[\s\S]*?@download="downloadOperationTemplate"[\s\S]*?@select="previewOperation"/);
-    assert.match(page, /Máximo 100 productos\./);
+    assert.match(page, /Máximo \{\{ systemFormBound\("inventoryOperation", "items", "maxItems"\) \}\} productos\./);
     assert.doesNotMatch(page, /Completa Saldo contado en la plantilla\./);
     assert.match(inventoryStyles, /\.fg-inventory-section-actions \{[^}]*flex-wrap: wrap;/);
     assert.match(page, /this\.previewingOperation = true;\s*Alerts\.loading\(\{message: "Procesando plantilla"\}\);[\s\S]*?Requests\.post\([\s\S]*?Alerts\.close\(\)/);
@@ -39,7 +39,7 @@ test("toma física descarga plantilla y revisa el archivo antes de guardar", () 
     assert.match(page, /async saveMovement\(\)[\s\S]*?origin_type: operation\?\.originType/);
     assert.match(routes, /operations\/template[\s\S]*?operations\/preview/);
     assert.match(requestRoutes, /operationTemplate: "operations\/template"[\s\S]*?operationPreview: "operations\/preview"/);
-    assert.match(preview, /MAX_ITEMS = 100[\s\S]*?whereIn\("internal_code"/);
+    assert.match(preview, /SystemFormLimits::bound\("inventoryOperation", "items", "maxItems"\)[\s\S]*?whereIn\("internal_code"/);
     assert.match(controller, /operationTemplate\(Request \$request\)[\s\S]*?previewOperation\(PreviewInventoryOperationRequest \$request\)/);
     assert.doesNotMatch(preview, /InventoryMovementService::apply|warehouse_items.*update/);
 

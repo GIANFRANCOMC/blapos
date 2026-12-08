@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\System\Assets;
 
+use App\Services\System\Pagination\{SystemListPagination};
 use App\Helpers\System\{Numbers, Utilities};
 use App\Models\System\Assets\{Asset, AssetAssignment, AssetAssignmentLog, BranchAsset};
 use App\Models\System\Organizations\{Branch};
@@ -22,14 +23,21 @@ class AssetManagementService {
      * @param  int  $branchId Branch ID
      * @param  int  $perPage Items per page
      */
-    public static function getBranchAssetsList(int $branchId, int $perPage, string $sortDirection = "asc"): LengthAwarePaginator {
+    public static function getBranchAssetsList(int $branchId, int $perPage, string $sortDirection = "asc"): LengthAwarePaginator|\Illuminate\Contracts\Pagination\CursorPaginator {
         $direction = $sortDirection === "desc" ? "desc" : "asc";
         $assetName = Asset::query()->select("name")->whereColumn("assets.id", "branch_assets.asset_id");
-        return BranchAsset::where("branch_id", $branchId)
+        $query = BranchAsset::where("branch_id", $branchId)
+            ->select("branch_assets.*")
+            ->when(!SystemListPagination::requested(), fn($query) => $query->selectSub($assetName, "__cursor_asset_name"))
             ->with(["asset"])
-            ->orderBy($assetName, $direction)
-            ->orderBy("id", $direction)
-            ->paginate($perPage);
+            ->orderBy("__cursor_asset_name", $direction)
+            ->orderBy("branch_assets.id", $direction);
+        $page = SystemListPagination::paginate($query, $perPage, ["*"], "page", "branch_assets.id", [
+            ["column" => DB::raw("(select assets.name from assets where assets.id = branch_assets.asset_id)"), "key" => "__cursor_asset_name", "direction" => $direction],
+            ["column" => "branch_assets.id", "key" => "id", "direction" => $direction],
+        ]);
+        $page->getCollection()->each(fn($record) => $record->makeHidden("__cursor_asset_name"));
+        return $page;
     }
 
     public static function getAssignedAssetIds(int $branchId): array {

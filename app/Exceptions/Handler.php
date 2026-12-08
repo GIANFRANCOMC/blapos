@@ -22,6 +22,8 @@ class Handler extends ExceptionHandler {
         "current_password",
         "password",
         "password_confirmation",
+        "admin_password",
+        "admin_password_confirmation",
     ];
 
     /** Keys expire with the exception; no Request or payload is placed in shared view state. */

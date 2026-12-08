@@ -35,10 +35,9 @@
                         @enter-key-pressed="save"/>
                 </div>
                 <InputText
-                    v-model="form.reason"
+                    v-model="form.reason" v-bind="systemFieldAttrs('inventoryStock', 'reason')" data-validation-field="reason"
                     title="Motivo del ajuste"
                     placeholder="Opcional"
-                    maxlength="100"
                     :disabled="busy"/>
                 <p v-if="error" class="fg-notice fg-notice--danger" role="alert">{{ error }}</p>
             </form>
@@ -47,6 +46,8 @@
 </template>
 
 <script>
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Requests from "@System/Helpers/Requests.js";
 import FormModal from "@System/Components/Generics/FormModal.vue";
@@ -77,6 +78,7 @@ export default {
         document.getElementById("inventoryStockEditorModal")?.removeEventListener("hidden.bs.modal", this.onHidden);
     },
     methods: {
+        systemFieldAttrs,
         async open({record, warehouse, fromAlerts = false}) {
             if(this.busy || !warehouse?.code || !record?.id) return;
             this.record = record;
@@ -103,9 +105,12 @@ export default {
             this.returnModalId = null;
             if(returnModalId) Alerts.modals({id: returnModalId});
         },
+        presentStockErrors() {
+            return presentFormErrors({errors: this.errors, modalId: "inventoryStockEditorModal", labels: {reason: "Motivo", quantity: "Stock", minimum_stock: "Stock mínimo"}});
+        },
         async save() {
             if(this.busy || !this.record || !this.changed) return;
-            this.errors = {};
+            this.errors = systemFormLimitErrors("inventoryStock", this.form);
             this.error = "";
             for(const field of ["quantity", "minimum_stock"]) {
                 const preservesNegative = field === "quantity" && Number(this.form[field]) === this.original.quantity;
@@ -113,7 +118,10 @@ export default {
                     this.errors[field] = ["Ingresa un número mayor o igual a cero."];
                 }
             }
-            if(Object.keys(this.errors).length) return;
+            if(Object.keys(this.errors).length) {
+                await this.presentStockErrors();
+                return;
+            }
             this.busy = true;
             let loading = false;
             try {
@@ -136,6 +144,13 @@ export default {
                 });
                 if(!Requests.valid({result})) {
                     this.errors = result?.errors || result?.data?.errors || {};
+                    if(Object.keys(this.errors).length) {
+                        Alerts.close();
+                        loading = false;
+                        this.busy = false;
+                        await this.presentStockErrors();
+                        return;
+                    }
                     this.error = result?.data?.msg || result?.data?.message || "No fue posible actualizar el stock.";
                     if(result?.code === 409 && result.data?.data) {
                         this.original = {quantity: Number(result.data.data.quantity), minimum_stock: Number(result.data.data.minimum_stock)};

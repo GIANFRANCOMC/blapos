@@ -8,6 +8,7 @@ use App\Helpers\System\{Numbers};
 use App\Models\System\Organizations\{User};
 use App\Models\System\Sales\{SaleBody};
 use App\Services\System\Organizations\{AccessScopeService};
+use App\Services\System\Pagination\{SystemListCursorPaginator, SystemListPagination};
 use Carbon\{CarbonImmutable};
 use Illuminate\Database\Query\{Builder};
 use Illuminate\Pagination\{LengthAwarePaginator};
@@ -61,28 +62,38 @@ final class CommercialPerformanceService {
 
     }
 
-    private function items(Builder $lines, int $page, string $direction): LengthAwarePaginator {
+    private function items(Builder $lines, int $page, string $direction): LengthAwarePaginator|SystemListCursorPaginator {
 
         $grouped = (clone $lines)
             ->select("line.item_id", "line.type", "line.currency_id")
             ->selectRaw("MAX(line.id) AS snapshot_id, SUM(line.quantity) AS quantity, SUM(line.total) AS total")
             ->groupBy("line.item_id", "line.type", "line.currency_id");
 
-        return DB::query()->fromSub($grouped, "performance")
+        $query = DB::query()->fromSub($grouped, "performance")
             ->join("sales_body as snapshot", "snapshot.id", "=", "performance.snapshot_id")
             ->join("currencies", "currencies.id", "=", "performance.currency_id")
             ->orderBy("snapshot.name", $direction)->orderBy("performance.item_id")
-            ->orderBy("performance.type")->orderBy("currencies.code")->orderBy("currencies.id")
-            ->paginate(self::PER_PAGE, [
+            ->orderBy("performance.type")->orderBy("currencies.code")->orderBy("currencies.id");
+
+        $orders = [
+            ["column" => "snapshot.name", "direction" => $direction],
+            ["column" => "performance.item_id", "direction" => "asc"],
+            ["column" => "performance.type", "direction" => "asc"],
+            ["column" => "currencies.code", "direction" => "asc"],
+            ["column" => "currencies.id", "key" => "currency_id", "direction" => "asc"],
+        ];
+
+        return SystemListPagination::paginate($query, self::PER_PAGE, [
                 "performance.item_id",
                 "performance.type",
                 "performance.quantity",
                 "performance.total",
+                "performance.snapshot_id",
                 "snapshot.name",
                 "currencies.id as currency_id",
                 "currencies.code",
                 "currencies.sign",
-            ], "page", $page)
+            ], uniqueKey: "performance.snapshot_id", cursorOrders: $orders, page: $page, presentationParams: ["include_evolution"])
             ->through(fn(object $item): array => [
                 "item_id" => (int) $item->item_id,
                 "name" => $item->name,

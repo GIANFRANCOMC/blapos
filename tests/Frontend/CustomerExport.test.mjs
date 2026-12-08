@@ -6,6 +6,7 @@ import {customerFilters, customerSort} from "../../resources/js/System/Pages/Cus
 
 const read = path => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
 const downloadSource = read("resources/js/System/Components/Catalogs/downloadCatalogList.js");
+const requestsSource = read("resources/js/System/Helpers/Requests.js");
 const customerSource = read("resources/js/System/Pages/Customers/customers/main.vue");
 const importSource = read("resources/js/System/Components/Generics/FileImportModal.vue");
 
@@ -26,15 +27,20 @@ function optionFunction(source, section, name, dependencies = {}) {
     return new Function(...Object.keys(dependencies), `return ${node.async ? "async " : ""}function(${params}) ${script.slice(node.body.start, node.body.end)}`)(...Object.values(dependencies));
 }
 
-function downloadHarness({confirm = async () => true, download = async () => ({bool: true})} = {}) {
+function downloadHarness({confirm = async () => true, download = async () => ({bool: true}), acknowledge = async () => {}} = {}) {
     const events = [], requests = [];
     const Alerts = {
         confirmAction: options => {events.push({kind: "confirm", ...options}); return confirm(options);},
         loading: options => events.push({kind: "loading", ...options}),
         close: () => events.push({kind: "close"}),
-        toastrs: options => events.push({kind: "toast", ...options})
+        toastrs: options => events.push({kind: "toast", ...options}),
+        showExportReady: ({format, text}) => {events.push({kind: "dialog", type: "success", title: `${format} generado correctamente`, text}); return acknowledge();}
     };
-    const Requests = {download: options => {requests.push(options); return download(options);}};
+    const declaration = parse(requestsSource, {sourceType: "module"}).program.body
+        .map(node => node.declaration).find(node => node?.id?.name === "downloadExport");
+    const Requests = {downloadExport: new Function("Alerts", "download", `return ${requestsSource.slice(declaration.start, declaration.end)}`)(
+        Alerts, options => {requests.push(options); return download(options);}
+    )};
     const source = downloadSource.replace(/^import .*;\r?$/gm, "").replace("export async function", "return async function");
     return {events, requests, download: new Function("Alerts", "Requests", source)(Alerts, Requests)};
 }
@@ -79,7 +85,7 @@ test("volver al inicio conserva filtros y orden y recupera el foco al desaparece
     assert.deepEqual(calls, [{kind: "list", args: []}, {kind: "focus"}]);
 });
 
-test("Productos conserva su confirmación, alcance, loader y resultado al compartir la exportación", async () => {
+test("Productos conserva el alcance de la exportación y muestra un diálogo después de cerrar la carga", async () => {
     for(const word of ["", "  Arroz  "]) {
         const harness = downloadHarness();
         await harness.download({resource: "productos", route: "/products/export", filters: {word}, fileName: "productos.xlsx", total: 24});
@@ -90,10 +96,28 @@ test("Productos conserva su confirmación, alcance, loader y resultado al compar
         assert.equal(confirmation.scope, undefined);
         assert.equal(confirmation.showConfirmIcon, false);
         assert.equal(confirmation.text, word ? "El Excel incluye todos los resultados de la búsqueda «Arroz»." : "El Excel incluye el listado completo de productos.");
-        assert.deepEqual(harness.requests, [{route: "/products/export", data: {word}, fileName: "productos.xlsx", showAlert: true}]);
-        assert.deepEqual(harness.events.map(event => event.kind), ["confirm", "loading", "close", "toast"]);
-        assert.equal(harness.events.at(-1).title, "Descarga iniciada");
+        assert.deepEqual(harness.requests, [{route: "/products/export", data: {word}, fileName: "productos.xlsx", showAlert: true, expectedFormat: "Excel"}]);
+        assert.deepEqual(harness.events.map(event => event.kind), ["confirm", "loading", "close", "dialog"]);
+        assert.deepEqual(harness.events.at(-1), {kind: "dialog", type: "success", title: "Excel generado correctamente",
+            text: "Consulta el Excel de productos en las descargas del navegador."});
     }
+});
+
+test("la exportación espera el cierre del diálogo de éxito y Colaboradores usa el mismo mensaje", async () => {
+    const presented = deferred(), closed = deferred();
+    const harness = downloadHarness({acknowledge: () => {presented.resolve(); return closed.promise;}});
+    let finished = false;
+    const pending = harness.download({resource: "marcas", filters: {}}).then(() => {finished = true;});
+    await presented.promise;
+    assert.equal(finished, false);
+    closed.resolve();
+    await pending;
+    assert.equal(finished, true);
+
+    const other = downloadHarness();
+    await other.download({resource: "colaboradores", filters: {}});
+    assert.deepEqual(other.events.map(event => event.kind), ["confirm", "loading", "close", "dialog"]);
+    assert.equal(other.events.at(-1).title, "Excel generado correctamente");
 });
 
 test("el alcance explícito comunica filtros sin llamar listado completo a un estado filtrado", async () => {
@@ -103,6 +127,18 @@ test("el alcance explícito comunica filtros sin llamar listado completo a un es
     assert.equal(harness.events[0].text, scope.description);
     assert.equal(harness.events[0].scope, undefined);
     assert.deepEqual(harness.requests[0].data, {word: "", status: "active"});
+});
+
+test("el Excel del catálogo anuncia el estado aplicado con y sin texto de búsqueda", async () => {
+    for(const [word, status, text] of [
+        ["", "inactive", "El Excel incluye los registros con estado «Inactivo»."],
+        ["Arroz", "active", "El Excel incluye los resultados de la búsqueda «Arroz» con estado «Activo»."],
+    ]) {
+        const harness = downloadHarness();
+        await harness.download({resource: "productos", route: "/products/export", filters: {word, status}, fileName: "productos.xlsx"});
+        assert.equal(harness.events[0].text, text);
+        assert.deepEqual(harness.requests[0].data, {word, status});
+    }
 });
 
 test("la confirmación compacta presenta acción y alcance una vez, sin panel ni icono en el botón", async () => {
@@ -182,7 +218,7 @@ test("el helper conserva los parámetros ofrecidos aunque cambien mientras se co
 
 test("cancelar la exportación no inicia descarga, loader ni mensaje de éxito", async () => {
     const harness = downloadHarness({confirm: async () => false});
-    await harness.download({resource: "clientes", route: "/customers/export", filters: {}, fileName: "clientes.xlsx"});
+    await harness.download({resource: "productos", route: "/products/export", filters: {}, fileName: "productos.xlsx"});
     assert.equal(harness.requests.length, 0);
     assert.deepEqual(harness.events.map(event => event.kind), ["confirm"]);
 });
@@ -190,7 +226,7 @@ test("cancelar la exportación no inicia descarga, loader ni mensaje de éxito",
 test("una descarga rechazada o interrumpida cierra el loader sin anunciar un éxito falso", async () => {
     for(const reject of [false, true]) {
         const harness = downloadHarness({download: async () => {if(reject) throw new Error("network"); return {bool: false, code: 403};}});
-        await harness.download({resource: "clientes", route: "/customers/export", filters: {}, fileName: "clientes.xlsx"});
+        await harness.download({resource: "servicios", route: "/services/export", filters: {}, fileName: "servicios.xlsx"});
         assert.equal(harness.events.filter(event => event.kind === "close").length, 1);
         assert.equal(harness.events.filter(event => event.type === "success").length, 0);
         assert.equal(harness.events.filter(event => event.type === "error").length, reject ? 1 : 0, "Requests informa por sí mismo el rechazo HTTP");

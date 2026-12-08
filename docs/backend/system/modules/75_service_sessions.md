@@ -22,6 +22,7 @@ El listado **Atenciones registradas** permite invertir el orden de registro y co
 ## Reglas
 
 - `scheduled_at`, `expected_end_at`, `tolerance_minutes` y `queue_code` soportan agenda, cola y medición SLA sin confundirse con el inicio real.
+- Cuando se indica una fecha programada, el fin esperado debe ser posterior. El formulario ofrece como mínimo el siguiente minuto y utiliza el mismo mensaje de validación que `OpenServiceSessionRequest`.
 - Cada pausa conserva responsable, motivo, duración y detalle afectado; su tiempo se separa del tiempo efectivo.
 - Reasignar operador registra usuario anterior, nuevo usuario, actor y motivo.
 - Cancelar exige motivo y genera un evento inmutable.

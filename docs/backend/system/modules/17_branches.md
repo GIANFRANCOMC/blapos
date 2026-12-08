@@ -1,10 +1,16 @@
 # 17 - Sucursales
 
+## Navegación con cursor · 2026-12-07
+
+La interfaz solicita `pagination=cursor&per_page=10` en `branches.list` y `branches.series.audit`. El directorio conserva nombre/ID como orden estable y la auditoría fecha/ID de movimiento. Los filtros y el alcance se aplican antes de obtener la página; la auditoría conserva su envoltura `bool/data` y `gaps`. El cursor cifrado queda vinculado a ruta, filtros, tenant, actor y sesión; uno ajeno o vencido devuelve 422 en `errors.cursor` y permite volver al inicio. La respuesta del paginador contiene `data`, `count`, `next_cursor`, `prev_cursor` y enlaces anterior/siguiente, sin total global ni páginas numeradas. Omitir el modo mantiene el contrato legado; exportación, detección de huecos, permisos y configuración de cajas/mesas conservan su alcance. La regresión de las rutas reales está en `SystemOrganizationAssetDeviceCursorTest`.
+
 Actualizado el 4 de diciembre de 2026.
 
 ## Qué hace
 
 Administra sedes físicas de la empresa.
+
+Los editores de sucursales, cajas, pisos y mesas usan los límites de sus FormRequest. Los campos muestran el contador cuando corresponde y el diálogo de validación dirige al campo observado. El límite del código interno incluye su prefijo.
 
 El directorio ordena por nombre antes de paginar y mantiene la búsqueda aplicada. La auditoría de series ordena por fecha y exporta el CSV en la misma secuencia. Las listas auxiliares de cajas y mesas ordenan sus registros completos dentro de la sucursal o el piso ya seleccionado.
 

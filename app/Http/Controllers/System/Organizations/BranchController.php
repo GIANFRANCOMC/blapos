@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\System\Organizations;
 
+use App\Services\System\Pagination\{SystemListPagination};
+
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Organizations\Branches\{StoreBranchRequest, UpdateBranchRequest};
@@ -146,8 +148,8 @@ class BranchController extends BaseController {
 
         return response()->json([
             "bool" => true,
-            "data" => SerieService::auditQuery($filters)
-                ->paginate($this->getPerPage($request, Utilities::$per_page_default)),
+            "data" => SystemListPagination::paginate(SerieService::auditQuery($filters),
+                $this->getPerPage($request, Utilities::$per_page_default), ["*"], "page", "movement.id"),
             "gaps" => SerieService::detectGaps(
                 $request->filled("branch_id") ? (int) $request->branch_id : null
             ),

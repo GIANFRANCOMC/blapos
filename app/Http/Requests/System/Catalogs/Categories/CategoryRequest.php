@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\System\Catalogs\Categories;
 
 use App\Http\Requests\System\Base\{CompanyFormRequest};
+use App\Http\Requests\System\Catalogs\References\{CatalogReferenceValidation};
 use App\Http\Requests\System\Concerns\{ValidatesCatalogImages, ValidatesInternalCodePrefix};
 use App\Rules\System\Defaults\{UniqueInTenant};
 
@@ -21,26 +22,21 @@ abstract class CategoryRequest extends CompanyFormRequest {
     public function rules(): array {
 
         $categoryId = $this->route("id") ? (int) $this->route("id") : null;
+        $rules = CatalogReferenceValidation::rules("category");
 
         return [
             ...$this->catalogImageRules(),
+            ...$rules,
             "internal_code" => [
                 "bail",
-                "required",
-                "string",
-                "max:50",
-                $this->internalCodeWhitespaceRule(),
+                ...$rules["internal_code"],
                 $this->internalCodePrefixRule(),
                 new UniqueInTenant("categories", "internal_code", $categoryId, [], "código interno"),
             ],
             "name" => [
-                "required",
-                "string",
-                "max:50",
+                ...$rules["name"],
                 new UniqueInTenant("categories", "name", $categoryId, [], "nombre"),
             ],
-            "description" => ["nullable", "string", "max:100"],
-            "status" => ["required", "in:active,inactive"],
         ];
 
     }
@@ -54,6 +50,10 @@ abstract class CategoryRequest extends CompanyFormRequest {
             "status" => "estado",
         ];
 
+    }
+
+    public function messages(): array {
+        return array_merge(parent::messages(), CatalogReferenceValidation::messages("category"));
     }
 
     protected function normalizedStringFields(): array {

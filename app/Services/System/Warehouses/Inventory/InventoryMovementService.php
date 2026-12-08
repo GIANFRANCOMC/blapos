@@ -10,10 +10,11 @@ use App\Models\System\Catalogs\{Item};
 use App\Models\System\Organizations\{User};
 use App\Models\System\Warehouses\{InventoryMovement, InventoryStockAlert, Warehouse, WarehouseItem};
 use App\Services\System\Organizations\Companies\{CompanySettingService};
+use App\Services\System\Pagination\{SystemListCursorPaginator, SystemListPagination};
 use App\Services\System\Tenancy\{TenantCompanyContext};
 use DomainException;
-use Illuminate\Contracts\Pagination\{LengthAwarePaginator};
 use Illuminate\Database\Eloquent\{Builder};
+use Illuminate\Pagination\{LengthAwarePaginator};
 use Illuminate\Support\Facades\{DB, Log, Mail};
 use Illuminate\Support\{Collection};
 use Throwable;
@@ -281,11 +282,11 @@ final class InventoryMovementService {
         array $filters = [],
         ?int $perPage = null,
         ?Builder $stockItems = null
-    ): LengthAwarePaginator {
+    ): LengthAwarePaginator|SystemListCursorPaginator {
 
-        $page = self::getKardexQuery($filters, $stockItems)
-            ->orderBy("id", ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc")
-            ->paginate($perPage ?? Utilities::$per_page_default);
+        $query = self::getKardexQuery($filters, $stockItems)
+            ->orderBy("id", ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc");
+        $page = SystemListPagination::paginate($query, $perPage ?? Utilities::$per_page_default);
 
         $originTypes = $filters["origin_types"] ?? [];
         if(!is_array($originTypes) || !array_intersect($originTypes, InventoryMovement::TRANSFER_ORIGINS)) {

@@ -31,14 +31,14 @@ El módulo separa dos conceptos:
 
 - Editar, seleccionar o limpiar cualquier filtro conserva los registros y la paginación ya cargados. Buscar aplica una copia de los filtros pendientes.
 - Las cinco vistas reutilizan la acción **Limpiar** de Productos. Restablece los valores del formulario, conserva el almacén de trabajo y muestra un aviso Toastr. Mantiene los resultados hasta pulsar **Buscar**.
-- Cada consulta de stock, kardex, guías o alertas asigna `Requests.emptyPagination()` antes de esperar la respuesta. Buscar, paginar y reintentar eliminan filas, totales y enlaces anteriores; solo una respuesta exitosa vigente repuebla la tabla. Ante un error queda vacía y libera su loader en `finally`.
+- Los listados de Inventario y las consultas de alertas y trazabilidad vacían las filas y los enlaces al iniciar una consulta. Al terminar, solo se aplican respuestas del almacén y la búsqueda vigentes.
 - Cada apertura de Ver alertas reinicia Producto y Stock mínimo antes del GET. Buscar aplica los cambios de Producto y Stock mínimo. La paginación, los reintentos y las descargas reutilizan los filtros aplicados. Las filas de carga, vacío y error quedan visualmente diferenciadas de los registros.
 - En Ver alertas, Producto y Stock mínimo comparten fila en escritorio y se apilan en móvil. La X solo vacía el texto y devuelve el foco. Buscar aplica los cambios.
 - Almacén de trabajo en Alertas, Stock actual y Diferencia usan el mismo tamaño de la escala FG.
 - Cambiar de almacén sí invalida los datos del contexto anterior antes de cargar los del nuevo almacén.
 
 - Las etiquetas **Cód. interno:** y **Cód. barras:** se muestran dentro de la identificación desplegable del producto.
-- El listado y la modal de alertas usan el `Paginator` compartido. El total filtrado y el paginador quedan fuera de la tabla y se ocultan juntos durante la consulta. Al terminar vuelve a mostrarse el total, incluso con cero resultados.
+- El listado y las modales de alertas y trazabilidad usan el `Paginator` compartido. Cada página muestra hasta diez filas, el número de registros visibles y los controles **Anterior** y **Siguiente** fuera de la tabla. **Volver al inicio** recupera una página vacía o fallida a la que se llegó con cursor.
 - El contenido de Estado del stock se centra dentro de su celda. Ver alertas muestra primero el loader de SweetAlert; la modal se abre después de recibir la respuesta, cerrar el loader y actualizar su contenido. Una respuesta fallida muestra el error y la opción de reintentar en la modal; una respuesta de un almacén o contexto anterior no puede abrirla. La búsqueda y paginación dentro de la modal conservan la instancia abierta y no solicitan otra apertura.
 
 ## Tipos de movimiento
@@ -105,7 +105,7 @@ La toma física usa el origen `physical_count`, separado de entradas y salidas m
   - **Kardex valorizado**: `/inventory/valued-kardex`, costos y valores.
 - Cada URL entrega su propio Blade y entrada Vite. El componente compartido recibe la página como propiedad fija, carga las opciones iniciales sin consultar el listado y conserva filtros/formularios específicos.
 - **Producto** se puede buscar en Control de stock, ambos Kardex y Traslados. **Registrar operación** aparece en Control de stock y **Registrar traslado** abre su formulario en Traslados. Guías ofrece sus filtros de almacén, tipo y fechas.
-- Los cinco listados comparten la tabla FG, el indicador de carga, los estados del listado y la paginación con el total de registros.
+- Los cinco listados comparten la tabla FG, el indicador de carga, los estados del listado y la navegación por cursor.
 - Control de stock muestra la cabecera **Estado del stock** en una línea en la tabla y en su skeleton. **Producto** usa `ProductIdentity` y un ancho de referencia del 37 % en Control de stock y ambos Kardex. Control de stock, Kardex, Kardex valorizado, Guías y el detalle de Traslados usan la variante desplegable con «+» y «−» para consultar los códigos por producto. Las columnas de Kardex pueden redistribuir el espacio si la **Variación** requiere más ancho para mantenerse en una línea. Kardex conserva **Variación** y **Saldo**. Kardex valorizado conserva **Variación**, **Costo unitario**, **Valor movimiento** y **Valor resultante**. Cada skeleton usa las columnas de su vista.
 - En ambos Kardex, **Movimiento** muestra primero la fecha y el tipo. Debajo agrupa el origen y el responsable, seguidos por el motivo y la referencia cuando aportan información. Si el motivo repite el origen, se muestra una sola vez. Las cabeceras de **Producto** y **Movimiento** van centradas y las numéricas, a la derecha. El skeleton conserva esa alineación.
 - En **Kardex valorizado**, cada cantidad o importe de **Variación**, **Costo unitario**, **Valor movimiento** y **Valor resultante** se mantiene en una sola línea. La tabla permite desplazamiento horizontal cuando los valores requieren más espacio.
@@ -148,6 +148,7 @@ La toma física usa el origen `physical_count`, separado de entradas y salidas m
 
 ## Operaciones multiproducto
 
+- Operaciones, edición de stock y traslados muestran los límites de sus FormRequest en los motivos y en el total de productos. La revisión de plantillas usa ese mismo máximo de productos y el tamaño de archivo configurado para la empresa.
 - Una operación manual admite entre 1 y 100 productos sin duplicados.
 - Tipo de operación, origen, almacén y motivo son comunes al lote.
 - Cada producto conserva su propia cantidad o saldo contado.
@@ -326,9 +327,9 @@ El módulo Compras está conectado. Crear el documento no cambia existencias; ca
 - `InventoryMovementService.updateStockLevels` bloquea la fila de inventario y comprueba los saldos esperados antes de actualizar ambos valores en una transacción. Cambiar el stock actual registra una corrección de origen `physical_count`, conservando la valorización y el kardex. Cambiar solo el mínimo no inventa un movimiento; actualiza el responsable y sincroniza las alertas. Admite productos sin una fila previa de inventario.
 - Los valores nuevos de stock y mínimo son no negativos. Un stock negativo ya existente puede conservarse al modificar solo el mínimo, sin forzar un ajuste de cantidad ni registrar un movimiento ficticio.
 - Si otro proceso modificó el saldo o el mínimo, responde 409 sin sobrescribir ninguno: el formulario carga los valores actuales y exige revisar y volver a guardar. Al editar desde alertas se oculta esa modal antes de abrir el editor; al cancelar se recupera el listado anterior, y al guardar se refrescan primero la tabla principal y después las alertas, conservando sus filtros y 10 registros por página, sin resetearlos como en una apertura nueva de Ver alertas. Nunca se apilan las dos modales.
-- El pie muestra el total filtrado con `ListResultCount` y la navegación entre páginas cuando corresponde. Durante la carga inicial y las consultas se ocultan ambos.
+- El pie muestra el número de filas visibles y la navegación por cursor cuando corresponde. Durante las consultas se ocultan ambos.
 - El filtro **Stock mínimo** ofrece **Todos los productos**, **Con mínimo configurado** (`mínimo > 0`) y **Sin mínimo configurado** (`mínimo ≤ 0`). Se aplica en la consulta antes de paginar y también al exportar; no cambia el cálculo de **Estado del stock**.
-- La consulta actual comparte una única consulta plana con PDF y Excel, con existencias agregadas por producto y almacén y filas activas; los filtros y el total se calculan antes de paginar o exportar. No depende de snapshots de cantidades o mínimos históricos ni recupera las alertas durante la carga inicial de Control de stock. PDF y Excel respetan todos los filtros; sin filtros, incluyen todos los productos del almacén que requieren atención.
+- La tabla y las exportaciones PDF y Excel comparten una consulta plana con existencias activas agregadas por producto y almacén. Los filtros se aplican antes de recorrer la página o generar el archivo. PDF y Excel incluyen todos los resultados de la búsqueda aplicada.
 - **Descargar PDF** y **Descargar Excel** comparten `GET /stocks_management/alerts/export?warehouse_id=...&export=pdf|excel`. La consulta y las descargas aceptan `minimum_status=configured|unconfigured` o vacío para todos: configurado implica el mínimo actual mayor que cero; sin configurar implica menor o igual a cero. El servidor valida el valor y aplica la misma condición antes de paginar, contar o exportar. La descarga requiere permisos de vista/exportación y acceso al almacén. Se solicita como archivo sin navegar fuera de la modal, muestra el Swal de carga y notifica errores en la misma pantalla.
 - Los reportes consultan filas planas con los códigos, cantidades y abreviatura necesarios, sin hidratar todos los modelos ni ejecutar sus accessors. El PDF dibuja las filas directamente sobre el lienzo, con cabecera repetida y páginas numeradas, sin construir una tabla HTML gigante; recorre el resultado con cursor. El Excel usa `FromQuery`. Ninguno carga el reporte durante la carga inicial de Control de stock.
 - `inventory_guides` e `inventory_guide_items` respaldan guías confirmadas de entrada/salida; cada detalle genera su movimiento inmutable.

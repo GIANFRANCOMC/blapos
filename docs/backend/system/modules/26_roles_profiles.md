@@ -1,5 +1,9 @@
 # 26 - Perfiles de acceso
 
+## Navegación con cursor · 2026-12-07
+
+`roles.list` admite `pagination=cursor&per_page=10`. El orden predeterminado conserva acceso total descendente, nombre e ID ascendentes; al elegir un sentido explícito se ordena por nombre/ID. Los conteos por perfil y las relaciones de alcance permanecen. La respuesta incorpora `count`, cursores y enlaces anterior/siguiente, sin total global; el cursor se vincula a ruta, filtros, tenant, actor y sesión y devuelve 422 en `errors.cursor` si cambia el contexto o vence. Omitir el modo mantiene el contrato numerado. No cambia la delegación ni los grants. `SystemOrganizationAssetDeviceCursorTest` verifica empates, orden mixto, navegación en ambos sentidos y denegación sin permisos.
+
 ## Qué hace
 
 Define qué módulos, acciones, sucursales, cajas y almacenes puede utilizar cada colaborador. Se encuentra en **Configuración → Configuración del negocio**, junto a Maestros internos.

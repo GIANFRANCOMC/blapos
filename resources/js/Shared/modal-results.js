@@ -47,7 +47,7 @@ function overlayFocusTarget(element, preferred) {
         .find(target => target.tabIndex !== -1 && available(target)) || element;
 }
 
-/** Validation and confirmations cover their modal without changing its visible or mounted state. */
+/** An overlay can suspend interaction without closing the modal beneath it. */
 function prepareVisibleOverlay({modals, instances, focus}) {
     focus?.blur?.();
     modals.forEach(element => {
@@ -108,11 +108,12 @@ export function prepareModalResult({options, document, bootstrap}) {
 
     const modals = [...document.querySelectorAll(".modal")]
         .filter(element => element.classList.contains("show") || element.style.display === "block");
+    if(options.formValidation === true) modals.push(...document.querySelectorAll(".platform-modal"));
     if(!modals.length) return null;
 
     const instances = new Map(modals.map(element => [element, Modal.getInstance(element)]));
     const focus = document.activeElement;
-    if(confirmation || (options.formValidation === true && (options.icon === "error" || validationLoader))) {
+    if(confirmation || options.preserveModal === true || (options.formValidation === true && (options.icon === "error" || validationLoader))) {
         return prepareVisibleOverlay({modals, instances, focus});
     }
     const suspended = [...modals, ...document.querySelectorAll(".modal-backdrop")];

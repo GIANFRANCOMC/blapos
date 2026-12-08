@@ -5,24 +5,21 @@ declare(strict_types=1);
 namespace App\Http\Requests\System\Organizations\Users;
 
 use App\Http\Requests\System\Base\{CompanyFormRequest};
+use App\Http\Requests\System\Catalogs\{CatalogImportValidation};
 
 final class ImportUsersRequest extends CompanyFormRequest {
 
     public function rules(): array {
 
         return [
-            "file" => ["required", "file", "mimes:xlsx,xls,csv", "max:".$this->numericMaxFileSizeKb()],
+            "file" => CatalogImportValidation::fileRules(),
         ];
 
     }
 
     public function messages(): array {
 
-        return array_merge(parent::messages(), [
-            "file.file" => "Selecciona un archivo válido.",
-            "file.mimes" => "Usa un archivo Excel o CSV.",
-            "file.max" => "El archivo supera el tamaño permitido.",
-        ]);
+        return CatalogImportValidation::messages() + parent::messages();
 
     }
 

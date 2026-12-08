@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Finance;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use Illuminate\Validation\{Rule};
 
 final class CashRegisterPanelFilterRequest extends CashRegisterContextRequest {
@@ -12,7 +13,7 @@ final class CashRegisterPanelFilterRequest extends CashRegisterContextRequest {
         $keys = $movements ? "search,date_from,date_to,movement_type,payment_method_id,user_id,cash_session_id" : "search,status,date_from,date_to";
         $rules = array_merge(parent::rules(), [
             "filter" => ["nullable", "array:".$keys.",sort_direction"],
-            "filter.search" => ["nullable", "string", "max:120"],
+            "filter.search" => ["nullable", "string", SystemFormLimits::rule("cashRegisterFilters", "filter.search")],
             "filter.sort_direction" => ["nullable", Rule::in(["asc", "desc"])],
             "filter.date_from" => ["nullable", "date_format:Y-m-d"],
             "filter.date_to" => array_merge(["nullable", "date_format:Y-m-d"], $this->filled("filter.date_from") ? ["after_or_equal:filter.date_from"] : []),
@@ -31,7 +32,7 @@ final class CashRegisterPanelFilterRequest extends CashRegisterContextRequest {
     }
 
     public function messages(): array {
-        return array_merge(parent::messages(), [
+        return array_merge(parent::messages(), SystemFormLimits::messages("cashRegisterFilters"), [
             "filter.array" => "Usa los filtros disponibles de esta sección de la caja.",
             "filter.date_to.after_or_equal" => "La fecha hasta debe ser igual o posterior a la fecha desde.",
             "page.prohibited" => "Esta tabla usa navegación anterior y siguiente. Vuelve al inicio para continuar.",

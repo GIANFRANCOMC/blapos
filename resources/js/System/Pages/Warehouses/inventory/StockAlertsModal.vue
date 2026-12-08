@@ -8,7 +8,7 @@
                 </div>
                 <div class="fg-grid" role="search" aria-label="Filtros de alertas">
                     <SearchInput id="inventoryAlertProduct" title="Producto" :model-value="productSearch"
-                        :placeholder="productSearchPlaceholder" :disabled="loading || !warehouse?.code" maxlength="100"
+                        :placeholder="productSearchPlaceholder" :disabled="loading || !warehouse?.code" v-bind="systemFieldAttrs('inventoryStockAlertFilters', 'product_search')"
                         @update:model-value="$emit('update:productSearch', $event)"/>
                     <div class="fg-inventory-alert-filters">
                         <FgField label="Stock mínimo" input-id="inventoryAlertMinimumStatus">
@@ -16,9 +16,9 @@
                                 :clearable="false" :searchable="false" @update:model-value="$emit('update:minimumStatus', $event)"/>
                         </FgField>
                         <FgFilterActions :show-clear="false" :disabled="!warehouse?.code" :loading="loading" @search="$emit('search')"/>
-                        <ActionsDropdown type="button" label="Acciones de alertas de stock" :disabled="loading || downloading || !alerts.total">
-                            <li><button type="button" class="fg-menu__item" :disabled="loading || downloading || !alerts.total" @click="$emit('download', 'pdf')">Descargar PDF</button></li>
-                            <li><button type="button" class="fg-menu__item" :disabled="loading || downloading || !alerts.total" @click="$emit('download', 'excel')">Descargar Excel</button></li>
+                        <ActionsDropdown type="button" label="Acciones de alertas de stock" :disabled="loading || downloading || !alerts.data?.length">
+                            <li><button type="button" class="fg-menu__item" :disabled="loading || downloading || !alerts.data?.length" @click="$emit('download', 'pdf')">Descargar PDF</button></li>
+                            <li><button type="button" class="fg-menu__item" :disabled="loading || downloading || !alerts.data?.length" @click="$emit('download', 'excel')">Descargar Excel</button></li>
                         </ActionsDropdown>
                     </div>
                 </div>
@@ -49,7 +49,8 @@
                             </td>
                         </tr>
                     </InventoryTable>
-                    <Paginator aria-label="Paginación de alertas de stock" :links="alerts.links" :pagination="alerts" :loading="loading" @click-page="$emit('page', $event)"/>
+                    <Paginator cursor aria-label="Paginación de alertas de stock" :pagination="alerts" :loading="loading"
+                        :failed="Boolean(error)" :has-cursor="hasCursor" @click-page="$emit('page', $event)"/>
                 </section>
             </div>
         </template>
@@ -57,6 +58,7 @@
 </template>
 
 <script setup>
+import {systemFieldAttrs} from "@System/Helpers/SystemFormLimits.js";
 import ActionsDropdown from "@System/Components/Generics/ActionsDropdown.vue";
 import FormModal from "@System/Components/Generics/FormModal.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
@@ -93,6 +95,7 @@ defineProps({
     hasSearch: Boolean,
     downloading: Boolean,
     loading: Boolean,
+    hasCursor: Boolean,
     canEdit: Boolean,
     error: String
 });

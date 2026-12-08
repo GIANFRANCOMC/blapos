@@ -5,10 +5,23 @@ import {parse, compileTemplate} from '@vue/compiler-sfc';
 import {branchCashRegisterRoute, branchCashRegisterPayload, newBranchCashRegister, fetchBranchCashRegisters, saveBranchCashRegister} from '../../resources/js/System/Pages/Organizations/branches/branchCashRegisters.js';
 import {createLatestRequest} from '../../resources/js/System/Helpers/LatestRequest.js';
 
+globalThis.window = {location: {origin: 'http://blapos.test'}};
+const {systemFieldAttrs, systemFormLimitErrors} = await import('../../resources/js/System/Helpers/SystemFormLimits.js');
+
 const source = readFileSync(new URL('../../resources/js/System/Pages/Organizations/branches/BranchCashRegistersModal.vue', import.meta.url), 'utf8');
+const registerLimits = {version: 1, fields: {
+    name: {type: 'string', required: true, nullable: false, lengthUnit: 'codePoint', maxLength: 100, messages: {maxLength: 'Usa :max caracteres o menos.'}},
+    code: {type: 'string', required: false, nullable: true, lengthUnit: 'codePoint', maxLength: 30}
+}};
+function withRegisterLimits(action) {
+    const previous = globalThis.window;
+    globalThis.window = {systemFormLimits: {branchCashRegisters: registerLimits}};
+    try {return action();} finally {globalThis.window = previous;}
+}
+
 function instance(overrides = {}) {
     const components = Object.fromEntries(['FormModal', 'FgButton', 'FgField', 'FgSelect', 'InputText', 'SearchInput', 'RecordListSection', 'ListOrderSelect', 'RecordListStateRow', 'ResponsiveTable'].map(name => [name, {}]));
-    const dependencies = {...components, createLatestRequest, newBranchCashRegister, Alerts: {modals() {}, toastrs() {}}, document: {activeElement: null}, beginFormValidation: async () => ({close: async () => {}, showErrors: async () => ({field: null})}), focusValidationField() {}, fetchBranchCashRegisters, saveBranchCashRegister, ...overrides};
+    const dependencies = {...components, createLatestRequest, newBranchCashRegister, Alerts: {modals() {}, toastrs() {}}, document: {activeElement: null}, beginFormValidation: async () => ({close: async () => {}, showErrors: async () => ({field: null})}), focusValidationField() {}, fetchBranchCashRegisters, saveBranchCashRegister, systemFieldAttrs: (...args) => withRegisterLimits(() => systemFieldAttrs(...args)), systemFormLimitErrors: (...args) => withRegisterLimits(() => systemFormLimitErrors(...args)), ...overrides};
     const script = parse(source).descriptor.script.content.replace(/^import .*;\s*$/gm, '').replace('export default', 'return');
     const options = new Function(...Object.keys(dependencies), script)(...Object.values(dependencies));
     const vm = {...options.data(), modalId: 'test-registers', $refs: {}, $nextTick: async fn => fn?.(), $emit() {}};
@@ -65,6 +78,21 @@ test('validation feedback preserves the editor, its values and field focus while
     vm.visible = true; vm.branch = {id: 1}; vm.editing = true; vm.actions.create = true; vm.form.name = 'Dato que debe permanecer';
     await vm.save();
     assert.equal(vm.visible, true); assert.equal(vm.editing, true); assert.equal(vm.form.name, 'Dato que debe permanecer'); assert.equal(vm.saving, false); assert.equal(focus, 'name'); assert.equal(shown.labels.name, 'Nombre de la caja'); assert.deepEqual(vm.errors, failure.response.data.errors);
+});
+
+test('the branch register editor rejects a name past the published limit before writing', async () => {
+    let writes = 0, focused;
+    const vm = instance({
+        saveBranchCashRegister: async () => {writes++;},
+        beginFormValidation: async () => ({close: async () => {}, showErrors: async () => ({field: 'name'})}),
+        focusValidationField: (_, field) => {focused = field;}
+    });
+    vm.visible = true; vm.branch = {id: 1}; vm.editing = true; vm.actions.create = true; vm.form.name = '😀'.repeat(101);
+    await vm.save();
+    assert.equal(writes, 0);
+    assert.equal(focused, 'name');
+    assert.deepEqual(vm.errors.name, ['Usa 100 caracteres o menos.']);
+    assert.equal(vm.systemFieldAttrs('branchCashRegisters', 'name').maxlength, 100);
 });
 
 test('a pending write prevents dismissal and filter search does not change the register identity', () => {

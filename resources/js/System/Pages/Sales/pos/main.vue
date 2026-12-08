@@ -463,8 +463,8 @@
                                     class="fg-pos-payment__reference"
                                     title="Referencia del pago"
                                     :aria-label="`Referencia del método ${index + 1}`"
+                                    v-bind="systemFieldAttrs('sale', 'payments.*.reference')"
                                     :isRequired="true"
-                                    :maxlength="100"
                                     :disabled="saving"
                                     help="Código de la operación o del comprobante."/>
                             </article>
@@ -498,6 +498,7 @@
 </template>
 
 <script>
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
 import {navbarItem} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
@@ -786,6 +787,7 @@ export default {
         document.getElementById?.("fgPosSaleConfirmationModal")?.removeEventListener("hide.bs.modal", this.guardSaleClose);
     },
     methods: {
+        systemFieldAttrs,
         guardSaleClose(event) {
             if(this.saving) event.preventDefault();
         },
@@ -1310,10 +1312,24 @@ export default {
                 }))
             };
         },
+        async presentSaleErrors(errors) {
+            this.posFeedbackAbort?.abort();
+            this.posFeedbackAbort = new AbortController();
+            await presentFormErrors({signal: this.posFeedbackAbort.signal, errors, modalId: "fgPosSaleConfirmationModal", labels: {holder: "Cliente", cash_session: "Caja", details: "Productos", payments: "Pagos", serie: "Comprobante"}, reveal: field => {
+                if(field.startsWith("payments")) this.showPaymentEditor = true;
+            }});
+        },
         async submitSale() {
             if(this.saving) return;
             if(!this.canSubmit) {
                 Alerts.toastrs({type: "warning", subtitle: this.paymentReferenceIssue || "Completa caja, cliente, pagos y productos. Los pagos deben cuadrar con el total."});
+                return;
+            }
+
+            const payload = this.buildPayload();
+            const errors = systemFormLimitErrors("sale", payload);
+            if(Object.keys(errors).length) {
+                await this.presentSaleErrors(errors);
                 return;
             }
 
@@ -1323,7 +1339,7 @@ export default {
             this.saleError = "";
             let result;
             try {
-                result = await Requests.post({route: this.config.routes.store, data: this.buildPayload()});
+                result = await Requests.post({route: this.config.routes.store, data: payload});
             } catch {
                 this.saleError = "No pudimos confirmar el resultado del cobro. Comprueba el listado de ventas antes de volver a cobrar.";
                 if(!this.posDisposed) Alerts.toastrs({type: "error", subtitle: this.saleError});
@@ -1340,11 +1356,7 @@ export default {
                     : result?.data?.msg || "No fue posible registrar la venta. Revisa los datos y vuelve a intentarlo.";
                 if(result?.errors || result?.data?.errors) {
                     this.saleError = "";
-                    this.posFeedbackAbort?.abort();
-                    this.posFeedbackAbort = new AbortController();
-                    await presentFormErrors({signal: this.posFeedbackAbort.signal, errors: result.errors || result.data.errors, modalId: "fgPosSaleConfirmationModal", labels: {holder: "Cliente", cash_session: "Caja", details: "Productos", payments: "Pagos", serie: "Comprobante"}, reveal: field => {
-                        if(field.startsWith("payments")) this.showPaymentEditor = true;
-                    }});
+                    await this.presentSaleErrors(result.errors || result.data.errors);
                 } else Alerts.toastrs({type: "error", subtitle: this.saleError});
                 return;
             }

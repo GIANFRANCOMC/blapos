@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Catalogs\Services;
 
-use App\Helpers\System\{Numbers};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
+use App\Http\Requests\System\Catalogs\{ProductServiceValidation};
 use App\Http\Requests\System\Concerns\ValidatesCatalogImages;
 use App\Http\Requests\System\Concerns\{ValidatesCatalogCommission, ValidatesInternalCodePrefix};
 use App\Rules\System\Defaults\{ExistsInTenant, UniqueInTenant};
@@ -37,36 +37,30 @@ class StoreServiceRequest extends CompanyFormRequest {
     public function rules(): array {
 
         $decimalRule = $this->decimalRule();
+        $fields = ProductServiceValidation::serviceFields();
+        $rules = array_map(ProductServiceValidation::rules(...), $fields);
+        $currentId = $this->route("id") ? (int) $this->route("id") : null;
         $minimumPrice = $this->input("min_price");
         $maximumPrice = $this->input("max_price");
-        $companyMaximum = $this->numericMaxValue();
+        $companyMaximum = $fields["price"]["max"];
         $minimumBound = is_numeric($minimumPrice) && (float) $minimumPrice > 0 ? $minimumPrice : 0;
-        $minValue = $minimumBound ?: Numbers::decimalStep();
+        $minValue = $minimumBound ?: $fields["price"]["min"];
         $maxValue = is_numeric($maximumPrice) && (float) $maximumPrice > 0 ? $maximumPrice : $companyMaximum;
 
-        $validations = [
+        return [
             ...$this->catalogImageRules(),
-            "internal_code" => ["bail", "required", "string", "max:50", $this->internalCodeWhitespaceRule(), $this->internalCodePrefixRule(), new UniqueInTenant("items", "internal_code", null, ["type" => "service"], "código interno")],
-            "name" => "required|string|max:100",
-            "description" => "nullable|string|max:100",
+            ...$rules,
+            "internal_code" => ["bail", ...$rules["internal_code"], $this->internalCodeWhitespaceRule(), $this->internalCodePrefixRule(), new UniqueInTenant("items", "internal_code", $currentId, ["type" => "service"], "código interno")],
             "price" => "required|numeric|min:$minValue|max:$maxValue|$decimalRule",
-            "min_price" => "nullable|numeric|min:0|max:$companyMaximum|$decimalRule",
             "max_price" => "nullable|numeric|min:$minimumBound|max:$companyMaximum|$decimalRule",
-            "price_includes_tax" => "nullable|boolean",
-            "igv_exempt" => "nullable|boolean",
-            "currency_id" => ["required", "integer", new ExistsInTenant("currencies", ["status" => "active"], "La moneda seleccionada no pertenece a la empresa.")],
-            "estimated_duration_minutes" => "nullable|integer|min:1|max:10080",
-            "capacity_control_enabled" => "nullable|boolean",
-            "capacity_limit" => "nullable|integer|min:1|max:1000000",
-            "expires_at" => "nullable|date",
+            "currency_id" => [...$rules["currency_id"], new ExistsInTenant("currencies", ["status" => "active"], "La moneda seleccionada no pertenece a la empresa.")],
             "commission_rate" => "nullable|numeric|min:0|max:100|$decimalRule",
-            "commission_type" => "nullable|in:none,percentage,fixed",
-            "commission_value" => $this->numericRules(min: 0),
-            "status" => "required|in:active,inactive",
         ];
 
-        return $validations;
+    }
 
+    public function messages(): array {
+        return [...parent::messages(), ...ProductServiceValidation::messages(ProductServiceValidation::serviceFields())];
     }
 
     public function after(): array {
@@ -112,7 +106,7 @@ class StoreServiceRequest extends CompanyFormRequest {
 
         if(!$this->filled("capacity_limit")) {
 
-            $validator->errors()->add("capacity_limit", "Indica cuántos cupos estarán disponibles.");
+            $validator->errors()->add("capacity_limit", ProductServiceValidation::SERVICE_CAPACITY_REQUIRED);
 
         }
 

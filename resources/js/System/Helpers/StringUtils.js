@@ -66,8 +66,17 @@ export function isValidUrl(value) {
  * @returns {boolean} true si es válido
  */
 export function isValidIp(value) {
-    const ipRegex = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-    return ipRegex.test(String(value ?? "").trim());
+    const address = String(value ?? "").trim();
+    if(!address.includes(":")) {
+        const octets = address.split(".");
+        return octets.length === 4 && octets.every(octet => /^(0|[1-9][0-9]{0,2})$/.test(octet) && Number(octet) <= 255);
+    }
+    if(!/^[0-9a-f:.]+$/i.test(address)) return false;
+    try {
+        return new URL("http://[" + address + "]/").hostname.startsWith("[");
+    } catch {
+        return false;
+    }
 }
 
 /**

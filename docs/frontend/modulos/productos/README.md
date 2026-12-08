@@ -60,7 +60,7 @@ Cerrar sesión se representa como un botón cuadrado de 40 × 40 px, radio de 6 
 
 El menú Acciones ofrece **Importar productos** y **Exportar productos**. El menú por fila contiene Editar producto y Descargar código de barras. Esta última acción descarga directamente la imagen PNG: no abre modal, vista previa ni un flujo adicional. El prototipo no ejecuta la descarga real.
 
-**Ver ficha** abre una consulta de solo lectura. La portada identifica el producto junto a su nombre. Cuando algún almacén requiere atención, la fila muestra el número de alertas en una etiqueta textual. Al cerrar la ficha, el foco vuelve al botón del producto o a la búsqueda si la fila dejó de estar disponible.
+**Ver ficha** abre una consulta de solo lectura. La fila muestra una miniatura cuadrada junto al nombre y la descripción. Al cerrar la ficha, el foco vuelve al botón del producto o a la búsqueda si la fila dejó de estar disponible.
 
 El selector permite **Nombre A–Z** y **Nombre Z–A**. La API recibe `sort_direction=asc|desc`, ordena el conjunto filtrado completo y desempata por ID. Cambiar el orden reinicia la página y mantiene la búsqueda aplicada; Excel usa la misma dirección. No se ordenan solo los registros de la página visible.
 
@@ -79,7 +79,7 @@ La tabla de escritorio mide 1104 px dentro de un lienzo de 1440 px. Las cabecera
 | Columna | Ancho de referencia | Alineación |
 | --- | --- | --- |
 | Identificación | 21 % | Código interno y EAN como texto seleccionable. |
-| Producto | 35 % | Portada, nombre, descripción y alertas de stock. |
+| Producto | 35 % | Portada, nombre y descripción. |
 | Precio | 15 % | Cabecera, importe y límites a la derecha. |
 | Estado | 13 % | Cabecera y estado centrados. |
 | Acciones | 16 % | Ver ficha y menú alineados al final. El nombre de la columna se conserva para lectores de pantalla. |
@@ -97,6 +97,8 @@ Los menús de selección y acciones usan superficie blanca, borde tenue, sombra 
 En **Filtrar por**, todas las entradas son opciones simples: Todos los filtros, Código interno, Código de barras, Nombre, Marca, Descripción comercial y Precio de venta. Marca no contiene otro selector ni una acción Agregar. Mantener el mismo inset de texto y reservar la marca de selección a la derecha. La selección elegida se distingue de hover/foco.
 
 La búsqueda mantiene filtros pendientes y aplicados separados. **Buscar** aplica y vuelve a la primera página. Editar un filtro no cambia el conjunto ni el alcance del Excel hasta buscar. Paginar y exportar usan los filtros aplicados. Limpiar conserva la retroalimentación compartida.
+
+El listado usa **Anterior** y **Siguiente** para recorrer páginas de hasta diez filas y anuncia cuántos productos muestra la página. Cambiar el orden reinicia el cursor con los filtros aplicados. El patrón se comparte con Clientes y con los otros cinco listados del [Catálogo comercial](../../patrones/CATALOGO_COMERCIAL.md).
 
 El total usa “Mostrando 1–10 de 124 productos”; los valores se calculan con la respuesta real. Diferenciar conjunto vacío de búsqueda sin coincidencias. Durante carga no presentar totales anteriores como vigentes.
 
@@ -144,7 +146,7 @@ El código interno no se muestra ni se pide a la persona. Al implementar, conser
 
 Mostrar sucursal y almacén con su estado. Agotado: cantidad ≤ 0; Stock bajo: cantidad positiva ≤ mínimo; Disponible: cantidad positiva > mínimo.
 
-**Ver ficha** muestra nombre y estado sobre dos áreas. **Datos del producto** reúne sus códigos, precio, IGV, clasificación y descripción. **Imágenes** permite recorrer la galería y muestra la imagen predeterminada cuando falta un enlace utilizable. La vista coloca las secciones una debajo de otra en móvil. Debajo, **Inventario por almacén** reúne las existencias, alertas y stock total con su unidad.
+**Ver ficha** muestra el nombre y estado del producto. **Imágenes** usa un marco cuadrado y adaptable, con la galería a la izquierda en escritorio y antes de los datos en móvil. Cuando falta un enlace utilizable, se muestra la portada predeterminada. **Datos del producto** reúne códigos, precio, IGV, clasificación y descripción. **Inventario por almacén** reúne el stock total, las existencias, los mínimos y el estado de cada almacén.
 
 La tabla de consulta muestra la ubicación en dos líneas, los importes a la derecha y los estados en etiquetas. En móvil, la tabla puede desplazarse horizontalmente dentro de la ficha mediante tacto y teclado.
 
@@ -172,7 +174,7 @@ Conservar extensiones y límite de 500 registros que admite la importación actu
 
 ### Exportar productos
 
-**Exportar productos** nombra la acción del menú y del botón de confirmación. El Swal pregunta **¿Exportar productos?**, explica que se descargará un Excel y muestra el alcance: **{n} productos · Listado completo** o **{n} productos · Búsqueda aplicada**. El texto menciona el término de búsqueda cuando corresponde. Los botones son **Cerrar** y **Exportar productos**; la operación incluye todas las páginas que coincidan con los filtros aplicados.
+**Exportar productos** nombra la acción del menú, el diálogo y el botón de confirmación. El diálogo indica si el Excel abarca todo el catálogo o los resultados de la búsqueda. Cuando hay un estado aplicado, también aparece en el mensaje. Los botones son **Cerrar** y **Exportar productos**. La operación incluye todos los registros que coincidan con los filtros aplicados, en el orden seleccionado. Después de iniciar la descarga aparece **Excel generado correctamente** con el botón **Entendido**.
 
 Después: Preparando Excel… → Excel preparado o error. Confirmar únicamente que comenzó la descarga del navegador, no que el archivo fue guardado en disco. Plantilla y exportación son acciones distintas.
 

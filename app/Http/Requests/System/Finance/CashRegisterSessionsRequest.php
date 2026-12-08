@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Finance;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use Illuminate\Validation\{Rule};
 
 final class CashRegisterSessionsRequest extends CashRegisterContextRequest {
     public function rules(): array {
         return array_merge(parent::rules(), [
             "filter" => ["nullable", "array:search,status,date_from,date_to,user_id,payment_method_id,sort_direction"],
-            "filter.search" => ["nullable", "string", "max:120"],
+            "filter.search" => ["nullable", "string", SystemFormLimits::rule("cashRegisterFilters", "filter.search")],
             "filter.sort_direction" => ["nullable", Rule::in(["asc", "desc"])],
             "filter.status" => ["nullable", Rule::in(["open", "closed", "canceled"])],
             "filter.user_id" => ["nullable", "integer", "min:1"],
@@ -24,7 +25,7 @@ final class CashRegisterSessionsRequest extends CashRegisterContextRequest {
     }
 
     public function messages(): array {
-        return array_merge(parent::messages(), [
+        return array_merge(parent::messages(), SystemFormLimits::messages("cashRegisterFilters"), [
             "filter.array" => "Usa los filtros disponibles del historial de esta caja.",
             "filter.date_to.after_or_equal" => "La fecha hasta debe ser igual o posterior a la fecha desde.",
             "filter.date_from.date_format" => "Ingresa una fecha desde válida.",

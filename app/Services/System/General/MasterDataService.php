@@ -10,6 +10,7 @@ use App\Models\System\General\{Currency, DocumentType, IdentityDocumentType};
 use App\Models\System\Organizations\{CompanySetting};
 use App\Services\System\Base\{InitParamsCacheInvalidationService, InternalCodeService, MasterReferenceDataService};
 use App\Services\System\Organizations\Companies\{CompanySettingService};
+use App\Services\System\Pagination\SystemListPagination;
 use App\Services\System\Tenancy\{TenantCompanyContext, TenantStoragePath};
 use DomainException;
 use Illuminate\Database\Eloquent\{Model};
@@ -30,7 +31,17 @@ final class MasterDataService {
         "company-settings" => ["model" => CompanySetting::class],
     ];
 
-    public static function list(string $resource, ?string $direction = null) {
+    private const SEARCH_COLUMNS = [
+        "identity-documents" => ["code", "name", "status"],
+        "document-types" => ["code", "name", "status"],
+        "currencies" => ["code", "sign", "singular_name", "plural_name", "status"],
+        "taxes" => ["code", "name", "description", "rate", "calculation_type", "operation_type", "scope", "status"],
+        "payment-methods" => ["code", "name", "sunat_code", "description", "scope", "status"],
+        "payment-method-variants" => ["code", "name", "sunat_code", "description", "status"],
+        "company-settings" => ["group", "key", "value", "description", "value_type", "status"],
+    ];
+
+    public static function list(string $resource, ?string $direction = null, ?string $word = null) {
 
         if($resource === "automatic") {
 
@@ -42,14 +53,25 @@ final class MasterDataService {
 
         $definition = self::definition($resource);
         $query = $resource === "company-settings"
-            ? app(TenantCompanyContext::class)->get()->settings()
+            ? app(TenantCompanyContext::class)->get()->settings()->getQuery()
             : $definition["model"]::query();
 
         $direction = $direction === "desc" ? "desc" : "asc";
-        return $query->orderBy(self::orderColumn($resource), $direction)
+        $query->orderBy(self::orderColumn($resource), $direction)
             ->when($resource === "company-settings", fn($query) => $query->orderBy("key", $direction))
-            ->orderBy("id")
-            ->get();
+            ->orderBy("id");
+        if(!SystemListPagination::requested()) return $query->get();
+
+        if($word !== null && $word !== "") {
+            $search = "%".strtr($word, ["!" => "!!", "%" => "!%", "_" => "!_"])."%";
+            $grammar = $query->getQuery()->getGrammar();
+            $query->where(function($terms) use ($resource, $search, $grammar) {
+                foreach(self::SEARCH_COLUMNS[$resource] as $column) {
+                    $terms->orWhereRaw($grammar->wrap($column)." LIKE ? ESCAPE '!'", [$search]);
+                }
+            });
+        }
+        return SystemListPagination::paginate($query, 10);
 
     }
 

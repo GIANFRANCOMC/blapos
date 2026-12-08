@@ -5,7 +5,16 @@ import {parse} from '@vue/compiler-sfc';
 import {compile} from '@vue/compiler-dom';
 import * as Vue from 'vue';
 import {renderToString} from '@vue/server-renderer';
-import {formatRefundAmount, refundVariant, refundForm, refundErrors, refundPayload, refundLabels} from '../../resources/js/System/Pages/Sales/sales/saleRefund.js';
+import {countTextLength} from '../../resources/js/Shared/TextLength.js';
+import {textInputLengthMixin, limitTextEdit, writeTextInputValue} from '../../resources/js/Shared/TextInputLength.js';
+
+globalThis.window = {location: {origin: 'http://app.blapos.test'}, systemFormLimits: {saleRefund: {version: 1, fields: {
+    reason: {type: 'string', lengthUnit: 'codePoint', required: true, nullable: false, maxLength: 500, messages: {required: 'Indica por qué se devuelve el dinero.', maxLength: 'Usa :max caracteres o menos.'}},
+    'payment_references.*.reference': {type: 'string', lengthUnit: 'codePoint', required: false, nullable: true, maxLength: 100, messages: {maxLength: 'Usa :max caracteres o menos.'}}
+}}}};
+const {systemFieldAttrs} = await import('../../resources/js/System/Helpers/SystemFormLimits.js');
+const {generalConfig} = await import('../../resources/js/System/Helpers/Constants.js');
+const {formatRefundAmount, refundVariant, refundForm, refundErrors, refundPayload, refundLabels} = await import('../../resources/js/System/Pages/Sales/sales/saleRefund.js');
 
 const modalSource = readFileSync(new URL('../../resources/js/System/Pages/Sales/sales/SaleRefundModal.vue', import.meta.url), 'utf8');
 const listSource = readFileSync(new URL('../../resources/js/System/Pages/Sales/sales/list.vue', import.meta.url), 'utf8');
@@ -18,7 +27,7 @@ function environment({get = async () => ok(preview()), post = async () => ok({re
     const reads = [], writes = [], confirmations = [], notices = [], emitted = [], overlays = [], focuses = [], modals = [];
     const element = {classList: {contains: () => false}, querySelector: () => ({focus: () => focuses.push('close')})};
     const deps = {
-        FormModal: {}, FgButton: {}, FgField: {}, FgSelect: {}, FgListLoading: {}, FgEmptyState: {},
+        FormModal: {}, FgButton: {}, FgField: {}, FgSelect: {}, FgListLoading: {}, FgEmptyState: {}, InputText: {}, InputTextArea: {}, systemFieldAttrs,
         document: {getElementById: () => element, activeElement: {}}, window: {bootstrap: {Modal: {getInstance: () => ({hide: () => modals.push('hide')})}}},
         Requests: {get: async options => {reads.push(options); return get(options);}, post: async options => {writes.push(options); return post(options);}, valid: ({result}) => Boolean(result?.bool && result?.data?.bool)},
         Alerts: {confirmAction: async options => {confirmations.push(options); return confirm(options);}, toastrs: value => notices.push(value), showStackedModal: options => modals.push(options)},
@@ -63,6 +72,10 @@ test('refund validation names payment-specific corrections and sends no editable
     form.confirmed = true; form.reason = ' Motivo válido '; form.references[2] = ' DEV-1 '; form.amount = 999; form.payment_method_id = 999;
     assert.deepEqual(refundErrors(form, review), {});
     assert.deepEqual(refundPayload(form, review), {cash_session_id: 3, reason: 'Motivo válido', confirmation_token: 'signed-preview', confirmed: true, payment_references: [{sale_payment_id: 1, reference: ''}, {sale_payment_id: 2, reference: 'DEV-1'}]});
+    form.reason = '😀'.repeat(500); form.references[2] = '😀'.repeat(100);
+    assert.deepEqual(refundErrors(form, review), {});
+    form.reason += '😀'; form.references[2] += '😀';
+    assert.deepEqual(refundErrors(form, review), {reason: 'Usa 500 caracteres o menos.', 'payment_references.1.reference': 'Usa 100 caracteres o menos.'});
 });
 
 test('refund modal loads only on demand and readers can inspect an existing audit without a mutation form', async () => {
@@ -151,10 +164,22 @@ async function renderModal(state) {
     const {component} = environment();
     const render = new Function('Vue', compile(parse(modalSource).descriptor.template.content, {mode: 'function', prefixIdentifiers: true}).code)(Vue);
     const slot = {render() {return Vue.h('section', [this.$slots.body?.(), this.$slots.default?.({id: 'field', invalid: false, describedBy: null}), this.$slots.footer?.()]);}};
-    const field = {props: ['error'], render() {return Vue.h('section', this.$slots.default?.({id: 'field', invalid: Boolean(this.error), describedBy: this.error ? 'field-error' : undefined}));}};
+    const field = {props: ['error'], render() {
+        const invalid = Array.isArray(this.error) ? Boolean(this.error[0]) : Boolean(this.error);
+        return Vue.h('section', this.$slots.default?.({id: 'field', invalid, describedBy: invalid ? 'field-error' : undefined}));
+    }};
     const button = {render() {return Vue.h('button', this.$slots.default?.());}};
     const blank = {render: () => null};
-    const Page = {...component, render, data: () => ({...component.data(), visible: true, selected: {id: 8}, preview: preview(), form: refundForm(preview()), ...state}), components: {FormModal: slot, FgButton: button, FgField: field, FgSelect: blank, FgListLoading: blank, FgEmptyState: slot}};
+    function textControl(file, dependencies = {}) {
+        const {descriptor} = parse(readFileSync(new URL(`../../resources/js/System/Components/${file}.vue`, import.meta.url), 'utf8'));
+        const code = descriptor.script.content.replace(/^import .*;\s*$/gm, '').replace('export default', 'return');
+        const deps = {FgField: field, useId: Vue.useId, generalConfig, countTextLength, textInputLengthMixin, limitTextEdit, writeTextInputValue, ...dependencies};
+        const options = new Function(...Object.keys(deps), code)(...Object.values(deps));
+        return {...options, render: new Function('Vue', compile(descriptor.template.content, {mode: 'function', prefixIdentifiers: true}).code)(Vue)};
+    }
+    const InputText = textControl('InputText', {InputBase: textControl('InputBase')});
+    const InputTextArea = textControl('InputTextArea');
+    const Page = {...component, render, data: () => ({...component.data(), visible: true, selected: {id: 8}, preview: preview(), form: refundForm(preview()), ...state}), components: {FormModal: slot, FgButton: button, FgField: field, FgSelect: blank, FgListLoading: blank, FgEmptyState: slot, InputText, InputTextArea}};
     return renderToString(Vue.createSSRApp(Page, {modalId: 'refund', allowed: true}));
 }
 
@@ -168,9 +193,10 @@ test('audit and ineligible views expose no registration controls and preserve mi
 
 test('editable refund text controls render inside the shared FG surface with invalid state and a bounded reason counter', async () => {
     const html = await renderModal({errors: {reason: 'Completa el motivo.', 'payment_references.1.reference': 'Ingresa la constancia.'}});
-    assert.match(html, /class="fg-field__control"[^>]*><input[^>]*maxlength="100"/);
-    assert.match(html, /class="fg-field__control fg-field__control--invalid"[^>]*><input[^>]*maxlength="100"[^>]*aria-invalid="true"[^>]*aria-describedby="field-error"/);
-    assert.match(html, /class="fg-field__control fg-field__control--invalid"[^>]*><textarea[^>]*maxlength="500"[^>]*aria-invalid="true"[^>]*aria-describedby="field-error"/);
+    assert.match(html, /class="fg-field__control"[^>]*>(?:<!--.*?-->)*<input[^>]*>/);
+    assert.match(html, /class="fg-field__control fg-field__control--invalid"[^>]*>(?:<!--.*?-->)*<input[^>]*aria-invalid="true"[^>]*aria-describedby="field-error"/);
+    assert.match(html, /class="fg-field__control fg-field__control--invalid"[^>]*><textarea[^>]*aria-invalid="true"[^>]*aria-describedby="field-error"/);
+    assert.doesNotMatch(html, /<input[^>]*maxlength|<textarea[^>]*maxlength/);
     assert.match(html, /class="fg-field__counter">0 \/ 500</);
     assert.equal((html.match(/class="fg-field__control(?: fg-field__control--invalid)?"/g) || []).length, 3);
 });
@@ -189,7 +215,7 @@ test('list refund actions use their own capability and preserve filters and page
     const code = parse(listSource).descriptor.script.content;
     const methodSource = code.slice(code.indexOf('canOpenRefund(record)'), code.indexOf('async cancelEntity({})')).replace(/^\s*},?\s*$/, '');
     const methods = new Function(`return {${methodSource}}`)();
-    const reads = [], vm = {salesDisposed: false, actions: {refund: false}, forms: {entity: {createUpdate: {extras: {modals: {actions: {data: {id: 8, email: 'keep@example.test'}}}}}}}, lists: {entity: {appliedFilters: {branch: 2}, records: {data: [{id: 8}, {id: 9}]}}}, activeListUrl: '/sales/list?page=4', listEntity: async options => reads.push(options)};
+    const reads = [], vm = {salesDisposed: false, actions: {refund: false}, forms: {entity: {createUpdate: {extras: {modals: {actions: {data: {id: 8, email: 'keep@example.test'}}}}}}}, lists: {entity: {appliedFilters: {branch: 2}, records: {data: [{id: 8}, {id: 9}]}}}, activeListUrl: '/sales/list?cursor=page-four', listEntity: async options => reads.push(options)};
     assert.equal(methods.canOpenRefund.call(vm, {id: 8, status: 'canceled', restaurant_session_exists: true}), false);
     vm.actions.refund = true;
     assert.equal(methods.canOpenRefund.call(vm, {id: 8, status: 'active', restaurant_session_exists: true}), false);
@@ -198,7 +224,7 @@ test('list refund actions use their own capability and preserve filters and page
     assert.equal(methods.canOpenRefund.call(vm, {id: 8, status: 'canceled', refund: audit()}), true);
     const filters = vm.lists.entity.appliedFilters;
     await methods.refundRecorded.call(vm, {saleId: 8, refund: audit()});
-    assert.deepEqual(reads, [{url: '/sales/list?page=4'}]); assert.equal(vm.lists.entity.appliedFilters, filters);
+    assert.deepEqual(reads, [{url: '/sales/list?cursor=page-four'}]); assert.equal(vm.lists.entity.appliedFilters, filters);
     assert.equal(vm.forms.entity.createUpdate.extras.modals.actions.data.email, 'keep@example.test'); assert.equal(vm.lists.entity.records.data[0].refund.uuid, 'refund-uuid');
     assert.equal(vm.lists.entity.records.data[1].refund, undefined);
 });

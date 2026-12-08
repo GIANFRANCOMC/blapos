@@ -28,6 +28,7 @@
                                 data-bs-toggle="tooltip"
                                 data-bs-placement="top"
                                 title="Exportar nómina"
+                                :disabled="exportingPayroll"
                                 @click="exportPayroll">
                                 <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
                                 <span class="d-xl-none">Exportar</span>
@@ -80,6 +81,7 @@
                     <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
                 </header>
                 <Loader v-if="loading" label="Buscando jornadas…"/>
+                <FgEmptyState v-else-if="listFailed" state="error" title="No se pudieron cargar las jornadas" description="Vuelve a intentar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="getRecords()">Volver a intentar</button></FgEmptyState>
                 <template v-else>
                     <ResponsiveTable>
                         <table class="fg-table fg-entity-table mb-0">
@@ -182,13 +184,15 @@
                     <FgEmptyState v-if="!records.data.length" title="No hay jornadas en este periodo" description="Prueba con otras fechas o una sucursal diferente."/>
 
                 </template>
-                <Paginator :links="records.links" :pagination="records" :loading="loading" @clickPage="getRecords"/>
+                <Paginator cursor :has-cursor="listHasCursor" :failed="listFailed" :links="records.links" :pagination="records" :loading="loading" @clickPage="getRecords"/>
             </section>
         </div>
     </InitialLoadTransition>
 </template>
 
 <script>
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {cursorRequest, emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
@@ -199,10 +203,11 @@ import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
+import {bindSystemTextLimit, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
 
 export default {
     components: {ListOrderSelect, ResponsiveTable, FgEmptyState, FgPageHeader, SearchButton},
-    mixins: [InitialPageMixin],
+    mixins: [LatestListRequestMixin, InitialPageMixin],
     data() {
         return {
             config: Requests.config({entity: "user_attendances"}),
@@ -212,10 +217,13 @@ export default {
             sortDirection: "desc",
             sortOptions: [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguas primero"}],
             activeAttendance: null,
-            records: {data: [], links: []},
+            records: emptyCursorPagination(),
             summary: {},
             loading: false,
-            saving: false
+            listHasCursor: false,
+            listFailed: false,
+            saving: false,
+            exportingPayroll: false
         };
     },
     computed: {
@@ -271,26 +279,30 @@ export default {
             return this.getRecords();
         },
         async getRecords(url = null) {
-            url = typeof url === "object" ? url?.url : url;
+            const ticket = this.beginEntityListRequest();
+            const request = cursorRequest(this.config.routes.list, url, {
+                pagination: "cursor", per_page: 10,
+                branch_id: this.appliedFilters.branch?.id, user_id: this.appliedFilters.user?.id,
+                date_from: this.appliedFilters.weekStart, sort_direction: this.sortDirection
+            });
+            this.listHasCursor = Boolean(request.data.cursor);
             this.loading = true;
-
+            this.listFailed = false;
             try {
-                this.records = Requests.emptyPagination();
-                const result = await Requests.get({
-                    route: url || this.config.routes.list,
-                    data: {
-                        branch_id: this.appliedFilters.branch?.id,
-                        user_id: this.appliedFilters.user?.id,
-                        date_from: this.appliedFilters.weekStart,
-                        sort_direction: this.sortDirection
-                    }
-                });
-                if(Requests.valid({result})) {
-                    this.records = result.data.data;
+                this.records = emptyCursorPagination();
+                const result = await Requests.get({...request, signal: ticket.signal});
+                if(!ticket.current()) return;
+                this.listFailed = !result?.bool;
+                if(result?.bool) {
+                    this.records = result.data.data || emptyCursorPagination();
                     this.activeAttendance = result.data.active_attendance;
                 }
+            } catch {
+                if(ticket.current()) this.listFailed = true;
             } finally {
+                if(!ticket.current()) return;
                 this.loading = false;
+                this.entityListRequest.finish(ticket);
             }
         },
         async getSummary() {
@@ -334,6 +346,11 @@ export default {
                 input: "text",
                 inputLabel: "Motivo",
                 inputPlaceholder: "Almuerzo, descanso, gestión interna...",
+                didOpen: () => bindSystemTextLimit(Swal.getInput(), "staffBreak", "reason"),
+                inputValidator: reason => {
+                    const errors = systemFormLimitErrors("staffBreak", {reason});
+                    return errors.reason?.[0] || errors._form?.[0] || null;
+                },
                 showCancelButton: true,
                 showCloseButton: true,
                 closeButtonAriaLabel: "Cerrar confirmación",
@@ -373,13 +390,14 @@ export default {
                     <p class="mb-2">Indica los horarios corregidos y el motivo. La corrección queda pendiente de revisión.</p>
                     <input id="brCorrectionIn" class="swal2-input" type="datetime-local" value="${this.datetimeInputValue(record.checked_in_at)}">
                     <input id="brCorrectionOut" class="swal2-input" type="datetime-local" value="${this.datetimeInputValue(record.checked_out_at)}">
-                    <textarea id="brCorrectionReason" class="swal2-textarea" placeholder="Motivo de la corrección"></textarea>
+                    <textarea id="brCorrectionReason" class="swal2-textarea" aria-label="Motivo de la corrección" placeholder="Motivo de la corrección"></textarea>
                 `,
                 showCancelButton: true,
                 showCloseButton: true,
                 closeButtonAriaLabel: "Cerrar confirmación",
                 buttonsStyling: false,
                 confirmButtonText: "Solicitar corrección",
+                didOpen: popup => bindSystemTextLimit(popup.querySelector("#brCorrectionReason"), "staffCorrection", "reason"),
                 customClass: {
                     container: "fg-swal-layer",
                     popup: "fg-swal fg-swal--confirm",
@@ -388,8 +406,10 @@ export default {
                 },
                 preConfirm: () => {
                     const reason = document.getElementById("brCorrectionReason")?.value?.trim();
-                    if(!reason) {
-                        Swal.showValidationMessage("Ingresa el motivo de la corrección.");
+                    const errors = systemFormLimitErrors("staffCorrection", {reason});
+                    const message = errors.reason?.[0] || errors._form?.[0];
+                    if(message) {
+                        Swal.showValidationMessage(message);
                         return false;
                     }
 
@@ -424,6 +444,7 @@ export default {
                 input: "textarea",
                 inputLabel: "Nota de revisión",
                 inputPlaceholder: approve ? "Observación opcional" : "Indica el motivo del rechazo",
+                didOpen: () => bindSystemTextLimit(Swal.getInput(), "staffCorrectionReview", "note"),
                 showCancelButton: true,
                 showCloseButton: true,
                 closeButtonAriaLabel: "Cerrar confirmación",
@@ -436,6 +457,12 @@ export default {
                     cancelButton: "fg-button fg-button--secondary ms-2"
                 },
                 preConfirm: value => {
+                    const errors = systemFormLimitErrors("staffCorrectionReview", {note: value});
+                    const message = errors.note?.[0] || errors._form?.[0];
+                    if(message) {
+                        Swal.showValidationMessage(message);
+                        return false;
+                    }
                     if(!approve && !value?.trim()) {
                         Swal.showValidationMessage("Indica el motivo del rechazo.");
                         return false;
@@ -458,13 +485,21 @@ export default {
             });
             this.finishAction(result);
         },
-        exportPayroll() {
-            const url = new URL(this.config.routes.export, window.location.origin);
-            url.searchParams.set("branch_id", this.appliedFilters.branch?.id || "");
-            url.searchParams.set("user_id", this.appliedFilters.user?.id || "");
-            url.searchParams.set("date_from", this.appliedFilters.weekStart || "");
-            url.searchParams.set("sort_direction", this.sortDirection);
-            window.location.href = `${url.pathname}${url.search}`;
+        async exportPayroll() {
+            if(this.exportingPayroll) return;
+            this.exportingPayroll = true;
+            try {
+                await Requests.downloadExport({
+                    route: this.config.routes.export,
+                    data: {branch_id: this.appliedFilters.branch?.id || "", user_id: this.appliedFilters.user?.id || "",
+                        date_from: this.appliedFilters.weekStart || "", sort_direction: this.sortDirection},
+                    fileName: "nomina.csv",
+                    format: "CSV",
+                    loadingTitle: "Preparando la nómina"
+                });
+            } finally {
+                this.exportingPayroll = false;
+            }
         },
         async finishAction(result) {
             this.saving = false;

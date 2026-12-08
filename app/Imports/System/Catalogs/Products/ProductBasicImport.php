@@ -7,6 +7,7 @@ namespace App\Imports\System\Catalogs\Products;
 use App\Helpers\System\{Numbers};
 use App\Models\System\Catalogs\{Item};
 use App\Rules\System\Catalogs\{ValidEan13};
+use App\Http\Requests\System\Catalogs\{ProductServiceValidation};
 use App\Services\System\Base\{InternalCodeService};
 use App\Services\System\Catalogs\Products\{ProductService};
 use Illuminate\Support\Facades\{DB, Validator};
@@ -116,8 +117,8 @@ final class ProductBasicImport implements SkipsEmptyRows, ToCollection, WithHead
                 "bail",
                 "required",
                 "string",
-                "max:50",
-                'regex:/\A[A-Za-z0-9._-]+\z/',
+                "max:".ProductServiceValidation::INTERNAL_CODE_LENGTH,
+                'regex:/\A'.ProductServiceValidation::INTERNAL_CODE_PATTERN.'\z/',
                 InternalCodeService::prefixRule("product"),
                 Rule::unique("items", "internal_code")
                     ->where("type", "product"),
@@ -128,8 +129,8 @@ final class ProductBasicImport implements SkipsEmptyRows, ToCollection, WithHead
                 new ValidEan13(),
                 Rule::unique("items", "barcode"),
             ],
-            "name" => ["required", "string", "max:100"],
-            "description" => ["nullable", "string", "max:100"],
+            "name" => ["required", "string", "max:".ProductServiceValidation::NAME_LENGTH],
+            "description" => ["nullable", "string", "max:".ProductServiceValidation::DESCRIPTION_LENGTH],
             "price" => Numbers::numericRules(min: Numbers::decimalStep(), required: true),
             "initial_stock" => Numbers::numericRules(min: 0, required: true),
             "minimum_stock" => Numbers::numericRules(min: 0, required: true),
@@ -139,7 +140,7 @@ final class ProductBasicImport implements SkipsEmptyRows, ToCollection, WithHead
             "decimal" => Numbers::decimalError(),
             "min" => "Debe ser mayor o igual al mínimo permitido.",
             "max.numeric" => "El valor máximo permitido es :max.",
-            "max.string" => "Supera la longitud permitida.",
+            "max.string" => "Usa :max caracteres o menos.",
             "unique" => "Ya existe un producto con este valor.",
             "regex" => "Contiene caracteres no permitidos.",
         ]);

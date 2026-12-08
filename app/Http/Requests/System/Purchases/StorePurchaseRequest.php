@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Purchases;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 use App\Rules\System\Defaults\{ExistsInTenant};
 
@@ -77,15 +78,15 @@ final class StorePurchaseRequest extends CompanyFormRequest {
                 new ExistsInTenant("currencies", ["status" => "active"], "La moneda seleccionada no pertenece a la empresa."),
             ],
             "document_type" => ["required", "in:order,invoice"],
-            "document_series" => ["nullable", "string", "max:20"],
-            "document_number" => ["nullable", "string", "max:50"],
+            "document_series" => ["nullable", "string", SystemFormLimits::rule("purchase", "document_series")],
+            "document_number" => ["nullable", "string", SystemFormLimits::rule("purchase", "document_number")],
             "issue_date" => ["required", "date"],
             "expected_date" => ["nullable", "date", "after_or_equal:issue_date"],
             "due_date" => ["nullable", "date", "after_or_equal:issue_date"],
             "approval_status" => ["nullable", "in:pending,approved"],
             "delivery_mode" => ["nullable", "in:immediate,pending"],
             "payment_modality" => ["nullable", "in:paid_now,cash_on_delivery,installments"],
-            "installment_count" => ["nullable", "integer", "min:1", "max:120"],
+            "installment_count" => ["nullable", "integer", SystemFormLimits::rule("purchase", "installment_count", "min"), SystemFormLimits::rule("purchase", "installment_count", "max")],
             "first_due_date" => ["nullable", "date", "after_or_equal:issue_date"],
             "tax" => ["nullable", "numeric", "min:0", "max:{$maxValue}", $decimalRule],
 
@@ -102,7 +103,7 @@ final class StorePurchaseRequest extends CompanyFormRequest {
             "taxes.*.quantity" => ["nullable", "integer", "min:1", "max:{$maxValue}"],
             "taxes.*.amount" => ["nullable", "numeric", "min:-{$maxValue}", "max:{$maxValue}", $decimalRule],
 
-            "payments" => ["nullable", "array", "max:20"],
+            "payments" => ["nullable", "array", SystemFormLimits::rule("purchase", "payments", "maxItems")],
             "payments.*.payment_method_id" => [
                 "required_with:payments",
                 "integer",
@@ -110,8 +111,8 @@ final class StorePurchaseRequest extends CompanyFormRequest {
             ],
             "payments.*.payment_method_variant_id" => ["nullable", "integer"],
             "payments.*.amount" => ["required_with:payments", "numeric", "gt:0", "max:{$maxValue}", $decimalRule],
-            "payments.*.reference" => ["nullable", "string", "max:100"],
-            "payments.*.note" => ["nullable", "string", "max:300"],
+            "payments.*.reference" => ["nullable", "string", SystemFormLimits::rule("purchase", "payments.*.reference")],
+            "payments.*.note" => ["nullable", "string", SystemFormLimits::rule("purchase", "payments.*.note")],
 
             "expenses" => ["nullable", "array", "max:20"],
             "expenses.*.expense_type" => ["required_with:expenses", "string", "max:40"],
@@ -120,8 +121,8 @@ final class StorePurchaseRequest extends CompanyFormRequest {
             "expenses.*.allocation_method" => ["nullable", "in:value,quantity,equal"],
             "expenses.*.note" => ["nullable", "string", "max:500"],
 
-            "observation" => ["nullable", "string", "max:1000"],
-            "items" => ["required", "array", "min:1", "max:100"],
+            "observation" => ["nullable", "string", SystemFormLimits::rule("purchase", "observation")],
+            "items" => ["required", "array", "min:1", SystemFormLimits::rule("purchase", "items", "maxItems")],
             "items.*.item_id" => [
                 "required",
                 "integer",
@@ -136,9 +137,8 @@ final class StorePurchaseRequest extends CompanyFormRequest {
 
     public function messages(): array {
 
-        return parent::messages() + [
+        return SystemFormLimits::messages("purchase") + parent::messages() + [
             "items.min" => "Agrega al menos un producto.",
-            "items.max" => "Puedes agregar hasta 100 productos.",
             "items.*.item_id.distinct" => "No repitas un producto.",
             "after_or_equal" => "No puede ser anterior a la fecha de emisión.",
             "gt" => "Debe ser mayor que cero.",

@@ -44,21 +44,25 @@ class CategoryController extends BaseController {
     /**
      * Get paginated list with filters
      *
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
+     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator|\App\Services\System\Catalogs\CatalogCursorPaginator
      */
     public function list(Request $request) {
 
-        $filters = $this->getSortableFilters($request);
-        $perPage = $this->getPerPage($request, Utilities::$per_page_default);
+        $filters = $this->getCatalogFilters($request);
+        $cursorOptions = $this->getCatalogCursorOptions($request, "categories");
+        if($cursorOptions !== null) {
+            return CategoryService::getCursorList($filters, $cursorOptions["per_page"], $this->getUserId(),
+                (int) $this->getAuthUser()->session_version, $cursorOptions["cursor"]);
+        }
 
-        return CategoryService::getPaginatedList($filters, $perPage);
+        return CategoryService::getPaginatedList($filters, $this->getPerPage($request, Utilities::$per_page_default));
 
     }
 
     public function export(Request $request): BinaryFileResponse {
 
         return Excel::download(
-            new CatalogReferenceListExport("categories", $this->getSortableFilters($request)),
+            new CatalogReferenceListExport("categories", $this->getCatalogFilters($request)),
             "categorias_".now()->format("Y-m-d_His").".xlsx"
         );
 

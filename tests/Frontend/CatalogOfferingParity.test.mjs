@@ -220,7 +220,10 @@ for(const module of modules) {
 
         assert.match(source, /class="fg-check"/);
         assert.match(source, /v-model="forms\[entity\]\.createUpdate\.data\.capacity_control_enabled"/);
-        assert.match(source, /:is-required="forms\[entity\]\.createUpdate\.data\.capacity_control_enabled"/);
+        const capacityRequired = module.name === "membresía"
+            ? /:is-required="planValidation\.fields\.capacity_limit\?\.required"/
+            : /:is-required="forms\[entity\]\.createUpdate\.data\.capacity_control_enabled"/;
+        assert.match(source, capacityRequired);
         assert.match(source, /capacityControl: "Control de cupos"/);
         assert.match(source, /<span>Limitar cupos<\/span>/);
 
@@ -311,8 +314,8 @@ test("membresía agrupa cupos, asistencia, disponibilidad y comisión en Configu
 
     assert.match(firstTab, /data\.duration_value"[\s\S]*?<template #inputGroupAppend>\s*<FgSelect[^>]*class="fg-select--unit"[^>]*data\.duration_type"/);
     assert.match(firstTab, /<details class="fg-disclosure"[\s\S]*?data\.description"/);
-    for(const field of ["benefits_text", "restrictions_text"]) {
-        assert.match(firstTab, new RegExp("data\\."+field+'"[^>]*maxlength="100"[^>]*show-char-counter'));
+    for(const field of ["benefits", "restrictions"]) {
+        assert.match(firstTab, new RegExp(`data\\.${field}_text"[^>]*v-bind="planValidation\\.fields\\.${field}\\?\\.attrs"`));
     }
 
 });

@@ -8,6 +8,7 @@ use App\Enums\System\Warehouses\{InventoryTransferStatus};
 use App\Exports\System\Warehouses\{InventoryOperationTemplateExport, InventoryReportExport, StockAlertsExport};
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Warehouses\{PreviewInventoryOperationRequest, StoreInventoryGuideRequest, StoreInventoryMovementRequest, StoreInventoryOperationRequest, StoreInventoryTransferRequest, UpdateStockLevelsRequest};
 use App\Http\Requests\System\Warehouses\StoreTransferOperationRequest;
 use App\Imports\System\Warehouses\{InventoryOperationPreviewImport};
@@ -16,6 +17,7 @@ use App\Models\System\Catalogs\{Item};
 use App\Models\System\Organizations\{Company};
 use App\Services\System\Organizations\{AccessScopeService};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
+use App\Services\System\Pagination\{SystemListPagination};
 use App\Services\System\Warehouses\Inventory\{InventoryGuideService, InventoryMovementService, InventoryTransferService};
 use App\Services\System\Warehouses\StockManagement\{StockAlertsPdfRenderer, StockManagementConfigService, StockManagementService};
 use App\Support\System\Warehouses\{InventoryOperationTemplate};
@@ -82,6 +84,9 @@ class StockManagementController extends BaseController {
             ], InventoryTransferStatus::cases());
         }
         $params->config->can_update_stock = RolePermissionService::canAccessRoute($this->getAuthUser(), "stocks_management.operations.store", "POST");
+        if($page === "stock" && $params->config->can_update_stock) {
+            $params->config->operation_file_validation = PreviewInventoryOperationRequest::fileValidationForClient();
+        }
 
         if(in_array($page, self::KARDEX_VIEWS, true)) {
             $warehouseIds = $params->config->warehouses->records->pluck("id")->all();
@@ -95,7 +100,6 @@ class StockManagementController extends BaseController {
     /**
      * Get paginated list of items with stock information
      *
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
      */
     public function list(Request $request) {
 
@@ -107,10 +111,7 @@ class StockManagementController extends BaseController {
             || !AccessScopeService::canAccess($this->getAuthUser(), AccessScopeService::WAREHOUSE, $warehouseId)
         ) {
 
-            return response()->json([
-                "data" => [],
-                "total" => 0,
-            ]);
+            return $this->emptyInventoryList();
 
         }
 
@@ -185,7 +186,7 @@ class StockManagementController extends BaseController {
 
         }elseif($warehouseId <= 0 || !AccessScopeService::canAccess($this->getAuthUser(), AccessScopeService::WAREHOUSE, $warehouseId)) {
 
-            return response()->json(["data" => [], "total" => 0]);
+            return $this->emptyInventoryList();
 
         }else{
 
@@ -231,15 +232,15 @@ class StockManagementController extends BaseController {
         $filters = $request->validate([
             "warehouse_id" => ["required", "integer", "min:1"],
             "status" => ["nullable", "in:open,resolved"],
-            "product_search" => ["nullable", "string", "max:100"],
+            "product_search" => ["nullable", "string", SystemFormLimits::rule("inventoryStockAlertFilters", "product_search")],
             "minimum_status" => ["nullable", "in:configured,unconfigured"],
             "sort_direction" => ["nullable", "in:asc,desc"],
-        ]);
+        ], SystemFormLimits::messages("inventoryStockAlertFilters"));
         $warehouseId = (int) $filters["warehouse_id"];
 
         if($warehouseId <= 0 || !AccessScopeService::canAccess($this->getAuthUser(), AccessScopeService::WAREHOUSE, $warehouseId)) {
 
-            return response()->json(["data" => [], "total" => 0]);
+            return $this->emptyInventoryList();
 
         }
 
@@ -283,10 +284,10 @@ class StockManagementController extends BaseController {
         $data = $request->validate([
             "warehouse_id" => ["required", "integer", "min:1"],
             "export" => ["required", "in:excel,pdf"],
-            "product_search" => ["nullable", "string", "max:100"],
+            "product_search" => ["nullable", "string", SystemFormLimits::rule("inventoryStockAlertFilters", "product_search")],
             "minimum_status" => ["nullable", "in:configured,unconfigured"],
             "sort_direction" => ["nullable", "in:asc,desc"],
-        ]);
+        ], SystemFormLimits::messages("inventoryStockAlertFilters"));
         $warehouse = $this->authorizedAlertWarehouse((int) $data["warehouse_id"]);
         $productSearch = trim((string) ($data["product_search"] ?? ""));
         $minimumStatus = (string) ($data["minimum_status"] ?? "");
@@ -337,8 +338,7 @@ class StockManagementController extends BaseController {
             AccessScopeService::WAREHOUSE
         );
 
-        return InventoryGuideService::query($filters)
-            ->paginate($this->inventoryPerPage($request));
+        return SystemListPagination::paginate(InventoryGuideService::query($filters), $this->inventoryPerPage($request));
 
     }
 
@@ -607,7 +607,7 @@ class StockManagementController extends BaseController {
         $filters = $this->transferFilters($request);
         $filters["allowed_warehouse_ids"] = $this->transferWarehouseScope();
 
-        return InventoryTransferService::query($filters)->paginate($this->inventoryPerPage($request));
+        return SystemListPagination::paginate(InventoryTransferService::query($filters), $this->inventoryPerPage($request));
     }
 
     private function transferFilters(Request $request): array {
@@ -617,13 +617,13 @@ class StockManagementController extends BaseController {
             "source_warehouse_id" => ["nullable", "integer", "min:1"],
             "destination_warehouse_id" => ["nullable", "integer", "min:1"],
             "item_id" => ["nullable", "integer", "min:1"],
-            "product_search" => ["nullable", "string", "max:255"],
+            "product_search" => ["nullable", "string", SystemFormLimits::rule("inventoryTransferFilters", "product_search")],
             "date_from" => ["nullable", "date_format:Y-m-d"],
             "date_to" => ["nullable", "date_format:Y-m-d"],
-            "reference" => ["nullable", "string", "max:40"],
+            "reference" => ["nullable", "string", SystemFormLimits::rule("inventoryTransferFilters", "reference")],
             "transfer_status" => ["nullable", new Enum(InventoryTransferStatus::class)],
             "sort_direction" => ["nullable", "in:asc,desc"],
-        ]);
+        ], SystemFormLimits::messages("inventoryTransferFilters"));
     }
 
     public function showTransfer(int $transfer): JsonResponse {
@@ -634,8 +634,8 @@ class StockManagementController extends BaseController {
         $data = $request->validate([
             "status" => ["required", new Enum(InventoryTransferStatus::class)],
             "expected_version" => ["required", "integer", "min:0"],
-            "cancellation_reason" => ["nullable", "string", "max:255"],
-        ]);
+            "cancellation_reason" => ["nullable", "string", SystemFormLimits::rule("inventoryTransferCancellation", "cancellation_reason")],
+        ], SystemFormLimits::messages("inventoryTransferCancellation"));
         $user = $this->getAuthUser();
         $record = $this->authorizedTransfer($transfer);
         abort_unless($this->transferWarehouseAllowed($record->source_warehouse_id)
@@ -781,6 +781,14 @@ class StockManagementController extends BaseController {
             ], 422);
 
         }
+
+    }
+
+    private function emptyInventoryList(): JsonResponse {
+
+        return response()->json(SystemListPagination::requested()
+            ? SystemListPagination::emptyPage()
+            : ["data" => [], "total" => 0]);
 
     }
 

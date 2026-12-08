@@ -15,7 +15,7 @@
             </div>
             <div class="platform-error-export__actions">
                 <a v-if="progress.sessionExpired" class="fg-button fg-button--secondary" :href="loginUrl">Volver a ingresar</a>
-                <a v-else-if="downloadUrl" class="fg-button platform-error-export__download" :href="downloadUrl"><i class="fa-solid fa-download" aria-hidden="true"></i>Descargar CSV</a>
+                <a v-else-if="downloadUrl" ref="downloadLink" class="fg-button platform-error-export__download" :href="downloadUrl"><i class="fa-solid fa-download" aria-hidden="true"></i>Descargar CSV</a>
                 <FgButton v-if="exporting && !progress.sessionExpired" tone="secondary" icon="fa-solid fa-xmark" :loading="progress.pending === 'cancelling'" :disabled="progress.pending === 'cancelling'" @click="runAction('cancel', $event)">Cancelar</FgButton>
                 <FgButton v-if="canRetry" tone="secondary" icon="fa-solid fa-rotate-right" :disabled="Boolean(progress.pending)" @click="runAction('retry', $event)">{{ retryLabel }}</FgButton>
             </div>
@@ -25,9 +25,10 @@
 
 <script>
 import api from "../api";
+import {showExportReady} from "../../Shared/feedback.js";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import HttpErrorReference from "./HttpErrorReference.vue";
-import {createErrorExportWorkflow, errorExportSnapshot, isErrorExportActive, errorExportFailure} from "../httpErrorExports.js";
+import {createErrorExportWorkflow, errorExportSnapshot, isErrorExportActive, isErrorExportReady, errorExportFailure} from "../httpErrorExports.js";
 import {formatErrorDate} from "../httpErrors.js";
 
 const numberFormat = new Intl.NumberFormat("es-PE");
@@ -38,16 +39,19 @@ export default {
     props: {
         apiBase: {type: String, required: true}, tenantApi: {type: String, required: true}, endpoint: {type: String, required: true},
         context: {type: Object, required: true}, filters: {type: Object, required: true},
-        loginUrl: {type: String, default: "/login"}, disabled: Boolean, pendingFilters: Boolean, sessionExpired: Boolean
+        loginUrl: {type: String, default: "/login"}, disabled: Boolean, pendingFilters: Boolean, sessionExpired: Boolean, dialogBlocked: Boolean
     },
     emits: ["session-expired"],
     data() {
-        return {workflow: null, progress: {job: null, snapshot: null, pending: "", error: "", errorReference: null, conflict: false, sessionExpired: false}};
+        return {
+            workflow: null, readyJobId: null, readyPopup: null,
+            progress: {job: null, snapshot: null, pending: "", error: "", errorReference: null, conflict: false, sessionExpired: false}
+        };
     },
     computed: {
         exporting() { return isErrorExportActive(this.progress.job); },
         showStatus() { return Boolean(this.progress.job || this.progress.pending || this.progress.error); },
-        downloadUrl() { return !this.progress.sessionExpired && !this.progress.error && this.progress.job?.status === "ready" ? this.progress.job.download_url : null; },
+        downloadUrl() { return this.sessionExpired || !isErrorExportReady(this.progress) ? null : this.progress.job.download_url; },
         canRetry() { return !this.progress.sessionExpired && Boolean(this.progress.snapshot || this.progress.recoverable) && (Boolean(this.progress.error) || ["failed", "cancelled", "expired"].includes(this.progress.job?.status)); },
         retryLabel() { return this.exporting ? "Continuar preparación" : this.progress.error && (this.progress.job || !this.progress.snapshot) ? "Consultar estado" : "Generar otra vez"; },
         feedback() {
@@ -85,21 +89,62 @@ export default {
             return `Disponible hasta el ${value.date}, ${value.time} (Lima)`;
         }
     },
-    watch: {sessionExpired(value) { if(value) this.workflow?.expireSession(); }},
+    watch: {
+        sessionExpired(value) { if(value) this.workflow?.expireSession(); },
+        dialogBlocked(value) { if(!value) void this.announceReadyExport(); }
+    },
     mounted() {
         let storage;
         try { storage = window.sessionStorage; } catch { storage = null; }
         this.workflow = createErrorExportWorkflow({
             client: api, baseUrl: `${this.apiBase.replace(/\/$/, "")}/exports`, tenantApi: this.tenantApi,
             origin: window.location.origin, storage,
-            onChange: state => { this.progress = state; },
+            onChange: state => {
+                this.progress = state;
+                if(this.downloadUrl) return;
+                this.readyJobId = null;
+                this.closeReadyExport();
+            },
+            onReady: job => {
+                this.readyJobId = job.id;
+                void this.announceReadyExport();
+            },
             onSessionExpired: () => this.$emit("session-expired")
         });
         if(this.sessionExpired) this.workflow.expireSession();
         else this.workflow.restore();
     },
-    beforeUnmount() { this.workflow?.dispose(); },
+    beforeUnmount() {
+        this.workflow?.dispose();
+        this.readyJobId = null;
+        this.closeReadyExport();
+    },
     methods: {
+        async announceReadyExport() {
+            if(!this.readyJobId || this.dialogBlocked) return;
+            await this.$nextTick();
+            const id = this.readyJobId;
+            if(!id || this.dialogBlocked) return;
+            this.readyJobId = null;
+            if(this.sessionExpired || !isErrorExportReady(this.progress) || this.progress.job.id !== id || !this.$refs.downloadLink) return;
+            try {
+                await showExportReady(window.Swal, {
+                    format: "CSV",
+                    text: "El archivo de errores HTTP está listo. Usa Descargar CSV para iniciar la descarga.",
+                    returnFocus: false,
+                    willOpen: popup => { this.readyPopup = popup; },
+                    didDestroy: () => {
+                        this.readyPopup = null;
+                        if(!this.dialogBlocked && !this.sessionExpired && isErrorExportReady(this.progress) && this.progress.job.id === id) {
+                            this.$refs.downloadLink?.focus({preventScroll: true});
+                        }
+                    }
+                });
+            } catch { /* El enlace nativo sigue disponible. */ }
+        },
+        closeReadyExport() {
+            if(this.readyPopup && window.Swal?.getPopup() === this.readyPopup) window.Swal.close();
+        },
         startExport() {
             if(this.disabled || !this.workflow) return;
             this.workflow.start(errorExportSnapshot(this.context, this.filters, this.endpoint));

@@ -44,6 +44,29 @@ export function writeTextInputValue(input, value, caret = null) {
     }
 }
 
+/** Apply the editor's text policy to native inputs in a confirmation dialog. */
+export function bindTextLength(input, maximum, unit = "codePoint") {
+    if(!input || !Number.isInteger(Number(maximum)) || Number(maximum) < 1) return;
+    if(unit !== "codePoint") {
+        input.maxLength = Number(maximum);
+        return;
+    }
+
+    input.removeAttribute("maxlength");
+    let before = null;
+    let composing = false;
+    const accept = () => {
+        const {value, caret} = limitTextEdit(input.value, maximum, unit, before);
+        writeTextInputValue(input, value, caret);
+        before = null;
+    };
+    input.addEventListener("beforeinput", event => { if(!composing) before = editSnapshot(input, event.inputType); });
+    input.addEventListener("paste", () => { if(!composing) before = editSnapshot(input, "insertFromPaste"); });
+    input.addEventListener("compositionstart", () => { composing = true; before = editSnapshot(input, "insertCompositionText"); });
+    input.addEventListener("compositionend", () => { composing = false; accept(); });
+    input.addEventListener("input", event => { if(!composing && !event.isComposing) accept(); });
+}
+
 /** Shared IME lifecycle; legacy UTF-16 controls keep their existing event behavior. */
 export const textInputLengthMixin = {
     data() {

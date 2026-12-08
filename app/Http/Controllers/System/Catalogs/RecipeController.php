@@ -39,10 +39,14 @@ class RecipeController extends BaseController {
 
     public function list(Request $request) {
 
-        return RecipeService::getPaginatedList(
-            $this->getSortableFilters($request),
-            $this->getPerPage($request, Utilities::$per_page_default)
-        );
+        $filters = $this->getCatalogFilters($request);
+        $cursorOptions = $this->getCatalogCursorOptions($request, "recipes");
+        if($cursorOptions !== null) {
+            return RecipeService::getCursorList($filters, $cursorOptions["per_page"], $this->getUserId(),
+                (int) $this->getAuthUser()->session_version, $cursorOptions["cursor"]);
+        }
+
+        return RecipeService::getPaginatedList($filters, $this->getPerPage($request, Utilities::$per_page_default));
 
     }
 

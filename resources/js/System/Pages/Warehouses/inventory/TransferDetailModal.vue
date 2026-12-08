@@ -64,8 +64,8 @@
                                     <FgSelect v-model="mode" :options="resolutionOptions" :reduce="option => option.code"
                                         :disabled="savingStatus" :clearable="false" :searchable="false"/>
                                 </FgField>
-                                <InputText id="transferOperationReason" v-model="reason" :title="mode === 'receipt' ? 'Observaciones' : 'Motivo de la diferencia'"
-                                    :is-required="mode !== 'receipt'" maxlength="255" :disabled="savingStatus"/>
+                                <InputText id="transferOperationReason" v-model="reason" v-bind="systemFieldAttrs('inventoryTransferOperation', 'reason')" data-validation-field="reason" :title="mode === 'receipt' ? 'Observaciones' : 'Motivo de la diferencia'"
+                                    :is-required="mode !== 'receipt'" :disabled="savingStatus"/>
                             </div>
                             <p class="fg-help">{{ mode === 'receipt' ? 'Confirma únicamente lo que llegó. Puedes recibir todo lo pendiente o indicar una cantidad menor por producto.' : 'Se procesarán solo las cantidades indicadas. La devolución ingresa al origen; la pérdida se registra con su motivo y valor.' }}</p>
                         </div>
@@ -154,7 +154,8 @@
                 </template>
                 <template v-else>
                     <button v-if="canCancel" type="button" class="fg-button fg-button--secondary fg-icon-danger" :disabled="savingStatus" @click="$emit('cancel')">Cancelar traslado</button>
-                    <a v-if="pdfUrl && !savingStatus" :href="pdfUrl" class="fg-button fg-button--danger"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i><span>Descargar PDF</span></a>
+                    <FgButton v-if="pdfUrl && !savingStatus" tone="danger" icon="fa-solid fa-file-pdf"
+                        :loading="downloadingPdf" @click="downloadPdf($event.currentTarget)">Descargar PDF</FgButton>
                     <button v-if="transfer.can_resolve" type="button" class="fg-button fg-button--secondary" :disabled="savingStatus" @click="startMode('return')">Resolver diferencia</button>
                     <button v-if="transfer.can_receive" type="button" class="fg-button" :disabled="savingStatus" @click="startMode('receipt')">Registrar recepción</button>
                     <button v-if="nextStatus" type="button" class="fg-button" :disabled="savingStatus" @click="$emit('advance')">{{ savingStatus ? 'Enviando…' : 'Confirmar envío' }}</button>
@@ -165,6 +166,8 @@
 </template>
 
 <script>
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
 import FormModal from "@System/Components/Generics/FormModal.vue";
 import ProductIdentity from "@System/Components/Generics/ProductIdentity.vue";
 import QuantityValue from "@System/Components/Generics/QuantityValue.vue";
@@ -180,6 +183,8 @@ import StatusRoadmap from "@System/Components/Generics/StatusRoadmap.vue";
 import AppTabs from "@/Shared/AppTabs.vue";
 import {compareNumbers, normalizeNumber, isNumber} from "../../../../Shared/Numbers.js";
 import {uuid} from "@System/Helpers/CommonUtils.js";
+import * as Alerts from "@System/Helpers/Alerts.js";
+import * as Requests from "@System/Helpers/Requests.js";
 
 const DETAIL_TABS = Object.freeze([
     {id: "products", label: "Productos", description: "Cantidades y estado", icon: "fa-solid fa-boxes-stacked"},
@@ -196,7 +201,7 @@ export default {
         savingStatus: {type: Boolean, default: false}, statusError: {type: String, default: ""},
         pdfUrl: {type: String, default: null}, formatDate: {type: Function, required: true}
     },
-    data() { return {activeTab: "products", detailTabs: DETAIL_TABS, mode: "", quantities: {}, reason: "", lastSubmission: null}; },
+    data() { return {activeTab: "products", detailTabs: DETAIL_TABS, mode: "", quantities: {}, reason: "", lastSubmission: null, downloadingPdf: false}; },
     watch: {
         transfer() { this.activeTab = "products"; this.mode = ""; this.quantities = {}; this.reason = ""; this.lastSubmission = null; },
         statusError(value) { if(value && this.mode) this.activeTab = "products"; }
@@ -227,15 +232,50 @@ export default {
         }
     },
     methods: {
+        systemFieldAttrs,
+        async downloadPdf(opener) {
+            if(!this.pdfUrl || this.savingStatus || this.downloadingPdf) return;
+
+            const route = this.pdfUrl;
+            this.downloadingPdf = true;
+
+            try {
+                Alerts.loading({message: "Generando PDF del traslado", returnFocus: false});
+                let result;
+
+                try {
+                    result = await Requests.download({route, fileName: "traslado.pdf", expectedFormat: "PDF"});
+                }catch {
+                    result = {bool: false};
+                }finally {
+                    Alerts.close();
+                }
+
+                if(this.pdfUrl !== route) return;
+                if(result?.bool) {
+                    await Alerts.showExportReady({format: "PDF"});
+                }else {
+                    Alerts.toastrs({type: "error", subtitle: result?.data?.msg || "No se pudo descargar el PDF del traslado."});
+                }
+            }finally {
+                this.downloadingPdf = false;
+                if(this.pdfUrl === route && opener?.isConnected) await this.$nextTick(() => opener.focus({preventScroll: true}));
+            }
+        },
         startMode(mode) { this.activeTab = "products"; this.mode = mode; this.quantities = {}; this.reason = ""; this.lastSubmission = null; },
         isFull(line) { return compareNumbers(this.quantities[line.id] || 0, line.pending_quantity) === 0; },
         fillPending(line, checked) { this.quantities[line.id] = checked ? line.pending_quantity : 0; },
-        submitOperation() {
+        async submitOperation() {
             if(!this.canSubmit || this.savingStatus) return;
             const payload = {expected_version: this.transfer.version, reason: this.reason.trim(),
                 items: this.transfer.items.filter(line => compareNumbers(this.quantities[line.id] || 0, 0) > 0)
                     .map(line => ({id: line.id, quantity: normalizeNumber(this.quantities[line.id])}))};
             if(this.mode !== "receipt") payload.kind = this.mode;
+            const errors = systemFormLimitErrors("inventoryTransferOperation", payload);
+            if(Object.keys(errors).length) {
+                await presentFormErrors({errors, modalId: "inventoryTransferDetailModal", labels: {reason: "Motivo", items: "Productos"}});
+                return;
+            }
             const fingerprint = JSON.stringify([this.mode, payload]);
             if(this.lastSubmission?.fingerprint !== fingerprint) this.lastSubmission = {fingerprint, key: uuid()};
             this.$emit("operate", {kind: this.mode, data: {...payload, request_key: this.lastSubmission.key}});

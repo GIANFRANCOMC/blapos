@@ -32,6 +32,8 @@ function scenario(entity, {isUpdate=true, original=[url(1),url(2)], current=[...
         Utils:{cloneJson:clone},Forms:{validateFormData:()=>({bool:true,errors:{}}),prepareFormData:clone,handleFormResponseErrors(){}},Alerts:{generateAlert:options=>{throw options.messages[0];}}
     });
     const vm={entity,forms:{[entity]:{createUpdate:form}},brandForm:form,isSaving:false,isUpdate,originalImageUrls:original,options:{catalog_image_limit:maximum},validationRules:{},MODULE:{errorLabels:{},formFieldConfig:{}},config:{messages:{}},routeActions:{store:`/${entity}`,update:`/${entity}`},isDefined:value=>value!=null,internalCodePayload:()=>({}),beginEntityFeedback:async()=>({active:true,close:async()=>{}}),presentEntityErrors:async errors=>dialogs.push(errors)};
+    vm.referenceValidation={normalize:clone,rules:{}};
+    vm.options.catalog_image_validation={version:1,maxItems:maximum,maxLength:2048,lengthUnit:'codePoint',messages:{maxItems:'Agrega como máximo :max enlaces de imagen.'}};
     if(component.methods.validateFormData)vm.validateFormData=component.methods.validateFormData.bind(vm);
     return{component,vm,form,requests,dialogs};
 }
@@ -57,7 +59,7 @@ for(const entity of ['brands','categories']) {
     test(`${entity} changing a gallery enforces the latest maximum without writing`,async()=>{
         const {component,vm,requests,dialogs,form}=scenario(entity,{current:[url(2),url(1)]});
         await component.methods.saveEntity.call(vm);
-        assert.equal(requests.length,0);assert.equal(dialogs.length,1);assert.match(form.errors.image_urls[0],/hasta 1/);assert.equal(vm.isSaving,false);
+        assert.equal(requests.length,0);assert.equal(dialogs.length,1);assert.equal(form.errors.image_urls[0],'Agrega como máximo 1 enlaces de imagen.');assert.equal(vm.isSaving,false);
     });
     test(`${entity} creates, reorders and explicitly clears valid galleries`,async()=>{
         for(const [isUpdate,current]of [[false,[url(3)]],[true,[url(2),url(1)]],[true,[]]]) {

@@ -170,15 +170,17 @@
                         v-model="forms.open.opening_amount"
                         hasDiv
                         title="Fondo inicial"
+                        :min-value="systemFieldAttrs('cashOpen', 'opening_amount').minValue"
                         :titleClass="['form-label']"
                         hasTextBottom
                         :textBottomInfo="errors.opening_amount"/>
-                    <InputText
+                    <InputText data-validation-field="observation"
                         v-model="forms.open.observation"
                         hasDiv
                         title="Observación"
                         :titleClass="['form-label']"
-                        maxlength="300"/>
+                        v-bind="systemFieldAttrs('cashOpen', 'observation')"
+                        hasTextBottom :text-bottom-info="errors.observation"/>
                 </div>
                 <div class="modal-footer fg-modal__footer">
                     <FgButton tone="secondary" data-bs-dismiss="modal" :disabled="saving">Cerrar</FgButton>
@@ -233,6 +235,7 @@
                                 :key="payment.payment_method_id || 'opening'"
                                 v-model="payment.counted_amount"
                                 hasDiv
+                                :min-value="systemFieldAttrs('cashClose', 'payments.*.counted_amount').minValue"
                                 :title="payment.label"
                                 :help="'Esperado: S/ ' + separatorNumber(payment.expected_amount || 0)"
                                 hasTextBottom
@@ -306,7 +309,7 @@
                                                     :textBottomInfo="errors['inventory_counts.' + index + '.counted_quantity']"
                                                     :titleClass="[]"
                                                     :inputClass="['form-control', {'is-invalid': row.counted_quantity === '' || row.counted_quantity === null}]"
-                                                    :minValue="0"/>
+                                                    :min-value="systemFieldAttrs('cashClose', 'inventory_counts.*.counted_quantity').minValue"/>
                                             </td>
                                             <td
                                                 class="text-end fw-medium"
@@ -314,12 +317,12 @@
                                                 {{ separatorNumber(inventoryRowDifference(row)) }}
                                             </td>
                                             <td>
-                                                <input
-                                                    v-model.trim="row.observation"
-                                                    type="text"
-                                                    class="form-control"
-                                                    maxlength="500"
-                                                    :aria-label="'Observación de ' + row.item_name + ' en ' + row.warehouse_name"
+                                                <InputText
+                                                    :data-validation-field="'inventory_counts.' + index + '.observation'"
+                                                    v-model="row.observation"
+                                                    v-bind="systemFieldAttrs('cashClose', 'inventory_counts.*.observation')"
+                                                    title="" :ariaLabel="'Observación de ' + row.item_name + ' en ' + row.warehouse_name"
+                                                    hasTextBottom :text-bottom-info="errors['inventory_counts.' + index + '.observation']"
                                                     placeholder="Opcional"/>
                                             </td>
                                         </tr>
@@ -330,12 +333,13 @@
                                 No hay productos con stock configurado para la sucursal de esta caja.
                             </p>
                         </section>
-                        <InputText
+                        <InputText data-validation-field="observation"
                             v-model="forms.close.observation"
                             hasDiv
                             title="Observación"
                             :titleClass="['form-label']"
-                            maxlength="300"/>
+                            v-bind="systemFieldAttrs('cashClose', 'observation')"
+                            hasTextBottom :text-bottom-info="errors.observation"/>
                     </template>
                 </div>
                 <div class="modal-footer fg-modal__footer">
@@ -356,6 +360,8 @@ import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import {showModalWithFocusReturn, clearModalFocusReturn} from "@/Shared/modal-focus.js";
 import CashPageMixin from "../cash_shared/CashPageMixin.js";
 import * as Requests from "@System/Helpers/Requests.js";
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
 import * as Utils from "@System/Helpers/Utils.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import CashOverview from "./CashOverview.vue";
@@ -425,6 +431,7 @@ export default {
         ["cashOpenModal", "cashCloseModal"].forEach(id => clearModalFocusReturn(document.getElementById(id)));
     },
     methods: {
+        systemFieldAttrs,
         reconcileWorkspace() {
             if(this.initialLoading || this.loading.init) return;
             const allowed = new Set(this.workspaceTabs.map(tab => tab.id));
@@ -565,17 +572,16 @@ export default {
         },
         async submitOpen() {
             if(!this.hasCashAction("operate") || this.saving) return;
+            const payload = {cash_register_id: this.forms.open.cash_register?.id, opening_amount: this.forms.open.opening_amount, observation: this.forms.open.observation};
+            this.errors = systemFormLimitErrors("cashOpen", payload);
+            if(Object.keys(this.errors).length) return this.presentCashErrors("cashOpenModal");
             this.saving = true;
             const result = await Requests.post({
                 route: this.sessionConfig.routes.open,
-                data: {
-                    cash_register_id: this.forms.open.cash_register?.id,
-                    opening_amount: this.forms.open.opening_amount,
-                    observation: this.forms.open.observation
-                }
+                data: payload
             });
             this.saving = false;
-            if(!Requests.valid({result})) return this.handleError(result);
+            if(!Requests.valid({result})) return this.handleError(result, "cashOpenModal");
             this.hideModal("cashOpenModal");
             Alerts.toastrs({type: "success", subtitle: result.data.msg});
             await this.refreshAll();
@@ -589,7 +595,6 @@ export default {
                 });
                 return;
             }
-            this.saving = true;
             const payload = {
                 ...this.forms.close,
                 inventory_counts: this.forms.close.requires_inventory_count
@@ -602,18 +607,25 @@ export default {
                     : []
             };
             delete payload.requires_inventory_count;
+            this.errors = systemFormLimitErrors("cashClose", payload);
+            if(Object.keys(this.errors).length) return this.presentCashErrors("cashCloseModal");
+            this.saving = true;
             const result = await Requests.post({
                 route: this.sessionConfig.routes.close,
                 data: payload
             });
             this.saving = false;
-            if(!Requests.valid({result})) return this.handleError(result);
+            if(!Requests.valid({result})) return this.handleError(result, "cashCloseModal");
             this.hideModal("cashCloseModal");
             Alerts.toastrs({type: "success", subtitle: result.data.msg});
             await this.refreshAll();
         },
-        handleError(result) {
+        presentCashErrors(modalId) {
+            return presentFormErrors({errors: this.errors, modalId, labels: {payments: "Métodos de pago", inventory_counts: "Conteo físico", "inventory_counts.*.counted_quantity": "Conteo real", "inventory_counts.*.observation": "Observación del conteo"}});
+        },
+        handleError(result, modalId) {
             this.errors = result.errors || {};
+            if(modalId && (result?.code === 422 || result?.status === 422) && Object.keys(this.errors).length) return this.presentCashErrors(modalId);
             Alerts.toastrs({
                 type: "error",
                 subtitle: result.data?.msg || "No fue posible completar la acción."

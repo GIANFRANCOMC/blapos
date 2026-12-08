@@ -59,7 +59,7 @@
                 </div>
 
                 <div class="fg-field-cell col-12 col-sm-6 col-lg-4">
-                    <SearchInput
+                    <SearchInput ref="cursorQuery"
                     v-model="lists.entity.filters.sequential"
                     hasDiv
                     title="Secuencia"
@@ -156,7 +156,7 @@
                                 <FgListLoading label="Buscando ventas…"/>
                             </td>
                         </tr>
-                        <template v-else-if="lists.entity.records.total > 0">
+                        <template v-else-if="lists.entity.records.data?.length > 0">
                             <tr role="row" v-for="record in lists.entity.records.data" :key="record.id" class="text-center">
                                 <td role="cell" class="text-start fg-record-table__identity">
                                     <strong class="fg-row-title" v-text="record.serie_sequential"></strong>
@@ -209,10 +209,12 @@
                         </template>
                         <tr role="row" class="fg-table__state" v-else>
                             <td role="cell" class="text-center" colspan="7">
-                                <FgEmptyState v-if="failedList" title="No pudimos cargar ventas" description="Vuelve a intentar la consulta.">
-                                    <button type="button" class="fg-button fg-button--secondary" @click="listEntity({url: failedList.url})">Reintentar</button>
+                                <FgEmptyState v-if="failedList" title="No pudimos cargar ventas" :description="cursorListError || 'Vuelve a intentar la consulta.'">
+                                    <button type="button" class="fg-button fg-button--secondary" @click="retryListCursor">Reintentar</button>
+                                    <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                                 </FgEmptyState>
-                                <FgEmptyState v-else-if="Object.values(requestFilters()).some(Boolean)" title="No encontramos ventas" description="Ajusta los filtros y vuelve a buscar."/>
+                                <FgEmptyState v-else-if="hasListCursor" title="No hay registros en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
+                                    <FgEmptyState v-else-if="Object.values(requestFilters()).some(Boolean)" title="No encontramos ventas" description="Ajusta los filtros y vuelve a buscar."/>
                                 <FgEmptyState v-else title="Aún no hay ventas registradas"/>
                             </td>
                         </tr>
@@ -220,7 +222,7 @@
                 </table>
             </ResponsiveTable>
 
-            <Paginator v-if="!failedList" :links="lists.entity.records.links" :pagination="lists.entity.records" :loading="lists.entity.extras.loading" @clickPage="listEntity"/>
+            <Paginator v-if="!failedList && (lists.entity.records.data?.length || lists.entity.extras.loading)" singular="venta" plural="ventas" cursor :has-cursor="hasListCursor" :failed="Boolean(failedList)" :pagination="lists.entity.records" :loading="lists.entity.extras.loading" @clickPage="listEntity"/>
 
         </div>
     </InitialLoadTransition>
@@ -272,6 +274,8 @@
 </template>
 
 <script>
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {emptyCursorPagination, cursorRequest} from "@System/Helpers/CursorPagination.js";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
@@ -298,7 +302,7 @@ const MODULE = {
 
 export default {
     components: {ListOrderSelect, TableActionsDropdown, SearchInput, SaleRefundModal},
-    mixins: [InitialPageMixin, createOptionSearch("customers")],
+    mixins: [LatestListRequestMixin, InitialPageMixin, createOptionSearch("customers")],
     mounted: async function() {
 
         navbarItem("menu-parent-sales", {addClass: "open"});
@@ -307,6 +311,8 @@ export default {
     },
     data() {
         return {
+            cursorListLink: null,
+            cursorListError: "",
             sortDirection: "desc",
             sortOptions: [{code: "desc", label: "Últimos registrados"}, {code: "asc", label: "Primeros registrados"}],
             optionOrigin: "sales-list",
@@ -325,11 +331,7 @@ export default {
                     },
                     filters: this.defaultFilters(),
                     appliedFilters: null,
-                    records: {
-                        total: 0,
-                        data: [],
-                        links: []
-                    }
+                    records: emptyCursorPagination()
                 }
             },
             forms: {
@@ -414,40 +416,43 @@ export default {
             return Requests.valid({result: initParams});
 
         },
-        async listEntity({url = null, applyFilters = false}) {
-
-            if(applyFilters || !this.lists.entity.appliedFilters) {
-                this.lists.entity.appliedFilters = {...this.lists.entity.filters};
-            }
-
-            const filterJson = {...this.requestFilters(), sort_direction: this.sortDirection};
-            let requestUrl = url || this.lists.entity.extras.route;
-            let requestData = filterJson;
-
-            if(url) {
-                const urlObj = new URL(url, window.location.origin);
-                Object.entries(filterJson).forEach(([key, value]) => {
-                    if(value != null) urlObj.searchParams.set(key, value);
-                    else urlObj.searchParams.delete(key);
-                });
-                requestUrl = `${urlObj.pathname}${urlObj.search}`;
-                requestData = {};
-            }
-
+        async listEntity({url = null, applyFilters = false} = {}) {
+            if(applyFilters || !this.lists.entity.appliedFilters) this.lists.entity.appliedFilters = Utils.cloneJson(this.lists.entity.filters);
+            const ticket = this.beginEntityListRequest();
+            this.cursorListLink = applyFilters ? null : (url || null);
+            this.cursorListError = "";
             this.lists.entity.extras.loading = true;
             this.failedList = null;
-
+            this.lists.entity.records = emptyCursorPagination();
             try {
-                this.lists.entity.records = Requests.emptyPagination();
-                const response = await Requests.get({route: requestUrl, data: requestData});
-                if(response?.bool && Array.isArray(response.data?.data)) {
-                    this.lists.entity.records = response.data;
-                    this.activeListUrl = requestUrl;
+                const request = cursorRequest(this.lists.entity.extras.route, this.cursorListLink, {...this.requestFilters(), sort_direction: this.sortDirection, pagination: "cursor", per_page: 10});
+                const result = await Requests.get({...request, signal: ticket.signal});
+                if(!ticket.current()) return;
+                const page = result?.data;
+                if(result?.bool && result.data?.bool !== false && page?.pagination_type === "cursor" && Array.isArray(page.data)) {
+                    this.lists.entity.records = page;
+                    this.activeListUrl = this.cursorListLink;
+                }else {
+                    this.failedList = {url: this.cursorListLink};
+                    this.cursorListError = result?.code === 422 ? "La página dejó de estar disponible. Vuelve al inicio para continuar." : "Vuelve a intentar con los filtros aplicados.";
                 }
-                else this.failedList = {url};
-            } finally {
+            }catch(error) {
+                if(!ticket.current()) return;
+                this.failedList = {url: this.cursorListLink};
+                this.cursorListError = "Revisa tu conexión y vuelve a intentar la consulta.";
+            }finally {
+                if(!ticket.current()) return;
                 this.lists.entity.extras.loading = false;
+                this.entityListRequest.finish(ticket);
             }
+        },
+        async retryListCursor() {
+            await this.listEntity({url: this.cursorListLink});
+            this.$refs.cursorQuery?.focus();
+        },
+        async resetListCursor() {
+            await this.listEntity({});
+            this.$refs.cursorQuery?.focus();
         },
         requestFilters() {
             const filters = this.lists.entity.appliedFilters;
@@ -675,6 +680,7 @@ export default {
         }
     },
     computed: {
+        hasListCursor() { return Boolean(cursorRequest("", this.cursorListLink).data.cursor); },
         breadcrumbTitles: function() {
 
             return [{title: "Ventas"}, this.config.entity.page];

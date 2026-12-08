@@ -4,9 +4,9 @@
         <FgEmptyState v-else-if="!optionsReady && error" state="error" title="No se pudo preparar el resumen" :description="error"><FgButton tone="secondary" @click="initialize">Volver a intentar</FgButton></FgEmptyState>
         <template v-else>
             <form class="fg-filter-bar fg-filter-bar--compact fg-cash-history__filters" @submit.prevent="applyFilters">
-                <SearchInput v-model="draft.search" title="Búsqueda" placeholder="Responsable o referencia" maxlength="120"/>
+                <SearchInput v-model="draft.search" title="Búsqueda" placeholder="Responsable o referencia" :id="idPrefix + '-search'" v-bind="systemFieldAttrs('cashRegisterFilters', 'filter.search')" has-text-bottom :text-bottom-info="[filterErrors.search || filterErrors._form].filter(Boolean)"/>
                 <FgField label="Estado" :input-id="idPrefix + '-status'"><FgSelect v-model="draft.status" :options="[{id: '', label: 'Todos los estados'}, ...options.statuses]" :reduce="option => option.id" :clearable="false" :searchable="false"/></FgField>
-                <FgField label="Desde" :input-id="idPrefix + '-from'"><template #default="{id, describedBy}"><div class="fg-field__control"><input :id="id" v-model="draft.date_from" type="date" class="fg-input" :max="draft.date_to || undefined" :aria-describedby="describedBy"/></div></template></FgField>
+                <FgField label="Desde" :input-id="idPrefix + '-from'" :error="filterErrors.date_from"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.date_from" type="date" class="fg-input" :max="draft.date_to || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
                 <FgField label="Hasta" :input-id="idPrefix + '-to'" :error="filterErrors.date_to"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.date_to" type="date" class="fg-input" :min="draft.date_from || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
                 <FgField label="Método de pago" :input-id="idPrefix + '-payment'"><FgSelect v-model="draft.payment_method_id" :options="paymentOptions" :reduce="option => option.id" :clearable="false" :searchable="paymentOptions.length > 7"/></FgField>
                 <div class="fg-filter-bar__actions"><SearchButton type="submit" :loading="loading"/><FgButton tone="secondary" :disabled="loading" @click="clearFilters">Limpiar filtros</FgButton></div>
@@ -47,6 +47,7 @@ import ResponsiveTable from '@/Shared/ResponsiveTable.vue';
 import {createLatestRequest} from '@System/Helpers/LatestRequest.js';
 import {separatorNumber, compareNumbers} from '@/Shared/Numbers.js';
 import {emptyCashHistoryFilters, cashHistoryFilters, cashHistoryFilterErrors, cashHistoryError} from './cashRegisterHistory.js';
+import {systemFieldAttrs, systemFormLimitErrors} from '@System/Helpers/SystemFormLimits.js';
 import {emptyCashSummary, fetchCashSummaryOptions, fetchCashSummary} from './cashRegisterSummary.js';
 let sequence = 0;
 export default {
@@ -67,6 +68,7 @@ export default {
     watch: {registerId: {immediate: true, handler() {this.initialize();}}, baseRoute() {this.initialize();}, active(value) {if(value) this.resume(); else this.cancelRequests({preserve: true});}},
     beforeUnmount() {this.cancelRequests();},
     methods: {
+        systemFieldAttrs,
         context() {return {baseRoute: this.baseRoute, id: this.registerId};},
         sameContext(context) {return this.active && String(this.registerId) === String(context.id) && this.baseRoute === context.baseRoute;},
         async initialize() {
@@ -84,7 +86,7 @@ export default {
         },
         resume() {if(!this.initialized || !this.optionsReady) return this.initialize(); if(this.dirty || this.interrupted) return this.loadSummary();},
         markDirty() {this.dirty = true; if(this.active && this.optionsReady) return this.loadSummary();},
-        applyFilters() {if(!this.active || this.loading || !this.optionsReady) return; this.filterErrors = cashHistoryFilterErrors(this.draft); if(Object.keys(this.filterErrors).length) {this.$nextTick(() => document.getElementById(this.idPrefix + '-to')?.focus()); return;} this.applied = cashHistoryFilters(this.draft); return this.loadSummary();},
+        applyFilters() {if(!this.active || this.loading || !this.optionsReady) return; this.filterErrors = cashHistoryFilterErrors(this.draft, systemFormLimitErrors); if(Object.keys(this.filterErrors).length) {this.$nextTick(() => document.getElementById(this.idPrefix + (this.filterErrors.search ? '-search' : this.filterErrors.date_from ? '-from' : '-to'))?.focus()); return;} this.applied = cashHistoryFilters(this.draft); return this.loadSummary();},
         clearFilters() {if(this.loading) return; this.draft = emptyCashHistoryFilters(); return this.applyFilters();},
         async loadSummary() {
             if(!this.active || !this.optionsReady) return;

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\System\Organizations\Branches;
 
+use App\Services\System\Pagination\{SystemListPagination};
+
 use App\Helpers\System\{TranslationHelper, Utilities};
 use App\Models\System\Assets\{AssetAssignment};
 use App\Models\System\Organizations\{Branch};
@@ -245,7 +247,7 @@ class BranchService {
      * @param  array  $filters Filter parameters (filter_by, word)
      * @param  int  $perPage Items per page
      */
-    public static function getPaginatedList(array $filters = [], int $perPage = 15, ?int $userId = null): LengthAwarePaginator {
+    public static function getPaginatedList(array $filters = [], int $perPage = 15, ?int $userId = null): LengthAwarePaginator|\Illuminate\Contracts\Pagination\CursorPaginator {
 
         $query = Branch::query()
             ->with(["series.documentType", "warehouses"]);
@@ -295,8 +297,7 @@ class BranchService {
 
         $direction = ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc";
 
-        return $query->orderBy("name", $direction)->orderBy("id", $direction)
-            ->paginate($perPage);
+        return SystemListPagination::paginate($query->orderBy("name", $direction)->orderBy("id", $direction), $perPage);
 
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Organizations\Users;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use Illuminate\Foundation\Http\{FormRequest};
 
 class UpdateUserRequest extends FormRequest {
@@ -27,6 +28,12 @@ class UpdateUserRequest extends FormRequest {
         $userId = (int) $this->route("id");
 
         return UserValidationRules::forDocumentType((int) $this->identity_document_type_id, $userId, false);
+
+    }
+
+    public function messages(): array {
+
+        return SystemFormLimits::messages("users") + parent::messages();
 
     }
 

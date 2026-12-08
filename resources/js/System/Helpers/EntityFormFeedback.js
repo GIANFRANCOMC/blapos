@@ -10,14 +10,15 @@ export function formValidationLabels(root, labels = {}) {
     const result = {};
     for(const wrapper of root?.querySelectorAll?.("[data-validation-field]") ?? []) {
         const field = wrapper.dataset.validationField;
-        const label = wrapper.querySelector(".fg-field__label, label")?.textContent?.replace(/\*/g, "").trim();
+        const labelElement = wrapper.labels?.[0] || wrapper.querySelector(".fg-field__label, label");
+        const label = labelElement?.textContent?.replace(/\*/g, "").trim();
         if(field && label) result[field] = label;
     }
     return {...result, ...labels};
 }
 
 /** Shared by editors and quick creation. Open tabs and disclosures only after the dialog closes. */
-export async function presentFormErrors({errors, labels = {}, aliases = {}, modalId, root, reveal, signal, feedback} = {}) {
+export async function presentFormErrors({errors, labels = {}, aliases = {}, modalId, root, reveal, signal, feedback, description} = {}) {
     const editor = formRoot(modalId, root);
     if(signal?.aborted) return;
     const wrappers = [...(editor?.querySelectorAll?.("[data-validation-field]") ?? [])];
@@ -34,7 +35,7 @@ export async function presentFormErrors({errors, labels = {}, aliases = {}, moda
         const alternative = field.endsWith("_id") ? field.slice(0, -3) : `${field}_id`;
         if(fieldNames.has(alternative)) fieldAliases[field] = alternative;
     }
-    const options = {errors, labels: formValidationLabels(editor, labels), aliases: fieldAliases};
+    const options = {errors, labels: formValidationLabels(editor, labels), aliases: fieldAliases, description};
     if(!getValidationIssues(errors, options.labels, fieldAliases).length) return;
     const {field} = await (feedback ? feedback.showErrors(options) : showFormValidationDialog(options));
     if(!field || signal?.aborted || (editor && !editor.isConnected)) return;

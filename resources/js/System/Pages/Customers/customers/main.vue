@@ -15,7 +15,7 @@
                 <FgButton tone="secondary" @click="initializeCustomers">Volver a intentar</FgButton>
             </FgEmptyState>
             <main v-else class="fg-entity">
-                <FileExportStatus :progress="exportProgress" resource="clientes" singular="cliente" plural="clientes" @cancel="cancelCustomerExport" @retry="retryCustomerExport" @restart="downloadRecords" @dismiss="dismissCustomerExport"/>
+                <FileExportStatus ref="customerExportStatus" :progress="exportProgress" resource="clientes" singular="cliente" plural="clientes" @cancel="cancelCustomerExport" @retry="retryCustomerExport" @restart="downloadRecords" @dismiss="dismissCustomerExport"/>
                 <CustomerFilters ref="customerFilters" v-model:filters="entityList.filters" :fields="filterByOptions" :statuses="statusFilterOptions" :allow-contact="customerActions.view" :loading="entityList.extras.loading" @search="handleSearch" @clear="clearCustomerFilters"/>
                 <RecordListSection :title="customerListTitle" class="fg-customer-directory__list">
                     <template #heading="{headingId}">
@@ -190,7 +190,7 @@ import {beginFormValidation, showFormValidationDialog} from "@System/Helpers/For
 import {getValidationIssues, focusValidationField} from "@/Shared/ValidationFeedback.js";
 import FileImportModal from "@System/Components/Generics/FileImportModal.vue";
 import FileExportStatus from "@System/Components/Generics/FileExportStatus.vue";
-import {createFileExportTask, emptyFileExportProgress, isFileExportActive} from "@System/Helpers/FileExportTask.js";
+import {createFileExportTask, emptyFileExportProgress, isFileExportActive, isFileExportReady} from "@System/Helpers/FileExportTask.js";
 import {downloadCatalogList} from "@System/Components/Catalogs/downloadCatalogList.js";
 import FormModal from "@System/Components/Generics/FormModal.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
@@ -267,6 +267,10 @@ export default {
             exportWorkflow: null,
             exportProgress: emptyFileExportProgress(),
             exportDisposed: false,
+            exportReadyTask: null,
+            exportReadyFocusId: null,
+            exportReadyOpening: false,
+            exportReadyWatchCleanup: null,
             initError: false,
             listFailed: false,
             listError: "",
@@ -301,6 +305,10 @@ export default {
     beforeUnmount() {
         this.customerSaveAbort?.abort();
         this.exportDisposed = true;
+        this.exportReadyWatchCleanup?.();
+        this.exportReadyWatchCleanup = null;
+        this.exportReadyTask = null;
+        this.exportReadyFocusId = null;
         this.exportWorkflow?.dispose();
         this.listRequest.cancel();
         this.detailRequest.cancel();
@@ -424,12 +432,73 @@ export default {
             this.exportWorkflow = createFileExportTask({
                 baseUrl: `${this.routeActions.consult.replace(/\/$/, "")}/exports`, origin: window.location.origin, userId: window.user?.id, storage,
                 onChange: progress => {
+                    if(this.exportDisposed) return;
                     this.exportProgress = progress;
                     if(progress.forbidden) this.actionPermissions = {...this.actionPermissions, export: false};
-                }
+                    if(this.exportReadyTask || this.exportReadyFocusId) void this.flushCustomerExportReady();
+                },
+                onReady: task => this.announceCustomerExportReady(task)
             });
             void this.exportWorkflow.restore();
             return this.exportWorkflow;
+        },
+        customerExportReadyIsCurrent(taskId) {
+            return !this.exportDisposed && this.customerActions.export && isFileExportReady(this.exportProgress)
+                && this.exportProgress.task.id === taskId && Date.parse(this.exportProgress.task.expires_at) > Date.now();
+        },
+        customerExportOverlayOpen() {
+            return Boolean(document.querySelector('.modal.show, .modal[style*="display: block"], .swal2-container'));
+        },
+        watchCustomerExportReady() {
+            if(this.exportReadyWatchCleanup || this.exportDisposed) return;
+            const resume = () => {void this.flushCustomerExportReady();};
+            document.addEventListener("hidden.bs.modal", resume);
+            const observer = window.MutationObserver ? new window.MutationObserver(resume) : null;
+            // SweetAlert removes its container directly from body when destruction finishes.
+            observer?.observe(document.body, {childList: true});
+            this.exportReadyWatchCleanup = () => {
+                document.removeEventListener("hidden.bs.modal", resume);
+                observer?.disconnect();
+            };
+        },
+        async announceCustomerExportReady(task) {
+            if(!this.customerExportReadyIsCurrent(task.id)) return;
+            this.exportReadyTask = {...task};
+            await this.flushCustomerExportReady();
+        },
+        async flushCustomerExportReady() {
+            if(this.exportDisposed || this.exportReadyOpening) return;
+            await this.$nextTick();
+            if(this.exportDisposed || this.exportReadyOpening) return;
+            if(this.exportReadyTask && !this.customerExportReadyIsCurrent(this.exportReadyTask.id)) this.exportReadyTask = null;
+            if(this.exportReadyFocusId && !this.customerExportReadyIsCurrent(this.exportReadyFocusId)) this.exportReadyFocusId = null;
+            if(!this.exportReadyTask && !this.exportReadyFocusId) {
+                this.exportReadyWatchCleanup?.();
+                this.exportReadyWatchCleanup = null;
+                return;
+            }
+            if(this.customerExportOverlayOpen()) {
+                this.watchCustomerExportReady();
+                return;
+            }
+            this.exportReadyWatchCleanup?.();
+            this.exportReadyWatchCleanup = null;
+            if(this.exportReadyFocusId) {
+                this.$refs.customerExportStatus?.focusDownload(this.exportReadyFocusId);
+                this.exportReadyFocusId = null;
+            }
+            const task = this.exportReadyTask;
+            if(!task) return;
+            this.exportReadyTask = null;
+            this.exportReadyOpening = true;
+            try {
+                await Alerts.showExportReady({format: "Excel", text: "El archivo de clientes está listo. Usa Descargar Excel para iniciar la descarga."});
+            } catch { /* The authenticated native link remains usable if the dialog cannot open. */ }
+            finally {
+                this.exportReadyOpening = false;
+                if(this.customerExportReadyIsCurrent(task.id)) this.exportReadyFocusId = task.id;
+                if(!this.exportDisposed) void this.flushCustomerExportReady();
+            }
         },
         startCustomerExport(filters) {
             return this.ensureCustomerExportWorkflow()?.start(filters);

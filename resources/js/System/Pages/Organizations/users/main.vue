@@ -44,8 +44,8 @@
                 modal-id="userImportModal"
                 resource="colaboradores"
                 template-file-name="plantilla_colaboradores.xlsx"
-                intro="Usa el nombre del perfil y dni/ruc como tipo de documento. Las cuentas quedarán inactivas."
-                help="Excel o CSV · máximo 500 filas · fecha: AAAA-MM-DD."
+                intro="Usa el nombre del perfil, dni/ruc como tipo de documento y fechas en formato AAAA-MM-DD. Las cuentas quedarán inactivas."
+                :file-validation="options.importValidation"
                 :import-route="routeActions.import"
                 @imported="listEntity({})"/>
 
@@ -82,7 +82,7 @@
                             </td>
                         </tr>
                         <tr v-else-if="entityList.extras.loadFailed" class="fg-table__state" role="row"><td colspan="6" role="cell"><FgEmptyState state="error" title="No se pudieron cargar los colaboradores" description="Vuelve a intentar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Volver a intentar</button></FgEmptyState></td></tr>
-                        <template v-else-if="entityList.records.total > 0">
+                        <template v-else-if="entityList.records.data?.length > 0">
                             <tr v-for="record in entityList.records.data" :key="record.id" role="row">
                                 <td class="fg-entity-table__identification-cell" role="cell">
                                     <span class="fg-record-table__label" aria-hidden="true">Documento</span>
@@ -160,7 +160,7 @@
             </section>
 
             <!-- Pagination -->
-            <Paginator :links="entityList.records.links" :pagination="entityList.records" :loading="entityList.extras.loading" @clickPage="listEntity"/>
+            <Paginator cursor :has-cursor="entityList.extras.hasCursor" :failed="entityList.extras.loadFailed" :links="entityList.records.links" :pagination="entityList.records" :loading="entityList.extras.loading" @clickPage="listEntity"/>
         </main>
     </InitialLoadTransition>
 
@@ -228,7 +228,10 @@
                                 <tr class="fg-table__state" v-if="authenticationEvents.loading">
                                     <td colspan="5"><FgListLoading label="Buscando accesos del colaborador…"/></td>
                                 </tr>
-                                <template v-else-if="authenticationEvents.records.total > 0">
+                                <tr v-else-if="authenticationEvents.failed" class="fg-table__state">
+                                    <td colspan="5"><FgEmptyState state="error" title="No se pudieron cargar los accesos" description="Vuelve a intentar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="listAuthenticationEvents()">Volver a intentar</button></FgEmptyState></td>
+                                </tr>
+                                <template v-else-if="authenticationEvents.records.data?.length > 0">
                                     <tr v-for="event in authenticationEvents.records.data" :key="event.id">
                                         <td>{{ legibleFormatDate({dateString: event.occurred_at, type: 'datetime'}) }}</td>
                                         <td>
@@ -256,7 +259,7 @@
                         </table>
                     </ResponsiveTable>
 
-                    <Paginator :links="authenticationEvents.records.links" :pagination="authenticationEvents.records" :loading="authenticationEvents.loading" @clickPage="listAuthenticationEvents"/>
+                    <Paginator cursor :has-cursor="authenticationEvents.hasCursor" :failed="authenticationEvents.failed" :links="authenticationEvents.records.links" :pagination="authenticationEvents.records" :loading="authenticationEvents.loading" @clickPage="listAuthenticationEvents"/>
         </template>
     </FormModal>
 
@@ -395,11 +398,10 @@
                                 </template>
                             </InputSlot>
                             <div v-if="!isUpdate" class="form-group col-xl-6 col-lg-6 col-md-12 col-sm-12">
-                                <label :class="['form-label', config.forms.classes.title]">{{ MODULE.texts.form.password }}<span class="text-danger ms-1">*</span></label>
-                                <div class="input-group">
-                                    <input v-model.trim="forms[entity].createUpdate.data.password" type="password" class="form-control" maxlength="20" autocomplete="new-password">
-                                </div>
-                                <small class="text-danger">{{ errorMessage(forms[entity].createUpdate.errors?.password) }}</small>
+                                <InputText v-model.trim="forms[entity].createUpdate.data.password" input-type="password"
+                                    v-bind="systemFieldAttrs('userCreation', 'password')" :title="MODULE.texts.form.password"
+                                    :show-char-counter="false" autocomplete="new-password"
+                                    has-text-bottom :text-bottom-info="forms[entity].createUpdate.errors?.password"/>
                             </div>
                         </div>
                 </section>
@@ -449,7 +451,7 @@
                                 :title="MODULE.texts.form.name"
                                 :titleClass="[config.forms.classes.title]"
                                 isRequired
-                                maxlength="100"
+                                v-bind="systemFieldAttrs('users', 'name')"
                                 showCharCounter
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.name"
@@ -489,7 +491,7 @@
                                 :title="MODULE.texts.form.email"
                                 :titleClass="[config.forms.classes.title]"
                                 isRequired
-                                maxlength="100"
+                                v-bind="systemFieldAttrs('users', 'email')"
                                 showCharCounter
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.email"
@@ -500,7 +502,7 @@
                                 hasDiv
                                 :title="MODULE.texts.form.phoneNumber"
                                 :titleClass="[config.forms.classes.title]"
-                                maxlength="15"
+                                v-bind="systemFieldAttrs('users', 'phone_number')"
                                 showCharCounter
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.phone_number"
@@ -563,10 +565,11 @@
                                     v-model.trim="passwordModal.form.password"
                                     type="password"
                                     class="form-control"
-                                    maxlength="20"
+                                    :minlength="systemFieldAttrs('userPassword', 'password').minlength"
                                     autocomplete="new-password">
                             </div>
                             <small :id="passwordModal.id + '-password-error'" class="text-danger" role="alert">{{ errorMessage(passwordModal.errors?.password) }}</small>
+                            <small v-if="systemFieldAttrs('userPassword', 'password').minlength" class="fg-help">Usa al menos {{ systemFieldAttrs('userPassword', 'password').minlength }} caracteres, con letras y números.</small>
                         </div>
                         <div class="form-group col-12">
                             <label class="form-label" :for="passwordModal.id + '-password_confirmation'">Confirmar contraseña</label>
@@ -580,7 +583,6 @@
                                     v-model.trim="passwordModal.form.password_confirmation"
                                     type="password"
                                     class="form-control"
-                                    maxlength="20"
                                     autocomplete="new-password">
                             </div>
                             <small :id="passwordModal.id + '-password_confirmation-error'" class="text-danger" role="alert">{{ errorMessage(passwordModal.errors?.password_confirmation) }}</small>
@@ -592,12 +594,14 @@
 </template>
 
 <script>
+import {systemFieldAttrs, systemFormLimitErrors, systemFormRules} from "@System/Helpers/SystemFormLimits.js";
+import {cursorRequest, emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import ActionsDropdown from "@System/Components/Generics/ActionsDropdown.vue";
 import {downloadCatalogList} from "@System/Components/Catalogs/downloadCatalogList.js";
-import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {createLatestRequest, LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
@@ -794,11 +798,13 @@ export default {
             authenticationEvents: {
                 modalId: Utils.uuid(),
                 loading: false,
+                hasCursor: false,
+                failed: false,
                 user: null,
                 appliedFilters: null,
                 sortDirection: "desc",
                 sortOptions: [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguos primero"}],
-                records: {total: 0, data: [], links: []},
+                records: emptyCursorPagination(),
                 filters: {
                     eventType: AUTHENTICATION_EVENT_TYPES[0],
                     result: AUTHENTICATION_RESULTS[0],
@@ -819,6 +825,7 @@ export default {
         };
 
     },
+    beforeUnmount() { this.authenticationEventsRequest?.cancel(); },
     mounted: async function() {
 
         navbarItem("menu-parent-people", {addClass: "open"});
@@ -837,6 +844,7 @@ export default {
         this.$nextTick(() => Alerts.tooltips({}));
     },
     methods: {
+        systemFieldAttrs,
         async initParams() {
 
             const response = await Requests.get({
@@ -854,6 +862,7 @@ export default {
                 this.options.cashRegisters         = response.data.config.cashRegisters;
                 this.options.warehouses             = response.data.config.warehouses;
                 this.options.statuses              = response.data.config.statuses;
+                this.options.importValidation      = response.data.config.importValidation;
 
             }
 
@@ -865,45 +874,26 @@ export default {
             const ticket = this.beginEntityListRequest();
 
             const entityList   = this.lists[this.entity];
-            const emptyRecords = {total: 0, data: [], links: []};
+            const emptyRecords = emptyCursorPagination();
             const filters      = (entityList.appliedFilters ??= {...entityList.filters});
-            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
+            const filterData   = {pagination: "cursor", per_page: 10, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
 
             entityList.extras.loading = true;
             entityList.extras.loadFailed = false;
-            this.entityList.records = Requests.emptyPagination();
+            this.entityList.records = emptyCursorPagination();
 
             try {
 
                 const url = this.isDefined(params) && typeof params === "object" ? params.url : params;
 
-                let requestUrl  = url || entityList.extras.route;
-                let requestData = {};
+                const request = cursorRequest(entityList.extras.route, url, filterData);
+                entityList.extras.hasCursor = Boolean(request.data.cursor);
 
-                if(this.isDefined(url)) {
-
-                    const urlObj = new URL(url, window.location.origin);
-
-                    Object.entries(filterData).forEach(([key, value]) => {
-
-                        if(value != null) urlObj.searchParams.set(key, value);
-                        else urlObj.searchParams.delete(key);
-
-                    });
-
-                    requestUrl = `${urlObj.pathname}${urlObj.search}`;
-
-                }else {
-
-                    requestData = filterData;
-
-                }
-
-                const response = await Requests.get({route: requestUrl, data: requestData, showAlert: true, signal: ticket.signal});
+                const response = await Requests.get({...request, showAlert: true, signal: ticket.signal});
                 if(!ticket.current()) return;
                 entityList.extras.loadFailed = !response?.bool;
 
-                entityList.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
+                entityList.records = response?.bool ? (response.data || emptyCursorPagination()) : emptyCursorPagination();
 
             }catch(error) {
                 if(!ticket.current()) return;
@@ -951,7 +941,7 @@ export default {
             this.authenticationEvents.user = record;
             this.authenticationEvents.appliedFilters = null;
             this.authenticationEvents.sortDirection = "desc";
-            this.authenticationEvents.records = {total: 0, data: [], links: []};
+            this.authenticationEvents.records = emptyCursorPagination();
             this.authenticationEvents.filters = {
                 eventType: AUTHENTICATION_EVENT_TYPES[0],
                 result: AUTHENTICATION_RESULTS[0],
@@ -974,55 +964,31 @@ export default {
             return this.listAuthenticationEvents();
         },
         async listAuthenticationEvents(params = null) {
-
             const userId = this.authenticationEvents.user?.id;
             if(!userId) return;
-
-            const url = this.isDefined(params) && typeof params === "object" ? params.url : params;
             const applied = (this.authenticationEvents.appliedFilters ??= {...this.authenticationEvents.filters});
-            const filters = {
-                event_type: applied.eventType?.code || "",
-                result: applied.result?.code || "",
-                date_from: applied.dateFrom || "",
-                date_to: applied.dateTo || "",
-                sort_direction: this.authenticationEvents.sortDirection
-            };
-            let route = url || `${this.routeActions.consult}/${userId}/authentication-events`;
-            let data = filters;
-
-            if(url) {
-                const urlObj = new URL(url, window.location.origin);
-                Object.entries(filters).forEach(([key, value]) => {
-                    if(value != null) urlObj.searchParams.set(key, value);
-                    else urlObj.searchParams.delete(key);
-                });
-                route = `${urlObj.pathname}${urlObj.search}`;
-                data = {};
-            }
-
+            this.authenticationEventsRequest ??= createLatestRequest();
+            const ticket = this.authenticationEventsRequest.start();
+            const request = cursorRequest(`${this.routeActions.consult}/${userId}/authentication-events`, params, {
+                pagination: "cursor", per_page: 10, event_type: applied.eventType?.code || "", result: applied.result?.code || "",
+                date_from: applied.dateFrom || "", date_to: applied.dateTo || "", sort_direction: this.authenticationEvents.sortDirection
+            });
+            this.authenticationEvents.hasCursor = Boolean(request.data.cursor);
             this.authenticationEvents.loading = true;
-            this.authenticationEvents.records = Requests.emptyPagination();
-
+            this.authenticationEvents.failed = false;
+            this.authenticationEvents.records = emptyCursorPagination();
             try {
-
-                const response = await Requests.get({
-                    route,
-                    data,
-                    showAlert: true
-                });
-
-                this.authenticationEvents.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
-
-            }catch(error) {
-
-                this.authenticationEvents.records = {total: 0, data: [], links: []};
-
-            }finally {
-
+                const response = await Requests.get({...request, signal: ticket.signal, showAlert: true});
+                if(!ticket.current()) return;
+                this.authenticationEvents.failed = !response?.bool;
+                this.authenticationEvents.records = response?.bool ? (response.data?.data || emptyCursorPagination()) : emptyCursorPagination();
+            } catch {
+                if(ticket.current()) this.authenticationEvents.failed = true;
+            } finally {
+                if(!ticket.current()) return;
                 this.authenticationEvents.loading = false;
-
+                this.authenticationEventsRequest.finish(ticket);
             }
-
         },
         onEmailInput(value) {
 
@@ -1102,8 +1068,7 @@ export default {
             try {
                 feedback = await this.beginEntityFeedback("Validando contraseña…");
                 if(!feedback.active) return;
-                this.passwordModal.errors = {};
-                if(!this.passwordModal.form.password) this.passwordModal.errors.password = ["Completa este dato."];
+                this.passwordModal.errors = systemFormLimitErrors("userPassword", this.passwordModal.form);
                 if(this.passwordModal.form.password !== this.passwordModal.form.password_confirmation) this.passwordModal.errors.password_confirmation = ["Debe coincidir con la nueva contraseña."];
                 if(Object.keys(this.passwordModal.errors).length) {
                     this.passwordModal.saving = false;
@@ -1207,10 +1172,7 @@ export default {
 
                     Forms.clearFormData(entityForms.data, this.MODULE.formFields);
 
-                    const entityList  = this.entityList;
-                    const currentPage = entityList?.records?.current_page ?? 1;
-
-                    this.listEntity({url: `${entityList?.extras?.route || ""}?page=${currentPage}`});
+                    this.listEntity({});
 
                 }else {
 
@@ -1243,14 +1205,9 @@ export default {
 
             const result = Forms.validateFormData(formData, this.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
 
-            // Custom validation for password (only for new users)
-            if(!this.isDefined(formData.id) && !this.isDefined(formData.password)) {
-
-                if(!result.errors.password) result.errors.password = [];
-
-                result.errors.password.push(`${this.MODULE.errorLabels.password}: ${this.config.forms.errors.labels.required}`);
-                result.bool = false;
-
+            if(!this.isDefined(formData.id)) {
+                Object.assign(result.errors, systemFormLimitErrors("userCreation", formData));
+                result.bool = Object.keys(result.errors).length === 0;
             }
 
             return result;
@@ -1539,7 +1496,7 @@ export default {
                 custom: (value) => validateOnlyDigits(value, this.MODULE.errorLabels.document_number)
             };
 
-            return rules;
+            return systemFormRules('users', rules);
 
         }
     },

@@ -2,17 +2,22 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {emptyPagination} from "../../resources/js/System/Helpers/ListState.js";
+import {cursorRequest, emptyCursorPagination, hasListCursor} from "../../resources/js/System/Helpers/CursorPagination.js";
 
 function traceability() {
     const source = readFileSync(new URL("../../resources/js/System/Pages/Warehouses/inventory/inventoryState.js", import.meta.url), "utf8");
     const dependencies = {};
-    for(const match of source.matchAll(/^import (.+) from ".*";$/gm)) dependencies[match[1].replace("* as ", "").replace(/[{}\s]/g, "")] = {};
+    for(const match of source.matchAll(/^import (.+) from ".*";$/gm)) {
+        for(const name of match[1].replace("* as ", "").replace(/[{}\s]/g, "").split(",")) dependencies[name] = {};
+    }
     const requests = [], events = [];
     let respond, reject;
     dependencies.Requests = {
         emptyPagination, config: () => "/traceability",
         get(options) { requests.push(options); events.push("request"); return new Promise((resolve, fail) => { respond = resolve; reject = fail; }); }
     };
+    Object.assign(dependencies, {cursorRequest, emptyCursorPagination, hasListCursor,
+        systemFieldAttrs: () => ({}), systemFormBound: () => null});
     dependencies.Alerts = {
         loading() { events.push("loading"); }, close() { events.push("close"); },
         modals({id, type = "show"}) { events.push(`${type}:${id}`); }
@@ -22,7 +27,7 @@ function traceability() {
         filters: {warehouse: {code: 3, label: "Pendiente"}},
         appliedFilters: {warehouse: {code: 2, label: "Central"}}, canUpdateStock: false,
         loadingTraceability: false, traceabilityRequest: 0, traceabilitySortDirection: "desc", requestVersion: 0,
-        traceabilityRecords: {data: [{id: 99}], total: 1, links: [{url: "?page=2"}]},
+        traceabilityRecords: {...emptyCursorPagination(), data: [{id: 99}], count: 1, next_page_url: "?cursor=NEXT"},
         async $nextTick() { events.push("render"); }
     };
     for(const [name, method] of Object.entries(component.methods)) context[name] = method.bind(context);
@@ -35,8 +40,8 @@ test("Ver trazabilidad consulta el producto y almacén exactos y abre la modal d
     assert.deepEqual(context.traceabilityRecords.data, []);
     assert.equal(context.loadingTraceability, true);
     assert.deepEqual(events, ["loading", "request"]);
-    assert.deepEqual(requests[0], {route: "/traceability", data: {warehouse_id: 2, item_id: 7, per_page: 10, sort_direction: "desc"}});
-    const records = {data: [{id: 1, quantity_after: 5}], total: 1, links: []};
+    assert.deepEqual(requests[0], {route: "/traceability", data: {warehouse_id: 2, item_id: 7, per_page: 10, sort_direction: "desc", pagination: "cursor"}});
+    const records = {...emptyCursorPagination(), data: [{id: 1, quantity_after: 5}], count: 1};
     respond({bool: true, data: records});
     await pending;
     assert.equal(context.traceabilityRecords, records);
@@ -48,11 +53,11 @@ test("paginar mantiene el producto, vacía datos y no vuelve a abrir la modal", 
     const {context, requests, events, respond} = traceability();
     context.traceabilityProduct = {id: 7};
     context.traceabilityWarehouse = {code: 2};
-    const pending = context.listTraceability({url: "/traceability?page=2"});
+    const pending = context.listTraceability({url: "/traceability?cursor=NEXT&warehouse_id=6"});
     assert.deepEqual(context.traceabilityRecords.data, []);
-    assert.equal(context.traceabilityRecords.total, 0);
-    assert.deepEqual(requests[0].data, {warehouse_id: 2, item_id: 7, per_page: 10, sort_direction: "desc"});
-    respond({bool: true, data: {data: [], total: 0, links: []}});
+    assert.equal(context.traceabilityRecords.count, 0);
+    assert.deepEqual(requests[0], {route: "/traceability", data: {warehouse_id: 2, item_id: 7, per_page: 10, sort_direction: "desc", pagination: "cursor", cursor: "NEXT"}});
+    respond({bool: true, data: emptyCursorPagination()});
     await pending;
     assert.deepEqual(events, ["loading", "request", "close"]);
 });
@@ -76,7 +81,7 @@ test("cambiar de almacén descarta una respuesta pendiente y evita abrir informa
     const pending = context.openTraceability({id: 7});
     context.appliedFilters.warehouse = {code: 3};
     context.invalidateListing();
-    respond({bool: true, data: {data: [{id: 1}], total: 1}});
+    respond({bool: true, data: {...emptyCursorPagination(), data: [{id: 1}], count: 1}});
     await pending;
     assert.deepEqual(context.traceabilityRecords.data, []);
     assert.equal(context.loadingTraceability, false);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Finance;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Rules\System\Defaults\{ExistsInTenant};
 use Illuminate\Validation\{Rule};
 
@@ -21,7 +22,7 @@ final class StoreCashWorkspaceExpenseRequest extends CashWorkspaceRequest {
     }
 
     public function messages(): array {
-        return array_merge(parent::messages(), [
+        return array_merge(parent::messages(), SystemFormLimits::messages("cashExpense"), [
             "cash_source.required" => "Indica si el gasto sale de una caja o se registra sin caja.",
             "cash_source.in" => "Selecciona Desde caja o Sin caja.",
             "cash_session_id.required" => "Selecciona el turno abierto del que sale el gasto.",

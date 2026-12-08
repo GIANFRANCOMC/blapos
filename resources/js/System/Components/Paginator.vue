@@ -1,5 +1,8 @@
 <template>
-    <div v-if="!loading && pagination.data?.length" class="fg-pagination">
+    <CursorPaginator v-if="cursorMode" :aria-label="$attrs['aria-label']" :pagination="pagination"
+        :singular="singular" :plural="plural" :loading="loading" :failed="failed" :has-cursor="hasCursor"
+        @navigate="$emit('clickPage', {url: $event})" @reset="$emit('clickPage', {url: null})"/>
+    <div v-else-if="!loading && pagination.data?.length" class="fg-pagination">
         <ListResultCount :pagination="pagination" :loading="loading" :singular="singular" :plural="plural"/>
         <nav v-if="shouldShowPaginator" :aria-label="$attrs['aria-label'] || 'Navegación de páginas'"><ul class="fg-pagination__links">
             <li v-for="(link, index) in displayLinks" :key="itemKey(link, index)"><button type="button" class="fg-pagination__button" :aria-label="ariaLabel(link, index)" :aria-current="link.active ? 'page' : undefined" :disabled="!navigable(link)" @click="onPageClick(link)">{{ displayLabel(link, index) }}</button></li>
@@ -10,17 +13,21 @@
 
 <script>
 import ListResultCount from "./Generics/ListResultCount.vue";
+import CursorPaginator from "./CursorPaginator.vue";
 
 export default {
     name: "Paginator",
     inheritAttrs: false,
-    components: {ListResultCount},
+    components: {ListResultCount, CursorPaginator},
     emits: ["clickPage"],
     props: {
         singular: {type: String, default: "registro"},
         plural: {type: String, default: "registros"},
         pagination: {type: Object, required: true},
         loading: {type: Boolean, default: false},
+        cursor: Boolean,
+        hasCursor: Boolean,
+        failed: Boolean,
         links: {
             type: Array,
             required: false,
@@ -39,6 +46,9 @@ export default {
         }
     },
     computed: {
+        cursorMode() {
+            return this.cursor || this.pagination.pagination_type === "cursor";
+        },
         displayLinks() {
             return this.buildWindowedLinks(this.links);
         },

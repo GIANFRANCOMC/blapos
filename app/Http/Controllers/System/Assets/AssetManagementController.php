@@ -8,6 +8,7 @@ use App\Helpers\System\{Numbers, Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Assets\AssetManagements\{AssignAssetToBranchRequest, AssignAssetToUserRequest, UnassignAssetFromBranchRequest, UnassignAssetFromUserRequest, UpdateAssetInBranchRequest};
 use App\Services\System\Assets\{AssetManagementConfigService, AssetManagementService};
+use App\Services\System\Pagination\SystemListPagination;
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Pagination\{LengthAwarePaginator};
 
@@ -43,6 +44,9 @@ class AssetManagementController extends BaseController {
 
         if(!Utilities::isDefined($branch)) {
 
+            if(SystemListPagination::requested()) {
+                return response()->json(SystemListPagination::emptyPage() + ["assigned_asset_ids" => []]);
+            }
             return response()->json(new LengthAwarePaginator([], 0, 1, 1, ["path" => ""]));
 
         }

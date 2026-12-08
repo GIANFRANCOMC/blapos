@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Sales;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Finance\{CashWorkspaceRequest};
 use App\Models\System\Organizations\{User};
 use App\Services\System\Sales\{SaleRefundService};
@@ -24,13 +25,13 @@ final class StoreSaleRefundRequest extends CashWorkspaceRequest {
     public function rules(): array {
         return array_merge(parent::rules(), [
             "cash_session_id" => ["required", "integer", "min:1"],
-            "reason" => ["required", "string", "max:500"],
+            "reason" => ["required", "string", SystemFormLimits::rule("saleRefund", "reason")],
             "confirmation_token" => ["required", "string", "max:8192"],
             "confirmed" => ["required", "boolean", Rule::in([true, 1, "1"])],
             "payment_references" => ["present", "array", "max:100"],
             "payment_references.*" => ["array:sale_payment_id,reference"],
             "payment_references.*.sale_payment_id" => ["required", "integer", "min:1", "distinct"],
-            "payment_references.*.reference" => ["nullable", "string", "max:100"],
+            "payment_references.*.reference" => ["nullable", "string", SystemFormLimits::rule("saleRefund", "payment_references.*.reference")],
             "amount" => ["prohibited"],
             "total" => ["prohibited"],
             "paid_amount" => ["prohibited"],
@@ -60,11 +61,9 @@ final class StoreSaleRefundRequest extends CashWorkspaceRequest {
     }
 
     public function messages(): array {
-        return array_merge(parent::messages(), [
+        return SystemFormLimits::messages("saleRefund") + array_merge(parent::messages(), [
             "cash_session_id.required" => "Selecciona el turno abierto del que se devolvió el dinero.",
             "cash_session_id.integer" => "Selecciona un turno de caja válido.",
-            "reason.required" => "Indica el motivo del reembolso.",
-            "reason.max" => "El motivo debe tener como máximo 500 caracteres.",
             "confirmed.required" => "Confirma que ya realizaste la devolución del dinero.",
             "confirmed.in" => "Confirma que ya realizaste la devolución del dinero.",
             "confirmation_token.required" => "Vuelve a abrir el reembolso para revisar los importes actuales.",
@@ -74,7 +73,6 @@ final class StoreSaleRefundRequest extends CashWorkspaceRequest {
             "payment_references.*.array" => "Indica sólo el pago original y su referencia de devolución.",
             "payment_references.*.sale_payment_id.required" => "Identifica el pago original de esta referencia.",
             "payment_references.*.sale_payment_id.distinct" => "Cada pago original debe aparecer una sola vez.",
-            "payment_references.*.reference.max" => "La referencia de devolución debe tener como máximo 100 caracteres.",
             "prohibited" => "No envíes este dato: el contexto y los importes se obtienen de la venta.",
             "amount.prohibited" => "El importe del reembolso se obtiene de los pagos originales.",
         ]);

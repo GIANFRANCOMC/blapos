@@ -26,6 +26,7 @@ Mantiene los terceros comerciales usados en Compras. Cada proveedor pertenece a 
 
 ## Interfaz
 
+- La edición y el alta rápida usan los límites de `StoreSupplierRequest`. El alta completa aplica los mismos límites y mensajes a cada fila de contactos y cuentas bancarias.
 - El listado muestra condiciones y desempeño junto a identificación, contacto y estado.
 - Desempeño expone cantidad de compras y monto comprado acumulado para ayudar a elegir proveedor sin abrir otra pantalla.
 - La modal permite agregar contactos y cuentas bancarias en bloques compactos, con botones reutilizables y sin salir del flujo de proveedor.

@@ -2,6 +2,12 @@
 
 Alcance: exportar todas las coincidencias de errores de un origen central o tenant desde el shell Platform, manteniendo filtros aplicados, guard y versión de sesión. La preparación usa archivos privados y metadatos landlord, sin bloquear la tabla ni crear un worker o comando de activación.
 
+## Aviso de archivo listo · 2026-12-07
+
+La sesión de Platform verificó el origen central a 1.280 px con código HTTP 503 y el tenant demo a 390 px con código HTTP 500. En ambos casos, durante **Preparando archivo…** estaban ausentes el diálogo y el enlace. **CSV generado correctamente** apareció con **Archivo listo** y el enlace vigente. **Entendido** enfocó **Descargar CSV**. La recarga móvil restauró el archivo sin repetir el diálogo.
+
+La prueba de interfaz aislada verificó que cancelar deja ausentes el aviso y la descarga. También confirmó que, si el archivo termina mientras se consulta el detalle, el diálogo se muestra al cerrar el detalle. Se usó la interfaz compilada con datos sintéticos para controlar ambos tiempos. Las pruebas de backend de exportación y archivo CSV pasaron 43 casos con 925 aserciones, incluidos permisos, aislamiento entre orígenes y descarga autorizada.
+
 ## Reglas comprobadas por HTTP
 
 La tanda dirigida aprobó **33/33 pruebas, 1.067 aserciones**, sin errores, fallos u omitidos, en **86,275 s**, 54 MiB. Incluye 20 casos nuevos de exportación (738 aserciones, 56,530 s) y los trece casos de regresión del explorador (329 aserciones, 29,542 s).

@@ -4,6 +4,7 @@ import test from 'node:test';
 import {parse} from '@vue/compiler-sfc';
 import * as images from '../../resources/js/Shared/catalogImages.js';
 import * as productConfig from '../../resources/js/System/Components/Catalogs/Products/productFormConfig.js';
+import * as subscriptionValidation from '../../resources/js/System/Pages/Catalogs/subscriptions/subscriptionValidation.js';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 const editors = [
@@ -18,7 +19,7 @@ function component(file, overrides = {}) {
         const names = specifier.startsWith('{') ? specifier.slice(1,-1).split(',') : [specifier.replace(/^\* as /,'')];
         for(const name of names) dependencies[name.trim()] = {};
     }
-    for(const [name, value] of Object.entries({...productConfig, ...images})) if(Object.hasOwn(dependencies,name)) dependencies[name]=value;
+    for(const [name, value] of Object.entries({...productConfig, ...subscriptionValidation, ...images})) if(Object.hasOwn(dependencies,name)) dependencies[name]=value;
     Object.assign(dependencies,{
         Requests:{config:()=>({routes:{store:'/recipes',update:'/recipes'}})},
         Forms:{validateFormData:()=>({bool:true,errors:{}})},
@@ -40,10 +41,25 @@ test('catalog image collection validates the configured maximum, duplicate rows 
     for(const value of [null,undefined,0,-1,11,2.5,'abc'])assert.equal(images.catalogImageLimit(value),10);
     assert.deepEqual(images.validateCatalogImageUrls(Array.from({length:10},(_,index)=>url(index))),{});
     const errors = images.validateCatalogImageUrls([url(1),' '+url(1)+' ',''],2);
-    assert.match(errors.image_urls[0],/hasta 2/);assert.match(errors['image_urls.1'][0],/ya está agregado/);assert.match(errors['image_urls.2'][0],/enlace directo/);
+    assert.match(errors.image_urls[0],/hasta 2/);assert.match(errors['image_urls.1'][0],/ya está agregado/);assert.match(errors['image_urls.2'][0],/elimina esta fila/);
     assert.ok(images.validateCatalogImageUrls('wrong').image_urls);
     assert.equal(images.catalogImagesChanged([url(1),url(2)],[url(2),url(1)]),true);
     assert.equal(images.catalogImagesChanged([' '+url(1)+' '],[url(1)]),false);
+});
+
+test('image editor uses the declared URL maximum and message from the request contract', () => {
+    const contract = {version:1, maxItems:1, maxLength:28, lengthUnit:'codePoint',
+        messages:{maxItems:'Agrega como máximo :max enlaces de imagen.', maxLength:'Usa un enlace de imagen de hasta :max caracteres.'}};
+    const allowed = 'https://example.test/a.jpgxx';
+    assert.equal(allowed.length, contract.maxLength);
+    assert.deepEqual(images.validateCatalogImageUrls([allowed], 10, contract), {});
+    assert.deepEqual(images.validateCatalogImageUrls([allowed, allowed + 'x'], 10, contract), {
+        image_urls: ['Agrega como máximo 1 enlaces de imagen.'],
+        'image_urls.1': ['Usa un enlace de imagen de hasta 28 caracteres.']
+    });
+    const source = read('resources/js/System/Components/Catalogs/CatalogImageLinks.vue');
+    assert.match(source, /:maxlength="limits.maxLength"/);
+    assert.match(source, /validateCatalogImageUrls\(this.urls, this.maximum, this.validation\)/);
 });
 
 test('image editor enforces add/remove/reorder bounds and cannot mutate while disabled',()=>{
@@ -64,7 +80,7 @@ test('image editor enforces add/remove/reorder bounds and cannot mutate while di
 
 test('preview URLs load existing images and wait for blur/Enter after editing',()=>{
     const options=component('resources/js/System/Components/Catalogs/CatalogImageLinks.vue');
-    const vm={urls:[url(1)],previewUrls:[],pendingUrls:null,touched:{},disabled:false,$emit(_event,values){this.urls=values;}};
+    const vm={urls:[url(1)],previewUrls:[],pendingUrls:null,touched:{},disabled:false,limits:images.catalogImageValidation(),previewUrl:options.methods.previewUrl,$emit(_event,values){this.urls=values;}};
     const sync=values=>options.watch.modelValue.handler.call(vm,values);
     sync(vm.urls);assert.deepEqual(vm.previewUrls,[url(1)]);
     options.methods.update.call(vm,0,url(2));sync(vm.urls);assert.deepEqual(vm.previewUrls,[url(1)],'typing leaves the existing preview untouched');
@@ -76,7 +92,7 @@ test('preview URLs load existing images and wait for blur/Enter after editing',(
 for(const {file,entity} of editors) {
     test(`${entity} preserves an unchanged gallery after the limit is reduced and validates changed links`,()=>{
         const options=component(file);
-        const context={isUpdate:true,originalImageUrls:[url(1),url(2)],options:{catalog_image_limit:1},MODULE:{errorLabels:{}},validationRules:{}};
+        const context={isUpdate:true,originalImageUrls:[url(1),url(2)],options:{catalog_image_limit:1},MODULE:{errorLabels:{}},validationRules:{},internalCodePayload:()=>({})};
         const values={image_urls:[url(1),url(2)],inventory:[{minimum_stock:0}],commission_type:'none'};
         let result=options.methods.validateFormData.call(context,{...values});assert.equal(result.bool,true);
         result=options.methods.validateFormData.call(context,{...values,image_urls:[url(2),url(1)]});assert.equal(result.bool,false);assert.ok(result.errors.image_urls);
@@ -89,7 +105,7 @@ for(const {file,entity} of editors) {
             Forms:{prepareFormData:value=>value,handleFormResponseErrors(){}},Utils:{cloneJson:value=>JSON.parse(JSON.stringify(value))},Alerts:{generateAlert:message=>{throw message.messages[0];}}
         });
         const form={data:{id:7,image_urls:[url(1),url(2)],inventory:[]},errors:{},extras:{modals:{default:{id:'test'}}}};
-        const vm={entity,forms:{[entity]:{createUpdate:form}},productForm:form,originalImageUrls:[url(1),url(2)],MODULE:{formFieldConfig:{},errorLabels:{}},config:{messages:{}},routeActions:{update:'/catalog/7'},isSaving:false,textToArray:()=>[],isDefined:value=>value!=null,internalCodePayload:()=>({}),validateFormData:()=>({bool:true,errors:{}}),getValidationAliases:()=>({}),beginEntityFeedback:async()=>({active:true,close:async()=>{}})};
+        const vm={entity,forms:{[entity]:{createUpdate:form}},productForm:form,originalImageUrls:[url(1),url(2)],MODULE:{formFieldConfig:{},errorLabels:{}},config:{messages:{}},routeActions:{update:'/catalog/7'},isSaving:false,planValidation:{ready:true},planErrorAliases:()=>({}),isDefined:value=>value!=null,internalCodePayload:()=>({}),validateFormData:()=>({bool:true,errors:{}}),getValidationAliases:()=>({}),beginEntityFeedback:async()=>({active:true,close:async()=>{}})};
         await options.methods.saveEntity.call(vm);assert.equal(Object.hasOwn(sent[0].data,'image_urls'),false);
         form.data.image_urls=[url(2),url(1)];await options.methods.saveEntity.call(vm);assert.deepEqual(sent[1].data.image_urls,[url(2),url(1)]);
         form.data.image_urls=[];await options.methods.saveEntity.call(vm);assert.deepEqual(sent[2].data.image_urls,[]);

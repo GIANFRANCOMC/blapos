@@ -7,6 +7,28 @@ const icons = Object.freeze({
     exportWhite: new URL('../../assets/fg/feedback/export-white.svg', import.meta.url).href
 });
 
+export const SWAL_INSTANT_TRANSITION = Object.freeze({
+    showClass: {popup: "", icon: ""},
+    hideClass: {popup: "", icon: ""}
+});
+
+export function showExportReady(Swal, {format = "Excel", text = "Consulta el archivo en las descargas del navegador.", returnFocus = true, willOpen, didDestroy} = {}) {
+    return Swal.fire({
+        ...SWAL_INSTANT_TRANSITION,
+        titleText: `${format} generado correctamente`,
+        text,
+        icon: "success",
+        preserveModal: true,
+        allowEscapeKey: false,
+        allowOutsideClick: false,
+        buttonsStyling: false,
+        confirmButtonText: "Entendido",
+        returnFocus,
+        ...(willOpen ? {willOpen} : {}),
+        ...(didDestroy ? {didDestroy} : {})
+    });
+}
+
 export function escapeFeedbackText(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[character]);
 }

@@ -11,7 +11,7 @@ test("Productos usa skeleton solo durante initParams", () => {
     const entry = readFileSync(new URL("../../resources/js/System/Pages/Catalogs/products/main.js", import.meta.url), "utf8");
 
     assert.equal(parse(page, {filename: "products/main.vue"}).errors.length, 0);
-    assert.match(page, /<CatalogListSkeleton v-if="initialLoading" kind="products" label="productos"\/>/);
+    assert.match(page, /<CatalogListSkeleton v-if="initialLoading" kind="products" label="productos" show-status\/>/);
     assert.match(page, /await this\.initParams\(\)[\s\S]*?finally \{[\s\S]*?this\.initialLoading = false[\s\S]*?await this\.listEntity\(\{\}\)/);
     assert.match(page, /<tr\b[^>]*\bv-if="entityList\.extras\.loading"[^>]*\bclass="fg-table__state"[^>]*>\s*<td\b[^>]*>\s*<FgListLoading label="Buscando productos…"/);
     assert.doesNotMatch(page, /Alerts\.swals\(\{type: "initParams"\}\)/);
@@ -40,6 +40,8 @@ test("el skeleton de Productos conserva filtros y columnas con el loader real de
     assert.equal(columns[2].align, "fg-align-end");
     assert.match(styles, /height: var\(--fg-control-height, 36px\)/);
     assert.match(filters, /class="fg-filters"/);
+    assert.match(filters, /showStatus \? 3 : 2/);
+    assert.match(skeleton, /<FgSkeletonFilters :show-status="showStatus"\/>/);
     assert.match(layoutStyles, /@media \(max-width: 767px\)[\s\S]*?\.fg-filters:not\(\.fg-filter-grid\) > :is\(\.fg-field, \.fg-catalog-skeleton__field\) \{ grid-column: 1 \/ -1;/);
     assert.match(readSharedSkeleton(), /@media \(prefers-reduced-motion: reduce\)/);
 });

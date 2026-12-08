@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {parse} from "@babel/parser";
 import {compileScript, compileTemplate, parse as parseVue} from "@vue/compiler-sfc";
-import {createFileExportTask, emptyFileExportProgress, isFileExportActive} from "../../resources/js/System/Helpers/FileExportTask.js";
+import {createFileExportTask, emptyFileExportProgress, isFileExportActive, isFileExportReady} from "../../resources/js/System/Helpers/FileExportTask.js";
 
 const origin = "https://tenant-a.blapos.test";
 const base = "/customers/exports";
@@ -17,15 +17,15 @@ const task = (status = "queued", overrides = {}) => ({id, status, rows: 0, bytes
 const response = (status, overrides = {}) => ({data: {bool: true, data: task(status, overrides)}});
 
 function harness({requests = [], storageValues = [], userId = 17, tenantOrigin = origin} = {}) {
-    const calls = [], changes = [], timers = new Map(), values = new Map(storageValues);
+    const calls = [], changes = [], ready = [], timers = new Map(), values = new Map(storageValues);
     let serial = 0;
     const storage = {getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key)};
     const workflow = createFileExportTask({baseUrl: base, origin: tenantOrigin, userId, storage,
         client: {request: config => {calls.push(config); const next = requests.shift(); return typeof next === "function" ? next(config) : Promise.resolve(next ?? response("queued"));}},
-        onChange: state => changes.push(state), schedule: (callback, delay) => {const token = ++serial; timers.set(token, {callback, delay}); return token;}, unschedule: token => timers.delete(token), now: () => Date.parse("2026-12-02T15:00:00Z")
+        onChange: state => changes.push(state), onReady: task => ready.push({task, progress: workflow.getState()}), schedule: (callback, delay) => {const token = ++serial; timers.set(token, {callback, delay}); return token;}, unschedule: token => timers.delete(token), now: () => Date.parse("2026-12-02T15:00:00Z")
     });
     const runTimer = async () => {assert.equal(timers.size, 1); const [token, timer] = timers.entries().next().value; timers.delete(token); timer.callback(); await flush();};
-    return {workflow, calls, changes, timers, values, storage, runTimer};
+    return {workflow, calls, changes, ready, timers, values, storage, runTimer};
 }
 
 test("la exportación usa metadatos, snapshot sin cursor y una sola tanda hasta el enlace nativo listo", async () => {
@@ -37,6 +37,7 @@ test("la exportación usa metadatos, snapshot sin cursor y una sola tanda hasta 
     assert.equal(h.calls[0].url, origin + base);
     assert.equal(h.calls[0].timeout, 20000);
     assert.equal(h.workflow.getState().task.status, "queued");
+    assert.equal(h.ready.length, 0, "encolar no confirma que el archivo esté listo");
     assert.equal(h.timers.size, 1);
     await h.runTimer();
     assert.equal(h.workflow.getState().task.rows, "25000");
@@ -47,6 +48,9 @@ test("la exportación usa metadatos, snapshot sin cursor y una sola tanda hasta 
     assert.equal(h.workflow.getState().task.download_url, `${base}/${id}/download`);
     assert.equal(h.workflow.getState().task.rows, "2000001");
     assert.equal(h.timers.size, 0);
+    assert.equal(h.ready.length, 1);
+    assert.equal(isFileExportReady(h.ready[0].progress), true, "el aviso recibe un estado descargable, sin pending ni error");
+    assert.equal(h.ready[0].task.download_url, `${base}/${id}/download`);
     assert.equal(h.calls.every(call => !call.responseType), true, "nunca carga el Excel completo como Blob");
     assert.deepEqual(h.calls.map(call => call.method), ["post", "post", "post", "post"]);
     assert.equal(h.workflow.clear(), true);
@@ -74,6 +78,7 @@ test("doble clic, sondeo y reintento no superponen peticiones; cancelar ignora l
     cancelling.resolve(response("cancelled")); await cancelled;
     advancing.resolve(response("ready", {rows: 2000000})); await processing;
     assert.equal(h.workflow.getState().task.status, "cancelled", "una respuesta antigua no restaura un archivo cancelado");
+    assert.equal(h.ready.length, 0, "la tanda cancelada no puede publicar un éxito tardío");
     assert.equal(h.timers.size, 0);
     assert.equal(h.values.size, 0);
 });
@@ -88,6 +93,7 @@ test("salir de la vista aborta, limpia el temporizador e ignora respuestas tard�
     assert.equal(h.calls[1].signal.aborted, true);
     pending.resolve(response("ready")); await advancing;
     assert.equal(h.changes.length, changes);
+    assert.equal(h.ready.length, 0);
     assert.equal(h.timers.size, 0);
     await h.workflow.start({});
     assert.equal(h.calls.length, 2);
@@ -136,6 +142,7 @@ test("sesión y permisos revocados detienen el flujo y borran la recuperación",
         assert.equal(progress.task, null); assert.equal(h.values.size, 0); assert.equal(h.timers.size, 0);
         assert.equal(status === 403 ? progress.forbidden : progress.sessionExpired, true);
         assert.match(progress.error, status === 403 ? /perfil/ : /sesión/);
+        assert.equal(h.ready.length, 0);
         await h.workflow.start({}); await h.workflow.retry(); await h.workflow.cancel();
         assert.equal(h.calls.length, 2);
     }
@@ -189,6 +196,45 @@ test("los metadatos rechazan URLs externas, otro UUID, filas inválidas y estado
     for(const status of ["ready", "failed", "cancelled", "expired"]) assert.equal(isFileExportActive({status}), false);
 });
 
+test("un archivo listo se anuncia una sola vez y recuperar uno ya terminado no repite el resultado", async () => {
+    const h = harness({requests: [response("ready"), response("ready"), response("ready")]});
+    await h.workflow.start({});
+    await h.workflow.retry();
+    await h.workflow.retry();
+    assert.equal(h.ready.length, 1);
+    const restored = harness({storageValues: [...h.values.entries()], requests: [response("ready"), response("ready")]});
+    await restored.workflow.restore(); await restored.workflow.retry();
+    assert.equal(restored.ready.length, 0, "volver al listado conserva el enlace y no vuelve a abrir un éxito antiguo");
+    assert.equal(isFileExportReady(restored.workflow.getState()), true);
+
+    const pending = harness({storageValues: [...h.values.entries()], requests: [response("processing"), response("ready")]});
+    await pending.workflow.restore(); await pending.workflow.advance();
+    assert.equal(pending.ready.length, 1, "una tarea retomada que termina durante la vista sí comunica el nuevo resultado");
+
+    for(const initial of [{data: {bool: true, duplicate: true, data: task("ready")}}, () => Promise.reject(httpError(409, {active_export: task("ready")}))]) {
+        const duplicate = harness({requests: [initial, response("ready")]});
+        await duplicate.workflow.start({}); await duplicate.workflow.retry();
+        assert.equal(duplicate.ready.length, 0);
+        assert.equal(isFileExportReady(duplicate.workflow.getState()), true);
+    }
+});
+
+test("fallos y metadatos sin una descarga vigente nunca anuncian Excel generado", async () => {
+    for(const status of ["queued", "processing", "finalizing", "failed", "cancelled", "expired"]) {
+        const h = harness({requests: [response(status)]});
+        await h.workflow.start({});
+        assert.equal(h.ready.length, 0);
+        assert.equal(isFileExportReady(h.workflow.getState()), false);
+        h.workflow.dispose();
+    }
+    for(const overrides of [{download_url: null}, {download_url: "https://otra.test/file.xlsx"}, {expires_at: "invalid"}, {expires_at: "2026-12-02T15:00:00Z"}]) {
+        const h = harness({requests: [response("ready", overrides)]}); await h.workflow.start({});
+        assert.equal(h.ready.length, 0);
+        assert.equal(isFileExportReady(h.workflow.getState()), false);
+        assert.ok(h.workflow.getState().error);
+    }
+});
+
 function computed(source, name, dependencies = {}) {
     const script = source.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
     const component = parse(script, {sourceType: "module"}).program.body.find(node => node.type === "ExportDefaultDeclaration").declaration;
@@ -200,7 +246,7 @@ test("el estado visual sólo ofrece el enlace nativo autorizado y comunica canti
     const source = read("resources/js/System/Components/Generics/FileExportStatus.vue");
     const vm = {progress: {...emptyFileExportProgress(), task: task("ready", {rows: "2000001"})}, format: "Excel", singular: "cliente", plural: "clientes"};
     for(const name of ["visible", "active", "downloadUrl", "canRetry", "restartable", "title", "details"]) {
-        Object.defineProperty(vm, name, {get: () => computed(source, name, {isFileExportActive, numbers: new Intl.NumberFormat("es-PE")}).call(vm)});
+        Object.defineProperty(vm, name, {get: () => computed(source, name, {isFileExportActive, isFileExportReady, numbers: new Intl.NumberFormat("es-PE")}).call(vm)});
     }
     assert.equal(vm.title, "Excel listo");
     assert.match(vm.details, /2[,.]000[,.]001 clientes/);
@@ -212,7 +258,7 @@ test("el estado visual sólo ofrece el enlace nativo autorizado y comunica canti
     assert.equal(vm.active, true); assert.equal(vm.details, "1 cliente procesado");
     vm.progress = {...emptyFileExportProgress(), task: task("processing"), error: "sin red"};
     assert.equal(vm.canRetry, true); assert.equal(vm.restartable, false);
-    assert.match(source, /<a v-else-if="downloadUrl" class="fg-button" :href="downloadUrl">Descargar \{\{ format \}\}<\/a>/);
+    assert.match(source, /<a v-else-if="downloadUrl" ref="downloadLink" class="fg-button" :href="downloadUrl">Descargar \{\{ format \}\}<\/a>/);
     assert.match(source, /aria-live="polite"/);
     assert.doesNotMatch(source, /Axios|Requests\.download|responseType|icon=/);
 });

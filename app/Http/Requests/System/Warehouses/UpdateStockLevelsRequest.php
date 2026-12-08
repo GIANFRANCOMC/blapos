@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Warehouses;
 
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Helpers\System\{Numbers};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 
@@ -23,7 +24,7 @@ final class UpdateStockLevelsRequest extends CompanyFormRequest {
             "minimum_stock" => $this->numericRules(min: 0, required: true),
             "expected_quantity" => ["required", "numeric", $this->decimalRule()],
             "expected_minimum_stock" => $this->numericRules(min: 0, required: true),
-            "reason" => ["nullable", "string", "max:100"],
+            "reason" => ["nullable", "string", SystemFormLimits::rule("inventoryStock", "reason")],
         ];
 
     }
@@ -31,6 +32,12 @@ final class UpdateStockLevelsRequest extends CompanyFormRequest {
     protected function normalizedStringFields(): array {
 
         return ["reason"];
+
+    }
+
+    public function messages(): array {
+
+        return SystemFormLimits::messages("inventoryStock") + parent::messages();
 
     }
 

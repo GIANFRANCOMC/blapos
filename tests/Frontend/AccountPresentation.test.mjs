@@ -51,7 +51,7 @@ test("Mi cuenta usa datos del servidor y controles compartidos", () => {
     assert.match(controller, /TenantCompanyContext::class[\s\S]*?"company" => \[[\s\S]*?"name" =>[\s\S]*?"document_number" =>/);
     assert.match(controller, /"logomark_url" => \$logomarkService->url\(\$company->logomark\)/);
     assert.match(controller, /"account" => \$this->accountData\(\$account\)/);
-    assert.match(page, /<InputBase[\s\S]*?<InputText[\s\S]*?<InputSelect[\s\S]*?<InputDate/);
+    assert.match(page, /<InputText[^>]+data-validation-field="email"[^>]+validation\.fields\.email\.attrs[\s\S]*?<InputText[^>]+data-validation-field="phone_number"[\s\S]*?<InputSelect[\s\S]*?<InputDate/);
     assert.match(controller, /loadMissing\("role", "identityDocumentType"\)/);
     assert.match(controller, /"document_type" => \$account->identityDocumentType\?->code/);
     assert.match(controller, /"document_number" => \$account->document_number/);

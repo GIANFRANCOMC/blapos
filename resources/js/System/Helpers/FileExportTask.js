@@ -7,15 +7,18 @@ const count = value => (Number.isSafeInteger(value) && value >= 0) || (typeof va
 
 export const isFileExportActive = task => activeStatuses.has(task?.status);
 export const emptyFileExportProgress = () => ({task: null, filters: null, pending: "", error: "", conflict: false, sessionExpired: false, forbidden: false});
+export const isFileExportReady = progress => Boolean(!progress?.pending && !progress?.error && !progress?.sessionExpired && !progress?.forbidden
+    && progress?.task?.status === "ready" && typeof progress.task.download_url === "string" && progress.task.download_url);
 
 /** A background file remains on the server; the browser only receives its metadata. */
-export function createFileExportTask({baseUrl, origin, userId, client = axios, storage = null, onChange = () => {}, pollDelay = 250, schedule = setTimeout, unschedule = clearTimeout, now = Date.now} = {}) {
+export function createFileExportTask({baseUrl, origin, userId, client = axios, storage = null, onChange = () => {}, onReady = () => {}, pollDelay = 250, schedule = setTimeout, unschedule = clearTimeout, now = Date.now} = {}) {
     const base = new URL(baseUrl, origin);
     const tenantOrigin = new URL(origin).origin;
     if(base.origin !== tenantOrigin || base.search || base.hash || base.username || base.password) throw new TypeError("invalid_file_export_origin");
     base.pathname = base.pathname.replace(/\/$/, "");
     const key = `blapos.fileExport:${tenantOrigin}:${String(userId || "")}:${base.pathname}`;
     let state = emptyFileExportProgress(), controller = null, timer = null, epoch = 0, disposed = false;
+    const readyTasks = new Set();
     const publish = () => {if(!disposed) onChange({...state, task: state.task ? {...state.task} : null, filters: state.filters ? {...state.filters} : null});};
     const clearTimer = () => {if(timer !== null) unschedule(timer); timer = null;};
     const forget = () => {try {storage?.removeItem(key);} catch { /* Storage is optional. */ }};
@@ -47,6 +50,9 @@ export function createFileExportTask({baseUrl, origin, userId, client = axios, s
         if(task.status === "ready") {
             if(typeof value.download_url !== "string") throw new Error("invalid_file_export_response");
             task.download_url = checkedUrl(value.download_url, value.id, "download");
+            const expires = Date.parse(task.expires_at);
+            if(!Number.isFinite(expires)) throw new Error("invalid_file_export_response");
+            if(expires <= now()) throw Object.assign(new Error("file_export_expired"), {code: "FILE_EXPORT_EXPIRED"});
         }
         return task;
     }
@@ -61,6 +67,13 @@ export function createFileExportTask({baseUrl, origin, userId, client = axios, s
         if(disposed || !isFileExportActive(state.task) || state.sessionExpired || state.forbidden || state.error) return;
         timer = schedule(() => {timer = null; void advance();}, delay);
     }
+    function notifyReady(suppressed) {
+        if(disposed || !isFileExportReady(state) || readyTasks.has(state.task.id)) return;
+        readyTasks.add(state.task.id);
+        // An already completed file restored or recovered from a duplicate is not a new result.
+        if(suppressed) return;
+        try {Promise.resolve(onReady({...state.task})).catch(() => {});} catch { /* The native download remains available if feedback fails. */ }
+    }
     function failure(error) {
         const status = error?.response?.status;
         if([401, 419].includes(status) || error?.code === "SESSION_EXPIRED") {
@@ -73,9 +86,9 @@ export function createFileExportTask({baseUrl, origin, userId, client = axios, s
             state.task = null;
             state.error = "Tu perfil ya no permite consultar o preparar esta exportación.";
             forget();
-        } else if([404, 410].includes(status)) {
+        } else if([404, 410].includes(status) || error?.code === "FILE_EXPORT_EXPIRED") {
             state.task = null;
-            state.error = status === 410 ? "El archivo venció. Vuelve a generarlo." : "La exportación ya no está disponible. Vuelve a generarla.";
+            state.error = status === 410 || error?.code === "FILE_EXPORT_EXPIRED" ? "El archivo venció. Vuelve a generarlo." : "La exportación ya no está disponible. Vuelve a generarla.";
             forget();
         } else {
             state.error = "No pudimos confirmar la preparación. Consulta el estado para continuar.";
@@ -91,6 +104,7 @@ export function createFileExportTask({baseUrl, origin, userId, client = axios, s
         state.error = "";
         publish();
         let retryAfter = null;
+        let suppressReady = kind === "restoring";
         try {
             const response = await client.request({method, url, ...(data ? {data} : {}), signal: active.signal, timeout: kind === "advancing" ? 130000 : 20000, headers: {Accept: "application/json"}});
             if(disposed || ticket !== epoch || active.signal.aborted) return null;
@@ -100,11 +114,11 @@ export function createFileExportTask({baseUrl, origin, userId, client = axios, s
             }
             if(payload?.bool !== true || !payload.data) throw new Error("invalid_file_export_response");
             apply(payload.data, expectedId);
-            if(kind === "restoring" || payload.duplicate === true) state.conflict = true;
+            if(kind === "restoring" || payload.duplicate === true) {state.conflict = true; suppressReady = true;}
         } catch(error) {
             if(disposed || ticket !== epoch || active.signal.aborted) return null;
             if(error?.response?.status === 409 && error.response.data?.active_export) {
-                try {apply(error.response.data.active_export, kind === "starting" ? null : expectedId); state.conflict = true;}
+                try {apply(error.response.data.active_export, kind === "starting" ? null : expectedId); state.conflict = true; suppressReady = true;}
                 catch {failure(error);}
             } else if(error?.response?.status === 429 && state.task) {
                 const raw = error.response.headers?.get?.("retry-after") || error.response.headers?.["retry-after"];
@@ -117,6 +131,7 @@ export function createFileExportTask({baseUrl, origin, userId, client = axios, s
                 state.pending = "";
                 publish();
                 queue(retryAfter ?? pollDelay);
+                notifyReady(suppressReady);
             }
         }
         return state.task;

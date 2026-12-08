@@ -81,3 +81,12 @@ Los hallazgos y mediciones que una campaña nueva no pueda completar permanecen 
 ## Adopción del estándar de Clientes · 2026-12-04
 
 La [revisión transversal de interfaz](../../frontend/calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra pruebas funcionales y de presentación de los catálogos y directorios afectados. No acredita nuevas mediciones de escala. Se conserva la evidencia histórica de cada módulo y quedan pendientes, para cuando se solicite retomar rendimiento, las mediciones de sus consultas, importaciones y exportaciones bajo los límites de negocio vigentes.
+
+
+### Cursor del catálogo comercial · 2026-12-07
+
+**Pendiente de benchmarking y revisión de planes.** Se aplica navegación por frontera nombre/ID en Productos, Servicios, Planes, Categorías y Marcas, y por ID en Recetas; conserva filtros, permisos y exportaciones completas. Se validan páginas funcionales sin conteo global ni `OFFSET`, sin ejecutar cargas ni consultar la demo. Los índices actuales con estado como prefijo cubren el recorrido cuando se fija estado; al omitirlo queda revisar el acceso por `items(type,name)`, `brands(name)` y `categories(name)`, además de `recipe_dishes(status,id)` para el filtro de estado. Al retomar rendimiento, medir búsquedas exactas con la collation vigente, estados, profundidades, relaciones, transporte y coste de escritura antes de decidir índices. [Contrato e implementación](../desarrollo/CATALOG_CURSOR_PAGINATION.md).
+
+### Cursores de System · 2026-12-07
+
+Quedan pendientes las mediciones de planes, distribución de filtros, empates, páginas profundas y exportaciones grandes de los listados migrados. Las comprobaciones funcionales verificaron navegación por frontera de orden, preservación de resúmenes, permisos y aislamiento. Al retomar rendimiento, medir por separado las consultas de agregados y sus listados, y revisar el coste de índices en órdenes compuestos. [Contrato y validación funcional](../desarrollo/SYSTEM_LIST_CURSORS.md)

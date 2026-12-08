@@ -4,16 +4,20 @@
     <Teleport to="body"><div ref="modal" :id="resolvedModalId" class="modal fade fg-modal fg-modal--compact" data-bs-backdrop="static" tabindex="-1" role="dialog" aria-modal="true" :aria-labelledby="resolvedModalId + '-title'" @keydown.esc.prevent="closeModal">
         <div class="modal-dialog modal-dialog-centered" role="document"><div class="fg-modal__content">
             <header class="fg-modal__header"><h2 :id="resolvedModalId + '-title'" class="fg-modal__title">Agregar {{ singularLabel.toLowerCase() }}</h2><button type="button" class="fg-button fg-button--icon" :disabled="isSaving" aria-label="Cerrar" @click="closeModal"><i class="fa-solid fa-xmark" aria-hidden="true"/></button></header>
-            <form :id="resolvedModalId + '-form'" class="fg-modal__body fg-stack" @submit.prevent="saveEntity">
+            <form :id="resolvedModalId + '-form'" class="fg-modal__body fg-stack" novalidate @submit.prevent="saveEntity">
                 <div v-if="generalError" class="fg-notice fg-notice--danger" role="alert">{{ generalError }}</div>
-                <InputText data-validation-field="name" ref="nameInput" v-model="form.name" title="Nombre" is-required :maxlength="nameMaxlength" :placeholder="placeholders.names[resourceKey]" show-char-counter has-text-bottom :text-bottom-info="errors.name" :disabled="isSaving" autocomplete="off"/>
-                <InputTextArea data-validation-field="description" v-model="form.description" title="Descripción" :maxlength="descriptionMaxlength" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="errors.description" :disabled="isSaving"/>
+                <div v-if="!referenceValidation.ready" class="fg-notice fg-notice--danger" role="alert">
+                    <p>{{ referenceValidation.error }}</p>
+                    <button v-if="reloadValidation" ref="retryValidationButton" type="button" class="fg-button fg-button--secondary" :disabled="loadingValidation" @click="retryValidationConfig">{{ loadingValidation ? 'Cargando…' : 'Reintentar' }}</button>
+                </div>
+                <InputText data-validation-field="name" ref="nameInput" v-model="form.name" v-bind="referenceValidation.fields.name.attrs" title="Nombre" :placeholder="placeholders.names[resourceKey]" has-text-bottom :text-bottom-info="errors.name" :disabled="formDisabled" autocomplete="off"/>
+                <InputTextArea data-validation-field="description" v-model="form.description" v-bind="referenceValidation.fields.description.attrs" title="Descripción" :placeholder="placeholders.optional" has-text-bottom :text-bottom-info="errors.description" :disabled="formDisabled"/>
                 <div v-if="errors.internal_code" class="fg-stack" data-validation-field="internal_code">
                     <small class="fg-error" role="alert">{{ Array.isArray(errors.internal_code) ? errors.internal_code[0] : errors.internal_code }}</small>
                     <button type="button" class="fg-link" :disabled="isSaving" @click="regenerateInternalCode">Generar otro código</button>
                 </div>
             </form>
-            <footer class="fg-modal__footer"><button type="button" class="fg-button fg-button--secondary" :disabled="isSaving" @click="closeModal">Cerrar</button><button type="submit" :form="resolvedModalId + '-form'" class="fg-button" :disabled="isSaving">{{ isSaving ? 'Guardando…' : 'Guardar ' + singularLabel.toLowerCase() }}</button></footer>
+            <footer class="fg-modal__footer"><button type="button" class="fg-button fg-button--secondary" :disabled="isSaving" @click="closeModal">Cerrar</button><button type="submit" :form="resolvedModalId + '-form'" class="fg-button" :disabled="formDisabled">{{ isSaving ? 'Guardando…' : 'Guardar ' + singularLabel.toLowerCase() }}</button></footer>
         </div></div>
     </div></Teleport>
 
@@ -30,6 +34,7 @@ import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
 import InternalCodePrefixMixin from "@System/Mixins/InternalCodePrefixMixin.js";
 import {catalogFormPlaceholders} from "./catalogFormPlaceholders.js";
+import {referenceValidationProjection} from "./References/referenceValidation.js";
 
 let quickCreateSequence = 0;
 
@@ -91,27 +96,9 @@ export default {
             type: String,
             default: ""
         },
-        nameMaxlength: {
-            type: Number,
-            default: 100
-        },
-        internalCodeMaxlength: {
-            type: Number,
-            default: 50
-        },
         internalCodePrefix: {type: String, default: ""},
-        descriptionMaxlength: {
-            type: Number,
-            default: 250
-        },
-        internalCodePattern: {
-            type: String,
-            default: ""
-        },
-        internalCodePatternMessage: {
-            type: String,
-            default: "El código interno contiene caracteres no permitidos."
-        },
+        validationContract: {type: Object, default: null},
+        reloadValidation: {type: Function, default: null},
         disabled: {
             type: Boolean,
             default: false
@@ -127,7 +114,9 @@ export default {
             errors: {},
             generalError: "",
             placeholders: catalogFormPlaceholders,
-            isSaving: false
+            isSaving: false,
+            loadingValidation: false,
+            reloadedValidation: null
         };
 
     },
@@ -162,33 +151,8 @@ export default {
             };
 
         },
-        validationRules() {
-
-            return {
-                internal_code: {
-                    required: true,
-                    maxLength: this.internalCodeMaxlength,
-                    custom: value => {
-
-                        if(!this.internalCodePattern || !Utils.isDefined({value})) return "";
-
-                        return new RegExp(this.internalCodePattern).test(String(value))
-                            ? ""
-                            : this.internalCodePatternMessage;
-
-                    }
-                },
-                name: {
-                    required: true,
-                    maxLength: this.nameMaxlength
-                },
-                description: {
-                    required: false,
-                    maxLength: this.descriptionMaxlength
-                }
-            };
-
-        }
+        referenceValidation() { return referenceValidationProjection(this.reloadedValidation || this.validationContract, this.resourceKey, this.form, true); },
+        formDisabled() { return this.isSaving || !this.referenceValidation.ready; }
     },
     mounted() {
 
@@ -240,7 +204,7 @@ export default {
         },
         focusNameInput() {
 
-            this.$nextTick(() => this.$refs.modal?.querySelector("input")?.focus());
+            this.$nextTick(() => (this.$refs.retryValidationButton || this.$refs.modal?.querySelector("input"))?.focus());
 
         },
         resetForm() {
@@ -251,15 +215,28 @@ export default {
             };
             this.errors = {};
             this.generalError = "";
+            this.reloadedValidation = null;
 
         },
         regenerateInternalCode() {
             this.form.internal_code = this.setEditableInternalCode(Utils.generateCode({length: 7}), true);
             delete this.errors.internal_code;
         },
+        async retryValidationConfig() {
+            if(!this.reloadValidation || this.loadingValidation) return;
+            this.loadingValidation = true;
+            try {
+                this.reloadedValidation = await this.reloadValidation(this.resourceKey);
+                if(this.$refs.modal?.classList.contains("show")) this.focusNameInput();
+            } catch {
+                this.reloadedValidation = null;
+            } finally {
+                this.loadingValidation = false;
+            }
+        },
         async saveEntity() {
 
-            if(this.isSaving) return;
+            if(this.formDisabled) return;
 
             this.isSaving = true;
             let feedback;
@@ -268,11 +245,11 @@ export default {
                 if(!feedback.active) return;
                 this.errors = {};
                 this.generalError = "";
-                const payload = {...this.form, ...this.internalCodePayload(this.form.internal_code)};
+                const payload = {...this.referenceValidation.normalize(this.form), ...this.internalCodePayload(this.form.internal_code)};
 
                 const validation = Forms.validateFormData(
                     payload,
-                    this.validationRules,
+                    this.referenceValidation.rules,
                     {
                         isDescriptive: false,
                         errorLabels: this.errorLabels

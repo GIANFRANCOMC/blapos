@@ -56,7 +56,7 @@
                                     hasDiv
                                     title="Número de documento"
                                     :titleClass="[config.forms.classes.title]"
-                                    maxlength="30"
+                                    v-bind="systemFieldAttrs('supplier', 'document_number')"
                                     showCharCounter
                                     hasTextBottom
                                     :textBottomInfo="errors.document_number"
@@ -68,7 +68,7 @@
                                     title="Nombre o razón social"
                                     :titleClass="[config.forms.classes.title]"
                                     isRequired
-                                    maxlength="255"
+                                    v-bind="systemFieldAttrs('supplier', 'name')"
                                     showCharCounter
                                     hasTextBottom
                                     :textBottomInfo="errors.name"
@@ -79,7 +79,7 @@
                                     hasDiv
                                     title="Contacto"
                                     :titleClass="[config.forms.classes.title]"
-                                    maxlength="255"
+                                    v-bind="systemFieldAttrs('supplier', 'contact_name')"
                                     showCharCounter
                                     hasTextBottom
                                     :textBottomInfo="errors.contact_name"
@@ -90,7 +90,7 @@
                                     hasDiv
                                     title="Teléfono"
                                     :titleClass="[config.forms.classes.title]"
-                                    maxlength="30"
+                                    v-bind="systemFieldAttrs('supplier', 'telephone')"
                                     showCharCounter
                                     hasTextBottom
                                     :textBottomInfo="errors.telephone"
@@ -101,7 +101,7 @@
                                     hasDiv
                                     title="Correo"
                                     :titleClass="[config.forms.classes.title]"
-                                    maxlength="255"
+                                    v-bind="systemFieldAttrs('supplier', 'email')"
                                     showCharCounter
                                     hasTextBottom
                                     :textBottomInfo="errors.email"
@@ -112,7 +112,7 @@
                                     hasDiv
                                     title="Dirección"
                                     :titleClass="[config.forms.classes.title]"
-                                    maxlength="255"
+                                    v-bind="systemFieldAttrs('supplier', 'address')"
                                     showCharCounter
                                     hasTextBottom
                                     :textBottomInfo="errors.address"
@@ -142,6 +142,7 @@ import * as Constants from "@System/Helpers/Constants.js";
 import * as Requests from "@System/Helpers/Requests.js";
 import InputSlot from "@System/Components/InputSlot.vue";
 import InputText from "@System/Components/InputText.vue";
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
 import {markModalBackdrop} from "@/Shared/modal-backdrop.js";
 
 const EMPTY_FORM = {
@@ -202,6 +203,7 @@ export default {
         this.modalBackdropCleanup?.();
     },
     methods: {
+        systemFieldAttrs,
         openModal() {
             this.form = {...EMPTY_FORM};
             this.errors = {};
@@ -232,19 +234,19 @@ export default {
             try {
                 feedback = await this.beginEntityFeedback("Validando proveedor…");
                 if(!feedback.active) return;
-                this.errors = {};
-                if(!this.form.name?.trim()) this.errors.name = ["Completa este dato."];
+                const payload = {
+                    document_type: this.form.documentType?.code || null,
+                    document_number: this.form.documentNumber || null, name: this.form.name,
+                    contact_name: this.form.contactName || null, telephone: this.form.telephone || null,
+                    email: this.form.email || null, address: this.form.address || null, status: "active"
+                };
+                this.errors = systemFormLimitErrors("supplier", payload);
                 if(Object.keys(this.errors).length) {
                     this.isSaving = false;
                     await this.presentEntityErrors(this.errors, {feedback, labels, modalId: this.modalId});
                     return;
                 }
-                const result = await Requests.post({route: this.routes.store, data: {
-                    document_type: this.form.documentType?.code || null,
-                    document_number: this.form.documentNumber || null, name: this.form.name,
-                    contact_name: this.form.contactName || null, telephone: this.form.telephone || null,
-                    email: this.form.email || null, address: this.form.address || null, status: "active"
-                }});
+                const result = await Requests.post({route: this.routes.store, data: payload});
                 if(!feedback.active) return;
                 if(Requests.valid({result})) {
                     await feedback.close();

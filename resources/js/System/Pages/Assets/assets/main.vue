@@ -50,7 +50,7 @@
                             </td>
                         </tr>
                         <tr v-else-if="entityList.extras.loadFailed" class="fg-table__state" role="row"><td colspan="4" role="cell"><FgEmptyState state="error" title="No se pudieron cargar los activos" description="Vuelve a intentar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Volver a intentar</button></FgEmptyState></td></tr>
-                        <template v-else-if="entityList.records.total > 0">
+                        <template v-else-if="entityList.records.data?.length > 0">
                             <tr v-for="record in entityList.records.data" :key="record.id" role="row">
                                 <td class="text-center" role="cell">
                                     <span class="fg-record-table__label" aria-hidden="true">Código interno</span>
@@ -85,7 +85,7 @@
             </ResponsiveTable>
 
             <!-- Pagination -->
-            <Paginator :links="entityList.records.links" :pagination="entityList.records" :loading="entityList.extras.loading" @clickPage="listEntity"/>
+            <Paginator cursor :has-cursor="entityList.extras.hasCursor" :failed="entityList.extras.loadFailed" :links="entityList.records.links" :pagination="entityList.records" :loading="entityList.extras.loading" @clickPage="listEntity"/>
 
             <!-- Modal: Create/Update -->
 
@@ -106,7 +106,7 @@
                             <div class="col-12 col-sm-6">
                                 <InternalCodeInput
                                     v-model="forms[entity].createUpdate.data.internal_code"
-                                    v-bind="internalCodeInputProps(forms[entity].createUpdate.data)"
+                                    v-bind="{...internalCodeInputProps(forms[entity].createUpdate.data), ...systemFieldAttrs('assets', 'internal_code')}"
                                     hasDiv
                                     :title="MODULE.texts.form.internalCode"
                                     :titleClass="[config.forms.classes.title]"
@@ -124,7 +124,7 @@
                                     :title="MODULE.texts.form.name"
                                     :titleClass="[config.forms.classes.title]"
                                     isRequired
-                                    maxlength="50"
+                                    v-bind="systemFieldAttrs('assets', 'name')"
                                     showCharCounter
                                     hasTextBottom
                                     :textBottomInfo="forms[entity].createUpdate.errors?.name" data-validation-field="name"/>
@@ -161,7 +161,7 @@
                                     hasDiv
                                     :title="MODULE.texts.form.description"
                                     :titleClass="[config.forms.classes.title]"
-                                    maxlength="100"
+                                    v-bind="systemFieldAttrs('assets', 'description')"
                                     showCharCounter
                                     hasTextBottom
                                     :textBottomInfo="forms[entity].createUpdate.errors?.description" data-validation-field="description"/>
@@ -228,7 +228,7 @@
                             title="Nombre"
                             :titleClass="[config.forms.classes.title]"
                             isRequired
-                            maxlength="150"
+                            v-bind="systemFieldAttrs('assetCategories', 'name')"
                             hasTextBottom
                             :textBottomInfo="quickCategory.errors?.name"
                             xl="12"
@@ -238,7 +238,7 @@
                             hasDiv
                             title="Descripción"
                             :titleClass="[config.forms.classes.title]"
-                            maxlength="500"
+                            v-bind="systemFieldAttrs('assetCategories', 'description')"
                             hasTextBottom
                             :textBottomInfo="quickCategory.errors?.description"
                             xl="12"
@@ -257,6 +257,8 @@
 </template>
 
 <script>
+import {systemFieldAttrs, systemFormRules, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {cursorRequest, emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
@@ -407,6 +409,7 @@ export default {
 
     },
     methods: {
+        systemFieldAttrs,
         async initParams() {
 
             const response = await Requests.get({
@@ -431,45 +434,26 @@ export default {
             const ticket = this.beginEntityListRequest();
 
             const entityList   = this.lists[this.entity];
-            const emptyRecords = {total: 0, data: [], links: []};
+            const emptyRecords = emptyCursorPagination();
             const filters      = (entityList.appliedFilters ??= {...entityList.filters});
-            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
+            const filterData   = {pagination: "cursor", per_page: 10, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
 
             entityList.extras.loading = true;
             entityList.extras.loadFailed = false;
-            this.entityList.records = Requests.emptyPagination();
+            this.entityList.records = emptyCursorPagination();
 
             try {
 
                 const url = this.isDefined(params) && typeof params === "object" ? params.url : params;
 
-                let requestUrl  = url || entityList.extras.route;
-                let requestData = {};
+                const request = cursorRequest(entityList.extras.route, url, filterData);
+                entityList.extras.hasCursor = Boolean(request.data.cursor);
 
-                if(this.isDefined(url)) {
-
-                    const urlObj = new URL(url, window.location.origin);
-
-                    Object.entries(filterData).forEach(([key, value]) => {
-
-                        if(value != null) urlObj.searchParams.set(key, value);
-                        else urlObj.searchParams.delete(key);
-
-                    });
-
-                    requestUrl = `${urlObj.pathname}${urlObj.search}`;
-
-                }else {
-
-                    requestData = filterData;
-
-                }
-
-                const response = await Requests.get({route: requestUrl, data: requestData, signal: ticket.signal});
+                const response = await Requests.get({...request, signal: ticket.signal});
                 if(!ticket.current()) return;
                 entityList.extras.loadFailed = !response?.bool;
 
-                entityList.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
+                entityList.records = response?.bool ? (response.data || emptyCursorPagination()) : emptyCursorPagination();
 
             }catch(error) {
                 if(!ticket.current()) return;
@@ -550,8 +534,7 @@ export default {
             try {
                 feedback = await this.beginEntityFeedback("Validando categoría de activo…");
                 if(!feedback.active) return;
-                this.quickCategory.errors = {};
-                if(!this.quickCategory.name?.trim()) this.quickCategory.errors.name = ["Completa este dato."];
+                this.quickCategory.errors = systemFormLimitErrors("assetCategories", this.quickCategory);
                 if(Object.keys(this.quickCategory.errors).length) {
                     this.quickCategory.saving = false;
                     await this.presentEntityErrors(this.quickCategory.errors, {feedback, labels, modalId: "assetCategoryQuickModal"});
@@ -631,10 +614,7 @@ export default {
 
                     Forms.clearFormData(entityForms.data, this.MODULE.formFields);
 
-                    const entityList  = this.entityList;
-                    const currentPage = entityList?.records?.current_page ?? 1;
-
-                    this.listEntity({url: `${entityList?.extras?.route || ""}?page=${currentPage}`});
+                    this.listEntity({});
 
                 }else {
 
@@ -665,7 +645,7 @@ export default {
         },
         validateFormData(formData) {
 
-            const result = Forms.validateFormData(formData, this.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
+            const result = Forms.validateFormData({...formData, ...this.internalCodePayload(formData.internal_code)}, this.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
 
             return result;
 
@@ -774,7 +754,7 @@ export default {
 
             const rules = Utils.cloneJson(this.MODULE.validationRules);
 
-            return rules;
+            return systemFormRules('assets', rules);
 
         }
     }

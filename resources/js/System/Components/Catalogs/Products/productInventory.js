@@ -1,15 +1,8 @@
 import {sumText} from "../../../../Shared/Numbers.js";
 import {fromLevels, labels} from "../../../../Shared/StockStatus.js";
 
-export function summarizeProductStock(record) {
-
-    const warehouseItems = record?.warehouse_items ?? [];
-
-    return {
-        total: record?.total_stock_quantity ?? sumText(warehouseItems.map(item => item.quantity)),
-        alerts: warehouseItems.filter(item => fromLevels(item.quantity, item.minimum_stock) !== "healthy").length
-    };
-
+export function productStockTotal(record) {
+    return record?.total_stock_quantity ?? sumText((record?.warehouse_items ?? []).map(item => item.quantity));
 }
 
 export function inventoryStockStatus(inventory) {

@@ -36,7 +36,7 @@
                                 </button>
                             </li>
                             <li v-if="seriesAudit.visible">
-                                <button type="button" class="dropdown-item" :disabled="seriesAudit.loading" @click="downloadSeriesAudit">
+                                <button type="button" class="dropdown-item" :disabled="seriesAudit.loading || seriesAudit.exporting" @click="downloadSeriesAudit">
                                     <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
                                     <span>Descargar auditoría</span>
                                 </button>
@@ -56,12 +56,13 @@
                         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                         Bitácora de emisiones, anulaciones y saltos de correlativo.
                     </span>
-                    <strong :class="seriesAudit.gaps.length ? 'text-warning' : 'text-success'">
+                    <strong v-if="!seriesAudit.loading && !seriesAudit.failed" :class="seriesAudit.gaps.length ? 'text-warning' : 'text-success'">
                         {{ seriesAudit.gaps.length ? `${seriesAudit.gaps.length} saltos detectados` : 'Sin saltos detectados' }}
                     </strong>
                 </div>
                 <Loader v-if="seriesAudit.loading"/>
-                <ResponsiveTable v-else-if="seriesAudit.records.total > 0">
+                <FgEmptyState v-else-if="seriesAudit.failed" state="error" title="No se pudo cargar la auditoría" description="Vuelve a intentar la consulta."><button type="button" class="fg-button fg-button--secondary" @click="loadSeriesAudit()">Volver a intentar</button></FgEmptyState>
+                <ResponsiveTable v-else-if="seriesAudit.records.data?.length > 0">
                     <table class="fg-table fg-entity-table mb-0">
                         <thead class="fg-table-header-surface">
                             <tr>
@@ -95,7 +96,7 @@
 
                 </ResponsiveTable>
                 <WithoutData v-else type="image" text="Sin movimientos de series" description="No se registran emisiones ni anulaciones con los filtros actuales."/>
-                <Paginator :links="seriesAudit.records.links" :pagination="seriesAudit.records" :loading="seriesAudit.loading" @clickPage="loadSeriesAudit"/>
+                <Paginator cursor :has-cursor="seriesAudit.hasCursor" :failed="seriesAudit.failed" :links="seriesAudit.records.links" :pagination="seriesAudit.records" :loading="seriesAudit.loading" @clickPage="loadSeriesAudit"/>
             </section>
 
             <!-- Records -->
@@ -131,7 +132,7 @@
                                 <td colspan="7" class="py-4" role="cell"><FgListLoading label="Buscando sucursales…"/></td>
                             </tr>
                             <tr v-else-if="entityList.extras.loadFailed" class="fg-table__state" role="row"><td colspan="7" role="cell"><FgEmptyState state="error" title="No se pudieron cargar las sucursales" description="Vuelve a intentar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Volver a intentar</button></FgEmptyState></td></tr>
-                        <template v-else-if="entityList.records.total > 0">
+                        <template v-else-if="entityList.records.data?.length > 0">
                                 <tr v-for="record in entityList.records.data" :key="record.id" role="row">
                                     <td class="fg-entity-table__identification-cell" role="cell">
                                         <span class="fg-record-table__label" aria-hidden="true">Código interno</span>
@@ -193,7 +194,7 @@
             </section>
 
             <!-- Pagination -->
-            <Paginator :links="entityList.records.links" :pagination="entityList.records" :loading="entityList.extras.loading" @clickPage="listEntity"/>
+            <Paginator cursor :has-cursor="entityList.extras.hasCursor" :failed="entityList.extras.loadFailed" :links="entityList.records.links" :pagination="entityList.records" :loading="entityList.extras.loading" @clickPage="listEntity"/>
         </main>
     </InitialLoadTransition>
 
@@ -221,7 +222,7 @@
                             <InternalCodeInput
                                 v-show="activeFormTab === 'general'"
                                 v-model="forms[entity].createUpdate.data.internal_code"
-                                v-bind="internalCodeInputProps(forms[entity].createUpdate.data)"
+                                v-bind="{...internalCodeInputProps(forms[entity].createUpdate.data), ...systemFieldAttrs('branches', 'internal_code')}"
                                 hasDiv
                                 :title="MODULE.texts.form.internalCode"
                                 :titleClass="[config.forms.classes.title]"
@@ -240,7 +241,7 @@
                                 :title="MODULE.texts.form.name"
                                 :titleClass="[config.forms.classes.title]"
                                 isRequired
-                                maxlength="50"
+                                v-bind="systemFieldAttrs('branches', 'name')"
                                 showCharCounter
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.name"
@@ -252,7 +253,7 @@
                                 hasDiv
                                 :title="MODULE.texts.form.address"
                                 :titleClass="[config.forms.classes.title]"
-                                maxlength="100"
+                                v-bind="systemFieldAttrs('branches', 'address')"
                                 showCharCounter
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.address"
@@ -264,7 +265,7 @@
                                 hasDiv
                                 :title="MODULE.texts.form.reference"
                                 :titleClass="[config.forms.classes.title]"
-                                maxlength="100"
+                                v-bind="systemFieldAttrs('branches', 'reference')"
                                 showCharCounter
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.reference"
@@ -276,7 +277,7 @@
                                 hasDiv
                                 :title="MODULE.texts.form.telephone"
                                 :titleClass="[config.forms.classes.title]"
-                                maxlength="15"
+                                v-bind="systemFieldAttrs('branches', 'telephone')"
                                 showCharCounter
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.telephone"
@@ -288,7 +289,7 @@
                                 hasDiv
                                 :title="MODULE.texts.form.email"
                                 :titleClass="[config.forms.classes.title]"
-                                maxlength="100"
+                                v-bind="systemFieldAttrs('branches', 'email')"
                                 showCharCounter
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.email"
@@ -301,7 +302,7 @@
                                 :title="MODULE.texts.form.capacity"
                                 :titleClass="[config.forms.classes.title]"
                                 :decimals="0"
-                                :minValue="0"
+                                v-bind="systemFieldAttrs('branches', 'capacity')"
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.capacity"
                                 xl="4"
@@ -316,7 +317,7 @@
                                 hasDiv
                                 :title="MODULE.texts.form.mapUrl"
                                 :titleClass="[config.forms.classes.title]"
-                                maxlength="500"
+                                v-bind="systemFieldAttrs('branches', 'map_url')"
                                 showCharCounter
                                 hasTextBottom
                                 :textBottomInfo="forms[entity].createUpdate.errors?.map_url"
@@ -349,10 +350,12 @@
 </template>
 
 <script>
+import {systemFieldAttrs, systemFormRules} from "@System/Helpers/SystemFormLimits.js";
+import {cursorRequest, emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
-import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {createLatestRequest, LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
@@ -408,7 +411,7 @@ const FORM_FIELD_CONFIG = {
     reference: {normalize: true},
     telephone: {normalize: true},
     email: {normalize: true},
-    capacity: {toNumber: true, minValue: 0},
+    capacity: {toNumber: true},
     map_url: {normalize: true},
     status: {getCode: true}
 };
@@ -420,7 +423,7 @@ const VALIDATION_RULES = {
     reference: {required: false},
     telephone: {required: false},
     email: {required: false, email: true},
-    capacity: {required: false, number: true, min: 0},
+    capacity: {required: false, number: true},
     map_url: {required: false, url: true},
     status: {required: true}
 };
@@ -515,14 +518,18 @@ export default {
             seriesAudit: {
                 visible: false,
                 loading: false,
+                exporting: false,
+                hasCursor: false,
+                failed: false,
                 sortDirection: "desc",
                 sortOptions: [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguos primero"}],
-                records: {total: 0, data: [], links: []},
+                records: emptyCursorPagination(),
                 gaps: []
             }
         };
 
     },
+    beforeUnmount() { this.seriesAuditRequest?.cancel(); },
     mounted: async function() {
 
         navbarItem("menu-parent-configuration", {addClass: "open"});
@@ -541,6 +548,7 @@ export default {
         this.$nextTick(() => Alerts.tooltips({}));
     },
     methods: {
+        systemFieldAttrs,
         async initParams() {
 
             const response = await Requests.get({
@@ -567,45 +575,26 @@ export default {
             const ticket = this.beginEntityListRequest();
 
             const entityList   = this.lists[this.entity];
-            const emptyRecords = {total: 0, data: [], links: []};
+            const emptyRecords = emptyCursorPagination();
             const filters      = (entityList.appliedFilters ??= {...entityList.filters});
-            const filterData   = {per_page: this.MODULE.config.perPage, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
+            const filterData   = {pagination: "cursor", per_page: 10, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
 
             entityList.extras.loading = true;
             entityList.extras.loadFailed = false;
-            this.entityList.records = Requests.emptyPagination();
+            this.entityList.records = emptyCursorPagination();
 
             try {
 
                 const url = this.isDefined(params) && typeof params === "object" ? params.url : params;
 
-                let requestUrl  = url || entityList.extras.route;
-                let requestData = {};
+                const request = cursorRequest(entityList.extras.route, url, filterData);
+                entityList.extras.hasCursor = Boolean(request.data.cursor);
 
-                if(this.isDefined(url)) {
-
-                    const urlObj = new URL(url, window.location.origin);
-
-                    Object.entries(filterData).forEach(([key, value]) => {
-
-                        if(value != null) urlObj.searchParams.set(key, value);
-                        else urlObj.searchParams.delete(key);
-
-                    });
-
-                    requestUrl = `${urlObj.pathname}${urlObj.search}`;
-
-                }else {
-
-                    requestData = filterData;
-
-                }
-
-                const response = await Requests.get({route: requestUrl, data: requestData, showAlert: true, signal: ticket.signal});
+                const response = await Requests.get({...request, showAlert: true, signal: ticket.signal});
                 if(!ticket.current()) return;
                 entityList.extras.loadFailed = !response?.bool;
 
-                entityList.records = response?.bool ? (response.data || Requests.emptyPagination()) : Requests.emptyPagination();
+                entityList.records = response?.bool ? (response.data || emptyCursorPagination()) : emptyCursorPagination();
 
             }catch(error) {
                 if(!ticket.current()) return;
@@ -635,7 +624,7 @@ export default {
 
             this.seriesAudit.visible = !this.seriesAudit.visible;
 
-            if(this.seriesAudit.visible && !this.seriesAudit.records.total) {
+            if(this.seriesAudit.visible && !this.seriesAudit.records.data?.length) {
 
                 await this.loadSeriesAudit({});
 
@@ -650,47 +639,46 @@ export default {
             return this.loadSeriesAudit();
         },
         async loadSeriesAudit(params = null) {
-
+            this.seriesAuditRequest ??= createLatestRequest();
+            const ticket = this.seriesAuditRequest.start();
+            const request = cursorRequest(this.routeActions.seriesAudit, params, {
+                pagination: "cursor", per_page: 10, sort_direction: this.seriesAudit.sortDirection
+            });
+            this.seriesAudit.hasCursor = Boolean(request.data.cursor);
             this.seriesAudit.loading = true;
-
+            this.seriesAudit.failed = false;
+            this.seriesAudit.records = emptyCursorPagination();
+            this.seriesAudit.gaps = [];
             try {
-                this.seriesAudit.records = Requests.emptyPagination();
-                this.seriesAudit.gaps = [];
-
-                const url = this.isDefined(params) && typeof params === "object" ? params.url : params;
-                const response = await Requests.get({
-                    route: url || this.routeActions.seriesAudit,
-                    data: {per_page: 10, sort_direction: this.seriesAudit.sortDirection},
-                    showAlert: true
-                });
-
-                if(!Requests.valid({result: response})) return;
-
-                this.seriesAudit.records = response.data.data || {total: 0, data: [], links: []};
-                this.seriesAudit.gaps = response.data.gaps || [];
+                const response = await Requests.get({...request, signal: ticket.signal, showAlert: true});
+                if(!ticket.current()) return;
+                this.seriesAudit.failed = !response?.bool;
+                if(response?.bool) {
+                    this.seriesAudit.records = response.data.data || emptyCursorPagination();
+                    this.seriesAudit.gaps = response.data.gaps || [];
+                }
+            } catch {
+                if(ticket.current()) this.seriesAudit.failed = true;
             } finally {
+                if(!ticket.current()) return;
                 this.seriesAudit.loading = false;
+                this.seriesAuditRequest.finish(ticket);
             }
         },
         async downloadSeriesAudit() {
-
-            Alerts.swals({type: "loading", message: "Preparando auditoría de series"});
-
-            const result = await Requests.download({
-                route: this.routeActions.seriesAuditExport,
-                data: {sort_direction: this.seriesAudit.sortDirection},
-                fileName: "auditoria-correlativos.csv",
-                showAlert: true
-            });
-
-            Alerts.swals({show: false});
-
-            if(result.bool) {
-
-                Alerts.toastrs({type: "success", subtitle: "Auditoría descargada correctamente."});
-
+            if(this.seriesAudit.loading || this.seriesAudit.exporting) return;
+            this.seriesAudit.exporting = true;
+            try {
+                await Requests.downloadExport({
+                    route: this.routeActions.seriesAuditExport,
+                    data: {sort_direction: this.seriesAudit.sortDirection},
+                    fileName: "auditoria-correlativos.csv",
+                    format: "CSV",
+                    loadingTitle: "Preparando auditoría de series"
+                });
+            } finally {
+                this.seriesAudit.exporting = false;
             }
-
         },
         // Forms
         openModal(record = null) {
@@ -780,10 +768,7 @@ export default {
 
                     Forms.clearFormData(entityForms.data, this.MODULE.formFields);
 
-                    const entityList  = this.entityList;
-                    const currentPage = entityList?.records?.current_page ?? 1;
-
-                    this.listEntity({url: `${entityList?.extras?.route || ""}?page=${currentPage}`});
+                    this.listEntity({});
 
                 }else {
 
@@ -814,7 +799,7 @@ export default {
         },
         validateFormData(formData) {
 
-            const result = Forms.validateFormData(formData, this.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
+            const result = Forms.validateFormData({...formData, ...this.internalCodePayload(formData.internal_code)}, this.validationRules, {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
 
             return result;
 
@@ -941,7 +926,7 @@ export default {
 
             const rules = Utils.cloneJson(this.MODULE.validationRules);
 
-            return rules;
+            return systemFormRules('branches', rules);
 
         }
     }

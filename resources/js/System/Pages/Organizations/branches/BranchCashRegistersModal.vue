@@ -6,11 +6,11 @@
                     <div><h3 class="h6 mb-1">{{ branch?.name }}</h3><p class="fg-help mb-0">{{ editing ? (form.id ? 'Edita los datos de esta caja.' : 'Agrega una caja a esta sucursal.') : 'Configura las cajas físicas de esta sucursal.' }}</p></div>
                     <FgButton v-if="!editing && !loading && !error && actions.create" :disabled="branch?.status !== 'active'" @click="edit()">Agregar caja</FgButton>
                 </header>
-                <form v-if="editing" ref="editor" class="fg-stack" @submit.prevent="save">
+                <form v-if="editing" ref="editor" class="fg-stack" novalidate @submit.prevent="save">
                     <p v-if="form.has_open_session" class="fg-help mb-0" role="status">Hay un turno abierto. Puedes corregir el nombre y el código; cierra el turno para cambiar el estado o la caja principal.</p>
-                    <div data-validation-field="name"><InputText data-validation-field="name" v-model="form.name" title="Nombre de la caja" maxlength="100" show-char-counter is-required has-text-bottom :text-bottom-info="errors.name" :disabled="saving"/></div>
+                    <div data-validation-field="name"><InputText data-validation-field="name" v-model="form.name" title="Nombre de la caja" v-bind="systemFieldAttrs('branchCashRegisters', 'name')" show-char-counter is-required has-text-bottom :text-bottom-info="errors.name" :disabled="saving"/></div>
                     <div class="row g-3">
-                        <div class="col-md-6" data-validation-field="code"><InputText data-validation-field="code" v-model="form.code" title="Código" maxlength="30" show-char-counter has-text-bottom :text-bottom-info="errors.code" :disabled="saving" help="Si lo dejas vacío al agregar, se genera automáticamente."/></div>
+                        <div class="col-md-6" data-validation-field="code"><InputText data-validation-field="code" v-model="form.code" title="Código" v-bind="systemFieldAttrs('branchCashRegisters', 'code')" show-char-counter has-text-bottom :text-bottom-info="errors.code" :disabled="saving" help="Si lo dejas vacío al agregar, se genera automáticamente."/></div>
                         <FgField class="col-md-6" label="Estado" required :error="errors.status" data-validation-field="status"><FgSelect v-model="form.status" :options="statuses" :reduce="option => option.id" :clearable="false" :searchable="false" :disabled="saving || form.has_open_session"/></FgField>
                     </div>
                     <FgField label="Uso de la caja" :error="errors.is_main" data-validation-field="is_main" help="La caja principal concentra el cierre de la sucursal. Cambiarla requiere que las cajas afectadas no tengan turnos abiertos."><template #default="{id, describedBy}"><div class="form-check"><input :id="id" v-model="form.is_main" type="checkbox" class="form-check-input" :aria-describedby="describedBy" :disabled="saving || form.has_open_session"/><label :for="id" class="form-check-label">Caja principal</label></div></template></FgField>
@@ -37,6 +37,7 @@
     </FormModal>
 </template>
 <script>
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
 import FormModal from '@System/Components/Generics/FormModal.vue';
 import FgButton from '@System/Components/Figma/FgButton.vue';
 import FgField from '@System/Components/Figma/FgField.vue';
@@ -54,6 +55,7 @@ import * as Alerts from '@System/Helpers/Alerts.js';
 import {newBranchCashRegister, fetchBranchCashRegisters, saveBranchCashRegister} from './branchCashRegisters.js';
 
 const byName = new Intl.Collator('es-PE', {numeric: true, sensitivity: 'base'});
+const LABELS = {name: 'Nombre de la caja', code: 'Código', status: 'Estado', is_main: 'Caja principal'};
 
 export default {
     name: 'BranchCashRegistersModal', components: {FormModal, FgButton, FgField, FgSelect, InputText, SearchInput, RecordListSection, ListOrderSelect, RecordListStateRow, ResponsiveTable},
@@ -69,6 +71,7 @@ export default {
     },
     beforeUnmount() {this.readRequest.cancel(); this.writeRequest.cancel();},
     methods: {
+        systemFieldAttrs,
         open(branch, opener = null) {if(this.saving || !/^[1-9]\d{0,19}$/.test(String(branch?.id))) return; this.readRequest.cancel(); this.branch = {id: branch.id, name: branch.name, status: branch.status}; this.records = []; this.actions = {create: false, update: false}; this.search = ''; this.editing = false; this.visible = true; this.opener = opener || document.activeElement; Alerts.modals({type: 'show', id: this.modalId}); this.load();},
         async load() {if(!this.visible || !this.branch) return; const branchId = this.branch.id, ticket = this.readRequest.start(); this.loading = true; this.error = ''; try {const data = await fetchBranchCashRegisters(branchId, ticket.signal); if(!ticket.current() || String(this.branch?.id) !== String(branchId)) return; this.branch = data.branch; this.records = data.records; this.actions = {create: data.actions.create === true, update: data.actions.update === true};} catch(error) {if(ticket.current()) {this.records = []; this.actions = {create: false, update: false}; this.error = 'Revisa tus permisos y vuelve a intentarlo.';}} finally {if(ticket.current()) {this.loading = false; this.readRequest.finish(ticket);}}},
         edit(record = null) {if(this.saving || this.loading || (record ? !this.actions.update : !this.actions.create || this.branch?.status !== 'active')) return; this.form = record ? {...newBranchCashRegister(), ...record, is_main: record.is_main === true, has_open_session: record.has_open_session === true} : newBranchCashRegister(); this.errors = {}; this.editing = true; this.$nextTick(() => this.$refs.editor?.querySelector('input:not(:disabled)')?.focus());},
@@ -76,9 +79,42 @@ export default {
         async save() {
             if(this.saving || !this.editing || !this.visible || (this.form.id ? !this.actions.update : !this.actions.create)) return;
             const branchId = this.branch.id, ticket = this.writeRequest.start(); this.saving = true; this.errors = {}; let feedback;
-            try {feedback = await beginFormValidation({title: 'Guardando caja…', signal: ticket.signal}); if(!ticket.current()) return; const result = await saveBranchCashRegister(branchId, this.form, ticket.signal); if(!ticket.current()) return; await feedback.close(); this.editing = false; this.search = ''; Alerts.toastrs({type: 'success', subtitle: result.msg}); this.$emit('changed', branchId); await this.load();}
-            catch(error) {if(!ticket.current()) return; const errors = error?.response?.data?.errors; if(errors && typeof errors === 'object') {this.errors = errors; const result = await feedback?.showErrors({errors, labels: {name: 'Nombre de la caja', code: 'Código', status: 'Estado', is_main: 'Caja principal'}}); if(result?.field && ticket.current()) {await this.$nextTick(); focusValidationField(this.$refs.editor, result.field);}} else {await feedback?.close(); Alerts.toastrs({type: 'error', subtitle: error?.response?.data?.msg || error?.response?.data?.message || 'No pudimos confirmar los cambios. Revisa las cajas antes de volver a guardar.'});}}
+            try {
+                feedback = await beginFormValidation({title: 'Guardando caja…', signal: ticket.signal});
+                if(!ticket.current()) return;
+                const errors = systemFormLimitErrors('branchCashRegisters', this.form);
+                if(Object.keys(errors).length) {
+                    await this.presentErrors(errors, feedback, ticket);
+                    return;
+                }
+                const result = await saveBranchCashRegister(branchId, this.form, ticket.signal);
+                if(!ticket.current()) return;
+                await feedback.close();
+                this.editing = false;
+                this.search = '';
+                Alerts.toastrs({type: 'success', subtitle: result.msg});
+                this.$emit('changed', branchId);
+                await this.load();
+            } catch(error) {
+                if(!ticket.current()) return;
+                const errors = error?.response?.data?.errors;
+                if(errors && typeof errors === 'object') {
+                    await this.presentErrors(errors, feedback, ticket);
+                } else {
+                    await feedback?.close();
+                    Alerts.toastrs({type: 'error', subtitle: error?.response?.data?.msg || error?.response?.data?.message || 'No pudimos confirmar los cambios. Revisa las cajas antes de volver a guardar.'});
+                }
+            }
             finally {await feedback?.close(); if(ticket.current()) {this.saving = false; this.writeRequest.finish(ticket);}}
+        },
+        async presentErrors(errors, feedback, ticket) {
+            this.errors = errors;
+            const result = await feedback?.showErrors({errors, labels: LABELS});
+            if(result?.field && ticket.current()) {
+                this.saving = false;
+                await this.$nextTick();
+                focusValidationField(this.$refs.editor, result.field);
+            }
         },
         closing(event) {if(this.saving) {event?.preventDefault(); return;} this.readRequest.cancel(); this.loading = false;},
         closed() {const opener = this.opener; this.visible = false; this.branch = null; this.records = []; this.editing = false; this.opener = null; this.$nextTick(() => {if(opener?.isConnected && !opener.disabled) opener.focus({preventScroll: true});});}

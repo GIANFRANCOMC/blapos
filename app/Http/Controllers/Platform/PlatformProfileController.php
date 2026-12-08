@@ -5,29 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\{Controller};
+use App\Http\Requests\Platform\{UpdatePlatformProfileRequest};
 use App\Services\System\Tenancy\{TenantAdministrationService};
-use Illuminate\Http\{JsonResponse, Request};
+use Illuminate\Http\{JsonResponse};
 use Illuminate\Support\Facades\{Hash};
-use Illuminate\Validation\Rules\{Password};
-use Illuminate\Validation\{Rule, ValidationException};
+use Illuminate\Validation\{ValidationException};
 
 final class PlatformProfileController extends Controller {
 
-    public function update(Request $request, TenantAdministrationService $administration): JsonResponse {
+    public function update(UpdatePlatformProfileRequest $request, TenantAdministrationService $administration): JsonResponse {
 
         $user = $request->attributes->get("platformUser");
-        $data = $request->validate([
-            "name" => ["required", "string", "max:150"],
-            "email" => [
-                "required", "email", "max:190",
-                Rule::unique("landlord.platform_users", "email")->ignore($user->id),
-            ],
-            "current_password" => ["required", "string", "max:255"],
-            "password" => [
-                "nullable", "string", "max:255", "confirmed",
-                Password::min(12)->mixedCase()->numbers()->symbols(),
-            ],
-        ]);
+        $data = $request->validated();
 
         if(!Hash::check($data["current_password"], $user->password)) {
 

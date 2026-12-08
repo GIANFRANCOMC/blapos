@@ -15,7 +15,7 @@
             <div class="fg-service-page" :class="{'fg-service-page--sessions': !isRestaurant}" :inert="Boolean(selectedSession)">
                 <div class="fg-service-toolbar" role="group" aria-label="Filtros de la operación" :class="{'fg-service-toolbar--sessions': !isRestaurant}">
                     <FgField label="Sucursal" class="fg-service-toolbar__field">
-                        <FgSelect
+                        <FgSelect ref="cursorQuery"
                             v-model="selectedBranch"
                             :options="branchOptions"
                             :clearable="false"
@@ -181,10 +181,12 @@
                                     </template>
                                     <tr role="row" class="fg-table__state" v-else>
                                         <td role="cell" colspan="7">
-                                            <FgEmptyState v-if="sessionsError" title="No se pudieron consultar las atenciones" description="Vuelve a intentar con la sucursal y el estado elegidos.">
-                                                <FgButton tone="secondary" @click="getSessions()">Volver a intentar</FgButton>
+                                            <FgEmptyState v-if="sessionsError" title="No se pudieron consultar las atenciones" :description="cursorListError || 'Vuelve a intentar con la sucursal y el estado elegidos.'">
+                                                <FgButton tone="secondary" @click="retryListCursor">Volver a intentar</FgButton>
+                                                <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                                             </FgEmptyState>
-                                            <FgEmptyState v-else-if="selectedBranch" title="No hay atenciones con este estado" description="Cambia el estado para consultar otras atenciones de la sucursal."/>
+                                            <FgEmptyState v-else-if="hasListCursor" title="No hay registros en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
+                                    <FgEmptyState v-else-if="selectedBranch" title="No hay atenciones con este estado" description="Cambia el estado para consultar otras atenciones de la sucursal."/>
                                             <FgEmptyState v-else title="No hay sucursales disponibles" description="Solicita acceso a una sucursal para gestionar atenciones."/>
                                         </td>
                                     </tr>
@@ -192,7 +194,7 @@
                             </table>
                         </ResponsiveTable>
                     </section>
-                    <Paginator aria-label="Paginación de atenciones" :links="sessions.links" :pagination="sessions" :loading="loading" @clickPage="getSessions"/>
+                    <Paginator v-if="!sessionsError && (sessions.data?.length || loading)" singular="atención" plural="atenciones" cursor :has-cursor="hasListCursor" :failed="sessionsError" aria-label="Paginación de atenciones" :pagination="sessions" :loading="loading" @clickPage="getSessions"/>
                 </template>
 
             </div>
@@ -238,12 +240,11 @@
                                 </FgField>
                                 <FgButton tone="secondary" :disabled="saving || !operationForm.user" @click="reassignSession">Reasignar</FgButton>
                             </div>
-                            <FgField label="Motivo o nota" help="Para cancelar la atención, indica el motivo." v-slot="{id, describedBy}">
-                                <div class="fg-field__control">
-                                    <input :id="id" v-model.trim="operationForm.note" type="text" class="fg-input" maxlength="500"
-                                        :aria-describedby="describedBy" :disabled="saving"/>
-                                </div>
-                            </FgField>
+                            <div data-validation-field="note">
+                                <InputText v-model="operationForm.note" title="Motivo o nota" v-bind="systemFieldAttrs('serviceReassign', 'note')"
+                                    :disabled="saving" has-text-bottom :text-bottom-info="operationErrors.note || operationErrors.reason"
+                                    help="Para cancelar la atención, indica el motivo."/>
+                            </div>
                             <div class="fg-service-detail__quick-actions">
                                 <FgButton v-if="!isSessionPaused(selectedSession)" tone="secondary" icon="fa-solid fa-pause" :disabled="saving" @click="pauseSession">Pausar</FgButton>
                                 <FgButton v-else tone="secondary" icon="fa-solid fa-play" :disabled="saving" @click="resumeSession">Reanudar</FgButton>
@@ -381,8 +382,8 @@
                                 </template>
                             </FgSelect>
                         </FgField>
-                        <div v-if="sessionForm.item" class="col-md-4">
-                            <InputNumber v-model="sessionForm.quantity" title="Cantidad" :min-value="quantityStep"/>
+                        <div v-if="sessionForm.item" class="col-md-4" data-validation-field="quantity">
+                            <InputNumber v-model="sessionForm.quantity" title="Cantidad" :min-value="quantityStep" has-text-bottom :text-bottom-info="sessionErrors.quantity"/>
                         </div>
                         <div class="col-12">
                             <label class="fg-check" for="startServiceImmediately">
@@ -403,21 +404,25 @@
                 class="fg-stack"
                 role="tabpanel">
                 <div class="row g-3">
-                    <FgField class="col-md-6" label="Fecha programada" v-slot="{id}">
+                    <FgField class="col-md-6" label="Fecha programada" data-validation-field="scheduled_at" :error="sessionErrors.scheduled_at" v-slot="{id, describedBy}">
                         <div class="fg-field__control">
-                            <input :id="id" v-model="sessionForm.scheduledAt" type="datetime-local" class="fg-input">
+                            <input :id="id" v-model="sessionForm.scheduledAt" type="datetime-local" class="fg-input" :aria-describedby="describedBy" :aria-invalid="sessionErrors.scheduled_at?.length ? 'true' : undefined">
                         </div>
                     </FgField>
-                    <FgField class="col-md-6" label="Fin esperado" v-slot="{id}">
+                    <FgField class="col-md-6" label="Fin esperado" data-validation-field="expected_end_at" :error="sessionErrors.expected_end_at" v-slot="{id, describedBy}">
                         <div class="fg-field__control">
-                            <input :id="id" v-model="sessionForm.expectedEndAt" type="datetime-local" class="fg-input">
+                            <input :id="id" v-model="sessionForm.expectedEndAt" type="datetime-local" class="fg-input"
+                                :min="systemFieldAttrs('serviceOpen', 'expected_end_at', {values: {scheduled_at: sessionForm.scheduledAt}}).min"
+                                :aria-describedby="describedBy" :aria-invalid="sessionErrors.expected_end_at?.length ? 'true' : undefined">
                         </div>
                     </FgField>
-                    <div class="col-md-6">
-                        <InputNumber v-model="sessionForm.toleranceMinutes" title="Tolerancia (min)" :decimals="0" :hasDiv="true"/>
+                    <div class="col-md-6" data-validation-field="tolerance_minutes">
+                        <InputNumber v-model="sessionForm.toleranceMinutes" title="Tolerancia (min)" :decimals="0" :hasDiv="true"
+                            v-bind="systemFieldAttrs('serviceOpen', 'tolerance_minutes')" has-text-bottom :text-bottom-info="sessionErrors.tolerance_minutes"/>
                     </div>
-                    <div class="col-md-6">
-                        <InputText v-model="sessionForm.queueCode" title="Código de turno"/>
+                    <div class="col-md-6" data-validation-field="queue_code">
+                        <InputText v-model="sessionForm.queueCode" title="Código de turno" v-bind="systemFieldAttrs('serviceOpen', 'queue_code')"
+                            has-text-bottom :text-bottom-info="sessionErrors.queue_code"/>
                     </div>
                 </div>
             </section>
@@ -426,12 +431,16 @@
 </template>
 
 <script>
+import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {emptyCursorPagination, cursorRequest} from "@System/Helpers/CursorPagination.js";
 import {navbarItem} from "@System/Layout/Menu.js";
 import {createOptionSearch} from "@/Shared/Options.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
 import AppTabs from "@/Shared/AppTabs.vue";
 import CopyButton from "@System/Components/CopyButton.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
@@ -454,12 +463,15 @@ const SESSION_FORM_TABS = [
 const SESSION_STATUS_VARIANTS = {pending: "warning", in_progress: "primary", completed: "success", canceled: "danger"};
 
 export default {
-    mixins: [InitialPageMixin, createOptionSearch("customers", "items")],
+    mixins: [LatestListRequestMixin, InitialPageMixin, createOptionSearch("customers", "items")],
     components: {AppTabs, CopyButton, FgButton, FgField, FormModal, ListOrderSelect, StatusBadge, TableActionsDropdown, RestaurantFloorPlan, CatalogImage, CatalogImageGallery, RestaurantItemOption},
     data() {
         const isRestaurant = window.location.pathname.includes("/restaurant");
 
         return {
+            cursorListLink: null,
+            cursorListError: "",
+            sessionAppliedFilters: null,
             isRestaurant,
             optionOrigin: isRestaurant ? "restaurant" : "service-sessions",
             config: Requests.config({entity: "service_operations"}),
@@ -480,11 +492,13 @@ export default {
             floors: [],
             selectedFloor: null,
             stations: [],
-            sessions: {data: [], links: []},
+            sessions: emptyCursorPagination(),
             reports: null,
             selectedSession: null,
             actions: {openSession: false, operate: false, preparation: false, checkout: false},
             sessionFormVisible: false,
+            sessionErrors: {},
+            operationErrors: {},
             showMobileFloorPlan: false,
             sessionFormTab: SESSION_FORM_TABS[0].id,
             loading: false,
@@ -531,6 +545,7 @@ export default {
         }
     },
     computed: {
+        hasListCursor() { return Boolean(cursorRequest("", this.cursorListLink).data.cursor); },
         cancellationReason() {
             return String(this.operationForm.note || "").trim();
         },
@@ -607,6 +622,7 @@ export default {
         this.detailRequestSequence++;
     },
     methods: {
+        systemFieldAttrs,
         handleDetailKeydown(event) {
             if(event.defaultPrevented) return;
 
@@ -661,6 +677,8 @@ export default {
         async handleBranchChange() {
             this.boardRequestSequence++;
             this.detailRequestSequence++;
+            this.sessionsRequestSequence++;
+            this.entityListRequest?.cancel();
             this.selectedSession = null;
             this.selectedFloor = null;
             this.floors = [];
@@ -668,7 +686,12 @@ export default {
             this.sessionForm.station = null;
             this.sessionStationUnavailable = false;
             this.reports = null;
-            this.sessions = {data: [], links: [], total: 0};
+            this.sessions = emptyCursorPagination();
+            this.sessionAppliedFilters = null;
+            this.cursorListLink = null;
+            this.cursorListError = "";
+            this.sessionsError = false;
+            if(!this.selectedBranch) this.loading = false;
             await this.refresh();
         },
         async getBoard({silent = false} = {}) {
@@ -761,36 +784,42 @@ export default {
         async getSessions(url = null) {
             url = typeof url === "object" ? url?.url : url;
             if(!this.selectedBranch) return;
-
             const sequence = ++this.sessionsRequestSequence;
+            if(!url) this.sessionAppliedFilters = {branch_id: this.selectedBranch.id, status: this.selectedStatus?.code, session_type: "catalog_service"};
+            const ticket = this.beginEntityListRequest();
+            this.cursorListLink = url || null;
+            this.cursorListError = "";
             this.loading = true;
             this.sessionsError = false;
-
+            this.sessions = emptyCursorPagination();
             try {
-                this.sessions = Requests.emptyPagination();
-                const status = this.selectedStatus?.code;
-                const result = await Requests.get({
-                    route: url || this.config.routes.sessions,
-                    data: {
-                        branch_id: this.selectedBranch?.id,
-                        status,
-                        session_type: "catalog_service",
-                        sort_direction: this.sessionOrder
-                    }
-                });
-                if(sequence !== this.sessionsRequestSequence) return;
-
-                if(Requests.valid({result})) {
-                    this.sessions = result.data.data;
-                } else {
-                    this.sessions = {data: [], links: [], total: 0};
+                const request = cursorRequest(this.config.routes.sessions, this.cursorListLink, {...this.sessionAppliedFilters, sort_direction: this.sessionOrder, pagination: "cursor", per_page: 10});
+                const result = await Requests.get({...request, signal: ticket.signal});
+                if(!ticket.current() || sequence !== this.sessionsRequestSequence) return;
+                const page = result?.data?.data;
+                if(result?.bool && result.data?.bool !== false && page?.pagination_type === "cursor" && Array.isArray(page.data)) {
+                    this.sessions = page;
+                }else {
                     this.sessionsError = true;
+                    this.cursorListError = result?.code === 422 ? "La página dejó de estar disponible. Vuelve al inicio para continuar." : "Vuelve a intentar con los filtros aplicados.";
                 }
-
-                this.$nextTick(() => Alerts.tooltips({}));
-            } finally {
-                if(sequence === this.sessionsRequestSequence) this.loading = false;
+            }catch(error) {
+                if(!ticket.current() || sequence !== this.sessionsRequestSequence) return;
+                this.sessionsError = true;
+                this.cursorListError = "Revisa tu conexión y vuelve a intentar la consulta.";
+            }finally {
+                if(!ticket.current() || sequence !== this.sessionsRequestSequence) return;
+                this.loading = false;
+                this.entityListRequest.finish(ticket);
             }
+        },
+        async retryListCursor() {
+            await this.getSessions(this.cursorListLink);
+            this.$refs.cursorQuery?.focus();
+        },
+        async resetListCursor() {
+            await this.getSessions();
+            this.$refs.cursorQuery?.focus();
         },
         async getReports() {
             if(this.isRestaurant || !this.selectedBranch) return;
@@ -814,6 +843,7 @@ export default {
         openSessionModal(station = null) {
             if(!this.actions.openSession || this.boardAccessDenied) return;
             this.sessionFormVisible = true;
+            this.sessionErrors = {};
             this.sessionStationUnavailable = false;
             this.sessionFormTab = SESSION_FORM_TABS[0].id;
             this.sessionForm = {
@@ -832,28 +862,43 @@ export default {
         },
         async saveSession() {
             if(!this.actions.openSession || this.sessionStationUnavailable || this.boardAccessDenied) return;
+            const payload = {
+                branch_id: this.selectedBranch.id,
+                service_station_id: this.sessionForm.station?.id,
+                customer_id: this.sessionForm.customer?.id,
+                assigned_user_id: this.sessionForm.user?.id,
+                item_id: this.sessionForm.item?.id,
+                quantity: this.sessionForm.quantity,
+                session_type: this.isRestaurant ? "restaurant" : "catalog_service",
+                start_immediately: this.sessionForm.startImmediately,
+                scheduled_at: this.sessionForm.scheduledAt || null,
+                expected_end_at: this.sessionForm.expectedEndAt || null,
+                tolerance_minutes: this.sessionForm.toleranceMinutes || 0,
+                queue_code: this.sessionForm.queueCode || null
+            };
+            this.sessionErrors = systemFormLimitErrors("serviceOpen", payload);
+            if(Object.keys(this.sessionErrors).length) return this.presentSessionErrors(this.sessionErrors);
             await this.perform({
                 message: this.isRestaurant ? "Abriendo mesa" : "Creando atención",
-                request: () => Requests.post({
-                    route: this.config.routes.sessions,
-                    data: {
-                        branch_id: this.selectedBranch.id,
-                        service_station_id: this.sessionForm.station?.id,
-                        customer_id: this.sessionForm.customer?.id,
-                        assigned_user_id: this.sessionForm.user?.id,
-                        item_id: this.sessionForm.item?.id,
-                        quantity: this.sessionForm.quantity,
-                        session_type: this.isRestaurant ? "restaurant" : "catalog_service",
-                        start_immediately: this.sessionForm.startImmediately,
-                        scheduled_at: this.sessionForm.scheduledAt || null,
-                        expected_end_at: this.sessionForm.expectedEndAt || null,
-                        tolerance_minutes: this.sessionForm.toleranceMinutes || 0,
-                        queue_code: this.sessionForm.queueCode || null
-                    }
-                }),
+                request: () => Requests.post({route: this.config.routes.sessions, data: payload}),
                 modalId: "fgServiceSessionModal",
+                onValidation: errors => this.presentSessionErrors(errors),
                 selectResult: true
             });
+        },
+        presentSessionErrors(errors) {
+            this.sessionErrors = errors;
+            return presentFormErrors({errors, modalId: "fgServiceSessionModal"});
+        },
+        presentOperationErrors(errors) {
+            this.operationErrors = errors;
+            return presentFormErrors({errors, root: this.$refs.sessionDetail, aliases: {reason: "note"}});
+        },
+        validateOperation(form, payload) {
+            this.operationErrors = systemFormLimitErrors(form, payload);
+            if(!Object.keys(this.operationErrors).length) return true;
+            void this.presentOperationErrors(this.operationErrors);
+            return false;
         },
         async selectSession(session, event = null) {
             const trigger = event?.currentTarget;
@@ -871,6 +916,7 @@ export default {
                     user: this.userOptions.find(user => user.id === this.selectedSession.assigned_user_id) || null,
                     note: ""
                 };
+                this.operationErrors = {};
             } else {
                 this.notify(result, "No fue posible abrir el detalle de la atención.");
             }
@@ -924,29 +970,32 @@ export default {
         async reassignSession() {
             if(!this.canEditSession) return;
             const sessionId = this.selectedSession.id;
+            const payload = {assigned_user_id: this.operationForm.user?.id, note: this.operationForm.note.trim() || null};
+            if(!this.validateOperation("serviceReassign", payload)) return;
             await this.perform({
                 message: "Reasignando responsable",
                 request: () => Requests.patch({
                     route: `${this.config.routes.sessions}/${sessionId}/reassign`,
-                    data: {
-                        assigned_user_id: this.operationForm.user?.id,
-                        note: this.operationForm.note || null
-                    }
+                    data: payload
                 }),
                 sessionId,
+                onValidation: errors => this.presentOperationErrors(errors),
                 afterSuccess: () => { this.operationForm = {user: null, note: ""}; }
             });
         },
         async pauseSession() {
             if(!this.canEditSession) return;
             const sessionId = this.selectedSession.id;
+            const payload = {reason: this.operationForm.note.trim() || null};
+            if(!this.validateOperation("servicePause", payload)) return;
             await this.perform({
                 message: "Registrando pausa",
                 request: () => Requests.post({
                     route: `${this.config.routes.sessions}/${sessionId}/pause`,
-                    data: {reason: this.operationForm.note || null}
+                    data: payload
                 }),
-                sessionId
+                sessionId,
+                onValidation: errors => this.presentOperationErrors(errors)
             });
         },
         async resumeSession() {
@@ -962,20 +1011,23 @@ export default {
         async cancelSession() {
             if(!this.canEditSession || !this.cancellationReason) return;
             const sessionId = this.selectedSession.id;
+            const payload = {reason: this.cancellationReason};
+            if(!this.validateOperation("serviceCancel", payload)) return;
             await this.perform({
                 message: "Cancelando atención",
                 request: () => Requests.patch({
                     route: `${this.config.routes.sessions}/${sessionId}/cancel`,
-                    data: {reason: this.cancellationReason}
+                    data: payload
                 }),
                 sessionId,
+                onValidation: errors => this.presentOperationErrors(errors),
                 afterSuccess: result => {
                     if(result.data?.data?.id === sessionId && result.data.data.status === "canceled") this.selectedSession = result.data.data;
                     this.operationForm = {user: null, note: ""};
                 }
             });
         },
-        async perform({message, request, modalId = null, sessionId = null, selectResult = false, afterSuccess = null}) {
+        async perform({message, request, modalId = null, sessionId = null, selectResult = false, afterSuccess = null, onValidation = null}) {
             if(this.saving) return false;
 
             this.saving = true;
@@ -994,6 +1046,10 @@ export default {
             if(this.restaurantDisposed) return false;
 
             if(!Requests.valid({result})) {
+                if(onValidation && result?.code === 422 && Object.keys(result.errors || {}).length) {
+                    await onValidation(result.errors);
+                    return false;
+                }
                 this.notify(result, "No fue posible completar la acción.");
                 return false;
             }

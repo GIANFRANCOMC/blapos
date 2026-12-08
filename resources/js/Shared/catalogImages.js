@@ -6,8 +6,17 @@ export function catalogImageLimit(value) {
     return Number.isInteger(number) && number >= 1 && number <= CATALOG_IMAGE_HARD_LIMIT ? number : CATALOG_IMAGE_HARD_LIMIT;
 }
 
-export function isCatalogImageUrl(value) {
-    if(typeof value !== 'string' || value.length > CATALOG_IMAGE_URL_MAX_LENGTH || /[^\u0021-\u007e]|\\/u.test(value)) return false;
+export function catalogImageValidation(contract, maximum) {
+    if(contract?.version === 1 && Number.isSafeInteger(contract.maxLength) && contract.maxLength > 0
+        && Number.isSafeInteger(contract.maxItems) && catalogImageLimit(contract.maxItems) === contract.maxItems
+        && contract.lengthUnit === 'codePoint') {
+        return {maxItems: contract.maxItems, maxLength: contract.maxLength, lengthUnit: contract.lengthUnit, messages: contract.messages};
+    }
+    return {maxItems: catalogImageLimit(maximum), maxLength: CATALOG_IMAGE_URL_MAX_LENGTH, lengthUnit: 'codePoint'};
+}
+
+export function isCatalogImageUrl(value, maxLength = CATALOG_IMAGE_URL_MAX_LENGTH) {
+    if(typeof value !== 'string' || value.length > maxLength || /[^\u0021-\u007e]|\\/u.test(value)) return false;
     // Require an explicit scheme; URL() also accepts abbreviated forms that the server rejects.
     if(!/^https?:\/\//i.test(value)) return false;
     try {
@@ -24,16 +33,22 @@ export function normalizeCatalogImageUrls(values) {
     return Array.isArray(values) ? values.map(value => typeof value === 'string' ? value.trim() : value) : [];
 }
 
-export function validateCatalogImageUrls(values, maximum = CATALOG_IMAGE_HARD_LIMIT) {
+export function validateCatalogImageUrls(values, maximum = CATALOG_IMAGE_HARD_LIMIT, contract = null) {
+    const {maxItems: limit, maxLength, messages} = catalogImageValidation(contract, maximum);
+    const copy = (key, fallback, limit) => typeof messages?.[key] === 'string' && messages[key].trim()
+        ? messages[key].replace(':max', String(limit)) : fallback;
     const errors = {};
-    if(!Array.isArray(values)) return {image_urls: ['Agrega las imágenes como una lista de enlaces.']};
-    const limit = catalogImageLimit(maximum);
-    if(values.length > limit) errors.image_urls = [`Puedes guardar hasta ${limit} ${limit === 1 ? 'imagen' : 'imágenes'}. Quita los enlaces adicionales.`];
+    if(!Array.isArray(values)) return {image_urls: [copy('listType', 'Agrega las imágenes como una lista de enlaces.')]};
+    if(values.length > limit) errors.image_urls = [copy('maxItems', `Puedes guardar hasta ${limit} ${limit === 1 ? 'imagen' : 'imágenes'}. Quita los enlaces adicionales.`, limit)];
     const used = new Set();
     values.forEach((value, index) => {
         const url = typeof value === 'string' ? value.trim() : value;
-        if(!isCatalogImageUrl(url)) errors[`image_urls.${index}`] = ['Ingresa un enlace directo de imagen con http:// o https://, sin credenciales ni espacios.'];
-        else if(used.has(url)) errors[`image_urls.${index}`] = ['Este enlace ya está agregado. Usa una imagen diferente.'];
+        const field = `image_urls.${index}`;
+        if(url == null || url === '') errors[field] = [copy('required', 'Ingresa el enlace de la imagen o elimina esta fila.')];
+        else if(typeof url !== 'string') errors[field] = [copy('type', 'Ingresa un enlace de imagen, no un archivo.')];
+        else if(Array.from(url).length > maxLength) errors[field] = [copy('maxLength', `Usa un enlace de imagen de hasta ${maxLength} caracteres.`, maxLength)];
+        else if(!isCatalogImageUrl(url, maxLength)) errors[field] = [copy('format', 'Ingresa un enlace directo de imagen con http:// o https://, sin credenciales ni espacios.')];
+        else if(used.has(url)) errors[field] = [copy('distinct', 'Este enlace ya está agregado. Usa una imagen diferente.')];
         if(typeof url === 'string') used.add(url);
     });
     return errors;

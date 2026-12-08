@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\System\Devices\BiometricDevices;
 
+use App\Services\System\Pagination\{SystemListPagination};
+
 use App\Helpers\System\{TranslationHelper, Utilities};
 use App\Models\System\Customers\{Customer};
 use App\Models\System\Devices\{BiometricDevice, BiometricDeviceEvent, CustomerBiometricFingerprint, UserBiometricFingerprint};
@@ -248,7 +250,7 @@ class BiometricDeviceService {
      * @param  array  $filters Filter parameters (filter_by, word)
      * @param  int  $perPage Items per page
      */
-    public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator {
+    public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator|\Illuminate\Contracts\Pagination\CursorPaginator {
 
         $query = BiometricDevice::query()
             ->with(["branch", "model.brand"])
@@ -300,8 +302,7 @@ class BiometricDeviceService {
 
         $direction = ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc";
 
-        return $query->orderBy("name", $direction)->orderBy("id", $direction)
-            ->paginate($perPage);
+        return SystemListPagination::paginate($query->orderBy("name", $direction)->orderBy("id", $direction), $perPage);
 
     }
 
@@ -322,7 +323,7 @@ class BiometricDeviceService {
         int $deviceId,
         array $filters = [],
         int $perPage = 15
-    ): LengthAwarePaginator {
+    ): LengthAwarePaginator|\Illuminate\Contracts\Pagination\CursorPaginator {
 
         if(!self::findByIdInTenant($deviceId, null, [])) {
 
@@ -331,13 +332,12 @@ class BiometricDeviceService {
         }
 
         $direction = ($filters["sort_direction"] ?? null) === "asc" ? "asc" : "desc";
-        return BiometricDeviceEvent::query()
+        return SystemListPagination::paginate(BiometricDeviceEvent::query()
             ->where("biometric_device_id", $deviceId)
             ->when($filters["processing_status"] ?? null, fn($query, $status) => $query->where("processing_status", $status))
             ->when($filters["event_type"] ?? null, fn($query, $eventType) => $query->where("event_type", $eventType))
             ->orderBy("occurred_at", $direction)
-            ->orderBy("id", $direction)
-            ->paginate($perPage);
+            ->orderBy("id", $direction), $perPage);
 
     }
 

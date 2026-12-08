@@ -57,6 +57,19 @@ test("catalog rows place one decorative cover beside the name and its optional d
     assert.doesNotMatch(withoutDescription, /fg-inline-text-action/);
 });
 
+test("the shared gallery fills a responsive square frame and shows controls for multiple images", async () => {
+    const props = {kind: "product", name: "Producto", urls: ["https://images.example.test/photo.webp", "https://images.example.test/side.webp"]};
+    const html = await render(Gallery, props);
+    assert.match(html, /class="fg-catalog-gallery__image"><span class="fg-catalog-image"[^>]*><img src="https:\/\/images\.example\.test\/photo\.webp"/);
+    assert.match(html, /Imagen 1 de 2/);
+
+    const css = readFileSync(new URL("../../resources/css/System/fg/catalog-images.css", import.meta.url), "utf8");
+    assert.match(css, /\.fg-catalog-gallery\s*\{[^}]*inline-size: min\(100%,[^}]*margin-inline: auto;/);
+    assert.match(css, /\.fg-catalog-gallery__image\s*\{[^}]*aspect-ratio: 1;[^}]*inline-size: 100%;/);
+    assert.match(css, /\.fg-catalog-image\s*\{[^}]*grid-template: minmax\(0, 1fr\) \/ minmax\(0, 1fr\);/);
+    assert.match(css, /\.fg-catalog-image > img\s*\{[^}]*object-fit: cover;/);
+});
+
 test("a linked cover has priority, switching once to its local cover if the request fails", async () => {
     const source = "https://images.example.test/cover.webp";
     const node = (tag, text) => ({tag, text, children: [], props: {}});

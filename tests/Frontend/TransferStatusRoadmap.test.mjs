@@ -45,7 +45,7 @@ test("el recorrido no inventa eventos previos y la ausencia de historial es expl
     assert.doesNotMatch(empty, /<table/);
 });
 
-function detailComponent() {
+function detailComponent(overrides = {}) {
     const placeholder = {render: () => h("span")};
     let key = 0;
     return component("resources/js/System/Pages/Warehouses/inventory/TransferDetailModal.vue", {
@@ -53,9 +53,45 @@ function detailComponent() {
         ProductIdentity: placeholder, QuantityValue: quantityValue, InputText: placeholder, InputNumber: placeholder,
         FgListLoading: placeholder, FgEmptyState: placeholder, FgField: placeholder, FgSelect: placeholder, FgButton: placeholder,
         ResponsiveTable: {render() { return h("div", this.$slots.default?.()); }}, StatusRoadmap: roadmap, AppTabs: catalogTabs, compareNumbers, normalizeNumber, isNumber,
-        uuid: () => `00000000-0000-4000-8000-${String(++key).padStart(12, "0")}`
+        systemFieldAttrs: () => ({}), systemFormLimitErrors: () => ({}),
+        uuid: () => `00000000-0000-4000-8000-${String(++key).padStart(12, "0")}`,
+        ...overrides
     });
 }
+
+test("Descargar PDF de un traslado confirma el archivo y devuelve el foco al botón", async () => {
+    const events = [];
+    let dismiss;
+    const options = detailComponent({
+        Requests: {
+            async download(request) {
+                assert.deepEqual(request, {route: "/stocks_management/transfers/7/print", fileName: "traslado.pdf", expectedFormat: "PDF"});
+                events.push("download");
+                return {bool: true};
+            }
+        },
+        Alerts: {
+            loading() { events.push("loading"); },
+            close() { events.push("close"); },
+            showExportReady({format}) {
+                events.push(`ready:${format}`);
+                return new Promise(resolve => { dismiss = resolve; });
+            }
+        }
+    });
+    const vm = {...options.data(), pdfUrl: "/stocks_management/transfers/7/print", $nextTick: callback => callback()};
+    const opener = {isConnected: true, focus(options) { assert.equal(options.preventScroll, true); events.push("focus"); }};
+    const pending = options.methods.downloadPdf.call(vm, opener);
+    await Promise.resolve();
+    assert.deepEqual(events, ["loading", "download", "close", "ready:PDF"]);
+    assert.equal(vm.downloadingPdf, true);
+    await options.methods.downloadPdf.call(vm, opener);
+    assert.equal(events.length, 4);
+    dismiss();
+    await pending;
+    assert.equal(vm.downloadingPdf, false);
+    assert.equal(events.at(-1), "focus");
+});
 
 test("el detalle distingue creador, responsable de envío y responsables de recepción", async () => {
     const detail = detailComponent();

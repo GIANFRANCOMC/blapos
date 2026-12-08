@@ -14,21 +14,23 @@ final class MasterDataController extends BaseController {
 
     public function index() {
 
-        return view("System/general/General/master_data/main");
+        return view("System/general/General/master_data/main", ["paymentImageValidation" => SaveMasterDataRequest::paymentImageValidation()]);
 
     }
 
     public function list(Request $request, string $resource): JsonResponse {
 
-        $sort = $request->validate(["sort_direction" => ["nullable", "in:asc,desc"]]);
+        $filters = $request->validate(["sort_direction" => ["nullable", "in:asc,desc"], "word" => ["nullable", "string", "max:255"]]);
 
         try {
 
             return response()->json([
                 "bool" => true,
-                "data" => MasterDataService::list($resource, $sort["sort_direction"] ?? null),
+                "data" => MasterDataService::list($resource, $filters["sort_direction"] ?? null, $filters["word"] ?? null),
             ]);
 
+        }catch(ValidationException $e) {
+            throw $e;
         }catch(\Throwable $e) {
 
             return $this->handleException($e, "retrieve");

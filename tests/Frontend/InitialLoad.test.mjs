@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
+import {cursorRequest, emptyCursorPagination, hasListCursor} from "../../resources/js/System/Helpers/CursorPagination.js";
 
 const read = file => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
 
@@ -25,9 +26,10 @@ function inventory(page, events) {
     const source = read("resources/js/System/Pages/Warehouses/inventory/inventoryState.js");
     const dependencies = {};
     for(const match of source.matchAll(/^import (.+) from ".*";$/gm)) {
-        const name = match[1].replace("* as ", "").replace(/[{}\s]/g, "");
-        dependencies[name] = {};
+        const names = match[1].replace("* as ", "").replace(/[{}\s]/g, "").split(",");
+        for(const name of names) dependencies[name] = {};
     }
+    Object.assign(dependencies, {cursorRequest, emptyCursorPagination, hasListCursor});
     dependencies.Alerts = {swals: options => events.push(options)};
     dependencies.Requests = {config: () => ({})};
     dependencies.navbarItem = () => {};

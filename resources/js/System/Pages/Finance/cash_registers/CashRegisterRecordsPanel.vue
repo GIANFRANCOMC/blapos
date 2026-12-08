@@ -15,13 +15,13 @@
         <template v-else>
             <p v-if="scoped && canCreate && !openSession" class="fg-help" role="status">Esta caja no tiene un turno abierto. Puedes consultar sus registros; abre un turno desde Cajas para registrar una operación.</p>
             <form class="fg-filter-bar fg-filter-bar--compact fg-cash-history__filters" :class="{'fg-cash-detail__filters--expenses': !isMovements, 'fg-cash-history__filters--global': !scoped}" @submit.prevent="applyFilters">
-                <SearchInput v-model="draft.search" title="Búsqueda" :placeholder="isMovements ? 'Referencia o responsable' : 'Concepto o referencia'" maxlength="120"/>
+                <SearchInput v-model="draft.search" title="Búsqueda" :placeholder="isMovements ? 'Referencia o responsable' : 'Concepto o referencia'" :id="idPrefix + '-search'" v-bind="systemFieldAttrs('cashRegisterFilters', 'filter.search')" has-text-bottom :text-bottom-info="[filterErrors.search || filterErrors._form].filter(Boolean)"/>
                 <FgField v-if="!scoped" label="Sucursal" :input-id="idPrefix + '-branch'"><FgSelect v-model="draft.branch_id" :options="branchOptions" :reduce="option => option.id" placeholder="Todas las sucursales"/></FgField>
                 <FgField v-if="!scoped && isMovements" label="Caja" :input-id="idPrefix + '-register'"><FgSelect v-model="draft.cash_register_id" :options="registerOptions" :reduce="option => option.id" placeholder="Todas las cajas"/></FgField>
                 <FgField v-if="!scoped && !isMovements" label="Origen" :input-id="idPrefix + '-origin'"><FgSelect v-model="draft.cash_source" :options="[{id: '', label: 'Todos los gastos'}, {id: 'register', label: 'Desde caja'}, {id: 'unlinked', label: 'Sin caja'}]" :reduce="option => option.id" :clearable="false" :searchable="false"/></FgField>
                 <FgField v-if="isMovements" label="Tipo" :input-id="idPrefix + '-type'"><FgSelect v-model="draft.movement_type" :options="[{id: '', label: 'Todos los tipos'}, ...movementTypes]" :reduce="option => option.id" :searchable="false" :clearable="false"/></FgField>
                 <FgField v-else label="Estado" :input-id="idPrefix + '-status'"><FgSelect v-model="draft.status" :options="[{id: '', label: 'Todos los estados'}, ...statuses]" :reduce="option => option.id" :searchable="false" :clearable="false"/></FgField>
-                <FgField label="Desde" :input-id="idPrefix + '-from'"><template #default="{id, describedBy}"><div class="fg-field__control"><input :id="id" v-model="draft.date_from" type="date" class="fg-input" :max="draft.date_to || undefined" :aria-describedby="describedBy"/></div></template></FgField>
+                <FgField label="Desde" :input-id="idPrefix + '-from'" :error="filterErrors.date_from"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.date_from" type="date" class="fg-input" :max="draft.date_to || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
                 <FgField label="Hasta" :input-id="idPrefix + '-to'" :error="filterErrors.date_to"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.date_to" type="date" class="fg-input" :min="draft.date_from || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
                 <FgField v-if="isMovements" label="Método de pago" :input-id="idPrefix + '-payment'"><FgSelect v-model="draft.payment_method_id" :options="[{id: null, label: 'Todos los métodos'}, ...paymentMethods]" :reduce="option => option.id" :clearable="false" :searchable="paymentMethods.length > 6"/></FgField>
                 <div class="fg-filter-bar__actions"><SearchButton type="submit" :loading="loading"/><FgButton tone="secondary" :disabled="loading" @click="clearFilters">Limpiar filtros</FgButton></div>
@@ -70,6 +70,7 @@ import {createLatestRequest} from '@System/Helpers/LatestRequest.js';
 import {separatorNumber, formatCurrencyAmount} from '@/Shared/Numbers.js';
 import * as Alerts from '@System/Helpers/Alerts.js';
 import {beginFormValidation} from '@System/Helpers/FormValidationDialog.js';
+import {systemFieldAttrs, systemFormLimitErrors} from '@System/Helpers/SystemFormLimits.js';
 import {newCashMovementForm, cashMovementPayload, newCashExpenseForm, scopedCashExpensePayload, globalCashExpensePayload, cashMovementTypes, cashFormLabels} from '../cash_shared/cashForms.js';
 import {emptyCashRecordFilters, fetchCashRecordOptions, fetchCashRecordPage, fetchCashExpense, storeCashRecord, cancelCashRecord, downloadCashRecords} from './cashRegisterRecords.js';
 import {cashHistoryFilterErrors, cashHistoryError} from './cashRegisterHistory.js';
@@ -100,6 +101,7 @@ export default {
     watch: {registerId: {immediate: true, handler() {this.initialize();}}, baseRoute() {this.initialize();}, resource() {this.initialize();}, active(value) {if(value) this.resume(); else this.cancelRequests({preserve: true});}, canCreate(value) {if(!value && this.editing) this.cancelTransaction();}, createToken() {this.fulfillIntent();}, detailExpenseId() {this.fulfillIntent();}, 'draft.branch_id'() {this.draft.cash_register_id = null;}, 'form.cash_source'() {this.form.cash_session_id = null;}},
     beforeUnmount() {this.cancelRequests();},
     methods: {
+        systemFieldAttrs,
         context() {return {baseRoute: this.baseRoute, id: this.registerId, resource: this.resource};},
         sameContext(context) {return this.active && String(context.id) === String(this.registerId) && context.baseRoute === this.baseRoute && context.resource === this.resource;},
         async initialize() {
@@ -125,7 +127,7 @@ export default {
         },
         async resume() {if(!this.initialized || !this.optionsReady) return this.initialize(); if(this.fulfillIntent()) return; if(this.dirty) {if(await this.loadOptions()) return this.loadPage(this.dirtyLink);} else if(this.interrupted || !this.pageReady) return this.loadPage(this.lastLink);},
         markDirty({preserveCursor = false} = {}) {this.dirty = true; this.dirtyLink = preserveCursor ? this.lastLink : null; if(this.active) return this.resume();},
-        applyFilters() {if(!this.active || this.loading || !this.optionsReady) return; this.filterErrors = cashHistoryFilterErrors(this.draft); if(Object.keys(this.filterErrors).length) {this.$nextTick(() => document.getElementById(this.idPrefix + '-to')?.focus()); return;} this.applied = {...this.draft}; return this.loadPage();},
+        applyFilters() {if(!this.active || this.loading || !this.optionsReady) return; this.filterErrors = cashHistoryFilterErrors(this.draft, systemFormLimitErrors); if(Object.keys(this.filterErrors).length) {this.$nextTick(() => document.getElementById(this.idPrefix + (this.filterErrors.search ? '-search' : this.filterErrors.date_from ? '-from' : '-to'))?.focus()); return;} this.applied = {...this.draft}; return this.loadPage();},
         clearFilters() {if(this.loading) return; this.draft = emptyCashRecordFilters(); return this.applyFilters();},
         changeSort(direction) {
             if(!this.active || this.loading || !this.optionsReady || direction === this.sortDirection || !["asc", "desc"].includes(direction)) return;
@@ -181,6 +183,17 @@ export default {
                 feedback = await beginFormValidation({title: this.isMovements ? 'Registrando movimiento…' : 'Registrando gasto…', signal: ticket.signal});
                 if(!ticket.current() || !this.sameContext(context) || !this.canCreate || (this.scoped && this.openSession?.id !== sessionId) || !feedback.active) return;
                 const payload = this.isMovements ? cashMovementPayload(this.form, sessionId) : this.scoped ? scopedCashExpensePayload(this.form, sessionId) : globalCashExpensePayload(this.form);
+                const form = this.isMovements ? 'cashMovement' : 'cashExpense';
+                const limits = systemFormLimitErrors(form, payload);
+                if(Object.keys(limits).length) {
+                    this.errors = limits;
+                    const result = await feedback.showErrors({errors: limits, labels: cashFormLabels});
+                    if(result?.field && ticket.current() && this.active) {
+                        await this.$nextTick();
+                        this.$refs.transaction?.focusField(result.field);
+                    }
+                    return;
+                }
                 const result = await storeCashRecord({...context, payload}, ticket.signal);
                 if(!ticket.current() || !this.sameContext(context)) return;
                 const change = {resource: this.resource, cashSessionId: this.isMovements || this.scoped || this.form.cash_source === 'register' ? sessionId : null, id: result.data?.id};
@@ -210,7 +223,11 @@ export default {
         async download() {
             if(!this.canExport || this.downloading) return;
             const context = this.context(), ticket = this.downloadRequest.start(); this.downloading = true;
-            try {await downloadCashRecords({...context, filters: this.sortDirection === "asc" ? {...this.applied, sort_direction: "asc"} : this.applied}, ticket.signal);}
+            try {
+                const filters = this.sortDirection === "asc" ? {...this.applied, sort_direction: "asc"} : this.applied;
+                await downloadCashRecords({...context, filters}, ticket.signal);
+                if(ticket.current() && this.sameContext(context)) await Alerts.showExportReady({format: "CSV"});
+            }
             catch(error) {if(ticket.current()) Alerts.toastrs({type: 'error', subtitle: error.publicMessage || 'No pudimos preparar la descarga. Revisa tus permisos y vuelve a intentarlo.'});}
             finally {if(ticket.current()) {this.downloading = false; this.downloadRequest.finish(ticket);}}
         },

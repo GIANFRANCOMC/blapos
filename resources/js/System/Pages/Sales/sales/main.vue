@@ -1017,13 +1017,15 @@
                                     <span class="fg-field__prefix" v-text="forms[entity].createUpdate.data.currency?.data?.sign ?? ''"></span>
                                 </template>
                             </InputNumber>
-                            <input
+                            <InputText
                                 v-if="paymentRequiresReference(payment)"
                                 v-model.trim="payment.reference"
-                                type="text"
-                                class="fg-native-input"
-                                maxlength="100"
-                                placeholder="Referencia">
+                                v-bind="systemFieldAttrs('sale', 'payments.*.reference')"
+                                is-required
+                                :data-validation-field="'payments.' + index + '.reference'"
+                                title="Referencia de pago"
+                                :show-char-counter="false"
+                                placeholder="Referencia"/>
                             <button
                                 type="button"
                                 class="fg-button fg-button--icon"
@@ -1056,8 +1058,9 @@
                                     v-model.number="forms[entity].createUpdate.data.installment_count"
                                     type="number"
                                     class="fg-native-input"
-                                    min="1"
-                                    max="120"
+                                    :min="systemFormBound('sale', 'installment_count', 'min')"
+                                    :max="systemFormBound('sale', 'installment_count', 'max')"
+                                    data-validation-field="installment_count"
                                     step="1">
                             </label>
                             <label class="fg-sale-credit-terms__field">
@@ -1461,6 +1464,8 @@
                         <div class="fg-field-cell col-12">
                             <InputTextArea
                             v-model="forms[entity].createUpdate.extras.modals.observations.draft"
+                            v-bind="systemFieldAttrs('sale', 'observation')"
+                            data-validation-field="observation"
                             hasDiv
                             title="Observaciones"
                             :titleClass="[config.forms.classes.title]"
@@ -1551,6 +1556,8 @@
 </template>
 
 <script>
+import {systemFieldAttrs, systemFormBound, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import CustomerHistoryModal from "@System/Pages/Customers/customers/CustomerHistoryModal.vue";
 import {requestCustomerValidation} from "@System/Components/Customers/customerValidation.js";
@@ -1777,6 +1784,8 @@ export default {
         await this.initializePage();
     },
     methods: {
+        systemFieldAttrs,
+        systemFormBound,
         loadCustomerValidation() {
             return requestCustomerValidation(Requests, this.config.entity.routes.initParams);
         },
@@ -2810,6 +2819,11 @@ export default {
         },
 
         // Entity forms
+        presentSaleErrors(errors) {
+            return presentFormErrors({errors, root: document.getElementById("app"), labels: {observation: "Observaciones", payments: "Pagos", details: "Ítems", installment_count: "Número de cuotas"}, reveal: field => {
+                if(field === "observation") this.openInformationSectionModal();
+            }});
+        },
         async createUpdateEntity() {
 
             const functionName = "createUpdateEntity";
@@ -2870,6 +2884,13 @@ export default {
 
                 });
 
+                const errors = systemFormLimitErrors("sale", form);
+                if(Object.keys(errors).length) {
+                    Alerts.swals({show: false});
+                    await this.presentSaleErrors(errors);
+                    return;
+                }
+
                 const createUpdate = await (this.isDefined({value: form.id}) ? Requests.patch({route: this.config.entity.routes.update, data: form, id: form.id}) :
                                                                                Requests.post({route: this.config.entity.routes.store, data: form}));
 
@@ -2891,9 +2912,13 @@ export default {
 
                 }else {
 
-                    this.formErrors({functionName, type: "set", errors: createUpdate?.errors ?? []});
-                    Alerts.toastrs({type: "error", subtitle: createUpdate?.data?.msg});
                     Alerts.swals({show: false});
+                    const errors = createUpdate?.errors || createUpdate?.data?.errors;
+                    if(errors && Object.keys(errors).length) {
+                        await this.presentSaleErrors(errors);
+                    } else {
+                        Alerts.toastrs({type: "error", subtitle: createUpdate?.data?.msg});
+                    }
 
                 }
 

@@ -36,6 +36,28 @@ final class AutomaticMasterDataTest extends TestCase {
 
     }
 
+    public function test_editable_master_data_paginates_the_applied_search_and_keeps_legacy_collection(): void {
+        $this->withSession([])->withCookie(config("session.cookie"), session()->getId())->withCredentials();
+        $companyId = DB::table("companies")->value("id");
+        foreach(range(1, 13) as $number) {
+            DB::table("company_settings")->insert([
+                "company_id" => $companyId, "group" => "qa_system_cursor", "key" => sprintf("setting_%02d", $number),
+                "value" => "1", "value_type" => "string", "status" => "active",
+                "description" => $number <= 12 ? "cursor QA % real" : "cursor QA similar",
+            ]);
+        }
+
+        $route = route("master_data.list", ["resource" => "company-settings"]);
+        $this->getJson($route)->assertOk()->assertJsonMissingPath("data.pagination_type");
+        $first = $this->getJson($route."?".http_build_query([
+            "pagination" => "cursor", "sort_direction" => "desc", "word" => "cursor QA %",
+        ]))->assertOk()->assertJsonPath("data.pagination_type", "cursor")->assertJsonPath("data.count", 10)
+            ->assertJsonPath("data.data.0.key", "setting_12")->json("data");
+        $this->getJson($first["next_page_url"])->assertOk()->assertJsonPath("data.count", 2)
+            ->assertJsonPath("data.data.0.key", "setting_02")->assertJsonPath("data.data.1.key", "setting_01")
+            ->assertJsonPath("data.next_page_url", null);
+    }
+
     public function test_fingerprint_setting_follows_the_tenant_module_without_persisting_a_manual_value(): void {
 
         $key = AutomaticMasterDataService::CUSTOMER_FINGERPRINT_REGISTRATION;

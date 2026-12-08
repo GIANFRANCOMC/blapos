@@ -9,9 +9,9 @@ export function cashHistoryFilters(filters = {}) {
         ...(filters.sort_direction === "asc" ? {sort_direction: "asc"} : {})};
 }
 
-export function cashHistoryFilterErrors(filters) {
-    if(filters.date_from && filters.date_to && filters.date_from > filters.date_to) return {date_to: "Elige una fecha igual o posterior a Desde."};
-    return {};
+export function cashHistoryFilterErrors(filters, validateLimits) {
+    const errors = validateLimits("cashRegisterFilters", {filter: filters});
+    return Object.fromEntries(Object.entries(errors).map(([field, [message]]) => [field.replace(/^filter\./, ""), message]));
 }
 
 export function cashHistoryError(error, label = 'las aperturas y cierres') {

@@ -4,10 +4,12 @@ En **Analítica → Indicadores → Rendimiento comercial** se pueden consultar 
 
 ## Consulta
 
+El periodo admite hasta 366 días inclusive. El máximo de **Hasta** y el mensaje del editor se calculan con el mismo límite de `AnalyticsPeriodRequest`.
+
 - **Periodo.** Desde y Hasta incluyen ambos días. La primera consulta toma los últimos 30 días, incluido el día actual en la zona horaria de la empresa. Se admiten periodos de hasta 366 días.
 - **Sucursal.** «Todas las sucursales permitidas» reúne el ámbito de la cuenta. Las sucursales inactivas autorizadas se identifican en el selector para permitir consultas históricas.
 - **Tipo de ítem.** Se pueden consultar todos los tipos o filtrar por producto, servicio o plan de membresía.
-- **Resultados.** Los cambios en los campos se aplican con **Buscar**. **Limpiar** restablece los filtros iniciales y confirma la acción. La tabla conserva su consulta hasta la siguiente búsqueda. Al paginar se usan los filtros de la búsqueda aplicada y el gráfico permanece visible. La tabla muestra hasta diez filas por página y el total de resultados una vez finalizada la carga.
+- **Resultados**. Los cambios en los campos se aplican con **Buscar**. **Limpiar** restablece los filtros iniciales y confirma la acción. La tabla muestra hasta diez filas y su recuento visible. **Anterior** y **Siguiente** conservan los filtros aplicados. El gráfico permanece visible durante la navegación y conserva todos los días del periodo.
 - **Ordenado por.** Ordena todos los resultados filtrados por nombre de ítem en ambas direcciones y vuelve a la primera página.
 - **Gráfico.** Cada moneda tiene su propio gráfico y escala. Los días sin ventas de esa moneda se muestran en cero. **Ver importes por fecha** ofrece los mismos valores en una tabla accesible con teclado. Los importes presentados siguen la precisión configurada para el tenant.
 

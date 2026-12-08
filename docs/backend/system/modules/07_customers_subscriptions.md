@@ -59,6 +59,7 @@ El listado permite ordenar por fecha de inicio con la opción **Ordenado por**. 
 
 ## Estado UI Implementado
 
+- El listado independiente de Membresías navega hasta diez registros por página con **Anterior** y **Siguiente**. Conserva el filtro aplicado de sucursal, cliente, estado y fechas, y desempata el orden por identificador.
 - La modal de detalle permite renovar una membresia activa con fecha inicial, fecha final, limite diario opcional y observacion.
 - El listado permite agregar una membresía manual con sucursal, cliente, plan opcional, fechas, límite diario y opción de correo de agradecimiento.
 - El listado y el historial del cliente muestran el tiempo restante junto a la fecha de finalización: verde si está holgado, amarillo si vence pronto y rojo si ya venció.

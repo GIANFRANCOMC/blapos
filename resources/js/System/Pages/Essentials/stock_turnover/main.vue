@@ -19,13 +19,14 @@
             <FgEmptyState v-else-if="initFailed" title="No se pudieron cargar los filtros" description="Vuelve a intentar para consultar el inventario.">
                 <FgButton tone="secondary" @click="initialize">Volver a intentar</FgButton>
             </FgEmptyState>
-            <form v-else class="fg-filters fg-filter-grid fg-filter-grid--analytics" role="search"
+            <form v-else ref="filtersForm" class="fg-filters fg-filter-grid fg-filter-grid--analytics" role="search" novalidate
                 aria-label="Filtrar rotación y reposición" @submit.prevent="search">
                 <FgField :data-validation-field="field.key" v-for="field in dates" :key="field.key" :label="field.label" :error="errors[field.key]"
                     class="fg-filter-grid__field fg-filter-grid__field--compact" v-slot="{id, invalid, describedBy}">
                     <div class="fg-field__control" :class="{'is-invalid': invalid}">
                         <input :id="id" v-model="draft[field.key]" type="date" class="fg-input"
-                            :aria-invalid="invalid || undefined" :aria-describedby="describedBy" :disabled="loading" required/>
+                            :min="periodField(field.key).min" :max="periodField(field.key).max" :required="periodField(field.key).isRequired"
+                            :aria-invalid="invalid || undefined" :aria-describedby="describedBy" :disabled="loading"/>
                     </div>
                 </FgField>
                 <FgField data-validation-field="branch_id" label="Sucursal" :error="errors.branch_id" class="fg-filter-grid__field">
@@ -58,7 +59,7 @@
             <InventoryTable :columns="columns" min-width="48rem" responsive-cards :loading="initialLoading || loading"
                 :loading-label="initialLoading ? 'Preparando rotación y reposición…' : 'Consultando inventario…'"
                 :empty="!records.data.length" :empty-title="emptyTitle" :empty-description="emptyDescription"
-                :error="failureMessage" @retry="query(lastPage)">
+                :error="failureMessage" @retry="query(lastUrl)">
                 <tr role="row" v-for="record in records.data" :key="record.id">
                     <td role="cell" class="fg-record-table__identity"><ProductIdentity variant="expandable" :product="record.product"/></td>
                     <td role="cell">
@@ -80,7 +81,8 @@
                     <td role="cell" class="fg-record-table__state fg-align-center"><span :class="['fg-badge', 'fg-badge--' + inventoryBadgeTones[record.stock_status]]">{{ labels[record.stock_status] }}</span></td>
                 </tr>
             </InventoryTable>
-            <Paginator v-if="loaded" :links="records.links" :pagination="records" :loading="loading" @click-page="goToPage"/>
+            <Paginator v-if="applied" cursor aria-label="Paginación de rotación y reposición"
+                :pagination="records" :loading="loading" :failed="Boolean(failureMessage)" :has-cursor="hasCursor" @click-page="goToPage"/>
         </section>
     </main>
 </template>
@@ -100,7 +102,10 @@ import ProductIdentity from "@System/Components/Generics/ProductIdentity.vue";
 import QuantityValue from "@System/Components/Generics/QuantityValue.vue";
 import Paginator from "@System/Components/Paginator.vue";
 import {showFiltersCleared} from "@System/Helpers/Alerts.js";
-import {emptyPagination, get} from "@System/Helpers/Requests.js";
+import {get} from "@System/Helpers/Requests.js";
+import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
+import {cursorRequest, emptyCursorPagination, hasListCursor} from "@System/Helpers/CursorPagination.js";
 import InventoryTable from "@System/Pages/Warehouses/inventory/InventoryTable.vue";
 import {inventoryBadgeTones} from "@System/Pages/Warehouses/inventory/inventoryPresentation.js";
 
@@ -127,15 +132,18 @@ const sortOptions = [
 ];
 const branches = shallowRef([]);
 const warehouses = shallowRef([]);
-const records = shallowRef(emptyPagination());
+const records = shallowRef(emptyCursorPagination());
 const errors = shallowRef({});
+const filtersForm = ref(null);
+const periodField = field => systemFieldAttrs("analyticsPeriod", field, {values: draft});
 const initialLoading = ref(true);
 const initFailed = ref(false);
 const loading = ref(false);
 const loaded = ref(false);
+const hasCursor = ref(false);
 const failureMessage = ref("");
 let defaults = {...baseFilters};
-let lastPage = 1;
+let lastUrl = null;
 
 const dateFormat = new Intl.DateTimeFormat("es-PE", {dateStyle: "medium", timeZone: "UTC"});
 const displayDate = day => dateFormat.format(new Date(`${day}T00:00:00Z`));
@@ -209,43 +217,44 @@ function clearFilters() {
 
 function search() {
     if (loading.value) return;
+    errors.value = systemFormLimitErrors("analyticsPeriod", draft);
+    if (Object.keys(errors.value).length) return presentFormErrors({errors: errors.value, root: filtersForm.value, description: "Corrige los filtros para realizar la búsqueda."});
     applied.value = {...draft};
-    return query(1);
+    return query(null);
 }
 
 function goToPage({url}) {
-    const page = new URL(url, props.listUrl).searchParams.get("page");
-    if (page) return query(page);
+    return query(url);
 }
 
 function changeSort(direction) {
     if (loading.value || !applied.value || sortDirection.value === direction) return;
     sortDirection.value = direction;
-    return query(1);
+    return query(null);
 }
 
-async function query(page) {
+async function query(url) {
     if (loading.value) return;
-    lastPage = page;
-    records.value = emptyPagination();
+    lastUrl = url;
+    hasCursor.value = hasListCursor(url);
+    records.value = emptyCursorPagination();
     loaded.value = false;
     errors.value = {};
     failureMessage.value = "";
     loading.value = true;
     const {from, to, branch_id, warehouse_id, replenishment_only} = applied.value;
-    const response = await get({
-        route: props.listUrl,
-        data: {
-            from, to, page, sort_direction: sortDirection.value,
-            branch_id: branch_id === all ? null : branch_id,
-            warehouse_id: warehouse_id === all ? null : warehouse_id,
-            replenishment_only: replenishment_only ? 1 : 0,
-        }
-    });
+    const response = await get(cursorRequest(props.listUrl, url, {
+        from, to, pagination: "cursor", sort_direction: sortDirection.value,
+        branch_id: branch_id === all ? null : branch_id,
+        warehouse_id: warehouse_id === all ? null : warehouse_id,
+        replenishment_only: replenishment_only ? 1 : 0,
+    }));
     if (response.bool) {
         records.value = response.data.data;
         loaded.value = true;
-    } else if (response.code === 422 && response.data.errors) {
+    } else if (response.code === 422 && response.data?.errors?.cursor) {
+        failureMessage.value = response.data.errors.cursor[0];
+    } else if (response.code === 422 && response.data?.errors) {
         errors.value = response.data.errors;
     } else {
         failureMessage.value = response.code === 403
