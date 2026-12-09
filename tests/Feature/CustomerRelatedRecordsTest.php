@@ -182,18 +182,18 @@ final class CustomerRelatedRecordsTest extends TestCase {
         $url = $this->url("complaints")."/{$complaint}/attachments/{$attachment}/download";
         $this->grant([40 => ["history"], 45 => ["view"]]);
         $this->get($url)->assertOk()->assertDownload("prueba.txt");
-        $this->get("/book_complaints/attachments/{$attachment}")->assertOk()->assertDownload("prueba.txt");
+        $this->get("/book-complaints/attachments/{$attachment}")->assertOk()->assertDownload("prueba.txt");
         $this->getJson($this->url("complaints")."/{$foreign}/attachments/{$attachment}/download")->assertNotFound();
         $this->getJson("/customers/{$this->other}/complaints/{$complaint}/attachments/{$attachment}/download")->assertNotFound();
         DB::table("book_complaint_attachments")->where("id", $attachment)->update(["file_path" => "tenants/foreign/complaints/{$complaint}/proof.txt"]);
         $this->getJson($url)->assertNotFound();
-        $this->getJson("/book_complaints/attachments/{$attachment}")->assertNotFound();
+        $this->getJson("/book-complaints/attachments/{$attachment}")->assertNotFound();
     }
 
     public function test_permissions_require_both_existing_customer_access_and_the_related_domain_view(): void {
         foreach([[40 => ["view"]], [42 => ["view"], 45 => ["view"]], [40 => ["notifications"], 42 => ["view"], 45 => ["view"]]] as $index => $grants) {
             $this->grant($grants);
-            $config = $this->getJson("/customers/initParams");
+            $config = $this->getJson("/customers/init-params");
             if($index === 1) $config->assertForbidden();
             else $config->assertOk()->assertJsonPath("config.actions.subscriptions", $index === 2)->assertJsonPath("config.actions.complaints", $index === 2);
             foreach(["subscriptions", "complaints"] as $resource) {
@@ -226,14 +226,14 @@ final class CustomerRelatedRecordsTest extends TestCase {
             $this->getJson($this->url($resource)."?branch_id=".$branch)->assertForbidden();
         }
         $this->getJson($this->url("complaints")."/{$complaint}/attachments/1/download")->assertNotFound();
-        $this->getJson("/book_complaints/list")->assertOk()->assertJsonCount(0, "data");
-        $this->patchJson("/book_complaints/{$complaint}", ["status" => "in_progress"])->assertNotFound();
+        $this->getJson("/book-complaints/list")->assertOk()->assertJsonCount(0, "data");
+        $this->patchJson("/book-complaints/{$complaint}", ["status" => "in_progress"])->assertNotFound();
         $this->assertSame("pending", DB::table("book_complaints")->where("id", $complaint)->value("status"));
         Storage::fake("local");
         $path = TenantStoragePath::for("complaints/{$complaint}/foreign.txt");
         Storage::disk("local")->put($path, "Outside allowed branch");
         $attachment = DB::table("book_complaint_attachments")->insertGetId(["book_complaint_id" => $complaint, "file_name" => "foreign.txt", "mime_type" => "text/plain", "file_size" => 22, "file_path" => $path]);
-        $this->getJson("/book_complaints/attachments/{$attachment}")->assertNotFound();
+        $this->getJson("/book-complaints/attachments/{$attachment}")->assertNotFound();
         $this->getJson($this->url("complaints")."/{$complaint}/attachments/{$attachment}/download")->assertNotFound();
     }
 

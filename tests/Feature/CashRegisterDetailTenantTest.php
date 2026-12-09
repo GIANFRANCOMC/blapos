@@ -38,7 +38,7 @@ final class CashRegisterDetailTenantTest extends TestCase {
             $this->login($source, 'operator');
             $refs = $this->refs[$source];
             $register = $refs['history_register_id'];
-            $tabs = $this->getJson($this->url($source, '/initParams'))->assertOk()->json('config.tabs');
+            $tabs = $this->getJson($this->url($source, '/init-params'))->assertOk()->json('config.tabs');
             $this->assertTabs(['summary' => true, 'history' => true, 'movements' => true], $tabs);
             foreach($this->filters($refs)as$kind => $filter) {
                 $query = http_build_query(['filter' => $filter, 'per_page' => 10]);
@@ -92,14 +92,14 @@ final class CashRegisterDetailTenantTest extends TestCase {
             foreach(['historyOnly' => ['summary' => false, 'history' => true, 'movements' => false], 'movementOnly' => ['summary' => false, 'history' => false, 'movements' => true], 'expenseOnly' => ['summary' => false, 'history' => false, 'movements' => true], 'viewer' => ['summary' => false, 'history' => false, 'movements' => false], 'summaryOnly' => ['summary' => true, 'history' => false, 'movements' => false]]as$actor => $expectedTabs) {
                 $this->login($source, $actor);
                 $before = $this->snapshot();
-                $config = $this->getJson($this->url($source, '/initParams'))->assertOk();
+                $config = $this->getJson($this->url($source, '/init-params'))->assertOk();
                 $this->assertTabs($expectedTabs, $config->json('config.tabs'));
                 $this->assertSame($actor === 'viewer', $config->json('config.actions.view'));
                 $this->assertFalse($config->json('config.actions.operate'));
                 $directory = $this->getJson($this->url($source, '/list'))->assertOk()->assertJsonCount(2, 'data');
                 if($actor !== 'viewer')foreach($directory->json('data')as$row)foreach(['open_session', 'is_open', 'current_amount']as$key)$this->assertArrayNotHasKey($key, $row);
                 foreach(['summary' => 'summary', 'sessions' => 'history', 'movements' => 'ledger', 'movements/expenses' => 'expenses']as$kind => $tab) {
-                    foreach(['', '/initParams']as$suffix) {
+                    foreach(['', '/init-params']as$suffix) {
                         $response = $this->getJson($this->url($source, '/'.$register.'/'.$kind.$suffix));
                         if(in_array($tab, ['ledger', 'expenses'], true) ? $config->json('config.movementSources.'.$tab) : $expectedTabs[$tab])$response->assertOk();
                         else$response->assertForbidden();
@@ -124,7 +124,7 @@ final class CashRegisterDetailTenantTest extends TestCase {
             $session = (int) $this->postJson($this->url($source, '/sessions/open'), ['cash_register_id' => $register, 'opening_amount' => '100.00'])->assertOk()->json('data.id');
             $summaryUrl = $this->url($source, $prefix.'/summary').'?'.http_build_query(['filter' => ['date_from' => now()->toDateString(), 'date_to' => now()->toDateString()]]);
             $this->assertMoney(10000, $this->getJson($summaryUrl)->assertOk()->assertJsonPath('data.session_count', 1)->json('data.totals.expected'));
-            $params = $this->getJson($this->url($source, $prefix.'/movements/initParams'))->assertOk();
+            $params = $this->getJson($this->url($source, $prefix.'/movements/init-params'))->assertOk();
             $this->assertSame($session, $params->json('data.openSession.id'));
             $before = $this->snapshot();
             $this->postJson($this->url($source, '/'.$refs['history_register_id'].'/movements'), ['cash_session_id' => $session, 'movement_type' => 'income', 'amount' => '1.00'])->assertUnprocessable();
@@ -137,14 +137,14 @@ final class CashRegisterDetailTenantTest extends TestCase {
             }
             $expense = (int) $this->postJson($this->url($source, $prefix.'/movements/expenses'), $this->expense($refs, $session))->assertCreated()->assertJsonPath('bool', true)->json('data.id');
             $this->assertMoney(10300, $this->getJson($summaryUrl)->assertOk()->json('data.totals.expected'));
-            $this->assertMoney(10300, $this->getJson($this->url($source, '/sessions/'.$session.'/closePreview'))->assertOk()->json('data.expected_amount'));
+            $this->assertMoney(10300, $this->getJson($this->url($source, '/sessions/'.$session.'/close-preview'))->assertOk()->json('data.expected_amount'));
             $before = $this->snapshot();
             $this->patchJson($this->url($source, '/'.$refs['history_register_id'].'/movements/expenses/'.$expense.'/cancel'), [])->assertNotFound();
             $this->patchJson($this->url($source, $prefix.'/movements/expenses/'.$refs['global_expense_id'].'/cancel'), [])->assertNotFound();
             $this->assertSame($before, $this->snapshot());
             $this->patchJson($this->url($source, $prefix.'/movements/expenses/'.$expense.'/cancel'), [])->assertOk()->assertJsonPath('data.status', 'canceled');
             $this->assertMoney(11550, $this->getJson($summaryUrl)->assertOk()->json('data.totals.expected'));
-            $this->assertMoney(11550, $this->getJson($this->url($source, '/sessions/'.$session.'/closePreview'))->assertOk()->json('data.expected_amount'));
+            $this->assertMoney(11550, $this->getJson($this->url($source, '/sessions/'.$session.'/close-preview'))->assertOk()->json('data.expected_amount'));
             $csv = $this->get($this->url($source, $prefix.'/movements/export').'?'.http_build_query(['filter' => ['movement_type' => 'income', 'date_from' => now()->toDateString(), 'date_to' => now()->toDateString()]]))->assertOk()->streamedContent();
             $rows = $this->csvRows($csv);
             $this->assertCount(2, $rows);
@@ -217,7 +217,7 @@ final class CashRegisterDetailTenantTest extends TestCase {
     private function url(string $source, string $suffix): string {
         auth('web')->forgetUser();
 
-        return$this->fixture->url($source, '/cashRegisters'.$suffix);
+        return$this->fixture->url($source, '/cash-registers'.$suffix);
     }
     private function snapshot(): array {
         $rows = [];

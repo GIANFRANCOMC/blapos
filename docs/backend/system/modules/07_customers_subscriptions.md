@@ -45,8 +45,8 @@ El listado permite ordenar por fecha de inicio con la opción **Ordenado por**. 
 
 - `company_settings.subscriptions.overlap_policy` define `block` o `allow` por empresa.
 - `force=true` es una excepción explícita enviada por una operación autorizada; nunca es el valor por defecto.
-- `POST /tracking_subscriptions/{id}/renew` crea una nueva membresía manual y conserva `renewed_from_id`.
-- `POST /tracking_subscriptions/manual` crea una membresía manual inicial sin generar venta.
+- `POST /tracking-subscriptions/{id}/renew` crea una nueva membresía manual y conserva `renewed_from_id`.
+- `POST /tracking-subscriptions/manual` crea una membresía manual inicial sin generar venta.
 - El alta manual puede tomar una membresía del catálogo como referencia de duración, pero siempre guarda una membresía real en `subscriptions`.
 - Si el cliente tiene correo y se solicita, el alta manual registra un `subscription_emails` de tipo `SubscriptionWelcome` para enviar agradecimiento por membresía mediante el proceso existente de notificaciones.
 - `company_settings.subscriptions.send_welcome_email_on_sale` permite registrar el mismo correo de agradecimiento cuando la membresía nace desde una venta.
@@ -63,5 +63,5 @@ El listado permite ordenar por fecha de inicio con la opción **Ordenado por**. 
 - La modal de detalle permite renovar una membresia activa con fecha inicial, fecha final, limite diario opcional y observacion.
 - El listado permite agregar una membresía manual con sucursal, cliente, plan opcional, fechas, límite diario y opción de correo de agradecimiento.
 - El listado y el historial del cliente muestran el tiempo restante junto a la fecha de finalización: verde si está holgado, amarillo si vence pronto y rojo si ya venció.
-- La renovacion usa `POST /tracking_subscriptions/{id}/renew` y deja que el backend bloquee solapamientos segun `company_settings.subscriptions.overlap_policy`.
+- La renovacion usa `POST /tracking-subscriptions/{id}/renew` y deja que el backend bloquee solapamientos segun `company_settings.subscriptions.overlap_policy`.
 - Los mensajes del flujo explican que una membresia superpuesta sera bloqueada para evitar vigencias ambiguas.

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\{Route};
 $entity = "stocks_management";
 
 Route::get("", [StockManagementController::class, "index"])->name("$entity.index");
-Route::get("/initParams", [StockManagementController::class, "initParams"])->name("$entity.initParams");
+Route::get("/init-params", [StockManagementController::class, "initParams"])->name("$entity.initParams");
 Route::get("/list", [StockManagementController::class, "list"])->name("$entity.list");
 Route::get("/summary", [StockManagementController::class, "summary"])->name("$entity.summary");
 Route::get("/movements", [StockManagementController::class, "movements"])->name("$entity.movements");

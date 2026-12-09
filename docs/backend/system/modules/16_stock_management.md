@@ -2,7 +2,7 @@
 
 ## Propósito
 
-Controla las existencias de productos por almacén y conserva la trazabilidad de cada variación. Los cinco submódulos tienen páginas y URL propias bajo `/inventory`; los nombres de ruta `stocks_management.*` se conservan para respetar permisos y favoritos existentes. El prefijo `/stocks_management` queda reservado a las consultas y operaciones API.
+Controla las existencias de productos por almacén y conserva la trazabilidad de cada variación. Los cinco submódulos tienen páginas y URL propias bajo `/inventory`; los nombres de ruta `stocks_management.*` se conservan para respetar permisos y favoritos existentes. El prefijo `/stocks-management` queda reservado a las consultas y operaciones API.
 
 El módulo separa dos conceptos:
 
@@ -209,11 +209,11 @@ El flujo se centraliza en InventoryTransferService. Crear una cabecera no implic
 
 #### Endpoints y permisos
 
-- GET /stocks_management/transfers pagina cabeceras (10 por defecto). Listado, detalle, PDF y Excel respetan los almacenes accesibles.
-- POST /stocks_management/transfers registra Por enviar o registra y envía si se eligió En tránsito; requiere permiso de crear y acceso a ambos almacenes.
-- PATCH /stocks_management/transfers/{id}/status solo admite confirmar envío o cancelar, con expected_version. Requiere permiso operate y acceso al origen. Solo se cancela Por enviar.
-- POST /stocks_management/transfers/{id}/receipts confirma una recepción. Requiere operate y acceso al destino; el operador receptor no necesita acceso al origen.
-- POST /stocks_management/transfers/{id}/resolutions resuelve cantidades pendientes por return o loss, con motivo. Requiere operate y acceso a ambos almacenes.
+- GET /stocks-management/transfers pagina cabeceras (10 por defecto). Listado, detalle, PDF y Excel respetan los almacenes accesibles.
+- POST /stocks-management/transfers registra Por enviar o registra y envía si se eligió En tránsito; requiere permiso de crear y acceso a ambos almacenes.
+- PATCH /stocks-management/transfers/{id}/status solo admite confirmar envío o cancelar, con expected_version. Requiere permiso operate y acceso al origen. Solo se cancela Por enviar.
+- POST /stocks-management/transfers/{id}/receipts confirma una recepción. Requiere operate y acceso al destino; el operador receptor no necesita acceso al origen.
+- POST /stocks-management/transfers/{id}/resolutions resuelve cantidades pendientes por return o loss, con motivo. Requiere operate y acceso a ambos almacenes.
 - El detalle devuelve can_dispatch, can_cancel, can_receive y can_resolve calculados en servidor. La autorización se verifica nuevamente al ejecutar cada acción y se mantiene al reintentar una operación ya confirmada.
 
 #### Presentación y reportes
@@ -317,7 +317,7 @@ El módulo Compras está conectado. Crear el documento no cambia existencias; ca
 ## Estado de mejoras
 
 - Una alerta actual requiere atención cuando el stock es menor o igual a cero, haya o no mínimo configurado, o cuando el mínimo es positivo y el stock lo alcanza o queda por debajo. Esta regla coincide con Agotado y Stock bajo del listado general. Los movimientos abren/actualizan `inventory_stock_alerts` con esa misma condición y resuelven la alerta al recuperar stock saludable.
-- `GET /stocks_management/alerts` consulta las alertas actuales por almacén directamente desde productos y existencias activas, sin depender de que haya un registro histórico. Incluye productos sin fila de inventario (cantidad y mínimo cero, como en el listado general) y evita duplicados aunque existan varias alertas guardadas del mismo producto. `status=resolved` conserva la consulta del historial resuelto. Consultar las alertas actuales no crea filas, no modifica stock y no envía correos.
+- `GET /stocks-management/alerts` consulta las alertas actuales por almacén directamente desde productos y existencias activas, sin depender de que haya un registro histórico. Incluye productos sin fila de inventario (cantidad y mínimo cero, como en el listado general) y evita duplicados aunque existan varias alertas guardadas del mismo producto. `status=resolved` conserva la consulta del historial resuelto. Consultar las alertas actuales no crea filas, no modifica stock y no envía correos.
 - **Ver alertas** consulta el almacén aplicado y abre una modal XL con filtros de producto y mínimo. El loader de SweetAlert precede a la apertura. Dentro de la modal, la búsqueda y la paginación usan un indicador local. Las descargas PDF y Excel toman los filtros aplicados y se habilitan cuando hay resultados. La tabla usa una sola cabecera fija y el paginador queda fuera del área de registros. Si no existe fecha histórica de detección, la tabla y los reportes muestran «—».
 - **Diferencia** en Control de stock y en la modal de alertas es `Stock actual − Stock mínimo`, con signo y abreviatura de unidad. Positiva se muestra en verde, negativa en rojo y cero en tono neutro. Se reutiliza el mismo componente y precisión visual en ambas tablas; no altera el estado del stock ni los datos persistidos.
 - **Estado del stock** usa una etiqueta FG centrada. Rojo indica **Agotado**, amarillo **Stock bajo** y verde **Stock saludable**. El filtro y la exportación conservan esos nombres.
@@ -332,7 +332,7 @@ El módulo Compras está conectado. Crear el documento no cambia existencias; ca
 - El pie muestra el número de filas visibles y la navegación por cursor cuando corresponde. Durante las consultas se ocultan ambos.
 - El filtro **Stock mínimo** ofrece **Todos los productos**, **Con mínimo configurado** (`mínimo > 0`) y **Sin mínimo configurado** (`mínimo ≤ 0`). Se aplica en la consulta antes de paginar y también al exportar; no cambia el cálculo de **Estado del stock**.
 - La tabla y las exportaciones PDF y Excel comparten una consulta plana con existencias activas agregadas por producto y almacén. Los filtros se aplican antes de recorrer la página o generar el archivo. PDF y Excel incluyen todos los resultados de la búsqueda aplicada.
-- **Descargar PDF** y **Descargar Excel** comparten `GET /stocks_management/alerts/export?warehouse_id=...&export=pdf|excel`. La consulta y las descargas aceptan `minimum_status=configured|unconfigured` o vacío para todos: configurado implica el mínimo actual mayor que cero; sin configurar implica menor o igual a cero. El servidor valida el valor y aplica la misma condición antes de paginar, contar o exportar. La descarga requiere permisos de vista/exportación y acceso al almacén. Se solicita como archivo sin navegar fuera de la modal, muestra el Swal de carga y notifica errores en la misma pantalla.
+- **Descargar PDF** y **Descargar Excel** comparten `GET /stocks-management/alerts/export?warehouse_id=...&export=pdf|excel`. La consulta y las descargas aceptan `minimum_status=configured|unconfigured` o vacío para todos: configurado implica el mínimo actual mayor que cero; sin configurar implica menor o igual a cero. El servidor valida el valor y aplica la misma condición antes de paginar, contar o exportar. La descarga requiere permisos de vista/exportación y acceso al almacén. Se solicita como archivo sin navegar fuera de la modal, muestra el Swal de carga y notifica errores en la misma pantalla.
 - Los reportes consultan filas planas con los códigos, cantidades y abreviatura necesarios, sin hidratar todos los modelos ni ejecutar sus accessors. El PDF dibuja las filas directamente sobre el lienzo, con cabecera repetida y páginas numeradas, sin construir una tabla HTML gigante; recorre el resultado con cursor. El Excel usa `FromQuery`. Ninguno carga el reporte durante la carga inicial de Control de stock.
 - `inventory_guides` e `inventory_guide_items` respaldan guías confirmadas de entrada/salida; cada detalle genera su movimiento inmutable.
 - Cantidades, saldos y movimientos usan los decimales configurados para la empresa. Los filtros de estado y mínimo comparan los valores redondeados que muestra la tabla. Excel y PDF usan la misma precisión.

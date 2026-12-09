@@ -5,7 +5,7 @@ import {parse} from "@babel/parser";
 import {parse as parseSfc} from "@vue/compiler-sfc";
 import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
 import {
-    centralErrorContext, emptyErrorFilters, normalizeErrorFilters, errorLocationState, errorLocationUrl,
+    centralErrorContext, emptyErrorFilters, normalizeErrorFilters, errorEndpoint, errorLocationState, errorLocationUrl,
     resolvePlatformPage, ensureErrorResponse, isExpiredPlatformSession,
     errorQueryMessage, errorReferenceFrom, formatErrorDate, copyErrorReference
 } from "../../resources/js/Platform/httpErrors.js";
@@ -28,11 +28,24 @@ function loadPageWith(api) {
 }
 
 test("navegar entre lista, detalle y errores usa el pathname sin restaurar un tenant inicial obsoleto", () => {
-    const routes = {tenants: "https://platform.blapos.test/tenants", httpErrors: "https://platform.blapos.test/httpErrors"};
+    const routes = {
+        tenants: "https://platform.blapos.test/tenants",
+        httpErrors: "https://platform.blapos.test/http-errors",
+        legacyHttpErrors: "https://platform.blapos.test/httpErrors"
+    };
     assert.deepEqual(resolvePlatformPage(`/tenants/${tenantA.id}`, routes), {section: "tenants", tenantId: tenantA.id});
     assert.deepEqual(resolvePlatformPage("/tenants", routes), {section: "tenants", tenantId: null});
+    assert.deepEqual(resolvePlatformPage("/http-errors", routes), {section: "httpErrors", tenantId: null});
     assert.deepEqual(resolvePlatformPage("/httpErrors", routes), {section: "httpErrors", tenantId: null});
     assert.deepEqual(resolvePlatformPage("/tenants/%invalid", routes), {section: "tenants", tenantId: null});
+});
+
+test("el listado toma las URLs de consulta de la configuración de Platform", () => {
+    const centralApi = "/api/http-errors";
+    const tenantErrorApi = "/api/tenants/__tenant__/eventos";
+
+    assert.equal(errorEndpoint(centralErrorContext(), centralApi, tenantErrorApi), centralApi);
+    assert.equal(errorEndpoint(tenantA, centralApi, tenantErrorApi), `/api/tenants/${tenantA.id}/eventos`);
 });
 
 test("la referencia antigua no recibe un rango de fechas implícito al abrir su enlace", () => {
@@ -64,9 +77,9 @@ test("un enlace con UUID de tenant en mayúsculas conserva su identidad canónic
 test("la URL de cursor conserva filtros aplicados, codifica el token y no modifica el borrador", () => {
     const draft = {uuid: ` ${errorUuid.toUpperCase()} `, code: " 503 ", date_from: "2026-11-01", date_to: "2026-12-01", per_page: 50};
     const applied = normalizeErrorFilters(draft);
-    const target = errorLocationUrl("https://platform.blapos.test/httpErrors", tenantA, applied, "opaque+/=token");
+    const target = errorLocationUrl("https://platform.blapos.test/http-errors", tenantA, applied, "opaque+/=token");
     const url = new URL(target, "https://platform.blapos.test");
-    assert.equal(url.pathname, "/httpErrors");
+    assert.equal(url.pathname, "/http-errors");
     assert.equal(url.searchParams.get("tenant"), tenantA.id);
     assert.equal(url.searchParams.get("uuid"), errorUuid);
     assert.equal(url.searchParams.get("code"), "503");
@@ -75,17 +88,17 @@ test("la URL de cursor conserva filtros aplicados, codifica el token y no modifi
     assert.equal(url.searchParams.get("per_page"), "50");
     assert.equal(url.searchParams.get("cursor"), "opaque+/=token");
     assert.equal(draft.uuid, ` ${errorUuid.toUpperCase()} `);
-    assert.equal(new URL(errorLocationUrl("/httpErrors", centralErrorContext(), emptyErrorFilters()), "https://platform.blapos.test").search, "");
+    assert.equal(new URL(errorLocationUrl("/http-errors", centralErrorContext(), emptyErrorFilters()), "https://platform.blapos.test").search, "");
 });
 
 test("las URLs restauran el orden ascendente y conservan las referencias anteriores con el orden predeterminado", () => {
     const olderFirst = {code: "503", sort_direction: "asc"};
-    const link = errorLocationUrl("/httpErrors", tenantA, olderFirst, "older-first-cursor");
+    const link = errorLocationUrl("/http-errors", tenantA, olderFirst, "older-first-cursor");
     const url = new URL(link, "https://platform.blapos.test");
     assert.equal(url.searchParams.get("sort_direction"), "asc");
     assert.deepEqual(errorLocationState(url).filters, {...emptyErrorFilters(), ...olderFirst});
     assert.equal(errorLocationState(url).cursor, "older-first-cursor");
-    assert.equal(errorLocationUrl("/httpErrors", centralErrorContext(), {sort_direction: "desc"}), "/httpErrors");
+    assert.equal(errorLocationUrl("/http-errors", centralErrorContext(), {sort_direction: "desc"}), "/http-errors");
     assert.deepEqual(normalizeErrorFilters({sort_direction: "unknown"}), emptyErrorFilters());
 });
 
@@ -103,11 +116,11 @@ test("cambiar de origen o desmontar invalida cualquier respuesta anterior", () =
 
 test("una consulta anterior no cambia los resultados ni el indicador del nuevo origen", async () => {
     const requests = [];
-    const fixture = {context: tenantA, appliedFilters: {code: "500"}, endpoint: "/api/tenants/a/httpErrors", pageRequest: createLatestRequest()};
+    const fixture = {context: tenantA, appliedFilters: {code: "500"}, endpoint: "/api/tenants/a/http-errors", pageRequest: createLatestRequest()};
     const loadPage = loadPageWith({get: (url, options) => new Promise(resolve => requests.push({url, ...options, resolve}))});
     const previous = loadPage.call(fixture, "previous", false);
     fixture.context = tenantB;
-    fixture.endpoint = "/api/tenants/b/httpErrors";
+    fixture.endpoint = "/api/tenants/b/http-errors";
     const current = loadPage.call(fixture, null, false);
     assert.equal(requests[0].signal.aborted, true);
     assert.deepEqual(requests[1].params, {code: "500", cursor: undefined});

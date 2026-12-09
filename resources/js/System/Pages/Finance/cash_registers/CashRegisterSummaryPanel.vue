@@ -53,7 +53,7 @@ let sequence = 0;
 export default {
     name: 'CashRegisterSummaryPanel', inheritAttrs: false,
     components: {FgField, FgSelect, FgButton, SearchButton, FgListLoading, FgEmptyState, SearchInput, ListOrderSelect, RecordListSection, RecordListStateRow, ResponsiveTable},
-    props: {registerId: {type: [String, Number], required: true}, baseRoute: {type: String, default: '/cashRegisters'}, active: Boolean},
+    props: {registerId: {type: [String, Number], required: true}, baseRoute: {type: String, default: '/cash-registers'}, active: Boolean},
     data() {return {idPrefix: `cash-summary-${++sequence}`, initialized: false, dirty: false, interrupted: false, optionsReady: false, optionsLoading: false, options: {statuses: [], paymentMethods: []}, draft: emptyCashHistoryFilters(), applied: emptyCashHistoryFilters(), filterErrors: {}, summary: emptyCashSummary(), sortDirection: 'asc', loading: false, error: '', request: createLatestRequest(), optionsRequest: createLatestRequest()};},
     computed: {
         paymentOptions() {return [{id: null, label: 'Todos los métodos'}, ...this.options.paymentMethods.map(method => ({id: method.id, label: method.name}))];},

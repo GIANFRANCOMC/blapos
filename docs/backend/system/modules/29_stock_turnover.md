@@ -25,7 +25,7 @@ Los campos de fechas usan `AnalyticsPeriodFields`, el mismo componente de [Rendi
 | Método | Ruta | Uso |
 | --- | --- | --- |
 | GET | `/analytics/stock-turnover` | Abre el informe. |
-| GET | `/analytics/stock-turnover/initParams` | Devuelve el periodo inicial y las ubicaciones permitidas. |
+| GET | `/analytics/stock-turnover/init-params` | Devuelve el periodo inicial y las ubicaciones permitidas. |
 | GET | `/analytics/stock-turnover/list` | Devuelve cantidades y estado por producto y almacén. |
 
 Las tres rutas requieren el módulo habilitado y permiso `view` para `analytics.stock_turnover_replenishment.index`. La consulta usa la conexión activa del tenant y aplica la intersección de los permisos de sucursal y almacén, incluso cuando el filtro dice «Todos». Una ubicación fuera del alcance devuelve 403. Una combinación de sucursal y almacén que no corresponde devuelve 422 si ambas ubicaciones son accesibles.

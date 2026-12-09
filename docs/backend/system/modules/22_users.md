@@ -10,7 +10,9 @@ Administra usuarios internos, perfiles, alcance operativo y seguridad de acceso 
 
 El alta y la edición aplican el contrato del FormRequest en los campos de texto y el tipo de documento determina la longitud de su número. El cambio de contraseña tiene su propia regla de longitud y composición. La importación muestra el límite de filas y comprueba el tamaño del archivo antes de enviarlo.
 
-El directorio y el Excel usan el mismo filtro aplicado y orden global por nombre. El historial de acceso ordena por fecha antes de paginar y conserva los filtros de evento, resultado y periodo de la última búsqueda.
+El directorio y el Excel usan la misma búsqueda aplicada, el filtro **Estado** y el orden global por nombre. **Todos los estados** es el valor inicial. Para filtrar, elige **Activo**, **Inactivo** o **Bloqueado** y pulsa **Buscar**. **Limpiar filtros** restaura el directorio completo. Al ordenar o avanzar y retroceder con los cursores se conserva el estado aplicado. Las rutas `users.list` y `users.export` reciben `status` con los códigos `active`, `inactive` o `blocked`. Omitirlo incluye todos los estados y un código inválido responde `422` en `errors.status`.
+
+El historial de acceso ordena por fecha antes de paginar y conserva los filtros de evento, resultado y periodo de la última búsqueda.
 
 ## Archivos
 

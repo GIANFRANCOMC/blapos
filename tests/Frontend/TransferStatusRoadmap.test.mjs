@@ -65,7 +65,7 @@ test("Descargar PDF de un traslado confirma el archivo y devuelve el foco al bot
     const options = detailComponent({
         Requests: {
             async download(request) {
-                assert.deepEqual(request, {route: "/stocks_management/transfers/7/print", fileName: "traslado.pdf", expectedFormat: "PDF"});
+                assert.deepEqual(request, {route: "/stocks-management/transfers/7/print", fileName: "traslado.pdf", expectedFormat: "PDF"});
                 events.push("download");
                 return {bool: true};
             }
@@ -79,7 +79,7 @@ test("Descargar PDF de un traslado confirma el archivo y devuelve el foco al bot
             }
         }
     });
-    const vm = {...options.data(), pdfUrl: "/stocks_management/transfers/7/print", $nextTick: callback => callback()};
+    const vm = {...options.data(), pdfUrl: "/stocks-management/transfers/7/print", $nextTick: callback => callback()};
     const opener = {isConnected: true, focus(options) { assert.equal(options.preventScroll, true); events.push("focus"); }};
     const pending = options.methods.downloadPdf.call(vm, opener);
     await Promise.resolve();

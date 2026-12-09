@@ -154,21 +154,21 @@ final class PlatformHttpErrorsTest extends TestCase {
     public function test_only_an_active_unrevoked_platform_session_can_consult_errors(): void {
 
         $this->record('central');
-        $url = '/api/httpErrors?'.http_build_query(['code' => 100, 'date_from' => 'invalid']);
+        $url = '/api/http-errors?'.http_build_query(['code' => 100, 'date_from' => 'invalid']);
         $this->request($url, null)->assertRedirect('http://app.blapos.test/login');
         $this->assertSame([], $this->factory->databases);
         $this->assertSame([], array_values(array_filter($this->queries, static fn($sql) => str_contains($sql, 'tenant_databases') || str_contains($sql, 'http_exceptions'))));
         // A tenant-style session with the same numerical ID grants no platform authority.
         $this->withSession(['user_id' => $this->actor->id, '_user_session_version' => 1]);
-        $this->request('/api/httpErrors', null)->assertRedirect('http://app.blapos.test/login');
+        $this->request('/api/http-errors', null)->assertRedirect('http://app.blapos.test/login');
         $this->assertSame([], $this->factory->databases);
         $this->actor->forceFill(['status' => 'inactive'])->save();
-        $this->request('/api/httpErrors')->assertRedirect('http://app.blapos.test/login');
+        $this->request('/api/http-errors')->assertRedirect('http://app.blapos.test/login');
         $this->assertSame([], $this->factory->databases);
         $this->actor->forceFill(['status' => 'active', 'session_version' => 2])->save();
-        $this->request('/api/httpErrors', $this->actor, 1)->assertRedirect('http://app.blapos.test/login');
+        $this->request('/api/http-errors', $this->actor, 1)->assertRedirect('http://app.blapos.test/login');
         $this->assertSame([], $this->factory->databases);
-        $this->request('/api/httpErrors', $this->actor, 2)->assertOk()->assertJsonCount(1, 'data');
+        $this->request('/api/http-errors', $this->actor, 2)->assertOk()->assertJsonCount(1, 'data');
 
     }
 
@@ -178,7 +178,7 @@ final class PlatformHttpErrorsTest extends TestCase {
         $this->record('central', ['uuid' => $uuid, 'status' => 400]);
         $this->record('a', ['uuid' => $uuid, 'status' => 500]);
         $this->record('b', ['uuid' => $uuid, 'status' => 403]);
-        $this->request('/api/httpErrors')->assertOk()->assertJsonPath('context.type', 'central')->assertJsonPath('data.0.status', 400)->assertJsonCount(1, 'data');
+        $this->request('/api/http-errors')->assertOk()->assertJsonPath('context.type', 'central')->assertJsonPath('data.0.status', 400)->assertJsonCount(1, 'data');
         $this->request($this->tenantUrl($this->tenantA))->assertOk()->assertJsonPath('context.id', $this->tenantA->public_id)->assertJsonPath('data.0.status', 500)->assertJsonCount(1, 'data');
         $this->request($this->tenantUrl($this->tenantB))->assertOk()->assertJsonPath('context.id', $this->tenantB->public_id)->assertJsonPath('data.0.status', 403)->assertJsonCount(1, 'data');
         $this->assertSame([$this->databases['central'], $this->databases['a'], $this->databases['b']], $this->factory->databases);
@@ -191,7 +191,7 @@ final class PlatformHttpErrorsTest extends TestCase {
         $this->withoutMiddleware(InitializeTenantExecutionContext::class);
         $systemUser = (new User)->setRawAttributes(['id' => $this->actor->id, 'status' => 'active', 'session_version' => 1], true);
         $this->actingAs($systemUser, 'web');
-        $this->request('/api/httpErrors', null)->assertRedirect('http://app.blapos.test/login');
+        $this->request('/api/http-errors', null)->assertRedirect('http://app.blapos.test/login');
         $this->assertSame([], $this->factory->databases);
 
     }
@@ -201,25 +201,25 @@ final class PlatformHttpErrorsTest extends TestCase {
         // Domain routing is exercised independently of provisioning the tenant's unrelated business schema.
         $this->withoutMiddleware(ResolveTenant::class);
         $this->withSession(['platform_user_id' => $this->actor->id, 'platform_session_version' => $this->actor->session_version]);
-        $this->getJson('http://alpha.blapos.test/api/httpErrors')->assertNotFound();
+        $this->getJson('http://alpha.blapos.test/api/http-errors')->assertNotFound();
         $this->assertSame([], $this->factory->databases);
 
     }
 
     public function test_tenant_options_are_small_paginated_metadata_and_escape_search_wildcards(): void {
 
-        $first = $this->request('/api/httpErrors/tenantOptions?per_page=1')->assertOk()->assertJsonCount(1, 'data');
+        $first = $this->request('/api/http-errors/tenant-options?per_page=1')->assertOk()->assertJsonCount(1, 'data');
         $first->assertJsonPath('data.0.id', $this->tenantA->public_id)->assertJsonPath('data.0.label', 'alpha');
-        $second = $this->request('/api/httpErrors/tenantOptions?'.http_build_query(['per_page' => 1, 'cursor' => $first->json('meta.next_cursor')]))->assertOk()->assertJsonCount(1, 'data');
+        $second = $this->request('/api/http-errors/tenant-options?'.http_build_query(['per_page' => 1, 'cursor' => $first->json('meta.next_cursor')]))->assertOk()->assertJsonCount(1, 'data');
         $second->assertJsonPath('data.0.id', $this->tenantB->public_id)->assertJsonPath('data.0.status', 'suspended');
         $this->assertNull($second->json('meta.next_cursor'));
         $keys = array_keys($first->json('data.0'));
         sort($keys);
         $this->assertSame(['id', 'label', 'status'], $keys);
         $first->assertJsonMissingPath('meta.total');
-        $this->request('/api/httpErrors/tenantOptions?q=%25')->assertOk()->assertJsonCount(0, 'data');
-        $this->request('/api/httpErrors/tenantOptions?q='.$this->tenantB->public_id)->assertOk()->assertJsonPath('data.0.id', $this->tenantB->public_id)->assertJsonCount(1, 'data');
-        $this->request('/api/httpErrors/tenantOptions?'.http_build_query(['per_page' => 1, 'q' => 'b', 'cursor' => $first->json('meta.next_cursor')]))->assertUnprocessable()->assertJsonValidationErrors('cursor');
+        $this->request('/api/http-errors/tenant-options?q=%25')->assertOk()->assertJsonCount(0, 'data');
+        $this->request('/api/http-errors/tenant-options?q='.$this->tenantB->public_id)->assertOk()->assertJsonPath('data.0.id', $this->tenantB->public_id)->assertJsonCount(1, 'data');
+        $this->request('/api/http-errors/tenant-options?'.http_build_query(['per_page' => 1, 'q' => 'b', 'cursor' => $first->json('meta.next_cursor')]))->assertUnprocessable()->assertJsonValidationErrors('cursor');
         $this->assertSame([], $this->factory->databases);
 
     }
@@ -317,7 +317,7 @@ final class PlatformHttpErrorsTest extends TestCase {
 
         foreach($mutations as $mutation) $this->request($url.'?'.http_build_query(array_replace($filter, ['cursor' => $token], $mutation)))->assertUnprocessable()->assertJsonValidationErrors('cursor');
         $this->request($this->tenantUrl($this->tenantB).'?'.http_build_query($filter + ['cursor' => $token]))->assertUnprocessable()->assertJsonValidationErrors('cursor');
-        $this->request('/api/httpErrors?'.http_build_query($filter + ['cursor' => $token]))->assertUnprocessable()->assertJsonValidationErrors('cursor');
+        $this->request('/api/http-errors?'.http_build_query($filter + ['cursor' => $token]))->assertUnprocessable()->assertJsonValidationErrors('cursor');
         $this->request($url.'?'.http_build_query($filter + ['cursor' => $token]), $this->otherActor)->assertUnprocessable()->assertJsonValidationErrors('cursor');
         $this->actor->forceFill(['session_version' => 3])->save();
         $this->request($url.'?'.http_build_query($filter + ['cursor' => $token]), $this->actor, 3)->assertUnprocessable()->assertJsonValidationErrors('cursor');
@@ -330,9 +330,9 @@ final class PlatformHttpErrorsTest extends TestCase {
             ['uuid' => 'not-a-uuid'], ['code' => 399], ['code' => 600], ['code' => '500 OR 1=1'],
             ['date_from' => '2026-02-30'], ['date_from' => '2026-12-02', 'date_to' => '2026-12-01'],
             ['per_page' => 0], ['per_page' => 51], ['sort_direction' => 'unknown'], ['cursor' => str_repeat('a', 4097)],
-        ] as $filter) $this->request('/api/httpErrors?'.http_build_query($filter))->assertUnprocessable();
-        $this->request('/api/tenants/'.Str::uuid().'/httpErrors')->assertNotFound();
-        $this->request('/api/tenants/not-a-uuid/httpErrors')->assertNotFound();
+        ] as $filter) $this->request('/api/http-errors?'.http_build_query($filter))->assertUnprocessable();
+        $this->request('/api/tenants/'.Str::uuid().'/http-errors')->assertNotFound();
+        $this->request('/api/tenants/not-a-uuid/http-errors')->assertNotFound();
         $this->assertSame([], $this->factory->databases);
 
     }
@@ -385,11 +385,11 @@ final class PlatformHttpErrorsTest extends TestCase {
         foreach($forged as $field => $value) {
 
             $query = http_build_query([$field => $value]);
-            $this->request('/api/httpErrors?'.$query, null)->assertRedirect('http://app.blapos.test/login');
-            $this->request('/api/httpErrors?'.$query)->assertUnprocessable();
+            $this->request('/api/http-errors?'.$query, null)->assertRedirect('http://app.blapos.test/login');
+            $this->request('/api/http-errors?'.$query)->assertUnprocessable();
             $this->request($this->tenantUrl($this->tenantA).'?'.$query)->assertUnprocessable();
 
-            if($field !== 'tenant') $this->request('/api/httpErrors/tenantOptions?'.$query)->assertUnprocessable();
+            if($field !== 'tenant') $this->request('/api/http-errors/tenant-options?'.$query)->assertUnprocessable();
 
         }
 
@@ -422,11 +422,7 @@ final class PlatformHttpErrorsTest extends TestCase {
         $probe = new PlatformHttpErrorContextProbe($this->tenantA);
         $this->app->instance(PlatformHttpErrorContextProbe::class, $probe);
 
-        foreach(app('router')->getRoutes() as $route) {
-
-            if(str_contains($route->uri(), 'httpErrors')) $route->middleware(PlatformHttpErrorContextProbe::class);
-
-        }
+        app('router')->getRoutes()->getByName('platform.api.tenants.httpErrors.index')->middleware(PlatformHttpErrorContextProbe::class);
 
         $this->request($this->tenantUrl($this->tenantB))->assertOk()->assertJsonCount(1, 'data');
         $this->assertNotEmpty($probe->before);
@@ -459,7 +455,7 @@ final class PlatformHttpErrorsTest extends TestCase {
 
     private function tenantUrl(TenantDatabase $tenant): string {
 
-        return '/api/tenants/'.$tenant->public_id.'/httpErrors';
+        return '/api/tenants/'.$tenant->public_id.'/http-errors';
 
     }
 

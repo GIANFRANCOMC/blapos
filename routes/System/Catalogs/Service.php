@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\{Route};
 $entity = "services";
 
 Route::get("", [ServiceController::class, "index"])->name("$entity.index");
-Route::get("/initParams", [ServiceController::class, "initParams"])->name("$entity.initParams");
+Route::get("/init-params", [ServiceController::class, "initParams"])->name("$entity.initParams");
 Route::get("/list", [ServiceController::class, "list"])->name("$entity.list");
 Route::get("/export", [ServiceController::class, "export"])->name("$entity.export");
 Route::get("/import", [ServiceController::class, "importTemplate"])->name("$entity.import.template");

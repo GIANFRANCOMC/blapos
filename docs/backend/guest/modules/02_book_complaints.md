@@ -15,7 +15,7 @@ Permite que un visitante registre quejas, reclamos o sugerencias sin iniciar ses
 - Registra estado inicial en `book_complaint_status_histories`.
 - Admite hasta 5 adjuntos PDF, JPG o PNG. El máximo por archivo proviene de la configuración vigente de la empresa.
 - Guarda adjuntos en disco privado dentro del directorio tenant; si falla la transacción, elimina archivos escritos.
-- `GET /{company_slug}/book_complaints/status/{trackingCode}` expone únicamente código, tipo, estado, respuesta pública y fechas.
+- `GET /{company_slug}/book-complaints/status/{trackingCode}` expone únicamente código, tipo, estado, respuesta pública y fechas.
 - La consulta lee el código de seguimiento de su parámetro nombrado. El middleware resuelve la empresa y la consulta se mantiene dentro del tenant activo.
 
 ## UI/UX Implementado

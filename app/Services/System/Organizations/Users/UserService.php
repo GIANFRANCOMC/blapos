@@ -438,7 +438,7 @@ class UserService {
     /**
      * Get paginated list of records with filters
      *
-     * @param  array  $filters Filter parameters (filter_by, word)
+     * @param  array  $filters Filter parameters (filter_by, word, status, sort_direction)
      * @param  int  $perPage Items per page
      */
     public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator|\Illuminate\Contracts\Pagination\CursorPaginator {
@@ -451,6 +451,9 @@ class UserService {
 
         $query = User::query()
             ->with(["identityDocumentType", "role", "branches", "cashRegisters", "warehouses"]);
+
+        $status = $filters["status"] ?? null;
+        if($status !== null && $status !== "") $query->where("status", $status);
 
         // Apply filters
 

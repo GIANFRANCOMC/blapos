@@ -2,10 +2,12 @@
 
 namespace App\Providers;
 
+use App\Support\Routing\{LegacyRouteAliases};
 use Illuminate\Cache\RateLimiting\{Limit};
 use Illuminate\Foundation\Support\Providers\{RouteServiceProvider as ServiceProvider};
 use Illuminate\Http\{Request};
-use Illuminate\Support\Facades\{RateLimiter, Route};
+use Illuminate\Routing\Events\{RouteMatched};
+use Illuminate\Support\Facades\{Event, RateLimiter, Route};
 
 class RouteServiceProvider extends ServiceProvider {
 
@@ -22,6 +24,8 @@ class RouteServiceProvider extends ServiceProvider {
      * Define your route model bindings, pattern filters, and other route configuration.
      */
     public function boot(): void {
+
+        Event::listen(RouteMatched::class, [LegacyRouteAliases::class, "restoreRouteIdentity"]);
 
         RateLimiter::for("api", function(Request $request) {
 
@@ -93,6 +97,8 @@ class RouteServiceProvider extends ServiceProvider {
 
             Route::middleware("web")
                 ->group(base_path("routes/web.php"));
+
+            LegacyRouteAliases::register($this->app["router"]);
 
         });
 

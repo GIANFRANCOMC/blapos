@@ -4,7 +4,7 @@ Los reembolsos de ventas anuladas de restaurante se registran desde su venta, co
 
 ## Ubicación vigente
 
-El primer mundo, **Operaciones y clientes**, contiene un único acceso **Gestión de cajas**. Dentro de `/cashRegisters`, la navegación sin iconos ofrece **Cajas | Movimientos**. El directorio conserva la apertura, el arqueo y el cierre; Movimientos reúne las consultas globales y el registro de movimientos y gastos. No existe una página ni una entrada independiente Gastos varios.
+El primer mundo, **Operaciones y clientes**, contiene un único acceso **Gestión de cajas**. Dentro de `/cash-registers`, la navegación sin iconos ofrece **Cajas | Movimientos**. El directorio conserva la apertura, el arqueo y el cierre; Movimientos reúne las consultas globales y el registro de movimientos y gastos. No existe una página ni una entrada independiente Gastos varios.
 
 La navegación visible se obtiene con `CompanySectionService::getNavigationSections`; `getSections` conserva el catálogo administrativo de permisos. Los módulos internos **102** (Movimientos), **103** (Resumen) y **109** (Gastos) mantienen sus capacidades; incorporarlos a Cajas no amplía los permisos de operación ni de saldo del módulo 100. Sidebar, buscador y favoritos comparten el [mapa de menú](../../patrones/00_menu_order.md). Las migraciones normales y el seeder actualizan el catálogo, sin comandos de replicación ni eliminación de tablas financieras.
 
@@ -18,11 +18,11 @@ Sólo la fuente seleccionada consulta sus registros. Las referencias de Registra
 
 | Consulta | Ruta base global | Contexto |
 | --- | --- | --- |
-| Movimientos de caja | `/cashRegisters/movements` | Libro de caja con filtros de búsqueda, sucursal, caja, tipo, fechas y método de pago. |
-| Gastos | `/cashRegisters/movements/expenses` | Todos los gastos autorizados; filtros de búsqueda, estado, sucursal, fechas y origen Todos / Desde caja / Sin caja. |
-| Detalle de gasto | `/cashRegisters/movements/expenses/{expenseId}` | Consulta exacta del ID autorizado; no busca por referencia. |
+| Movimientos de caja | `/cash-registers/movements` | Libro de caja con filtros de búsqueda, sucursal, caja, tipo, fechas y método de pago. |
+| Gastos | `/cash-registers/movements/expenses` | Todos los gastos autorizados; filtros de búsqueda, estado, sucursal, fechas y origen Todos / Desde caja / Sin caja. |
+| Detalle de gasto | `/cash-registers/movements/expenses/{expenseId}` | Consulta exacta del ID autorizado; no busca por referencia. |
 
-Las bases de Movimientos y Gastos ofrecen `/initParams` y POST de registro; Movimientos también `/export`, y Gastos `/{expenseId}/cancel` para PATCH. Todas las listas reciben `filter.*` y devuelven `bool/data` con cursor de **10 registros**. La URL global de Movimientos es una API JSON interna, no una nueva página Blade ni un informe global adicional.
+Las bases de Movimientos y Gastos ofrecen `/init-params` y POST de registro; Movimientos también `/export`, y Gastos `/{expenseId}/cancel` para PATCH. Todas las listas reciben `filter.*` y devuelven `bool/data` con cursor de **10 registros**. La URL global de Movimientos es una API JSON interna, no una nueva página Blade ni un informe global adicional.
 
 En el libro de caja, `origin_type: misc_expense` distingue **Gasto** de la **Salida** manual; con `109:view`, su enlace abre el detalle mediante `origin_id`. Se conservan importe, fecha, caja, sucursal, responsable, método, categoría, referencia y los textos del gasto disponibles. La asociación no depende de referencias coincidentes. La caja y sucursal globales se identifican junto a la fecha, sin duplicar columnas ni atribuir un gasto sin caja a una caja física.
 
@@ -49,7 +49,7 @@ La acción **Ver ficha** abre `CashRegisterDetailModal.vue`, con identidad fija 
 
 `Shared/SectionNavigation.vue` mantiene el patrón de Clientes: pestañas verticales en escritorio y selector de sección con teclado y retorno de foco en móvil. Cada pestaña conserva sus filtros, cursor y desplazamiento; las modales de registro mantienen ese contexto al abrir, cancelar y confirmar. El retorno del detalle de lectura conserva su recuperación de listado anterior.
 
-Las rutas scoped son `/cashRegisters/{id}/summary`, `/sessions`, `/movements` y `/movements/expenses`, con inicializaciones propias. El path es inmutable: enlaces de cursor, filtros y formularios no pueden sustituir caja, tenant o actor. El detalle scoped usa `/movements/expenses/{expenseId}` y valida pertenencia a esa caja.
+Las rutas scoped son `/cash-registers/{id}/summary`, `/sessions`, `/movements` y `/movements/expenses`, con inicializaciones propias. El path es inmutable: enlaces de cursor, filtros y formularios no pueden sustituir caja, tenant o actor. El detalle scoped usa `/movements/expenses/{expenseId}` y valida pertenencia a esa caja.
 
 Resumen mantiene `103:view`, las cuatro métricas **Fondo inicial, Esperado, Contado en cierres y Diferencia**, sin ayudas repetidas debajo de cada contador. Los importes son strings decimales calculados en servidor. Los filtros inician sin fechas; una ayuda común explica que Desde/Hasta corresponden a apertura y contado/diferencia a cierres. El directorio y la cabecera de ficha sólo muestran saldo con `100:view` y un importe recibido, sin convertir un dato ausente en cero. `100:operate` conserva abrir y cerrar sin conceder saldos de consulta.
 
@@ -91,12 +91,12 @@ Verificación: 48 combinaciones de vistas/estados a 1440, 768, 390 y 320 px con 
 
 | Sección | URL | Vista Vue | Diseño editable: escritorio / móvil |
 | --- | --- | --- | --- |
-| Cajas | `/cashRegisters` | Finance/cash_registers/main.vue | [Escritorio](https://www.figma.com/design/MnBerCeOx38ZKrpF467Eo5?node-id=6-411) · [Móvil](https://www.figma.com/design/MnBerCeOx38ZKrpF467Eo5?node-id=6-500) |
-| Gastos varios | `/cashRegisters/miscExpenses` | Finance/misc_expenses/main.vue | [Escritorio](https://www.figma.com/design/tBEN6oWPlpVRuKHRe3RJI0?node-id=4-434) · [Móvil](https://www.figma.com/design/tBEN6oWPlpVRuKHRe3RJI0?node-id=4-539) |
+| Cajas | `/cash-registers` | Finance/cash_registers/main.vue | [Escritorio](https://www.figma.com/design/MnBerCeOx38ZKrpF467Eo5?node-id=6-411) · [Móvil](https://www.figma.com/design/MnBerCeOx38ZKrpF467Eo5?node-id=6-500) |
+| Gastos varios | `/cash-registers/miscExpenses` | Finance/misc_expenses/main.vue | [Escritorio](https://www.figma.com/design/tBEN6oWPlpVRuKHRe3RJI0?node-id=4-434) · [Móvil](https://www.figma.com/design/tBEN6oWPlpVRuKHRe3RJI0?node-id=4-539) |
 
 Las dos entradas main.js montan su propio main.vue. `cash_registers` contiene el directorio y los paneles scoped; `cash_shared` conserva sólo componentes y helpers con consumidores vigentes. Gastos varios mantiene su flujo global de registro/anulación. Los diseños de [Movimientos independiente](https://www.figma.com/design/kGssWObIM0Oob72skORiz5?node-id=4-442), [Resumen independiente](https://www.figma.com/design/qFKd2hh9ab4ysGKrziLh0y?node-id=4-398) y [Sesiones independiente](https://www.figma.com/design/llsEKeV0GJtiRbskQ3I1ly?node-id=4-407) documentan composiciones anteriores; no representan destinos vigentes.
 
-Las URLs se escriben íntegramente en inglés y los segmentos compuestos mantienen camelCase. Se conservan los identificadores de permisos internos; los apartados retirados no se proyectan como accesos de menú, buscador o favoritos.
+Las URLs se escriben en inglés y los segmentos compuestos usan `kebab-case`. Las pantallas de caja usan `/cash-registers` y conservan los identificadores de permisos internos. Los apartados retirados quedan fuera del menú, buscador y favoritos.
 
 ## Navegación del historial por cursor
 

@@ -28,7 +28,7 @@ const RECORDS_LOADER = () => import("./CashMovementsWorkspace.vue");
 const LOADERS = {summary: SUMMARY_LOADER, history: HISTORY_LOADER, movements: RECORDS_LOADER};
 export default {
     name: "CashRegisterDetailModal", components: {FormModal, LazySection, SectionNavigation}, emits: ['fallback-focus', 'financial-change'],
-    props: {modalId: {type: String, default: 'cashRegisterDetailModal'}, baseRoute: {type: String, default: '/cashRegisters'}, capabilities: {type: Object, default: () => ({})}, movementSources: {type: Object, default: () => ({})}, movementActions: {type: Object, default: () => ({})}, canReadBalances: Boolean},
+    props: {modalId: {type: String, default: 'cashRegisterDetailModal'}, baseRoute: {type: String, default: '/cash-registers'}, capabilities: {type: Object, default: () => ({})}, movementSources: {type: Object, default: () => ({})}, movementActions: {type: Object, default: () => ({})}, canReadBalances: Boolean},
     data() {return {visible: false, isClosing: false, selected: null, opener: null, activeTab: '', visited: {}, scrollPositions: {}, busyTabs: {}};},
     computed: {tabs() {return cashRegisterTabs(this.capabilities);}, loaders() {return LOADERS;}, busy() {return Object.values(this.busyTabs).some(value => value === true);}},
     watch: {capabilities: {deep: true, handler() {this.reconcilePermissions();}}, baseRoute() {if(this.visible) this.dismiss();}, canReadBalances(value) {if(!value && this.selected) {delete this.selected.current_amount; delete this.selected.is_open;}}},

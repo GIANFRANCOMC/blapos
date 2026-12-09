@@ -35,7 +35,7 @@ const person = name => success({first_name: name, last_name: "Flores", second_la
 function harness(get = async () => person("Ana")) {
     const events = [], calls = [];
     const Requests = {
-        config: options => {assert.deepEqual(options, {entity: "helpers", type: "searchDocumentNumber"}); return "/helpers/searchDocumentNumber";},
+        config: options => {assert.deepEqual(options, {entity: "helpers", type: "searchDocumentNumber"}); return "/helpers/search-document-number";},
         get: options => {calls.push(options); return get(options);},
         valid: ({result}) => result?.bool === true && result?.data?.bool === true
     };
@@ -63,7 +63,7 @@ function harness(get = async () => person("Ana")) {
 test("la búsqueda DNI conserva el endpoint y reúne los apellidos sin alterar el documento", async () => {
     const {vm, data, calls} = harness();
     await vm.searchDocumentNumber();
-    assert.deepEqual(calls, [{route: "/helpers/searchDocumentNumber", data: {document_number: "12345678", type: "dni"}}]);
+    assert.deepEqual(calls, [{route: "/helpers/search-document-number", data: {document_number: "12345678", type: "dni"}}]);
     assert.equal(data.name, "Ana Flores Díaz");
     assert.equal(data.document_number, "12345678");
     assert.equal(vm.isSearchingDocument, false);

@@ -80,16 +80,16 @@ final class CashRegisterSummaryTest extends TestCase {
     }
 
     public function test_summary_rejects_pagination_context_overrides_and_cross_panel_permissions_without_loading_other_register_options(): void {
-        $this->getJson($this->path()."/initParams")->assertOk()->assertJsonStructure(["data" => ["paymentMethods", "statuses"]])
+        $this->getJson($this->path()."/init-params")->assertOk()->assertJsonStructure(["data" => ["paymentMethods", "statuses"]])
             ->assertJsonMissingPath("data.registers")->assertJsonMissingPath("data.branches")->assertJsonMissingPath("data.openSession");
         foreach(["cursor" => "foreign-token", "page" => 1, "per_page" => 10] as $key => $value) $this->getJson($this->path()."?".http_build_query([$key => $value]))->assertUnprocessable()->assertJsonValidationErrors($key);
         foreach([["cash_register_id" => $this->other], ["branch_id" => $this->branch], ["company_id" => 1], ["tenant_id" => 1], ["register_id" => $this->other]] as $override) $this->getJson($this->path()."?".http_build_query($override))->assertUnprocessable();
         $this->read(["cash_register_id" => $this->other])->assertUnprocessable();
         $this->read(["date_from" => "2026-12-03", "date_to" => "2026-12-01"])->assertUnprocessable();
-        foreach(["sessions", "movements", "movements/expenses"] as $panel) $this->getJson("/cashRegisters/".$this->register."/".$panel)->assertForbidden();
-        $this->postJson("/cashRegisters", [])->assertStatus(405);
+        foreach(["sessions", "movements", "movements/expenses"] as $panel) $this->getJson("/cash-registers/".$this->register."/".$panel)->assertForbidden();
+        $this->postJson("/cash-registers", [])->assertStatus(405);
         $this->assertFalse(\Illuminate\Support\Facades\Route::has("cash_registers.store"));
-        $this->postJson("/cashRegisters/sessions/open", [])->assertForbidden();
+        $this->postJson("/cash-registers/sessions/open", [])->assertForbidden();
     }
 
     private function read(array $filters) {
@@ -97,7 +97,7 @@ final class CashRegisterSummaryTest extends TestCase {
     }
 
     private function path(): string {
-        return "/cashRegisters/".$this->register."/summary";
+        return "/cash-registers/".$this->register."/summary";
     }
 
     private function seedSession(int $register, string $status, string $date, string $expected): int {

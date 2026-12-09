@@ -67,7 +67,7 @@ test('the branch transport fixes branch/entity IDs in the URL and discards owner
     const form = {...newRestaurantTable(floor), branch_id: 900, company_id: 700, tenant_id: 600, service_station_id: 500, active_session: {id: 1}, position_x: 0, position_y: 0};
     await saveBranchRestaurantLayout(1, 'tables', form, undefined, false, transport);
     await saveBranchRestaurantLayout(1, 'tables', {...form, id: 8}, undefined, true, transport);
-    assert.equal(calls[0][1], '/branches/1/restaurantLayout/tables'); assert.equal(calls[1][1], '/branches/1/restaurantLayout/tables/8/layout');
+    assert.equal(calls[0][1], '/branches/1/restaurant-layout/tables'); assert.equal(calls[1][1], '/branches/1/restaurant-layout/tables/8/layout');
     assert.deepEqual(calls[1][2], {service_floor_id: 3, position_x: 0, position_y: 0, color: TABLE_COLORS[0], shape: 'round'});
     assert.equal(calls[0][2].branch_id, undefined); assert.equal(calls[0][2].active_session, undefined);
     assert.deepEqual(Object.keys(restaurantLayoutPayload('floors', newRestaurantFloor())), ['name', 'code', 'level_number', 'sort_order', 'background_color', 'description', 'status']);

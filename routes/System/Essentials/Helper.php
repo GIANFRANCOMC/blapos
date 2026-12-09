@@ -5,5 +5,5 @@ use Illuminate\Support\Facades\{Route};
 
 $entity = "helpers";
 
-Route::get("/searchDocumentNumber", [HelperController::class, "searchDocumentNumber"])->name("$entity.searchDocumentNumber");
-Route::post("/sendEmail", [HelperController::class, "sendEmail"])->name("$entity.sendEmail");
+Route::get("/search-document-number", [HelperController::class, "searchDocumentNumber"])->name("$entity.searchDocumentNumber");
+Route::post("/send-email", [HelperController::class, "sendEmail"])->name("$entity.sendEmail");

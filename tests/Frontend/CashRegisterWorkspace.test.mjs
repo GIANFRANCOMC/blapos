@@ -58,7 +58,7 @@ function recordComponent(overrides={}){return actual(dir+'CashRegisterRecordsPan
 function records(resource,overrides={}){
  const calls=[],emits=[],read=(operation,result)=>(args,signal)=>{calls.push({operation,args:JSON.parse(JSON.stringify(args)),signal});return overrides[operation]?overrides[operation](args,signal):Promise.resolve(result());};
  const Component={...recordComponent({fetchCashRecordOptions:read('options',options),fetchCashRecordPage:read('page',page),storeCashRecord:read('store',()=>({bool:true,msg:'Registrado'})),cancelCashRecord:read('cancel',()=>({bool:true,msg:'Anulado'})),downloadCashRecords:read('download',()=>null),...overrides.dependencies}),render:overrides.render || (()=>null)};
- const props=Vue.reactive({resource,registerId:7,register:identity(7),baseRoute:'/cashRegisters',active:false,...overrides.props});let vm;
+ const props=Vue.reactive({resource,registerId:7,register:identity(7),baseRoute:'/cash-registers',active:false,...overrides.props});let vm;
  const app=renderer().createApp({render:()=>Vue.h(Component,{...props,ref:value=>{vm=value;},onFinancialChange:()=>emits.push('financial-change'),onBusy:value=>emits.push(['busy',value]),onReturnList:change=>{emits.push('return-list');overrides.returnList?.(change);}})});app.mount({children:[]});
  return {get vm(){return vm;},props,calls,emits,close(){app.unmount();}};
 }
@@ -68,7 +68,7 @@ function summaryComponent(overrides={}){return actual(dir+'CashRegisterSummaryPa
 function summaryPanel(overrides={}){
  const calls=[],request=(operation,value)=>(args,signal)=>{calls.push({operation,args:JSON.parse(JSON.stringify(args)),signal});return overrides[operation]?overrides[operation](args,signal):Promise.resolve(value());};
  const Component={...summaryComponent({fetchCashSummaryOptions:request('options',summaryOptions),fetchCashSummary:request('summary',summaryData)}),render:()=>null};
- const props=Vue.reactive({registerId:7,baseRoute:'/cashRegisters',active:false});let vm;const app=renderer().createApp({render:()=>Vue.h(Component,{...props,ref:value=>{vm=value;}})});app.mount({children:[]});
+ const props=Vue.reactive({registerId:7,baseRoute:'/cash-registers',active:false});let vm;const app=renderer().createApp({render:()=>Vue.h(Component,{...props,ref:value=>{vm=value;}})});app.mount({children:[]});
  return {get vm(){return vm;},props,calls,close(){app.unmount();}};
 }
 function workspace(capabilities={history:true,movements:true,expenses:true}){
@@ -208,7 +208,7 @@ test('Ver gasto desde ledger usa ID exacto y contexto scoped; no consulta por re
  const first=deferred(),second=deferred(),queue=[first,second],env=movementWorkspace({props:{registerId:7,register:identity(7)},detail:()=>queue.shift().promise});await flush();env.vm.inspectExpense(31);await flush();const request=env.calls.find(call=>call.operation==='detail');assert.equal(request.args.expenseId,31);assert.equal(request.args.id,7);assert.equal(request.args.filters,undefined);env.props.registerId=8;env.props.register=identity(8);await flush();assert.equal(request.signal.aborted,true);env.vm.inspectExpense(32);await flush();second.resolve({...row,id:32});await flush();first.resolve(row);await flush();const current=env.mounted.at(-1);assert.equal(current.selectedExpense?.id,32);env.close();
 });
 test('transporte global: filtros por sucursal/caja/origen y cursores no cambian la URL ni el contexto scoped',async()=>{
- for(const [id,resource,expected] of [[null,'movements','/cashRegisters/movements'],[null,'miscExpenses','/cashRegisters/movements/expenses'],[7,'miscExpenses','/cashRegisters/7/movements/expenses']]) {let request;await Records.fetchCashRecordPage({baseRoute:'/cashRegisters',id,resource,filters:{search:' 李 ',branch_id:2,cash_register_id:7,cash_source:'unlinked',tenant_id:'otro'},link:'https://otro.test/999?cursor=NEXT&filter[branch_id]=999'},null,{get:async(route,config)=>{request={route,config};return {data:{bool:true,data:page()}};}});assert.equal(request.route,expected);assert.equal(request.config.params.per_page,10);assert.equal(request.config.params.filter.tenant_id,undefined);assert.equal(request.config.params.filter.branch_id,id==null?2:undefined);if(resource==='miscExpenses')assert.equal(request.config.params.filter.cash_source,id==null?'unlinked':undefined);}
+ for(const [id,resource,expected] of [[null,'movements','/cash-registers/movements'],[null,'miscExpenses','/cash-registers/movements/expenses'],[7,'miscExpenses','/cash-registers/7/movements/expenses']]) {let request;await Records.fetchCashRecordPage({baseRoute:'/cash-registers',id,resource,filters:{search:' 李 ',branch_id:2,cash_register_id:7,cash_source:'unlinked',tenant_id:'otro'},link:'https://otro.test/999?cursor=NEXT&filter[branch_id]=999'},null,{get:async(route,config)=>{request={route,config};return {data:{bool:true,data:page()}};}});assert.equal(request.route,expected);assert.equal(request.config.params.per_page,10);assert.equal(request.config.params.filter.tenant_id,undefined);assert.equal(request.config.params.filter.branch_id,id==null?2:undefined);if(resource==='miscExpenses')assert.equal(request.config.params.filter.cash_source,id==null?'unlinked':undefined);}
 });
 
 test('ficha: orden, capacidades estrictas y primera pestaña autorizada sin abrir otras',async()=>{
@@ -296,19 +296,19 @@ test('gastos: una anulación permitida queda en su caja, refresca e invalida los
  const env=records('miscExpenses');env.props.active=true;await flush();await env.vm.cancelExpense(env.vm.page.data[0]);const call=env.calls.find(entry=>entry.operation==='cancel');assert.equal(call.args.id,7);assert.equal(call.args.expenseId,31);assert.ok(env.emits.includes('financial-change'));assert.deepEqual(env.calls.slice(-2).map(entry=>entry.operation),['options','page']);env.close();
 });
 test('transporte: rutas scoped, tamaño10 y filtros aplicados no provienen del enlace',async()=>{
- for(const resource of ['movements','miscExpenses']){let request;await Records.fetchCashRecordPage({baseRoute:'/cashRegisters',id:7,resource,filters:{search:' 李 ',status:'active',date_from:'2026-01-01'},link:'https://other.invalid/99?cursor=opaque&per_page=100&filter[search]=otro'},null,{get:async(route,config)=>{request={route,config};return {data:{bool:true,data:page()}};}});assert.equal(request.route,`/cashRegisters/7/movements${resource==='miscExpenses'?'/expenses':''}`);assert.equal(request.config.params.per_page,10);assert.equal(request.config.params.cursor,'opaque');assert.equal(request.config.params.filter.search,'李');}
+ for(const resource of ['movements','miscExpenses']){let request;await Records.fetchCashRecordPage({baseRoute:'/cash-registers',id:7,resource,filters:{search:' 李 ',status:'active',date_from:'2026-01-01'},link:'https://other.invalid/99?cursor=opaque&per_page=100&filter[search]=otro'},null,{get:async(route,config)=>{request={route,config};return {data:{bool:true,data:page()}};}});assert.equal(request.route,`/cash-registers/7/movements${resource==='miscExpenses'?'/expenses':''}`);assert.equal(request.config.params.per_page,10);assert.equal(request.config.params.cursor,'opaque');assert.equal(request.config.params.filter.search,'李');}
 });
 test('exportación: mantiene filtros y extrae el mensaje real del BlobJSON422 sin reintentar',async()=>{
- let calls=0;await assert.rejects(Records.downloadCashRecords({baseRoute:'/cashRegisters',id:7,filters:{search:'QA'}},null,{get:async(route,config)=>{calls++;assert.equal(route,'/cashRegisters/7/movements/export');assert.equal(config.params.filter.search,'QA');assert.equal(config.params.cursor,undefined);throw {response:{status:422,data:new Blob([JSON.stringify({message:'El reporte supera el límite vigente.'})],{type:'application/json'})}};}}),error=>error.publicMessage==='El reporte supera el límite vigente.');assert.equal(calls,1);
+ let calls=0;await assert.rejects(Records.downloadCashRecords({baseRoute:'/cash-registers',id:7,filters:{search:'QA'}},null,{get:async(route,config)=>{calls++;assert.equal(route,'/cash-registers/7/movements/export');assert.equal(config.params.filter.search,'QA');assert.equal(config.params.cursor,undefined);throw {response:{status:422,data:new Blob([JSON.stringify({message:'El reporte supera el límite vigente.'})],{type:'application/json'})}};}}),error=>error.publicMessage==='El reporte supera el límite vigente.');assert.equal(calls,1);
 });
 test('exportación de Caja descarga un CSV real y rechaza una respuesta inválida sin abrir un archivo',async()=>{
  const events=[];
  globalThis.document.createElement=()=>({click(){events.push(this.download);},remove(){events.push('removed');}});
  globalThis.document.body={appendChild(){events.push('appended');}};
- const request={baseRoute:'/cashRegisters',id:null,filters:{search:'QA',branch_id:7,cash_register_id:8}};
+ const request={baseRoute:'/cash-registers',id:null,filters:{search:'QA',branch_id:7,cash_register_id:8}};
  const file=new Blob(['\uFEFFFecha;Caja;Sucursal;Tipo;Método de pago;Referencia;Responsable;Importe\r\n2026-12-07;Caja;Lima;Ingreso;Efectivo;QA;María;20.00\r\n'],{type:'text/csv'});
  await Records.downloadCashRecords(request,null,{get:async(route,config)=>{
-  assert.equal(route,'/cashRegisters/movements/export');
+  assert.equal(route,'/cash-registers/movements/export');
   assert.equal(config.params.filter.cash_register_id,8);
   return {data:file,headers:{'content-type':'text/csv; charset=UTF-8'}};
  }});
@@ -398,11 +398,11 @@ test('Resumen: fechas invertidas no consultan y Limpiar restaura todo el periodo
 });
 test('Resumen: transporte restringe caja/filtros y conserva precisión sin paginación',async()=>{
  let request;const data=summaryData();data.totals.expected='9007199254740993.25';const signal=new AbortController().signal;
- const result=await Summary.fetchCashSummary({baseRoute:'/cashRegisters',id:7,filters:{search:' 李 ',status:'closed',date_from:'2026-01-01',date_to:'2026-12-03',payment_method_id:2,cash_register_id:999,tenant_id:'ajeno',cursor:'opaque',page:2,per_page:10}},signal,{get:async(route,config)=>{request={route,config};return {data:{bool:true,data}};}});
- assert.equal(request.route,'/cashRegisters/7/summary');assert.deepEqual(request.config.params,{filter:{search:'李',status:'closed',date_from:'2026-01-01',date_to:'2026-12-03',payment_method_id:2}});assert.equal(request.config.signal,signal);assert.equal(result.totals.expected,'9007199254740993.25');assert.equal(result.payments[1].amount,'25.50');
+ const result=await Summary.fetchCashSummary({baseRoute:'/cash-registers',id:7,filters:{search:' 李 ',status:'closed',date_from:'2026-01-01',date_to:'2026-12-03',payment_method_id:2,cash_register_id:999,tenant_id:'ajeno',cursor:'opaque',page:2,per_page:10}},signal,{get:async(route,config)=>{request={route,config};return {data:{bool:true,data}};}});
+ assert.equal(request.route,'/cash-registers/7/summary');assert.deepEqual(request.config.params,{filter:{search:'李',status:'closed',date_from:'2026-01-01',date_to:'2026-12-03',payment_method_id:2}});assert.equal(request.config.signal,signal);assert.equal(result.totals.expected,'9007199254740993.25');assert.equal(result.payments[1].amount,'25.50');
 });
 test('Resumen: valida opciones, HTML, caja y contrato decimal del servidor',async()=>{
- let route;await Summary.fetchCashSummaryOptions({id:7},null,{get:async value=>{route=value;return {data:{bool:true,data:summaryOptions()}};}});assert.equal(route,'/cashRegisters/7/summary/initParams');
+ let route;await Summary.fetchCashSummaryOptions({id:7},null,{get:async value=>{route=value;return {data:{bool:true,data:summaryOptions()}};}});assert.equal(route,'/cash-registers/7/summary/init-params');
  await assert.rejects(Summary.fetchCashSummaryOptions({id:7},null,{get:async()=>({data:'<!doctype html><html>Login</html>'})}),{code:'SESSION_EXPIRED'});
  await assert.rejects(Summary.fetchCashSummary({id:'../8'},null,{get:()=>{throw new Error('Must not call');}}),TypeError);
  for(const data of [{...summaryData(),session_count:-1},{...summaryData(),totals:{expected:1}},{...summaryData(),payments:[{amount:'NaN'}]}])await assert.rejects(Summary.fetchCashSummary({id:7},null,{get:async()=>({data:{bool:true,data}})}));

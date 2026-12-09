@@ -271,7 +271,7 @@ final class ErrorPagesTest extends TestCase {
 
     private function complaintRequest(): Request {
 
-        $request = Request::create("http://localhost/demo/book_complaints", "POST", server: ["HTTP_ACCEPT" => "text/html"]);
+        $request = Request::create("http://localhost/demo/book-complaints", "POST", server: ["HTTP_ACCEPT" => "text/html"]);
         $registered = Route::getRoutes()->getByName("guest.book_complaints.store");
         $this->assertNotNull($registered);
         $route = clone $registered;

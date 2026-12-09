@@ -37,7 +37,7 @@ export default {
     name: "HttpErrorExport",
     components: {FgButton, HttpErrorReference},
     props: {
-        apiBase: {type: String, required: true}, tenantApi: {type: String, required: true}, endpoint: {type: String, required: true},
+        apiBase: {type: String, required: true}, tenantErrorApi: {type: String, required: true}, endpoint: {type: String, required: true},
         context: {type: Object, required: true}, filters: {type: Object, required: true},
         loginUrl: {type: String, default: "/login"}, disabled: Boolean, pendingFilters: Boolean, sessionExpired: Boolean, dialogBlocked: Boolean
     },
@@ -97,7 +97,7 @@ export default {
         let storage;
         try { storage = window.sessionStorage; } catch { storage = null; }
         this.workflow = createErrorExportWorkflow({
-            client: api, baseUrl: `${this.apiBase.replace(/\/$/, "")}/exports`, tenantApi: this.tenantApi,
+            client: api, baseUrl: `${this.apiBase.replace(/\/$/, "")}/exports`, tenantErrorApi: this.tenantErrorApi,
             origin: window.location.origin, storage,
             onChange: state => {
                 this.progress = state;

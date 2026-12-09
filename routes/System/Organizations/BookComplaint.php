@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\{Route};
 $entity = "book_complaints";
 
 Route::get("", [BookComplaintController::class, "index"])->name("$entity.index");
-Route::get("/initParams", [BookComplaintController::class, "initParams"])->name("$entity.initParams");
+Route::get("/init-params", [BookComplaintController::class, "initParams"])->name("$entity.initParams");
 Route::get("/list", [BookComplaintController::class, "list"])->name("$entity.list");
 Route::get("/attachments/{attachmentId}", [BookComplaintController::class, "downloadAttachment"])
     ->name("$entity.attachments.download");

@@ -93,7 +93,7 @@ Para entradas biométricas, el dispositivo y `device_user_id` deben resolver una
 - `biometric_device_id` y `source_reference` identifican la lectura exacta.
 - `biometric_duplicate_tolerance_seconds` evita duplicados en la ventana configurada.
 - `attendance_corrections` conserva valor anterior, valor solicitado, motivo, solicitante, revisor y decisión.
-- `GET /tracking_attendances/export` reutiliza filtros y alcance de sucursal del listado, descarga CSV y exige reducir el rango si supera 10 000 registros.
+- `GET /tracking-attendances/export` reutiliza filtros y alcance de sucursal del listado, descarga CSV y exige reducir el rango si supera 10 000 registros.
 
 ## Estado UI Implementado
 

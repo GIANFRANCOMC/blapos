@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\{Route};
 $entity = "subscriptions";
 
 Route::get("", [SubscriptionController::class, "index"])->name("$entity.index");
-Route::get("/initParams", [SubscriptionController::class, "initParams"])->name("$entity.initParams");
+Route::get("/init-params", [SubscriptionController::class, "initParams"])->name("$entity.initParams");
 Route::get("/list", [SubscriptionController::class, "list"])->name("$entity.list");
 Route::get("/export", [SubscriptionController::class, "export"])->name("$entity.export");
 Route::get("/import", [SubscriptionController::class, "importTemplate"])->name("$entity.import.template");

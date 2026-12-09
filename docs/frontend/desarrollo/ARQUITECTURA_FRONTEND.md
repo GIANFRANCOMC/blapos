@@ -10,6 +10,8 @@ Cada módulo interno suele tener:
 
 Consulta [vite.config.js](../../../vite.config.js) para localizar la entrada real y los alias. System usa `@System`; Guest monta sus páginas desde `resources/js/Guest/Pages` y Platform usa su [shell de administración](PLATFORM_PRESENTACION.md). Conserva las entradas de cada área y usa `resources/js/Shared` para utilidades compartidas cuyo contrato sea el mismo.
 
+Las URLs usan `kebab-case` en los segmentos fijos. Genera enlaces desde los nombres de ruta Laravel y pasa desde Blade las URLs que consume JavaScript cuando la vista conoce sus parámetros. En System, reutiliza `Requests.js` para los endpoints comunes de un submódulo. El identificador interno puede seguir usando guiones bajos. [Convenciones backend de las URLs](../../backend/desarrollo/BACKEND_CONVENTIONS.md#urls-http).
+
 ## Responsabilidad de los archivos Vue y JavaScript
 
 | Archivo | Responsabilidad |

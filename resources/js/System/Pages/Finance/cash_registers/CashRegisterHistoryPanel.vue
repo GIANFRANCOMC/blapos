@@ -62,7 +62,7 @@ export default {
     name: "CashRegisterHistoryPanel",
     inheritAttrs: false,
     components: {ListOrderSelect, FgField, FgSelect, FgButton, SearchButton, FgListLoading, FgEmptyState, SearchInput, RecordListSection, RecordListStateRow, ResponsiveTable, CursorPaginator},
-    props: {registerId: {type: [String, Number], required: true}, baseRoute: {type: String, default: "/cashRegisters"}, active: Boolean},
+    props: {registerId: {type: [String, Number], required: true}, baseRoute: {type: String, default: "/cash-registers"}, active: Boolean},
     data() {return {sortDirection: "desc", sortOptions: [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguos primero"}], idPrefix: `cash-history-${++panelSequence}`, initialized: false, dirty: false, pageInterrupted: false, draft: emptyCashHistoryFilters(), applied: emptyCashHistoryFilters(), filterErrors: {}, paymentMethods: [], statuses: [], optionsReady: false, optionsLoading: false, page: emptyCursorPagination(), lastLink: null, loading: false, error: "", errorStatus: null, request: createLatestRequest(), optionsRequest: createLatestRequest()};},
     computed: {
         statusOptions() {return [{id: "", label: "Todos los estados"}, ...(this.statuses.length ? this.statuses : [{id: "open", label: "Abierta"}, {id: "closed", label: "Cerrada"}, {id: "canceled", label: "Anulada"}])];},

@@ -18,7 +18,7 @@ Se retiraron el controlador, configuración inicial, vista, rutas y entrada de n
 | Ruta | Permiso y respuesta |
 | --- | --- |
 | `GET /customers/{id}/history` | Acción `history` de Clientes. Devuelve `{bool:true,data:{customer,type,available_types,range,page}}`. |
-| `GET /customers/{id}/historySummary` | La misma acción `history`, independiente de `view` y del permiso de ventas. Devuelve `{bool:true,data:{customer,type,available_types,range,summary}}`. No acepta un cursor. |
+| `GET /customers/{id}/history-summary` | La misma acción `history`, independiente de `view` y del permiso de ventas. Devuelve `{bool:true,data:{customer,type,available_types,range,summary}}`. No acepta un cursor. |
 
 `customer` contiene únicamente ID, nombre, documento, estado y tipo de documento (`id/name/code`). No serializa el modelo completo, contactos, salud, emergencia o auditoría. Un ID que no existe en la conexión tenant responde 404. El ID de la ruta manda; el request rechaza los selectores de cliente, empresa y tenant del cuerpo/query.
 

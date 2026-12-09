@@ -30,7 +30,7 @@ El gráfico suma `sales_body.total` por día y moneda, usando los mismos filtros
 | Método | Ruta | Uso |
 | --- | --- | --- |
 | GET | `/analytics/commercial-performance` | Abrir el informe. |
-| GET | `/analytics/commercial-performance/initParams` | Obtener el periodo inicial, las sucursales autorizadas y los tipos. |
+| GET | `/analytics/commercial-performance/init-params` | Obtener el periodo inicial, las sucursales autorizadas y los tipos. |
 | GET | `/analytics/commercial-performance/list` | Obtener filas paginadas y, opcionalmente, la evolución. |
 
 Las tres rutas requieren sesión de System, módulo habilitado y acción `view` para `analytics.commercial_performance.index`. El servidor aplica el alcance de sucursales también cuando la consulta se envía sin `branch_id`. Una sucursal fuera de alcance devuelve 403. Cada consulta usa la conexión del tenant activo.

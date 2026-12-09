@@ -35,7 +35,7 @@ Se accede desde **Operaciones y clientes → Punto de venta → POS restaurante*
 
 ## Configuración física en Sucursales
 
-El alta y la edición de pisos y mesas se realizan exclusivamente en `/branches/{branchId}/restaurantLayout`. Las seis rutas se documentan en [Sucursales](17_branches.md#pisos-y-mesas-del-restaurante). Requieren `branches:view` junto al permiso propio del módulo105: `view`, `create` o `update` para consultar, `create` para agregar y `update` para editar o mover en el plano. No se crean grants ni cambia el acceso operativo del restaurante; un perfil que sólo configura no recibe un enlace al POS que no puede consultar. La caché de navegación usa `company_sections:v10`; el catálogo de permisos conserva el módulo105 para delegación.
+El alta y la edición de pisos y mesas se realizan exclusivamente en `/branches/{branchId}/restaurant-layout`. Las seis rutas se documentan en [Sucursales](17_branches.md#pisos-y-mesas-del-restaurante). Requieren `branches:view` junto al permiso propio del módulo105: `view`, `create` o `update` para consultar, `create` para agregar y `update` para editar o mover en el plano. No se crean grants ni cambia el acceso operativo del restaurante; un perfil que sólo configura no recibe un enlace al POS que no puede consultar. La caché de navegación usa `company_sections:v10`; el catálogo de permisos conserva el módulo105 para delegación.
 
 La sucursal del path es inmutable. Piso y mesa deben pertenecer exactamente a ella y a la base tenant activa; no se acepta contexto alternativo en el cuerpo. Un piso inactivo no admite mesas nuevas y una sucursal inactiva no admite configuración. Las descripciones se pueden borrar enviando `null`; omitirlas conserva su valor.
 

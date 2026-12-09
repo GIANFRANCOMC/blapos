@@ -1306,9 +1306,9 @@ final class SystemNavigationProvisioningTest extends TestCase {
     public function test_cash_pages_use_independent_routes_without_legacy_page_paths(): void {
 
         $expectedPaths = [
-            "cash_registers.index" => "/cashRegisters",
-            "cash_registers.workspace.movements" => "/cashRegisters/movements",
-            "cash_registers.workspace.expenses" => "/cashRegisters/movements/expenses",
+            "cash_registers.index" => "/cash-registers",
+            "cash_registers.workspace.movements" => "/cash-registers/movements",
+            "cash_registers.workspace.expenses" => "/cash-registers/movements/expenses",
         ];
 
         foreach($expectedPaths as $routeName => $path) {
@@ -1325,20 +1325,20 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertFalse(Route::has("cash_registers.summary.index"));
         $this->assertFalse(Route::has("cash_sessions.index"));
         $this->assertFalse(Route::has("cash_sessions.list"));
-        $this->assertSame("/cashRegisters/initParams", parse_url(route("cash_registers.initParams"), PHP_URL_PATH));
+        $this->assertSame("/cash-registers/init-params", parse_url(route("cash_registers.initParams"), PHP_URL_PATH));
         $this->assertFalse(Route::has("cash_sessions.initParams"));
-        $this->assertSame("/cashRegisters/42/sessions/initParams", parse_url(route("cash_registers.sessions.initParams", ["id" => 42]), PHP_URL_PATH));
-        $this->assertSame("/cashRegisters/42/movements/initParams", parse_url(route("cash_registers.movements.initParams", ["id" => 42]), PHP_URL_PATH));
-        $this->assertSame("/cashRegisters/42/summary/initParams", parse_url(route("cash_registers.summary.initParams", ["id" => 42]), PHP_URL_PATH));
-        $this->assertSame("/cashRegisters/movements/expenses/initParams", parse_url(route("cash_registers.workspace.expenses.initParams"), PHP_URL_PATH));
-        $this->assertSame("/cashRegisters/sessions/42/closePreview", parse_url(route("cash_sessions.preview", ["id" => 42]), PHP_URL_PATH));
+        $this->assertSame("/cash-registers/42/sessions/init-params", parse_url(route("cash_registers.sessions.initParams", ["id" => 42]), PHP_URL_PATH));
+        $this->assertSame("/cash-registers/42/movements/init-params", parse_url(route("cash_registers.movements.initParams", ["id" => 42]), PHP_URL_PATH));
+        $this->assertSame("/cash-registers/42/summary/init-params", parse_url(route("cash_registers.summary.initParams", ["id" => 42]), PHP_URL_PATH));
+        $this->assertSame("/cash-registers/movements/expenses/init-params", parse_url(route("cash_registers.workspace.expenses.initParams"), PHP_URL_PATH));
+        $this->assertSame("/cash-registers/sessions/42/close-preview", parse_url(route("cash_sessions.preview", ["id" => 42]), PHP_URL_PATH));
         $this->assertTrue(Route::has("cash_sessions.open"));
         $this->assertTrue(Route::has("cash_sessions.close"));
         foreach(["cash_movements.index", "cash_movements.list", "cash_movements.store", "cash_movements.export", "cash_summary.index", "cash_summary.data", "misc_expenses.index", "misc_expenses.initParams", "misc_expenses.list", "misc_expenses.store", "misc_expenses.cancel", "cash_registers.miscExpenses"] as $removed) $this->assertFalse(Route::has($removed));
-        $this->assertSame("/cashRegisters/42/sessions", parse_url(route("cash_registers.sessions", ["id" => 42]), PHP_URL_PATH));
-        $this->assertSame("/cashRegisters/42/movements", parse_url(route("cash_registers.movements", ["id" => 42]), PHP_URL_PATH));
-        $this->assertSame("/cashRegisters/42/movements/expenses", parse_url(route("cash_registers.movements.expenses", ["id" => 42]), PHP_URL_PATH));
-        $this->assertSame("/cashRegisters/42/summary", parse_url(route("cash_registers.summary", ["id" => 42]), PHP_URL_PATH));
+        $this->assertSame("/cash-registers/42/sessions", parse_url(route("cash_registers.sessions", ["id" => 42]), PHP_URL_PATH));
+        $this->assertSame("/cash-registers/42/movements", parse_url(route("cash_registers.movements", ["id" => 42]), PHP_URL_PATH));
+        $this->assertSame("/cash-registers/42/movements/expenses", parse_url(route("cash_registers.movements.expenses", ["id" => 42]), PHP_URL_PATH));
+        $this->assertSame("/cash-registers/42/summary", parse_url(route("cash_registers.summary", ["id" => 42]), PHP_URL_PATH));
 
         $legacyPaths = array_filter(
             array_map(fn($route) => $route->uri(), Route::getRoutes()->getRoutes()),
@@ -1644,7 +1644,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertTrue(Route::has("accounts_payable.index"));
         $this->assertTrue(Route::has("accounts_payable.list"));
         $this->assertSame("/purchases/pending-receipts", parse_url(route("purchases.receipts.index"), PHP_URL_PATH));
-        $this->assertSame("/accounts_payable", parse_url(route("accounts_payable.index"), PHP_URL_PATH));
+        $this->assertSame("/accounts-payable", parse_url(route("accounts_payable.index"), PHP_URL_PATH));
 
         $items = DB::table("sub_sections")
             ->whereIn("sub_sections.dom_route", ["purchases.receipts.index", "accounts_payable.index"])

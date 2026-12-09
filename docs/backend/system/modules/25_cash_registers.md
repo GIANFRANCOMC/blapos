@@ -32,7 +32,7 @@ Los flags no reemplazan middleware, Requests ni validación transaccional. Permi
 
 ### Configuración física desde Sucursales
 
-La entrada100 se llama **Gestión de cajas** y mantiene cash_registers.index. Alta/edición sólo viven en **Sucursales → Gestionar cajas**, con sucursales y cajas autorizadas, sin saldos. POST/PATCH anidados exigen branches:view además de 100:create/update;100:view no autoriza editar. POST /cashRegisters está retirado (405 natural), cash_registers.store y su controlador mutador desaparecen. La caja predeterminada del aprovisionamiento no cambia.
+La entrada100 se llama **Gestión de cajas** y mantiene cash_registers.index. Alta/edición sólo viven en **Sucursales → Gestionar cajas**, con sucursales y cajas autorizadas, sin saldos. POST/PATCH anidados exigen branches:view además de 100:create/update;100:view no autoriza editar. POST /cash-registers está retirado (405 natural), cash_registers.store y su controlador mutador desaparecen. La caja predeterminada del aprovisionamiento no cambia.
 
 La migración normal 000009 modifica sólo name/dom_label de 100, sin mover IDs/grants ni configuración local. El menú usa company_sections:v8 y el catálogo de roles roles:v4 para evitar etiquetas antiguas. Los cambios de principal/estado se protegen con bloqueos y turnos cerrados; nombre/código pueden corregirse en un turno abierto. AccessScopeService añade la revisión tenant a su caché y la configuración manual la rota tras commit: nuevos IDs de un alcance derivado aparecen inmediatamente, sin asignar permisos. Un perfil restringido que crea una caja fuera de su selección recibe visible_in_scope=false y un mensaje de asignación, sin revelar ese registro en consultas. La proyección navegable filtra las entradas configuradas por su permiso GET: create/update de100 no crea un enlace financiero que devolvería 403; el catálogo de permisos permanece intacto. Los catálogos de Roles y Colaboradores también se invalidan con CASH_REGISTERS para que permitan asignar inmediatamente la nueva caja; no se modifica ningún grant. [Contrato de Sucursales](17_branches.md#configuración-de-cajas-físicas).
 
@@ -52,16 +52,16 @@ Quien sólo tiene `history` recibe un directorio mínimo de identidad y sucursal
 
 **Ver ficha** conserva tres pestañas: Resumen, Aperturas y cierres y Movimientos. Se carga sólo la primera autorizada; en Movimientos se inicializa únicamente la fuente seleccionada. El ID del path se autoriza antes de validar los filtros y manda sobre el cuerpo. No se atribuyen gastos sin sesión por compartir sucursal.
 
-| Endpoint global, base `/cashRegisters` | Permiso | Filtros o resultado |
+| Endpoint global, base `/cash-registers` | Permiso | Filtros o resultado |
 | --- | --- | --- |
-| GET `/movements` y `/movements/initParams` |102:view| `filter.search/branch_id/cash_register_id/cash_session_id/user_id/payment_method_id/movement_type/date_from/date_to`. |
+| GET `/movements` y `/movements/init-params` |102:view| `filter.search/branch_id/cash_register_id/cash_session_id/user_id/payment_method_id/movement_type/date_from/date_to`. |
 | POST `/movements` / GET `/movements/export` |102:create / export| Alta manual en turno abierto / CSV del conjunto filtrado. |
-| GET `/movements/expenses` y `/initParams` |109:view| `filter.search/status/branch_id/cash_source/date_from/date_to`. `cash_source=register/unlinked` distingue Con caja/Sin caja; omitirlo consulta ambos. |
+| GET `/movements/expenses` y `/init-params` |109:view| `filter.search/status/branch_id/cash_source/date_from/date_to`. `cash_source=register/unlinked` distingue Con caja/Sin caja; omitirlo consulta ambos. |
 | GET `/movements/expenses/{expenseId}` |109:view| Detalle exacto con descripción, observación, relaciones mínimas y auditoría de creación/anulación. |
 | POST `/movements/expenses` |109:create| `cash_source=register`: sesión abierta obligatoria y sucursal derivada, sin branch_id alternativo. `unlinked`: sesión prohibida y sucursal opcional autorizada. |
 | PATCH `/movements/expenses/{expenseId}/cancel` |109:operate| Anula sin borrar; el turno ligado debe continuar abierto. |
 
-Las rutas scoped equivalentes parten de `/cashRegisters/{id}/movements`; los gastos están en `/expenses`, con GET base/initParams/detalle, POST y PATCH cancel. Conservan109 independiente de102 y sólo datos relacionados con esa caja mediante `cash_session_id → cash_register_id`. En ficha no se acepta cash_source ni sucursal/caja alternativos; Gastos filtra search/status/date_from/date_to y nunca incluye NULLsession. Los históricos con sucursal nula y sesión relacionada conservan los alcances previos.
+Las rutas scoped equivalentes parten de `/cash-registers/{id}/movements`; los gastos están en `/expenses`, con GET base/initParams/detalle, POST y PATCH cancel. Conservan109 independiente de102 y sólo datos relacionados con esa caja mediante `cash_session_id → cash_register_id`. En ficha no se acepta cash_source ni sucursal/caja alternativos; Gastos filtra search/status/date_from/date_to y nunca incluye NULLsession. Los históricos con sucursal nula y sesión relacionada conservan los alcances previos.
 
 GET `/{id}/summary` e initParams mantiene103:view y filter.search/status/user_id/payment_method_id/date_from/date_to, sin cursor/page/per_page: agrega todos los turnos coincidentes mediante CashSummaryService. GET `/{id}/sessions` e initParams mantiene100:history y los filtros originales. Resumen devuelve `{bool:true,data:{session_count,totals,payments}}`; cada listado global/scoped devuelve `{bool:true,data:CursorPage}`, con diez filas y hasta once leídas para obtener la página, sin COUNT/OFFSET.
 
@@ -73,7 +73,7 @@ El ledger incluye `origin_type/origin_id`. Cuando origin_type=misc_expense, el d
 
 `CashRegisterContextRequest` rechaza company_id/tenant_id/branch_id/register_id/cash_register_id alternativos; `CashWorkspaceRequest` rechaza empresa/tenant y contexto raíz fuera de los campos admitidos. Los Requests componen las reglas monetarias existentes. `CashMovementWorkspaceOptionsService` devuelve referencias pequeñas por actor y consulta turnos abiertos frescos sólo con create; los lectores de Gastos obtienen sucursales/estados, sin monedas/categorías/usuarios del alta. La ficha usa CashRegisterProfileOptionsService sin otras cajas. Capacidades y sesiones abiertas no se guardan en la caché de referencias.
 
-Se retiraron la antigua página/API `/cashRegisters/miscExpenses`, sus rutas misc_expenses.*, controller/config exclusivo y los antiguos scoped /{id}/miscExpenses. Se conservan modelos, servicios, índices, categorías y tablas. `CashMovementCsv` reutiliza BOM UTF-8, escape de fórmulas, precisión, límite de reporte y lectura por bloques; el CSV aplica todos los filtros sin el cursor de la tabla. Las nuevas mediciones de escala quedan pendientes en el [registro](../../proyecto/PENDIENTES_RENDIMIENTO.md).
+Se retiraron la antigua página/API `/cash-registers/miscExpenses`, sus rutas misc_expenses.*, controller/config exclusivo y los antiguos scoped /{id}/miscExpenses. Se conservan modelos, servicios, índices, categorías y tablas. `CashMovementCsv` reutiliza BOM UTF-8, escape de fórmulas, precisión, límite de reporte y lectura por bloques; el CSV aplica todos los filtros sin el cursor de la tabla. Las nuevas mediciones de escala quedan pendientes en el [registro](../../proyecto/PENDIENTES_RENDIMIENTO.md).
 
 ### Validación funcional del 4 de diciembre
 
@@ -109,13 +109,13 @@ La invalidación de caché se comprobó con el store real `file`, menú/rol prec
 
 | Sección | Página | Controlador | Servicio | Vue y entrada JS |
 | --- | --- | --- | --- | --- |
-| Cajas | `/cashRegisters` | CashRegisterController | CashRegisterService | Finance/cash_registers/main |
-| Aperturas y cierres por caja | `/cashRegisters/{id}/sessions` JSON | CashRegisterController | CashSessionService | Dentro de Finance/cash_registers |
-| Movimientos por caja | `/cashRegisters/{id}/movements` JSON | CashRegisterMovementController | CashMovementService | Dentro de Finance/cash_registers |
-| Resumen por caja | `/cashRegisters/{id}/summary` JSON | CashRegisterSummaryController | CashSummaryService | Dentro de Finance/cash_registers |
-| Movimientos globales y gastos | `/cashRegisters/movements` JSON y `/expenses` | CashMovementWorkspaceController / CashMovementExpenseController | CashMovementService / MiscExpenseService | Dentro de Finance/cash_registers |
+| Cajas | `/cash-registers` | CashRegisterController | CashRegisterService | Finance/cash_registers/main |
+| Aperturas y cierres por caja | `/cash-registers/{id}/sessions` JSON | CashRegisterController | CashSessionService | Dentro de Finance/cash_registers |
+| Movimientos por caja | `/cash-registers/{id}/movements` JSON | CashRegisterMovementController | CashMovementService | Dentro de Finance/cash_registers |
+| Resumen por caja | `/cash-registers/{id}/summary` JSON | CashRegisterSummaryController | CashSummaryService | Dentro de Finance/cash_registers |
+| Movimientos globales y gastos | `/cash-registers/movements` JSON y `/expenses` | CashMovementWorkspaceController / CashMovementExpenseController | CashMovementService / MiscExpenseService | Dentro de Finance/cash_registers |
 
-Las URLs HTTP se escriben en inglés y usan segmentos camelCase cuando contienen varias palabras. Se conservan las operaciones financieras `cash_sessions.open/close/preview`, junto con los nombres de los demás módulos. Desaparecen `cash_sessions.index/initParams/list`; favoritos y visitas del ID101 se unen a Cajas sin perder precisión BIGINT. Las URLs anteriores dejan de ser endpoints; los enlaces internos usan sus nombres Laravel.
+Las URLs HTTP se escriben en inglés y sus segmentos fijos usan `kebab-case`. Se conservan las operaciones financieras `cash_sessions.open/close/preview`, junto con los nombres de los demás módulos. Desaparecen `cash_sessions.index/initParams/list`. Favoritos y visitas del ID 101 se unen a Cajas sin perder precisión BIGINT. Los enlaces internos se generan desde los nombres Laravel.
 
 Sólo Cajas conserva Blade y entrada Vue/JS. El espacio de trabajo y sus paneles viven en `cash_registers`; se retiraron las entradas independientes de Gastos, Movimientos y Resumen.
 
@@ -123,14 +123,14 @@ Sólo Cajas conserva Blade y entrada Vue/JS. El espacio de trabajo y sus paneles
 
 | Base | Lectura JSON | Escritura |
 | --- | --- | --- |
-| `/cashRegisters` | GET /initParams, GET /list, GET /{id}/sessions, GET /{id}/sessions/initParams | Sin alta/edición; POST base (405) |
-| `/branches/{branchId}/cashRegisters` | GET base, configuración mínima de esa sucursal | POST base, PATCH /{registerId}, permisos100 y branches:view |
-| `/cashRegisters/sessions` | GET /{id}/closePreview (ID de sesión) | POST /open, POST /close |
-| `/cashRegisters/{id}/movements` | GET base, GET /initParams, GET /export | POST base |
-| `/cashRegisters/{id}/summary` | GET base, GET /initParams | Sólo lectura; sin paginación |
-| `/cashRegisters/movements` | GET base, GET /initParams, GET /export | POST base |
-| `/cashRegisters/movements/expenses` | GET base, GET /initParams, GET /{expenseId} | POST base, PATCH /{expenseId}/cancel |
-| `/cashRegisters/{id}/movements/expenses` | GET base, GET /initParams, GET /{expenseId} | POST base, PATCH /{expenseId}/cancel |
+| `/cash-registers` | GET /init-params, GET /list, GET /{id}/sessions, GET /{id}/sessions/init-params | Sin alta/edición; POST base (405) |
+| `/branches/{branchId}/cash-registers` | GET base, configuración mínima de esa sucursal | POST base, PATCH /{registerId}, permisos100 y branches:view |
+| `/cash-registers/sessions` | GET /{id}/close-preview (ID de sesión) | POST /open, POST /close |
+| `/cash-registers/{id}/movements` | GET base, GET /init-params, GET /export | POST base |
+| `/cash-registers/{id}/summary` | GET base, GET /init-params | Sólo lectura; sin paginación |
+| `/cash-registers/movements` | GET base, GET /init-params, GET /export | POST base |
+| `/cash-registers/movements/expenses` | GET base, GET /init-params, GET /{expenseId} | POST base, PATCH /{expenseId}/cancel |
+| `/cash-registers/{id}/movements/expenses` | GET base, GET /init-params, GET /{expenseId} | POST base, PATCH /{expenseId}/cancel |
 
 HTML y JSON usan URLs distintas. `config/permissions.php` autoriza cada initParams por su propia sección. Abrir y cerrar usan la acción `operate` de Cajas; previsualizar admite `view/operate`.
 
@@ -138,7 +138,7 @@ Sesiones, movimientos y gastos envían la página por cursor bajo `bool/data`. R
 
 ### Historial por cursor
 
-El historial `GET /cashRegisters/{id}/sessions` acepta `filter.search/status/date_from/date_to/user_id/payment_method_id`, `cursor` opcional y **diez registros por consulta** (`per_page`, si se envía, debe ser 10). La caja del path es obligatoria y se comprueba contra el alcance efectivo; no se acepta sobreescribir caja o sucursal desde filtros. `/{id}/sessions/initParams` autoriza esa misma caja antes de devolver las opciones mínimas de estado/medio de pago. Ninguno de los dos endpoints consulta otras cajas para construir el historial visible.
+El historial `GET /cash-registers/{id}/sessions` acepta `filter.search/status/date_from/date_to/user_id/payment_method_id`, `cursor` opcional y **diez registros por consulta** (`per_page`, si se envía, debe ser 10). La caja del path es obligatoria y se comprueba contra el alcance efectivo; no se acepta sobreescribir caja o sucursal desde filtros. `/{id}/sessions/init-params` autoriza esa misma caja antes de devolver las opciones mínimas de estado/medio de pago. Ninguno de los dos endpoints consulta otras cajas para construir el historial visible.
 
 Los listados públicos globales/scoped usan diez filas y filtros bajo `filter`. Sin cursor se consulta el inicio; `page` está prohibido. Resumen prohíbe cursor, page y per_page porque resume todo el conjunto coincidente.
 
@@ -215,7 +215,7 @@ El concepto completo permanece en el gasto; la referencia de cash_movements se a
 
 ### Optimización del 30 de noviembre de 2026
 
-- Todas las URLs de este dominio están en inglés, bajo `/cashRegisters`; los segmentos compuestos conservan camelCase. No se mantienen alias HTTP en español. Los nombres Laravel y los IDs de permisos permanecen estables.
+- Las URLs canónicas de Caja se agrupan bajo `/cash-registers` y sus segmentos fijos usan guiones. Los nombres Laravel y los IDs de permisos permanecen estables.
 - Las opciones operativas de Movimientos consultan solo la identidad de caja/sucursal y el ID de sesión abierta. Ya no llaman al listado de cajas ni agregan sus movimientos para calcular saldos que el selector no muestra.
 - El filtro de caja y alcance de Movimientos usa una subconsulta escalar `SELECT 1` de la sesión por su clave primaria, con los mismos filtros y `LIMIT 1`, comparada con 1. Sustituye el EXISTS que MySQL podía transformar en un semijoin y ordenar masivamente antes del límite. Ese predicado conserva el alcance y la exclusión de movimientos sin sesión cuando hay restricción de caja; la búsqueda textual posterior utiliza índices de lectura verificados como se describe a continuación.
 - El resumen global agrega el saldo vigente solo de sesiones abiertas. Para cerradas sigue usando la foto del arqueo; el desglose histórico por método conserva sus movimientos porque algunos cierres antiguos no tienen detalle de métodos.

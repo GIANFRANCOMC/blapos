@@ -11,7 +11,7 @@
     </FgPageHeader>
 
     <InitialLoadTransition>
-        <CatalogListSkeleton v-if="initialLoading" kind="users" label="colaboradores"/>
+        <CatalogListSkeleton v-if="initialLoading" kind="users" label="colaboradores" show-status/>
         <main v-else class="fg-entity">
             <!-- Filters -->
             <FiltersSection
@@ -20,6 +20,8 @@
                 :filter-word-value="filterWordValue"
                 @update:filterWordValue="filterWordValue = $event"
                 :filter-by-options="filterByOptions"
+                v-model:status-value="statusFilterValue"
+                :status-options="statusFilterOptions"
                 :search-placeholder="searchPlaceholder"
                 :loading="entityList.extras.loading"
                 :filter-by-title="MODULE.texts.filters.filterBy"
@@ -151,7 +153,7 @@
                         </template>
                         <tr class="fg-table__state" v-else role="row">
                             <td colspan="6" class="py-4" role="cell">
-                                <FgEmptyState :title="entityList.appliedFilters?.word ? 'No hay coincidencias' : 'Aún no hay colaboradores registrados'" :description="entityList.appliedFilters?.word ? 'Prueba con otros filtros.' : undefined"/>
+                                <FgEmptyState :title="hasAppliedFilters ? 'No hay coincidencias' : 'Aún no hay colaboradores registrados'" :description="hasAppliedFilters ? 'Prueba con otros filtros.' : undefined"/>
                             </td>
                         </tr>
                     </tbody>
@@ -715,6 +717,8 @@ const FILTER_OPTIONS = [
     {code: "phone_number", label: "Celular"}
 ];
 
+const ALL_USER_STATUSES = {code: "", label: "Todos los estados"};
+
 const AUTHENTICATION_EVENT_TYPES = [
     {code: "", label: "Todos los eventos"},
     {code: "login", label: "Inicio de sesión"},
@@ -784,6 +788,7 @@ export default {
         });
 
         crudModule.lists[MODULE.config.entity].filters.filter_by = MODULE.filterOptions[0];
+        crudModule.lists[MODULE.config.entity].filters.status = ALL_USER_STATUSES;
         crudModule.forms[MODULE.config.entity].createUpdate.data = Forms.initFormData(MODULE.formFields);
 
         return {
@@ -893,7 +898,7 @@ export default {
             this.isExporting = true;
             try {
                 await downloadCatalogList({resource: "colaboradores", route: this.routeActions.export,
-                    filters: {filter_by: this.entityList.appliedFilters?.filter_by?.code, word: this.entityList.appliedFilters?.word || "", sort_direction: this.sortDirection},
+                    filters: {filter_by: this.entityList.appliedFilters?.filter_by?.code, word: this.entityList.appliedFilters?.word || "", status: this.entityList.appliedFilters?.status?.code || undefined, sort_direction: this.sortDirection},
                     fileName: "colaboradores.xlsx"});
             } finally {
                 this.isExporting = false;
@@ -1282,6 +1287,9 @@ export default {
             const word = this.entityList.appliedFilters?.word?.trim();
             return word ? "Resultados de «" + word + "»" : "Colaboradores registrados";
         },
+        hasAppliedFilters() {
+            return Boolean(this.entityList.appliedFilters?.word?.trim() || this.entityList.appliedFilters?.status?.code);
+        },
         collaboratorFormTabs() {
 
             return COLLABORATOR_FORM_TABS;
@@ -1360,6 +1368,17 @@ export default {
 
             return (this.options?.statuses ?? []).map(e => ({code: e.code, label: e.label, data: e}));
 
+        },
+        statusFilterOptions() {
+            return [ALL_USER_STATUSES, ...this.statuses];
+        },
+        statusFilterValue: {
+            get() {
+                return this.entityList.filters.status || ALL_USER_STATUSES;
+            },
+            set(value) {
+                this.entityList.filters.status = value;
+            }
         },
         isUpdate() {
 

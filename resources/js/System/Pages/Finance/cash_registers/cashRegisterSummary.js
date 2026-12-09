@@ -5,7 +5,7 @@ export const emptyCashSummary = () => ({session_count: 0, totals: {opening: '0',
 
 export function cashSummaryRoute(baseRoute, id, options = false) {
     if(!/^[1-9]\d{0,19}$/.test(String(id))) throw new TypeError('Invalid cash register');
-    return `${baseRoute.replace(/\/$/, '')}/${encodeURIComponent(id)}/summary${options ? '/initParams' : ''}`;
+    return `${baseRoute.replace(/\/$/, '')}/${encodeURIComponent(id)}/summary${options ? '/init-params' : ''}`;
 }
 
 function payload(response) {
@@ -16,13 +16,13 @@ function payload(response) {
 }
 const requestConfig = signal => ({signal, timeout: 20000, headers: {Accept: 'application/json'}});
 
-export async function fetchCashSummaryOptions({baseRoute = '/cashRegisters', id}, signal, transport = axios) {
+export async function fetchCashSummaryOptions({baseRoute = '/cash-registers', id}, signal, transport = axios) {
     const data = payload(await transport.get(cashSummaryRoute(baseRoute, id, true), requestConfig(signal)));
     if(!Array.isArray(data.paymentMethods) || !Array.isArray(data.statuses)) throw new Error('Invalid cash summary options');
     return data;
 }
 
-export async function fetchCashSummary({baseRoute = '/cashRegisters', id, filters = {}}, signal, transport = axios) {
+export async function fetchCashSummary({baseRoute = '/cash-registers', id, filters = {}}, signal, transport = axios) {
     const data = payload(await transport.get(cashSummaryRoute(baseRoute, id), {...requestConfig(signal), params: {filter: cashHistoryFilters(filters)}}));
     const amount = value => typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value);
     if(!Number.isInteger(data.session_count) || data.session_count < 0 || !Array.isArray(data.payments)

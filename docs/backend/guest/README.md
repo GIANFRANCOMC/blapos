@@ -14,9 +14,9 @@
 ## Rutas actuales
 
 - `{company_slug}/home`
-- `{company_slug}/book_complaints`
-- `{company_slug}/tracking_attendances`
-- `{company_slug}/biometric_devices`
+- `{company_slug}/book-complaints`
+- `{company_slug}/tracking-attendances`
+- `POST /api/{company_slug}/biometric/events`
 
 `company.exists` resuelve únicamente empresas activas dentro del tenant actual. Las operaciones sensibles añaden firma, capacidad temporal, credencial de dispositivo o rate limit según el recurso.
 

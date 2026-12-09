@@ -8,7 +8,7 @@ use App\Services\System\Pagination\{SystemListPagination};
 
 use App\Helpers\System\{TranslationHelper, Utilities};
 use App\Models\System\Customers\{Customer};
-use App\Models\System\Devices\{BiometricDevice, BiometricDeviceEvent, CustomerBiometricFingerprint, UserBiometricFingerprint};
+use App\Models\System\Devices\{BiometricDevice, BiometricDeviceEvent, BiometricDeviceModel, CustomerBiometricFingerprint, UserBiometricFingerprint};
 use App\Models\System\Organizations\{User};
 use App\Services\System\Organizations\{BusinessAuditService};
 use DomainException;
@@ -247,7 +247,7 @@ class BiometricDeviceService {
     /**
      * Get paginated list of records with filters
      *
-     * @param  array  $filters Filter parameters (filter_by, word)
+     * @param  array  $filters Filter parameters (filter_by, word, status, sort_direction)
      * @param  int  $perPage Items per page
      */
     public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator|\Illuminate\Contracts\Pagination\CursorPaginator {
@@ -259,6 +259,10 @@ class BiometricDeviceService {
                 "events as pending_events_count" => fn($eventQuery) => $eventQuery->where("processing_status", "pending"),
             ]);
 
+        if(!empty($filters["status"])) {
+            $query->where("status", $filters["status"]);
+        }
+
         // Apply filters
 
         $filterBy = $filters["filter_by"] ?? null;
@@ -268,33 +272,25 @@ class BiometricDeviceService {
         if(Utilities::isDefined($word) && Utilities::isDefined($filterBy)) {
 
             $searchTerm = "%{$word}%";
+            $matchesName = static fn(Builder $related) => $related->where("name", "like", $searchTerm);
 
             if($filterBy === "all") {
 
-                // Search across all searchable fields
-                $query->where(function(Builder $q) use ($searchTerm) {
-
-                    $searchableFields = self::SEARCHABLE_FIELDS;
-                    $firstField = array_shift($searchableFields);
-
-                    if($firstField) {
-
-                        $q->where($firstField, "like", $searchTerm);
-
+                $query->where(function(Builder $device) use ($searchTerm, $matchesName) {
+                    foreach(self::SEARCHABLE_FIELDS as $field) {
+                        $device->orWhere($field, "like", $searchTerm);
                     }
-
-                    foreach($searchableFields as $field) {
-
-                        $q->orWhere($field, "like", $searchTerm);
-
-                    }
-
+                    $device->orWhereHas("model", static fn(Builder $model) => $matchesName($model)
+                        ->orWhereHas("brand", $matchesName));
                 });
 
             }elseif(in_array($filterBy, self::SEARCHABLE_FIELDS, true)) {
 
-                // Search in specific field
                 $query->where($filterBy, "like", $searchTerm);
+
+            }elseif($filterBy === "brand" || $filterBy === "model") {
+
+                $query->whereHas($filterBy === "brand" ? "model.brand" : "model", $matchesName);
 
             }
 
@@ -303,6 +299,17 @@ class BiometricDeviceService {
         $direction = ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc";
 
         return SystemListPagination::paginate($query->orderBy("name", $direction)->orderBy("id", $direction), $perPage);
+
+    }
+
+    public static function findActiveModelIdByName(string $model, ?string $brand): ?int {
+
+        $query = BiometricDeviceModel::query()->where("status", "active")->where("name", $model);
+        if(Utilities::isDefined($brand)) {
+            $query->whereHas("brand", fn(Builder $brands) => $brands->where("name", $brand));
+        }
+
+        return $query->value("id");
 
     }
 

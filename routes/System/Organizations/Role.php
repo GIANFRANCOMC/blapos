@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\{Route};
 $entity = "roles";
 
 Route::get("", [RoleController::class, "index"])->name("$entity.index");
-Route::get("/initParams", [RoleController::class, "initParams"])->name("$entity.initParams");
+Route::get("/init-params", [RoleController::class, "initParams"])->name("$entity.initParams");
 Route::get("/list", [RoleController::class, "list"])->name("$entity.list");
 Route::post("", [RoleController::class, "store"])->name("$entity.store");
 Route::get("/{id}", [RoleController::class, "show"])->name("$entity.show");

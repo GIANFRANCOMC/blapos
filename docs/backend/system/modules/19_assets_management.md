@@ -8,6 +8,8 @@
 
 Gestiona asignaciones de activos a sucursales y colaboradores. Se encuentra en **Equipo y activos → Activos y dispositivos → Gestión de activos**.
 
+La pantalla y sus consultas usan `/assets-management`. Las asignaciones a sucursal y colaborador se registran en `/assets-management/assign-asset-to-branch` y `/assets-management/assign-to-user`.
+
 Editar una asignación de sucursal aplica el mismo límite de 500 caracteres para la nota en el campo y al guardar. Cantidad y valor de adquisición usan los límites numéricos vigentes de la empresa.
 
 El orden por nombre se aplica a todos los activos de la sucursal consultada antes de paginar. Los identificadores de activos asignados abarcan todas las páginas para mantener correctas las acciones del catálogo disponible. Ese catálogo completo también puede ordenarse por nombre.

@@ -38,7 +38,7 @@ final class CashExpenseIntegrationTenantTest extends TestCase {
             $this->login($source, 'operator');
             $refs = $this->refs[$source];
             $register = $refs['history_register_id'];
-            $configuration = $this->getJson($this->url($source, '/initParams'))->assertOk();
+            $configuration = $this->getJson($this->url($source, '/init-params'))->assertOk();
             $this->assertSame(['summary' => true, 'history' => true, 'movements' => true], $configuration->json('config.tabs'));
             $this->assertSame(['ledger' => true, 'expenses' => true], $configuration->json('config.movementSources'));
             $html = $this->get($this->url($source, ''))->assertOk();
@@ -90,7 +90,7 @@ final class CashExpenseIntegrationTenantTest extends TestCase {
 
             $before = $this->snapshot();
             $this->login($source, 'expenseOnly');
-            $params = $this->getJson($this->url($source, '/initParams'))->assertOk();
+            $params = $this->getJson($this->url($source, '/init-params'))->assertOk();
             $this->assertFalse($params->json('config.actions.view'));
             $this->assertSame(['registers' => false, 'movements' => true], $params->json('config.workspace'));
             $this->assertSame(['ledger' => false, 'expenses' => true], $params->json('config.movementSources'));
@@ -99,7 +99,7 @@ final class CashExpenseIntegrationTenantTest extends TestCase {
             foreach($directory->json('data') as $row) foreach(['is_open', 'current_amount', 'open_session'] as $privateKey) $this->assertArrayNotHasKey($privateKey, $row);
             $this->getJson($this->url($source, '/movements'))->assertForbidden();
             $this->getJson($this->url($source, '/movements/expenses'))->assertOk();
-            $options = $this->getJson($this->url($source, '/movements/expenses/initParams'))->assertOk()->json('data');
+            $options = $this->getJson($this->url($source, '/movements/expenses/init-params'))->assertOk()->json('data');
             $this->assertSame(['create' => false, 'operate' => false], $options['actions']);
             foreach(['cashSessions', 'currencies', 'categories', 'users'] as $formReference) $this->assertArrayNotHasKey($formReference, $options);
             $this->postJson($this->url($source, '/movements/expenses'), [])->assertForbidden();
@@ -107,7 +107,7 @@ final class CashExpenseIntegrationTenantTest extends TestCase {
             $this->getJson($this->url($source, '/movements/export'))->assertForbidden();
 
             $this->login($source, 'movementManager');
-            $params = $this->getJson($this->url($source, '/initParams'))->assertOk();
+            $params = $this->getJson($this->url($source, '/init-params'))->assertOk();
             $this->assertSame(['ledger' => true, 'expenses' => false], $params->json('config.movementSources'));
             $this->getJson($this->url($source, '/movements'))->assertOk();
             $this->getJson($this->url($source, '/movements/expenses'))->assertForbidden();
@@ -127,7 +127,7 @@ final class CashExpenseIntegrationTenantTest extends TestCase {
             foreach([['income', '25.75'], ['expense', '10.25']] as [$type, $amount]) $this->postJson($this->url($source, '/movements'), ['cash_session_id' => $session, 'payment_method_id' => $refs['payment_method_id'], 'movement_type' => $type, 'amount' => $amount, 'reference' => 'INTEGRATION '.strtoupper($source).' '.$type])->assertSuccessful();
             $this->login($source, 'expenseManager');
             $this->getJson($this->url($source, '/movements'))->assertForbidden();
-            $options = $this->getJson($this->url($source, '/movements/expenses/initParams'))->assertOk()->json('data');
+            $options = $this->getJson($this->url($source, '/movements/expenses/init-params'))->assertOk()->json('data');
             $this->assertContains($session, array_map('intval', array_column($options['cashSessions'], 'id')));
             $linkedPayload = $this->expense($refs, '12.50') + ['cash_source' => 'register', 'cash_session_id' => $session];
             $linked = (int) $this->postJson($this->url($source, '/movements/expenses'), $linkedPayload)->assertCreated()->json('data.id');
@@ -157,13 +157,13 @@ final class CashExpenseIntegrationTenantTest extends TestCase {
             $this->assertSame(0, DB::table('cash_movements')->where('origin_type', 'misc_expense')->where('origin_id', $without)->count());
 
             $this->login($source, 'operator');
-            $this->assertMoney(10300, $this->getJson($this->url($source, '/sessions/'.$session.'/closePreview'))->assertOk()->json('data.expected_amount'));
+            $this->assertMoney(10300, $this->getJson($this->url($source, '/sessions/'.$session.'/close-preview'))->assertOk()->json('data.expected_amount'));
             $expenseLedger = $this->getJson($this->url($source, '/'.$register.'/movements').'?'.http_build_query(['filter' => ['movement_type' => 'expense', 'search' => 'INTEGRATION expense']]))->assertOk()->json('data.data');
             $this->assertCount(1, $expenseLedger);
             $this->assertSame('misc_expense', $expenseLedger[0]['origin_type']);
             $this->assertSame($linked, (int) $expenseLedger[0]['origin_id']);
             $this->patchJson($this->url($source, '/'.$register.'/movements/expenses/'.$linked.'/cancel'), [])->assertOk()->assertJsonPath('data.status', 'canceled');
-            $this->assertMoney(11550, $this->getJson($this->url($source, '/sessions/'.$session.'/closePreview'))->assertOk()->json('data.expected_amount'));
+            $this->assertMoney(11550, $this->getJson($this->url($source, '/sessions/'.$session.'/close-preview'))->assertOk()->json('data.expected_amount'));
             $canceled = $this->getJson($this->url($source, '/movements/expenses/'.$linked))->assertOk()->json('data');
             $this->assertSame($refs['users']['expenseManager']['id'], (int) $canceled['created_by']);
             $this->assertSame($refs['users']['operator']['id'], (int) $canceled['canceled_by']);
@@ -222,7 +222,7 @@ final class CashExpenseIntegrationTenantTest extends TestCase {
     private function url(string $source, string $suffix): string {
         auth('web')->forgetUser();
 
-        return $this->fixture->url($source, '/cashRegisters'.$suffix);
+        return $this->fixture->url($source, '/cash-registers'.$suffix);
     }
 
     private function snapshot(): array {

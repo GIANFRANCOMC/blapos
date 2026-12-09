@@ -6,7 +6,7 @@ use App\Http\Controllers\System\Organizations\{UserAttendanceController};
 use Illuminate\Support\Facades\{Route};
 
 Route::get("", [UserAttendanceController::class, "index"])->name("user_attendances.index");
-Route::get("/initParams", [UserAttendanceController::class, "initParams"])->name("user_attendances.initParams");
+Route::get("/init-params", [UserAttendanceController::class, "initParams"])->name("user_attendances.initParams");
 Route::get("/list", [UserAttendanceController::class, "list"])->name("user_attendances.list");
 Route::get("/weekly-summary", [UserAttendanceController::class, "weeklySummary"])->name("user_attendances.weekly");
 Route::get("/export", [UserAttendanceController::class, "export"])->name("user_attendances.export");

@@ -74,7 +74,7 @@ final class CustomerNotificationTenantIsolationTest extends TestCase {
         DB::table("role_sub_sections")->where("role_id", $actor->role_id)->where("sub_section_id", 40)->update(["actions" => '["notifications"]']);
         RolePermissionService::clearRoleCache((int) $actor->role_id);
         CompanySectionService::clearTenantCache();
-        $this->read("b", "/customers/initParams")->assertOk()->assertJsonPath("config.actions.notifications", true)->assertJsonPath("config.actions.retryNotification", false)->assertJsonPath("config.actions.view", false);
+        $this->read("b", "/customers/init-params")->assertOk()->assertJsonPath("config.actions.notifications", true)->assertJsonPath("config.actions.retryNotification", false)->assertJsonPath("config.actions.view", false);
         $this->retry("b", 2)->assertForbidden();
         $this->read("b", $this->path("b"))->assertOk();
         DB::table("role_sub_sections")->where("role_id", $actor->role_id)->where("sub_section_id", 40)->update(["actions" => '["view"]']);

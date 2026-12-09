@@ -28,10 +28,10 @@ Carpetas clave:
 
 Rutas publicas:
 
-- `{company_slug}/book_complaints`
+- `{company_slug}/book-complaints`
 - `{company_slug}/home`
-- `{company_slug}/tracking_attendances`
-- `{company_slug}/biometric_devices`
+- `{company_slug}/tracking-attendances`
+- `POST /api/{company_slug}/biometric/events`
 
 Todas usan `company.exists`, lo que indica que la empresa se resuelve por slug antes de entrar al controlador.
 

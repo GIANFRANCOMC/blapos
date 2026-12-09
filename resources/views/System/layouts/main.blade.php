@@ -57,9 +57,10 @@
     $activeNavigationSubSection = $allowedNavigationPages->firstWhere("dom_route", request()->route()?->getName());
     if(!$activeNavigationSubSection) {
         $routes = Illuminate\Support\Facades\Route::getRoutes();
+        $navigationPath = rawurldecode(\App\Support\Routing\LegacyRouteAliases::canonicalPath(request()));
         $matchedPageId = $allowedNavigationPages
             ->mapWithKeys(fn($page) => [$page->id => $routes->getByName($page->dom_route)?->uri()])
-            ->filter(fn($uri) => $uri && request()->is(ltrim($uri, "/")."/*"))
+            ->filter(fn($uri) => $uri && \Illuminate\Support\Str::is(ltrim($uri, "/")."/*", $navigationPath))
             ->sortByDesc(fn($uri) => strlen($uri))
             ->keys()
             ->first();

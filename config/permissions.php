@@ -254,6 +254,7 @@ return [
         "service_operations.floors" => ["restaurant_pos.index"],
         "service_operations.stations" => ["restaurant_pos.index", "service_sessions.index"],
         "service_operations.sessions" => ["restaurant_pos.index", "service_sessions.index"],
+        "service_operations.reports" => ["service_sessions.index"],
         "service_operations.sessions.store" => ["restaurant_pos.index", "service_sessions.index"],
         "service_operations.sessions.show" => ["restaurant_pos.index", "service_sessions.index"],
         "service_operations.items.store" => ["restaurant_pos.index", "service_sessions.index"],

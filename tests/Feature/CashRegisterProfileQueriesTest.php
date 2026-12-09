@@ -99,7 +99,7 @@ final class CashRegisterProfileQueriesTest extends TestCase {
             $otherPanel = $panel === "movements" ? "miscExpenses" : "movements";
             $this->getJson($this->path($otherPanel)."?".http_build_query(["filter" => $filters, "cursor" => $first->json("data.next_cursor")]))->assertUnprocessable()->assertJsonValidationErrors("cursor");
         }
-        $global = $this->getJson("/cashRegisters/movements/expenses?".http_build_query(["filter" => ["search" => "Relacionado Ñ"]]))->assertOk()->assertJsonCount(10, "data.data");
+        $global = $this->getJson("/cash-registers/movements/expenses?".http_build_query(["filter" => ["search" => "Relacionado Ñ"]]))->assertOk()->assertJsonCount(10, "data.data");
         $ids = array_column($global->json("data.data"), "id");
         while($global->json("data.next_page_url")) {
             $global = $this->getJson($global->json("data.next_page_url"))->assertOk();
@@ -144,6 +144,6 @@ final class CashRegisterProfileQueriesTest extends TestCase {
     }
 
     private function path(string $panel): string {
-        return "/cashRegisters/".$this->register."/".($panel === "miscExpenses" ? "movements/expenses" : $panel);
+        return "/cash-registers/".$this->register."/".($panel === "miscExpenses" ? "movements/expenses" : $panel);
     }
 }

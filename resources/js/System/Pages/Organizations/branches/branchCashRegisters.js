@@ -2,7 +2,7 @@ import axios from 'axios';
 
 export function branchCashRegisterRoute(branchId, registerId = null) {
     if(!/^[1-9]\d{0,19}$/.test(String(branchId)) || (registerId !== null && !/^[1-9]\d{0,19}$/.test(String(registerId)))) throw new TypeError('Invalid branch or register');
-    return `/branches/${encodeURIComponent(branchId)}/cashRegisters${registerId === null ? '' : '/' + encodeURIComponent(registerId)}`;
+    return `/branches/${encodeURIComponent(branchId)}/cash-registers${registerId === null ? '' : '/' + encodeURIComponent(registerId)}`;
 }
 export const newBranchCashRegister = () => ({id: null, code: '', name: '', is_main: false, status: 'active', has_open_session: false});
 export function branchCashRegisterPayload(form) {

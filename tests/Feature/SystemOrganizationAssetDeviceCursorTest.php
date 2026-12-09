@@ -9,6 +9,7 @@ use App\Models\System\Organizations\{User};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
 use Illuminate\Foundation\Testing\{RefreshDatabase};
 use Illuminate\Support\Facades\{DB};
+use PhpOffice\PhpSpreadsheet\{IOFactory};
 use Tests\Concerns\{ProvisionsSystemDatabase};
 use Tests\{TestCase};
 
@@ -160,5 +161,89 @@ final class SystemOrganizationAssetDeviceCursorTest extends TestCase {
         foreach($this->directories as $directory) {
             $this->getJson(route($directory['route'], $directory['params'] + $directory['filters'] + ['pagination' => 'cursor']))->assertForbidden();
         }
+    }
+
+    public function test_directory_status_filters_bind_pagination_sort_and_the_user_export(): void {
+        foreach(['users', 'assets', 'biometric_devices'] as $resource) {
+            ['route' => $route, 'ids' => $ids, 'filters' => $search] = $this->directories[$resource];
+            $inactive = array_slice($ids, 0, 12);
+            DB::table($resource)->whereIn('id', $ids)->update(['status' => 'active']);
+            DB::table($resource)->whereIn('id', $inactive)->update(['status' => 'inactive']);
+            if($resource === 'users') DB::table('users')->where('id', $ids[21])->update(['status' => 'blocked']);
+
+            $filters = $search + ['pagination' => 'cursor', 'status' => 'inactive', 'sort_direction' => 'desc'];
+            $first = $this->getJson(route($route, $filters))->assertOk()->assertJsonPath('count', 10);
+            $second = $this->getJson($first->json('next_page_url'))->assertOk()->assertJsonPath('count', 2);
+            $records = [...$first->json('data'), ...$second->json('data')];
+            $this->assertSame(array_reverse($inactive), array_column($records, 'id'), $resource);
+            $this->assertSame(['inactive'], array_values(array_unique(array_column($records, 'status'))));
+            $this->getJson($second->json('prev_page_url'))->assertOk()->assertJsonPath('data.0.id', $inactive[11]);
+            $this->getJson(route($route, array_replace($filters, [
+                'status' => 'active', 'cursor' => $first->json('next_cursor'),
+            ])))->assertUnprocessable()->assertJsonValidationErrors('cursor');
+            $this->getJson(route($route, $search + ['status' => 'active']))->assertOk()
+                ->assertJsonPath('total', $resource === 'users' ? 9 : 10);
+            $this->getJson(route($route, $search + ['status' => 'inactive', 'sort_direction' => 'asc']))
+                ->assertOk()->assertJsonPath('total', 12)->assertJsonPath('data.0.id', $inactive[0]);
+            $this->getJson(route($route, $search + ['status' => 'unknown']))->assertUnprocessable()->assertJsonValidationErrors('status');
+        }
+
+        $users = $this->directories['users'];
+        $this->getJson(route('users.list', $users['filters'] + ['status' => 'blocked']))->assertOk()
+            ->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $users['ids'][21]);
+
+        $response = $this->get(route('users.export', $users['filters'] + ['status' => 'inactive', 'sort_direction' => 'desc', 'page' => 2]))
+            ->assertOk()->assertDownload();
+        $file = $response->baseResponse->getFile()->getPathname();
+        $workbook = IOFactory::load($file);
+        try {
+            $sheet = $workbook->getActiveSheet();
+            $this->assertSame('Estado', $sheet->getCell('I1')->getValue());
+            $this->assertSame(13, $sheet->getHighestDataRow());
+            $this->assertSame(array_map(fn($index) => [sprintf('97000%03d', $index)], range(12, 1)), $sheet->rangeToArray('C2:C13'));
+            $this->assertSame(array_fill(0, 12, ['Inactivo']), $sheet->rangeToArray('I2:I13'));
+        }finally {
+            $workbook->disconnectWorksheets();
+        }
+    }
+
+    public function test_biometric_device_aliases_validate_and_brand_or_model_filters_keep_the_status(): void {
+        $branchId = DB::table('branches')->where('status', 'active')->value('id');
+        $originalModelId = DB::table('biometric_device_models')->where('slug', 'cursor-model')->value('id');
+        $brandId = DB::table('biometric_device_brands')->insertGetId(['slug' => 'qa-brand', 'name' => 'Fabricante Alpaca']);
+        $modelId = DB::table('biometric_device_models')->insertGetId([
+            'biometric_device_brand_id' => $brandId, 'slug' => 'qa-model', 'name' => 'Modelo Lince',
+        ]);
+
+        $payload = [
+            'branch_id' => $branchId, 'name' => 'Terminal de validación', 'ip_address' => '198.51.100.77',
+            'brand' => 'Fabricante Alpaca', 'model' => 'Modelo Lince', 'port' => null, 'status' => 'inactive',
+        ];
+
+        $this->postJson(route('biometric_devices.store'), array_replace($payload, ['brand' => 'Otra marca']))
+            ->assertUnprocessable()->assertJsonValidationErrors('model');
+        $this->postJson(route('biometric_devices.store'), array_replace($payload, ['name' => str_repeat('a', 51), 'ip_address' => 'ip inválida', 'port' => 65536]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['name', 'ip_address', 'port']);
+        $this->assertDatabaseMissing('biometric_devices', ['name' => $payload['name']]);
+
+        $created = $this->postJson(route('biometric_devices.store'), $payload)->assertOk()->assertJsonPath('bool', true);
+        $deviceId = $created->json('biometric_device.id');
+        $this->assertDatabaseHas('biometric_devices', ['id' => $deviceId, 'biometric_device_model_id' => $modelId, 'port' => 4370, 'status' => 'inactive']);
+
+        $update = route('biometric_devices.update', ['id' => $deviceId]);
+        $this->patchJson($update, array_replace($payload, ['model' => 'Inexistente', 'status' => 'active']))
+            ->assertUnprocessable()->assertJsonValidationErrors('model');
+        $this->assertDatabaseHas('biometric_devices', ['id' => $deviceId, 'biometric_device_model_id' => $modelId, 'status' => 'inactive']);
+
+        foreach(['brand' => 'Alpaca', 'model' => 'Lince', 'all' => 'Alpaca'] as $filter => $word) {
+            $query = ['pagination' => 'cursor', 'filter_by' => $filter, 'word' => $word, 'status' => 'inactive'];
+            $this->getJson(route('biometric_devices.list', $query))->assertOk()
+                ->assertJsonPath('count', 1)->assertJsonPath('data.0.id', $deviceId);
+            $this->getJson(route('biometric_devices.list', array_replace($query, ['status' => 'active'])))
+                ->assertOk()->assertJsonPath('count', 0);
+        }
+
+        $this->patchJson($update, $payload + ['biometric_device_model_id' => $originalModelId])->assertOk();
+        $this->assertDatabaseHas('biometric_devices', ['id' => $deviceId, 'biometric_device_model_id' => $originalModelId]);
     }
 }

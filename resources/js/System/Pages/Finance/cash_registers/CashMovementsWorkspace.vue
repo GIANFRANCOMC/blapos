@@ -10,7 +10,7 @@ import LazySection from '@System/Components/Generics/LazySection.vue';
 const RECORDS_LOADER = () => import('./CashRegisterRecordsPanel.vue');
 export default {
     name: 'CashMovementsWorkspace', components: {LazySection},
-    props: {registerId: {type: [String, Number], default: null}, register: Object, baseRoute: {type: String, default: '/cashRegisters'}, active: Boolean, capabilities: {type: Object, default: () => ({})}, actions: {type: Object, default: () => ({})}},
+    props: {registerId: {type: [String, Number], default: null}, register: Object, baseRoute: {type: String, default: '/cash-registers'}, active: Boolean, capabilities: {type: Object, default: () => ({})}, actions: {type: Object, default: () => ({})}},
     emits: ['financial-change', 'busy', 'return-list'],
     data() {return {source: '', visited: {}, createToken: 0, detailExpenseId: null, busySources: {}, transactionSource: null, transactionOpener: null};},
     computed: {

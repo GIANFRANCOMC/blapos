@@ -78,22 +78,22 @@ final class CashRegisterSessionsTest extends TestCase {
     }
 
     public function test_history_only_directory_hides_balances_and_does_not_grant_cash_mutations(): void {
-        $this->get("/cashRegisters")->assertOk();
-        $params = $this->getJson("/cashRegisters/initParams")->assertOk()->assertJsonPath("config.actions", ["view" => false, "history" => true, "create" => false, "operate" => false]);
+        $this->get("/cash-registers")->assertOk();
+        $params = $this->getJson("/cash-registers/init-params")->assertOk()->assertJsonPath("config.actions", ["view" => false, "history" => true, "create" => false, "operate" => false]);
         $params->assertJsonPath("config.paymentMethods", []);
-        $this->getJson("/cashRegisters/list")->assertOk()->assertJsonMissingPath("data.0.open_session")->assertJsonMissingPath("data.0.current_amount")->assertJsonMissingPath("data.0.is_open");
-        $this->getJson($this->path()."/initParams")->assertOk()->assertJsonStructure(["data" => ["paymentMethods", "statuses"]]);
-        $this->postJson("/cashRegisters", [])->assertMethodNotAllowed();
+        $this->getJson("/cash-registers/list")->assertOk()->assertJsonMissingPath("data.0.open_session")->assertJsonMissingPath("data.0.current_amount")->assertJsonMissingPath("data.0.is_open");
+        $this->getJson($this->path()."/init-params")->assertOk()->assertJsonStructure(["data" => ["paymentMethods", "statuses"]]);
+        $this->postJson("/cash-registers", [])->assertMethodNotAllowed();
         $this->assertFalse(Route::has("cash_registers.store"));
-        foreach(["/cashRegisters/sessions/open", "/cashRegisters/sessions/close"] as $path) $this->postJson($path, [])->assertForbidden();
-        $this->getJson("/cashRegisters/sessions/1/closePreview")->assertForbidden();
+        foreach(["/cash-registers/sessions/open", "/cash-registers/sessions/close"] as $path) $this->postJson($path, [])->assertForbidden();
+        $this->getJson("/cash-registers/sessions/1/close-preview")->assertForbidden();
         $this->grant(["view"]);
-        $this->getJson("/cashRegisters/list")->assertOk()->assertJsonStructure(["data" => [["current_amount", "is_open", "open_session"]]]);
+        $this->getJson("/cash-registers/list")->assertOk()->assertJsonStructure(["data" => [["current_amount", "is_open", "open_session"]]]);
         $this->getJson($this->path())->assertForbidden();
-        $this->getJson($this->path()."/initParams")->assertForbidden();
+        $this->getJson($this->path()."/init-params")->assertForbidden();
         $this->grant(["operate"]);
-        $this->get("/cashRegisters")->assertOk();
-        $this->getJson("/cashRegisters/list")->assertOk()->assertJsonStructure(["data" => [["is_open", "open_session"]]])->assertJsonMissingPath("data.0.current_amount");
+        $this->get("/cash-registers")->assertOk();
+        $this->getJson("/cash-registers/list")->assertOk()->assertJsonStructure(["data" => [["is_open", "open_session"]]])->assertJsonMissingPath("data.0.current_amount");
         $this->getJson($this->path())->assertForbidden();
         foreach(["cash_sessions.index", "cash_sessions.initParams", "cash_sessions.list"] as $route) $this->assertFalse(Route::has($route));
     }
@@ -119,7 +119,7 @@ final class CashRegisterSessionsTest extends TestCase {
         $this->getJson($first->json("data.next_page_url"))->assertUnprocessable()->assertJsonValidationErrors("cursor");
         $this->getJson($this->path())->assertOk();
         $this->getJson($this->path($this->other))->assertNotFound();
-        $this->getJson($this->path($this->other)."/initParams")->assertNotFound();
+        $this->getJson($this->path($this->other)."/init-params")->assertNotFound();
         $this->grant(["view"]);
         $this->getJson($first->json("data.next_page_url"))->assertForbidden();
     }
@@ -129,7 +129,7 @@ final class CashRegisterSessionsTest extends TestCase {
     }
 
     private function path(?int $register = null): string {
-        return "/cashRegisters/".($register ?? $this->register)."/sessions";
+        return "/cash-registers/".($register ?? $this->register)."/sessions";
     }
 
     private function grant(array $actions): void {

@@ -527,7 +527,7 @@ export default {
             this.preparingClose = true;
             this.closePreviewError = "";
             try {
-                const result = await Requests.get({route: this.sessionConfig.routes.consult + "/" + this.forms.close.cash_session_id + "/closePreview"});
+                const result = await Requests.get({route: this.sessionConfig.routes.consult + "/" + this.forms.close.cash_session_id + "/close-preview"});
                 if(sequence !== this.closePreviewSequence || !this.hasCashAction("operate")) return;
                 if(!Requests.valid({result})) {
                     this.closePreviewError = Object.values(result.data?.errors || {}).flat()[0] || result.data?.msg || result.data?.message || "No se pudo preparar el cierre. Vuelve a intentar.";

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\{Route};
 $entity = "biometric_devices";
 
 Route::get("", [BiometricDeviceController::class, "index"])->name("$entity.index");
-Route::get("/initParams", [BiometricDeviceController::class, "initParams"])->name("$entity.initParams");
+Route::get("/init-params", [BiometricDeviceController::class, "initParams"])->name("$entity.initParams");
 Route::get("/list", [BiometricDeviceController::class, "list"])->name("$entity.list");
 Route::post("", [BiometricDeviceController::class, "store"])->name("$entity.store");
 Route::patch("/{id}/credentials", [BiometricDeviceController::class, "rotateCredentials"])

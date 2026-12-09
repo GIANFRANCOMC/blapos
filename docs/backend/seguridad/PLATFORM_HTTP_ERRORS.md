@@ -8,13 +8,13 @@ Se conserva `platform.auth`: administrador `PlatformUser` activo, sesión y `ses
 
 | Método y ruta | Función |
 | --- | --- |
-| `GET /httpErrors` | Shell Vue existente; central por defecto |
-| `GET /httpErrors?tenant={public_uuid}` | Acceso directo con contexto tenant |
-| `GET /api/httpErrors` | Lista central |
-| `GET /api/httpErrors/{uuid}` | Detalle central por UUID |
-| `GET /api/httpErrors/tenantOptions` | Opciones tenant acotadas y paginadas |
-| `GET /api/tenants/{tenant}/httpErrors` | Lista del tenant público indicado |
-| `GET /api/tenants/{tenant}/httpErrors/{uuid}` | Detalle en ese mismo tenant |
+| `GET /http-errors` | Shell Vue existente; central por defecto |
+| `GET /http-errors?tenant={public_uuid}` | Acceso directo con contexto tenant |
+| `GET /api/http-errors` | Lista central |
+| `GET /api/http-errors/{uuid}` | Detalle central por UUID |
+| `GET /api/http-errors/tenant-options` | Opciones tenant acotadas y paginadas |
+| `GET /api/tenants/{tenant}/http-errors` | Lista del tenant público indicado |
+| `GET /api/tenants/{tenant}/http-errors/{uuid}` | Detalle en ese mismo tenant |
 
 Las rutas son web del dominio Platform, con su sesión y middleware. No son API públicas de System/Guest. Los parámetros públicos son UUID; el cliente no elige nombres de base. Las sesiones ausentes, inactivas o revocadas conservan la redirección a `/login`, también en XHR. La interfaz reconoce esa respuesta sin convertirla en un listado vacío.
 

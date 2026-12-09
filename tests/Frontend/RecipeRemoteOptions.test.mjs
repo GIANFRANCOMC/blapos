@@ -66,7 +66,7 @@ test('recipe configuration failures remain recoverable and preserve the configur
     let failed = true;
     const notices = [];
     const options = component('resources/js/System/Pages/Catalogs/recipes/main.vue', {
-        Requests: {config: () => ({routes: {initParams: '/recipes/initParams'}}), get: async () => failed ? {bool: false} : {bool: true, data: {config: {catalog_image_limit: 3, currencies: {records: [{id: 2, sign: '$'}]}, statuses: [{code: 'active', label: 'Activo'}]}}}},
+        Requests: {config: () => ({routes: {initParams: '/recipes/init-params'}}), get: async () => failed ? {bool: false} : {bool: true, data: {config: {catalog_image_limit: 3, currencies: {records: [{id: 2, sign: '$'}]}, statuses: [{code: 'active', label: 'Activo'}]}}}},
         Alerts: {toastrs: notice => notices.push(notice)}
     });
     const vm = {configReady: false, catalogImageMaximum: 10, currencies: [], statuses: [], form: {status: null}};

@@ -94,7 +94,7 @@ El método inicial es promedio ponderado por producto y almacén. Los impuestos 
 
 ## Cuentas por pagar
 
-- Ruta independiente: `/accounts_payable`.
+- Ruta independiente: `/accounts-payable`.
 - Controlador: `AccountsPayableController`.
 - Servicio: `AccountsPayableService`.
 - Tablas reutilizadas: `purchase_accounts_payable`, `purchase_payable_installments` y `purchase_payable_payments`.

@@ -141,7 +141,7 @@ Este apartado adopta los patrones aplicables de Clientes: feedback de campos, co
 
 - `brands.image_urls` es un arreglo JSON opcional y ordenado. La primera URL representa la portada. Los registros anteriores conservan `null` hasta que se edite su galería.
 - Alta y edición reutilizan `ValidatesCatalogImages`: lista de URLs HTTP/HTTPS sin credenciales, espacios ni duplicados, con hasta 2048 caracteres por enlace. La API admite galería vacía y rechaza archivos o estructuras asociativas.
-- `company_settings.catalog.max_images_per_item` controla el máximo compartido del catálogo entre 1 y 10, con 10 como predeterminado. `GET /brands/initParams` expone el valor vigente en `config.catalog_image_limit`.
+- `company_settings.catalog.max_images_per_item` controla el máximo compartido del catálogo entre 1 y 10, con 10 como predeterminado. `GET /brands/init-params` expone el valor vigente en `config.catalog_image_limit`.
 - Omitir `image_urls` en una edición conserva la galería. Enviar `[]` la vacía; enviar una lista la reemplaza en el orden indicado. Bajar el máximo no recorta galerías guardadas y permite otras ediciones que omitan el campo. Toda lista enviada se valida con el máximo vigente.
 - Las altas rápidas y la importación existente siguen aceptando la omisión de imágenes. El listado y las respuestas de alta/edición incluyen la galería del registro; las referencias de Productos se actualizan mediante la invalidación vigente de caché.
 - La migración `2026_12_07_000001_add_image_urls_to_catalog_references.php` agrega la columna nullable sin recrear la tabla. Las escrituras mantienen los permisos actuales y la conexión tenant como límite de acceso.

@@ -28,7 +28,7 @@ function environment({search = "?service_session_id=7", get = async () => succes
         document: {querySelector: () => null, getElementById: () => null}, presentFormErrors: async value => formErrors.push(value),
         systemFieldAttrs, systemFormLimitErrors, paymentRequiresReference, paymentVariantOptions, syncPaymentVariant,
         window: fakeWindow, navbarItem() {}, InitialPageMixin: {}, createOptionSearch: () => ({}), requestCustomerValidation() {},
-        Requests: {config: () => ({routes: {sessions: "/service_operations/sessions", store: "/sales", initParams: "/sales/initParams"}}),
+        Requests: {config: () => ({routes: {sessions: "/service-operations/sessions", store: "/sales", initParams: "/sales/init-params"}}),
             get: async request => {reads.push(request); return get(request);},
             post: async request => {writes.push(request); return post(request);},
             valid: ({result}) => Boolean(result?.bool && result?.data?.bool)},
@@ -106,7 +106,7 @@ test("POS venta catalog displays the first link as the cover and retains the det
 test("valid checkout hydrates stored quantity, unit price, customer and scoped cash context", async () => {
     const {vm, reads} = environment();
     await vm.preloadServiceSession();
-    assert.equal(reads[0].route, "/service_operations/sessions/7");
+    assert.equal(reads[0].route, "/service-operations/sessions/7");
     assert.equal(vm.serviceSessionUnavailable, false);
     assert.equal(vm.serviceSessionId, 7);
     assert.equal(vm.cart[0].quantity, 2);
@@ -116,7 +116,7 @@ test("valid checkout hydrates stored quantity, unit price, customer and scoped c
     assert.equal(vm.selectedCashSession.id, 2);
     assert.equal(vm.selectedWarehouse.id, 2);
     assert.deepEqual(vm.cashSessionOptions.map(cash => cash.id), [2]);
-    assert.equal(vm.serviceReturnUrl, "/service_operations/restaurant?branch_id=2&service_floor_id=3");
+    assert.equal(vm.serviceReturnUrl, "/service-operations/restaurant?branch_id=2&service_floor_id=3");
 });
 
 test("invalid checkout links cannot silently become normal POS sales", async () => {
@@ -142,7 +142,7 @@ test("failed or denied session read blocks submission and offers recovery withou
         assert.equal(vm.cart.length, 0);
         assert.equal(vm.serviceSessionId, null);
         assert.equal(writes.length, 0);
-        assert.equal(vm.serviceReturnUrl, "/service_operations/restaurant");
+        assert.equal(vm.serviceReturnUrl, "/service-operations/restaurant");
     }
 });
 
@@ -260,7 +260,7 @@ test("contextual success and failure render clear actions without a second check
 test("a service attention keeps the service destination instead of returning to restaurant", async () => {
     const {vm} = environment({get: async () => success(session({session_type: "catalog_service", station: null}))});
     await vm.preloadServiceSession();
-    assert.equal(vm.serviceReturnUrl, "/service_operations/services?branch_id=2");
+    assert.equal(vm.serviceReturnUrl, "/service-operations/services?branch_id=2");
     assert.equal(vm.serviceReturnLabel, "Volver a Servicios en curso");
     assert.equal(vm.serviceSessionUnavailable, false);
     const html = await renderPage({hasServiceSessionContext: true, serviceSessionCheckoutComplete: true, serviceSession: session({session_type: "catalog_service", station: null})});

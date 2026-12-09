@@ -14,9 +14,9 @@ El listado **Atenciones registradas** permite invertir el orden de registro y co
 - Trazabilidad: `service_session_events`.
 - Pausas: `service_session_pauses`.
 - Recursos físicos reutilizables: `service_floors` y `service_stations`.
-- Reportes agregados: `GET /service_operations/reports`.
-- Edición operativa: `PATCH /service_operations/floors/{id}` y `PATCH /service_operations/stations/{id}`.
-- Tablero compuesto: `GET /service_operations/board` devuelve pisos y estaciones en una sola llamada.
+- Reportes agregados: `GET /service-operations/reports`.
+- Edición operativa: `PATCH /service-operations/floors/{id}` y `PATCH /service-operations/stations/{id}`.
+- Tablero compuesto: `GET /service-operations/board` devuelve pisos y estaciones en una sola llamada.
 - Los catálogos remotos usan `GET /options/service-sessions/{entity}` para clientes y servicios. POS restaurante usa `GET /options/restaurant/{entity}`. Cada origen aplica los permisos de su módulo y devuelve hasta 30 resultados por búsqueda dentro del tenant.
 
 ## Reglas
@@ -42,7 +42,9 @@ El listado **Atenciones registradas** permite invertir el orden de registro y co
 
 ## Reportes
 
-El endpoint de reportes devuelve:
+El resumen usa el permiso **Ver** de **Servicios en curso**. Consulta atenciones de servicios del catálogo en las sucursales autorizadas, incluso cuando el cliente omite `session_type`. Un tipo de sesión distinto devuelve un error de validación.
+
+El endpoint incluye los siguientes datos.
 
 - Resumen: total de atenciones, abiertas, finalizadas, canceladas, duración promedio, sesiones fuera de SLA y comisión estimada.
 - Agrupación por sucursal.

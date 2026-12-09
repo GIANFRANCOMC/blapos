@@ -35,7 +35,7 @@ test('branch register transport fixes context in the path and only sends editabl
     const transport = {post: async (...args) => {calls.push(['POST', ...args]); return {data: {bool: true, data: {id: 8}}};}, patch: async (...args) => {calls.push(['PATCH', ...args]); return {data: {bool: true, data: {id: 8}}};}};
     await saveBranchCashRegister(2, form, undefined, transport);
     await saveBranchCashRegister(2, {...form, id: 8}, undefined, transport);
-    assert.equal(calls[0][1], '/branches/2/cashRegisters'); assert.equal(calls[1][1], '/branches/2/cashRegisters/8');
+    assert.equal(calls[0][1], '/branches/2/cash-registers'); assert.equal(calls[1][1], '/branches/2/cash-registers/8');
     assert.deepEqual(calls[0][2], {code: 'B-1', name: 'Caja nueva', is_main: false, status: 'active'});
     assert.deepEqual(branchCashRegisterPayload({...form, code: ''}).code, null);
     for(const id of ['0', '../4', '1/2', '-1', '', null]) assert.throws(() => branchCashRegisterRoute(id), TypeError);

@@ -55,7 +55,7 @@
             <p v-if="!filterValidation.ready" class="fg-error" role="alert">{{ filterValidation.error }}</p>
         </form>
 
-        <HttpErrorExport :api-base="apiBase" :tenant-api="tenantApi" :endpoint="endpoint" :context="context" :filters="appliedFilters" :login-url="loginUrl" :disabled="loading || sessionExpired || !filterValidation.ready || Boolean(Object.keys(fieldErrors).length)" :pending-filters="pendingFilters" :session-expired="sessionExpired" :dialog-blocked="detailOpen || profileOpen" @session-expired="expireSession"/>
+        <HttpErrorExport :api-base="apiBase" :tenant-error-api="tenantErrorApi" :endpoint="endpoint" :context="context" :filters="appliedFilters" :login-url="loginUrl" :disabled="loading || sessionExpired || !filterValidation.ready || Boolean(Object.keys(fieldErrors).length)" :pending-filters="pendingFilters" :session-expired="sessionExpired" :dialog-blocked="detailOpen || profileOpen" @session-expired="expireSession"/>
 
         <RecordListSection :title="listTitle">
             <template #heading="{headingId}">
@@ -154,7 +154,7 @@ import HttpErrorExport from "../components/HttpErrorExport.vue";
 import HttpErrorStatus from "../components/HttpErrorStatus.vue";
 import HttpErrorDetail from "../components/HttpErrorDetail.vue";
 import {platformProjection, platformServerErrors, platformValidation, platformValidationDialog} from "../formValidation.js";
-import {centralErrorContext, emptyErrorFilters, normalizeErrorFilters, errorLocationState, errorLocationUrl, ensureErrorResponse, isExpiredPlatformSession, errorQueryMessage, errorReferenceFrom, formatErrorDate} from "../httpErrors.js";
+import {centralErrorContext, emptyErrorFilters, normalizeErrorFilters, errorEndpoint, errorLocationState, errorLocationUrl, ensureErrorResponse, isExpiredPlatformSession, errorQueryMessage, errorReferenceFrom, formatErrorDate} from "../httpErrors.js";
 import {tenantStatusLabel} from "../tenantStatus.js";
 
 const emptyMeta = () => ({next_cursor: null, previous_cursor: null, per_page: 25, has_more: false, timezone: "America/Lima"});
@@ -164,7 +164,7 @@ export default {
     name: "HttpErrorIndex",
     components: {FgButton, SearchButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, ResponsiveTable, HttpErrorReference, HttpErrorExport, HttpErrorStatus, HttpErrorDetail},
     props: {
-        apiBase: {type: String, required: true}, tenantApi: {type: String, required: true}, tenantOptionsApi: {type: String, required: true},
+        apiBase: {type: String, required: true}, tenantErrorApi: {type: String, required: true}, tenantOptionsApi: {type: String, required: true},
         pageUrl: {type: String, required: true}, loginUrl: {type: String, default: "/login"}, initialContext: {type: Object, default: null}, profileOpen: Boolean, validation: Object
     },
     emits: ["notify"],
@@ -199,7 +199,7 @@ export default {
             if(this.appliedFilters.uuid) return "La referencia puede tardar un momento en aparecer. Revisa el origen y vuelve a buscar.";
             return this.hasAppliedFilters ? "Prueba con otro periodo o limpia los filtros." : "Los errores registrados en este origen aparecerán aquí.";
         },
-        endpoint() { return this.context.type === "tenant" ? `${this.tenantApi}/${encodeURIComponent(this.context.id)}/httpErrors` : this.apiBase; }
+        endpoint() { return errorEndpoint(this.context, this.apiBase, this.tenantErrorApi); }
     },
     mounted() { this.loadPage(this.cursor, false); },
     beforeUnmount() {

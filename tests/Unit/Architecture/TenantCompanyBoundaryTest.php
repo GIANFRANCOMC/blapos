@@ -180,6 +180,26 @@ final class TenantCompanyBoundaryTest extends TestCase {
 
             $content = file_get_contents($file->getPathname());
 
+            if($file->getFilename() === "2026_12_08_000001_reorganize_people_navigation.php") {
+                // Reorder existing menu metadata and retire the former group when empty.
+                preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
+                $this->assertSame(["menu_groups", "sub_sections", "sub_sections", "companies_sub_sections", "menu_groups", "menu_groups"], $tables[1]);
+
+                preg_match_all('/->update\(\[([^\[\]]*)\]\)/s', $content, $updates);
+                $updatedColumns = array_map(static function(string $fields): array {
+                    preg_match_all('/"([a-z_]+)"\s*=>/', $fields, $columns);
+                    return $columns[1];
+                }, $updates[1]);
+                $this->assertSame([
+                    ["menu_group_id", "order", "updated_at"],
+                    ["sub_section_order", "updated_at"],
+                    ["name", "updated_at"],
+                    ["status", "updated_at"],
+                ], $updatedColumns);
+                $this->assertDoesNotMatchRegularExpression('/\b(?:DB::(?:statement|insert|update|delete|unprepared|affectingStatement|raw)|Schema::)|->(?:insert|insertGetId|insertOrIgnore|insertUsing|updateOrInsert|delete|truncate|upsert)\s*\(/', $content);
+
+                continue;
+            }
             if($file->getFilename() === "2026_12_05_000004_enable_system_modules.php") {
                 preg_match_all('/DB::table\("([a-z_]+)"\)/', $content, $tables);
                 $this->assertSame(["companies", "companies", "sub_sections", "sub_sections", "companies_sub_sections", "companies_sub_sections"], $tables[1]);

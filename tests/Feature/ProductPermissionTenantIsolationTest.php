@@ -65,14 +65,14 @@ final class ProductPermissionTenantIsolationTest extends TestCase {
         $this->assertSame($this->readers["a"]["id"], $this->readers["b"]["id"]);
 
         $this->login("a", "admin@example.test");
-        $admin = $this->read("a", "/products/initParams")->assertOk()->assertJsonPath("config.actions", $all);
+        $admin = $this->read("a", "/products/init-params")->assertOk()->assertJsonPath("config.actions", $all);
         $this->assertArrayHasKey("generalConfig", $admin->json("config"));
         $this->assertArrayHasKey("statuses", $admin->json("config"));
         $cachedAdmin = ProductConfigService::getInitParams("main", (int) auth()->id());
         $this->assertFalse(property_exists($cachedAdmin->config, "actions"));
 
         $this->login("a", "reader@example.test");
-        $first = $this->read("a", "/products/initParams")->assertOk()->assertJsonPath("config.actions", $view);
+        $first = $this->read("a", "/products/init-params")->assertOk()->assertJsonPath("config.actions", $view);
         $this->assertSame("Tenant a brand", $first->json("config.brands.records.0.name"));
         $cachedReader = ProductConfigService::getInitParams("main", $this->readers["a"]["id"]);
         $this->assertFalse(property_exists($cachedReader->config, "actions"));
@@ -85,24 +85,24 @@ final class ProductPermissionTenantIsolationTest extends TestCase {
         $this->read("a", "/products/export")->assertForbidden();
 
         auth("web")->forgetUser();
-        $this->getJson($this->fixture->url("b", "/products/initParams"))->assertUnauthorized();
+        $this->getJson($this->fixture->url("b", "/products/init-params"))->assertUnauthorized();
         $this->login("b", "reader@example.test");
-        $this->read("b", "/products/initParams")->assertOk()->assertJsonPath("config.actions", [...$view, "import" => true])->assertJsonPath("config.brands.records.0.name", "Tenant b brand");
+        $this->read("b", "/products/init-params")->assertOk()->assertJsonPath("config.actions", [...$view, "import" => true])->assertJsonPath("config.brands.records.0.name", "Tenant b brand");
         $this->read("b", "/products/list")->assertOk()->assertJsonPath("data.0.name", "Tenant b product")
             ->assertJsonPath("data.0.image_urls.0", "https://images.example.test/tenant-b.webp");
 
         $this->login("a", "reader@example.test");
-        $this->read("a", "/products/initParams")->assertOk()->assertJsonPath("config.actions", $view);
+        $this->read("a", "/products/init-params")->assertOk()->assertJsonPath("config.actions", $view);
         $this->assertSame($cachedReader, ProductConfigService::getInitParams("main", $this->readers["a"]["id"]));
         DB::table("role_sub_sections")->where("role_id", $this->readers["a"]["role_id"])->update(["actions" => '["view","update"]']);
         RolePermissionService::clearRoleCache($this->readers["a"]["role_id"]);
-        $this->read("a", "/products/initParams")->assertOk()->assertJsonPath("config.actions", [...$view, "update" => true]);
+        $this->read("a", "/products/init-params")->assertOk()->assertJsonPath("config.actions", [...$view, "update" => true]);
         $this->assertSame($cachedReader, ProductConfigService::getInitParams("main", $this->readers["a"]["id"]));
         $this->assertFalse(property_exists($cachedReader->config, "actions"));
         $this->assertFalse(property_exists($cachedAdmin->config, "actions"));
 
         $this->login("a", "admin@example.test");
-        $this->read("a", "/products/initParams")->assertOk()->assertJsonPath("config.actions", $all);
+        $this->read("a", "/products/init-params")->assertOk()->assertJsonPath("config.actions", $all);
         $this->assertSame($cachedAdmin, ProductConfigService::getInitParams("main", (int) auth()->id()));
         foreach(["a", "b"] as $source) $this->assertSame(1, DB::connection("customer_transfer_".$source)->table("items")->count());
 

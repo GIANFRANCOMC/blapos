@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\{Route};
 $entity = "tracking_attendances";
 
 Route::get("", [TrackingAttendanceController::class, "index"])->name("$entity.index");
-Route::get("/initParams", [TrackingAttendanceController::class, "initParams"])->name("$entity.initParams");
+Route::get("/init-params", [TrackingAttendanceController::class, "initParams"])->name("$entity.initParams");
 Route::get("/list", [TrackingAttendanceController::class, "list"])->name("$entity.list");
 Route::get("/export", [TrackingAttendanceController::class, "export"])->name("$entity.export");
 Route::get("/public-access/{branchId}", [TrackingAttendanceController::class, "publicAccess"])
@@ -18,5 +18,5 @@ Route::patch("/cancel/{id}", [TrackingAttendanceController::class, "cancel"])->n
 Route::post("/{id}/corrections", [TrackingAttendanceController::class, "requestCorrection"])->name("$entity.corrections.store");
 Route::patch("/corrections/{id}/review", [TrackingAttendanceController::class, "reviewCorrection"])->name("$entity.corrections.review");
 
-Route::post("qrCamera", [TrackingAttendanceController::class, "qrCamera"])->name("$entity.qrCamera");
-Route::post("qrScanner", [TrackingAttendanceController::class, "qrScanner"])->name("$entity.qrScanner");
+Route::post("qr-camera", [TrackingAttendanceController::class, "qrCamera"])->name("$entity.qrCamera");
+Route::post("qr-scanner", [TrackingAttendanceController::class, "qrScanner"])->name("$entity.qrScanner");

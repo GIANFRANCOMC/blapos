@@ -12,7 +12,7 @@ Inicio y el propio directorio quedan fuera de la lista de favoritos. Las página
 
 ## Archivos
 
-- Rutas de System: `GET /favorites` (`favorites.index`), `GET /favorites/initParams` (`favorites.initParams`) y `PATCH /favorites/{id}` (`favorites.update`). El archivo interno es `routes/System/Essentials/Home.php`.
+- Rutas de System: `GET /favorites` (`favorites.index`), `GET /favorites/init-params` (`favorites.initParams`) y `PATCH /favorites/{id}` (`favorites.update`). El archivo interno es `routes/System/Essentials/Home.php`.
 - Controlador: `HomeController`
 - Request: `app/Http/Requests/System/Essentials/Home/UpdateHomePreferenceRequest.php`
 - Modelo de preferencias: `UserPreference`

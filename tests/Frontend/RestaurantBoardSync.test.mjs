@@ -31,7 +31,7 @@ function clock() {
 
 function environment(get = async () => success(), patch = async () => ({bool: true, data: {bool: true}})) {
     const script = parse(source).descriptor.script.content.replace(/^import .*;\s*$/gm, "").replace("export default", "return");
-    const modals = [], notifications = [], events = [], writes = [], fakeWindow = {location: {pathname: "/service_operations/restaurant"}, setInterval: () => 9, clearInterval: id => events.push(["clearInterval", id])};
+    const modals = [], notifications = [], events = [], writes = [], fakeWindow = {location: {pathname: "/service-operations/restaurant"}, setInterval: () => 9, clearInterval: id => events.push(["clearInterval", id])};
     const document = {activeElement: null};
     const dependencies = {
         window: fakeWindow, document, LatestListRequestMixin, cursorRequest, emptyCursorPagination, InitialPageMixin: {}, createOptionSearch: () => ({}),

@@ -23,7 +23,7 @@ function json(response) {
 }
 const config = signal => ({signal, timeout: 20000, headers: {Accept: 'application/json'}});
 export async function fetchCashRecordOptions({baseRoute, id, resource}, signal, transport = axios) {
-    const payload = json(await transport.get(cashRecordRoute(baseRoute, id, resource, '/initParams'), config(signal)));
+    const payload = json(await transport.get(cashRecordRoute(baseRoute, id, resource, '/init-params'), config(signal)));
     if(!payload.data || typeof payload.data !== 'object' || !payload.data.actions) throw new Error('Invalid cash record options');
     return payload.data;
 }

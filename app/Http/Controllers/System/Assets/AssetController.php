@@ -7,9 +7,11 @@ namespace App\Http\Controllers\System\Assets;
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Assets\Assets\{StoreAssetRequest, UpdateAssetRequest};
+use App\Models\System\Assets\{Asset};
 use App\Services\System\Assets\Assets\{AssetConfigService, AssetService};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
 use Illuminate\Http\{JsonResponse, Request};
+use Illuminate\Validation\{Rule};
 
 class AssetController extends BaseController {
 
@@ -38,7 +40,9 @@ class AssetController extends BaseController {
      */
     public function list(Request $request) {
 
-        $filters = $this->getSortableFilters($request);
+        $filters = $this->getSortableFilters($request) + $request->validate([
+            "status" => ["nullable", "string", Rule::in(array_column(Asset::getStatuses(), "code"))],
+        ]);
         $perPage = $this->getPerPage($request, Utilities::$per_page_default);
 
         return AssetService::getPaginatedList($filters, $perPage);

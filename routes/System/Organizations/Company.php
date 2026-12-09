@@ -8,5 +8,5 @@ use Illuminate\Support\Facades\{Route};
 $entity = "companies";
 
 Route::get("", [CompanyController::class, "index"])->name("$entity.index");
-Route::get("/initParams", [CompanyController::class, "initParams"])->name("$entity.initParams");
+Route::get("/init-params", [CompanyController::class, "initParams"])->name("$entity.initParams");
 Route::patch("/{id}", [CompanyController::class, "update"])->name("$entity.update");

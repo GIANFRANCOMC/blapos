@@ -285,7 +285,7 @@ export default {
             this.statusResult = null;
             this.consulting = true;
             const result = await Requests.get({
-                route: `${this.config.entity.routes.status}/${encodeURIComponent(this.normalizedTrackingCode)}`,
+                route: this.config.entity.routes.status.replace(/__tracking_code__$/, encodeURIComponent(this.normalizedTrackingCode)),
                 showAlert: false
             });
             this.consulting = false;

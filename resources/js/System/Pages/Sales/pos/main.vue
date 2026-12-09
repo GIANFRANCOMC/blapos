@@ -744,7 +744,7 @@ export default {
             if(this.serviceSession?.branch_id) params.set("branch_id", this.serviceSession.branch_id);
             const page = this.serviceSession?.session_type === "catalog_service" ? "services" : "restaurant";
             if(page === "restaurant" && this.serviceSession?.station?.service_floor_id) params.set("service_floor_id", this.serviceSession.station.service_floor_id);
-            return `/service_operations/${page}${params.size ? `?${params}` : ""}`;
+            return `/service-operations/${page}${params.size ? `?${params}` : ""}`;
         }
     },
     watch: {

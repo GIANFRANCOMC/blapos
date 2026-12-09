@@ -7,7 +7,7 @@ Consulta [la documentación del proyecto](docs/backend/proyecto/README.md) y la 
 Aplica estos pasos a cada alta o modificación. Antes de entregar, recorre la [lista de verificación de módulos](docs/backend/proyecto/CHECKLIST_MODULOS.md) y registra las comprobaciones pendientes que afecten al cambio.
 
 1. **Define el flujo.** Identifica quién opera, qué resultado necesita, qué permisos y estados intervienen y cómo se resuelven los errores. Delimita el área y el alcance del cambio.
-2. **Revisa qué se puede reutilizar.** Lee la ficha del módulo y sigue sus rutas, consultas y componentes. Para formularios y listados de System, toma Clientes como referencia y consulta los patrones del área.
+2. **Revisa qué se puede reutilizar.** Lee la ficha del módulo y sigue sus rutas, consultas y componentes. Usa `kebab-case` en segmentos fijos de las URLs y genera enlaces desde rutas nombradas. Para formularios y listados de System, toma Clientes como referencia y consulta los patrones del área.
 3. **Implementa el backend.** Valida con el `FormRequest`, coordina desde el controlador y reutiliza el servicio dueño de la regla. Aplica permisos y aislamiento desde la consulta. Usa transacciones cuando varias escrituras deban completarse juntas.
 4. **Conecta el formulario a la validación.** Define los límites en PHP y proyecta las restricciones permitidas a la interfaz. Usa esas reglas en campos, contadores y mensajes. Conserva el borrador y lleva el foco al control que requiere corrección.
 5. **Compón la interfaz con el estándar FG.** Reutiliza títulos, tablas, botones, filtros, modales y estados. Usa la lupa y el texto en **Buscar**. Añade pestañas y animaciones cuando ayuden a la tarea.

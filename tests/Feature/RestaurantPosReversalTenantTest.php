@@ -45,11 +45,11 @@ final class RestaurantPosReversalTenantTest extends TestCase {
             $otherBefore = $this->snapshot($other);
             $this->fixture->connect($source);
             $voidPath = '/sales/cancel/'.$refs['sale_id'];
-            $cancelPath = '/service_operations/sessions/'.$refs['cancel_session_id'].'/cancel';
+            $cancelPath = '/service-operations/sessions/'.$refs['cancel_session_id'].'/cancel';
             $baseline = $this->snapshot();
 
             $this->login($source, 'reader');
-            $this->getJson($this->url($source, '/sales/initParams?page=list'))->assertOk()
+            $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()
                 ->assertJsonPath('config.actions.cancel', false)
                 ->assertJsonPath('config.cancellationPolicy.restoreStock', $refs['restore_stock_policy'])
                 ->assertJsonPath('config.cancellationPolicy.automaticRefund', false);
@@ -62,12 +62,12 @@ final class RestaurantPosReversalTenantTest extends TestCase {
             $this->assertSame($baseline, $this->snapshot());
 
             $this->login($source, 'operator');
-            $this->getJson($this->url($source, '/sales/initParams?page=list'))->assertOk()
+            $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()
                 ->assertJsonPath('config.actions.cancel', true);
             $this->patchJson($this->url($source, '/sales/cancel/99999999'), [])->assertForbidden();
-            $this->patchJson($this->url($source, '/service_operations/sessions/99999999/cancel'), ['reason' => 'ID no disponible'])->assertUnprocessable();
+            $this->patchJson($this->url($source, '/service-operations/sessions/99999999/cancel'), ['reason' => 'ID no disponible'])->assertUnprocessable();
             $this->patchJson($this->url($source, $cancelPath), ['reason' => ' '])->assertUnprocessable();
-            $this->patchJson($this->url($source, '/service_operations/sessions/'.$refs['paid_session_id'].'/cancel'), ['reason' => 'Ya cobrada'])->assertUnprocessable();
+            $this->patchJson($this->url($source, '/service-operations/sessions/'.$refs['paid_session_id'].'/cancel'), ['reason' => 'Ya cobrada'])->assertUnprocessable();
             $this->assertSame($baseline, $this->snapshot());
 
             $this->login($source, 'outsideScope');
@@ -162,28 +162,28 @@ final class RestaurantPosReversalTenantTest extends TestCase {
             $this->assertBoardActive($source, $refs, null);
             $afterCancel = $this->snapshot();
             $this->patchJson($this->url($source, $cancelPath), ['reason' => $reason])->assertUnprocessable();
-            $this->patchJson($this->url($source, '/service_operations/items/'.$refs['cancel_item_id'].'/preparation-status'), ['status' => 'ready'])->assertUnprocessable();
-            $this->patchJson($this->url($source, '/service_operations/items/'.$refs['cancel_item_id'].'/start'), [])->assertUnprocessable();
-            $this->patchJson($this->url($source, '/service_operations/items/'.$refs['cancel_item_id'].'/complete'), [])->assertUnprocessable();
+            $this->patchJson($this->url($source, '/service-operations/items/'.$refs['cancel_item_id'].'/preparation-status'), ['status' => 'ready'])->assertUnprocessable();
+            $this->patchJson($this->url($source, '/service-operations/items/'.$refs['cancel_item_id'].'/start'), [])->assertUnprocessable();
+            $this->patchJson($this->url($source, '/service-operations/items/'.$refs['cancel_item_id'].'/complete'), [])->assertUnprocessable();
             $this->assertSame($afterCancel, $this->snapshot());
 
-            $pendingOpen = $this->postJson($this->url($source, '/service_operations/sessions'), ['branch_id' => $refs['branch_id'], 'service_station_id' => $refs['table_id'], 'item_id' => $refs['item_id'], 'quantity' => 1, 'session_type' => 'restaurant', 'start_immediately' => false])->assertOk();
+            $pendingOpen = $this->postJson($this->url($source, '/service-operations/sessions'), ['branch_id' => $refs['branch_id'], 'service_station_id' => $refs['table_id'], 'item_id' => $refs['item_id'], 'quantity' => 1, 'session_type' => 'restaurant', 'start_immediately' => false])->assertOk();
             $pendingSessionId = (int) $pendingOpen->json('data.id');
             $pendingItemId = (int) $pendingOpen->json('data.items.0.id');
             $this->assertNull($pendingOpen->json('data.started_at'));
-            $this->patchJson($this->url($source, '/service_operations/sessions/'.$pendingSessionId.'/cancel'), ['reason' => 'Cancelada antes de empezar'])->assertOk()->assertJsonPath('data.status', 'canceled')->assertJsonPath('data.duration_minutes', 0)->assertJsonPath('data.started_at', null);
+            $this->patchJson($this->url($source, '/service-operations/sessions/'.$pendingSessionId.'/cancel'), ['reason' => 'Cancelada antes de empezar'])->assertOk()->assertJsonPath('data.status', 'canceled')->assertJsonPath('data.duration_minutes', 0)->assertJsonPath('data.started_at', null);
             $this->assertSame(0, (int) DB::table('service_session_items')->where('id', $pendingItemId)->value('duration_minutes'));
             $this->assertSame('canceled', DB::table('service_session_items')->where('id', $pendingItemId)->value('status'));
             $this->assertSame($beforeCancelFinancials, $this->financialState());
 
-            $itemSession = $this->postJson($this->url($source, '/service_operations/sessions'), ['branch_id' => $refs['branch_id'], 'service_station_id' => $refs['table_id'], 'item_id' => $refs['item_id'], 'quantity' => 1, 'session_type' => 'restaurant', 'start_immediately' => false])->assertOk();
+            $itemSession = $this->postJson($this->url($source, '/service-operations/sessions'), ['branch_id' => $refs['branch_id'], 'service_station_id' => $refs['table_id'], 'item_id' => $refs['item_id'], 'quantity' => 1, 'session_type' => 'restaurant', 'start_immediately' => false])->assertOk();
             $itemSessionId = (int) $itemSession->json('data.id');
             $itemId = (int) $itemSession->json('data.items.0.id');
-            $this->patchJson($this->url($source, '/service_operations/items/'.$itemId.'/start'), [])->assertOk()->assertJsonPath('data.status', 'in_progress');
-            $this->getJson($this->url($source, '/service_operations/sessions/'.$itemSessionId))->assertOk()->assertJsonPath('data.status', 'in_progress');
-            $this->patchJson($this->url($source, '/service_operations/items/'.$itemId.'/complete'), [])->assertOk()->assertJsonPath('data.status', 'completed');
+            $this->patchJson($this->url($source, '/service-operations/items/'.$itemId.'/start'), [])->assertOk()->assertJsonPath('data.status', 'in_progress');
+            $this->getJson($this->url($source, '/service-operations/sessions/'.$itemSessionId))->assertOk()->assertJsonPath('data.status', 'in_progress');
+            $this->patchJson($this->url($source, '/service-operations/items/'.$itemId.'/complete'), [])->assertOk()->assertJsonPath('data.status', 'completed');
             $completedApiBefore = (array) DB::table('service_session_items')->where('id', $itemId)->sole();
-            $this->patchJson($this->url($source, '/service_operations/sessions/'.$itemSessionId.'/cancel'), ['reason' => 'Preservar un detalle completado'])->assertOk();
+            $this->patchJson($this->url($source, '/service-operations/sessions/'.$itemSessionId.'/cancel'), ['reason' => 'Preservar un detalle completado'])->assertOk();
             $this->assertSame($completedApiBefore, (array) DB::table('service_session_items')->where('id', $itemId)->sole());
             $this->assertSame($beforeCancelFinancials, $this->financialState());
             $this->assertSame($otherBefore, $this->snapshot($other), 'The other tenant must remain unchanged.');
@@ -210,7 +210,7 @@ final class RestaurantPosReversalTenantTest extends TestCase {
     }
 
     private function assertBoardActive(string $source, array $refs, ?int $id): void {
-        $board = $this->getJson($this->url($source, '/service_operations/board?branch_id='.$refs['branch_id'].'&service_floor_id='.$refs['floor_id']))->assertOk();
+        $board = $this->getJson($this->url($source, '/service-operations/board?branch_id='.$refs['branch_id'].'&service_floor_id='.$refs['floor_id']))->assertOk();
         $station = collect($board->json('data.stations'))->firstWhere('id', $refs['table_id']);
         $this->assertSame($id, $station['active_session']['id'] ?? null);
     }

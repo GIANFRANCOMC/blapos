@@ -56,37 +56,37 @@ final class RestaurantPosCycleTenantTest extends TestCase {
             $otherBefore = $this->snapshot($other);
             $this->login($source, 'reader');
             $before = $this->snapshot();
-            $this->postJson($this->url($source, '/service_operations/sessions'), $this->openPayload($refs))->assertForbidden();
+            $this->postJson($this->url($source, '/service-operations/sessions'), $this->openPayload($refs))->assertForbidden();
             $this->postJson($this->url($source, '/sales'), $this->salePayload($refs, 999999))->assertForbidden();
             $this->assertSame($before, $this->snapshot());
             $this->login($source, 'cashierOnly');
             $this->get($this->url($source, '/sales/pos'))->assertOk();
-            $this->getJson($this->url($source, '/service_operations/sessions/'.$refs['outside_attention_id']))->assertForbidden();
-            $this->postJson($this->url($source, '/service_operations/sessions'), $this->openPayload($refs))->assertForbidden();
+            $this->getJson($this->url($source, '/service-operations/sessions/'.$refs['outside_attention_id']))->assertForbidden();
+            $this->postJson($this->url($source, '/service-operations/sessions'), $this->openPayload($refs))->assertForbidden();
             $this->login($source, 'restaurantOnly');
             $this->postJson($this->url($source, '/sales'), $this->salePayload($refs, 999999))->assertForbidden();
 
             $this->login($source, 'operator');
-            $this->getJson($this->url($source, '/service_operations/board?branch_id='.$refs['outside_branch_id']))->assertForbidden();
-            $this->postJson($this->url($source, '/service_operations/sessions'), array_replace($this->openPayload($refs), ['service_station_id' => $this->refs[$other]['table_id']]))->assertUnprocessable();
+            $this->getJson($this->url($source, '/service-operations/board?branch_id='.$refs['outside_branch_id']))->assertForbidden();
+            $this->postJson($this->url($source, '/service-operations/sessions'), array_replace($this->openPayload($refs), ['service_station_id' => $this->refs[$other]['table_id']]))->assertUnprocessable();
             $this->assertSame($before, $this->snapshot());
-            $opened = $this->postJson($this->url($source, '/service_operations/sessions'), $this->openPayload($refs))->assertOk()->assertJsonPath('bool', true)->assertJsonPath('data.status', 'in_progress');
+            $opened = $this->postJson($this->url($source, '/service-operations/sessions'), $this->openPayload($refs))->assertOk()->assertJsonPath('bool', true)->assertJsonPath('data.status', 'in_progress');
             $session = (int) $opened->json('data.id');
             $this->assertGreaterThan(0, $session);
             $this->assertSame($refs['table_id'], (int) $opened->json('data.service_station_id'));
             $this->assertFundsAndStock($refs, 100, 20);
             $afterOpen = $this->snapshot();
-            $this->postJson($this->url($source, '/service_operations/sessions'), $this->openPayload($refs))->assertUnprocessable();
-            $this->postJson($this->url($source, '/service_operations/sessions/'.$session.'/items'), ['item_id' => $this->refs[$other]['item_id'], 'quantity' => 1])->assertUnprocessable();
+            $this->postJson($this->url($source, '/service-operations/sessions'), $this->openPayload($refs))->assertUnprocessable();
+            $this->postJson($this->url($source, '/service-operations/sessions/'.$session.'/items'), ['item_id' => $this->refs[$other]['item_id'], 'quantity' => 1])->assertUnprocessable();
             $this->assertSame($afterOpen, $this->snapshot());
 
-            $added = $this->postJson($this->url($source, '/service_operations/sessions/'.$session.'/items'), ['item_id' => $refs['item_id'], 'quantity' => $refs['expected_quantity']])->assertOk()->assertJsonPath('bool', true);
+            $added = $this->postJson($this->url($source, '/service-operations/sessions/'.$session.'/items'), ['item_id' => $refs['item_id'], 'quantity' => $refs['expected_quantity']])->assertOk()->assertJsonPath('bool', true);
             $detail = (int) $added->json('data.id');
             $this->assertSame((float) $refs['expected_quantity'], (float) $added->json('data.quantity'));
             $this->assertSame(12.5, (float) $added->json('data.unit_price'));
             $this->assertFundsAndStock($refs, 100, 20);
             $beforeKitchen = $this->snapshot();
-            $kitchen = '/service_operations/items/'.$detail.'/preparation-status';
+            $kitchen = '/service-operations/items/'.$detail.'/preparation-status';
             $this->patchJson($this->url($source, $kitchen), ['status' => 'ready'])->assertUnprocessable();
             $this->assertSame($beforeKitchen, $this->snapshot());
             foreach(['preparing', 'ready', 'delivered'] as $status) {
@@ -112,11 +112,11 @@ final class RestaurantPosCycleTenantTest extends TestCase {
             $this->postJson($this->url($source, '/sales'), array_replace($payload, ['service_session_id' => $refs['outside_attention_id']]))->assertUnprocessable()->assertJsonPath('msg', 'La venta y la atención deben pertenecer a la misma sucursal.');
             $this->assertSame($stable, $this->snapshot(), 'An authorized multi-branch actor cannot attach an unrelated branch attention.');
             $this->login($source, 'operator');
-            $this->postJson($this->url($source, '/service_operations/sessions/'.$session.'/pause'), ['reason' => 'Prueba de cobro pausado'])->assertOk();
+            $this->postJson($this->url($source, '/service-operations/sessions/'.$session.'/pause'), ['reason' => 'Prueba de cobro pausado'])->assertOk();
             $paused = $this->snapshot();
             $this->postJson($this->url($source, '/sales'), $payload)->assertUnprocessable()->assertJsonPath('msg', 'Reanuda la atención antes de finalizarla.');
             $this->assertSame($paused, $this->snapshot(), 'A late attention rejection rolls back the entire sale.');
-            $this->patchJson($this->url($source, '/service_operations/sessions/'.$session.'/resume'))->assertOk();
+            $this->patchJson($this->url($source, '/service-operations/sessions/'.$session.'/resume'))->assertOk();
 
             // Beta exercises the independent cashier permission; it does not receive restaurant operation grants.
             $paymentActor = $refs['users']['operator']['id'];
@@ -168,7 +168,7 @@ final class RestaurantPosCycleTenantTest extends TestCase {
             $this->assertSame($afterSale, $this->snapshot(), 'Replaying checkout must not issue a second sale, payment, ledger or inventory exit.');
             $this->login($source, 'operator');
             $this->patchJson($this->url($source, $kitchen), ['status' => 'preparing'])->assertUnprocessable();
-            $board = $this->getJson($this->url($source, '/service_operations/board?branch_id='.$refs['branch_id'].'&service_floor_id='.$refs['floor_id']))->assertOk();
+            $board = $this->getJson($this->url($source, '/service-operations/board?branch_id='.$refs['branch_id'].'&service_floor_id='.$refs['floor_id']))->assertOk();
             $this->assertNull(collect($board->json('data.stations'))->firstWhere('id', $refs['table_id'])['active_session']);
             $this->assertSame($afterSale, $this->snapshot());
             $this->assertSame($otherBefore, $this->snapshot($other), 'The other tenant must be unchanged.');

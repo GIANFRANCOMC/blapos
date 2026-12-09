@@ -379,9 +379,13 @@ final class HttpErrorExportService {
         if($status === "failed" && $job->failure_code === "size_limit") $messages["failed"] = "El archivo supera el tamaño permitido. Acota los filtros y vuelve a exportar.";
         if($status === "failed" && $job->failure_code === "source_changed") $messages["failed"] = "El origen cambió durante la preparación. Inicia una nueva exportación.";
 
+        $downloadRoute = "platform.api.httpErrors.exports.download";
+        if(request()->route()?->getAction("legacy_canonical_name")) $downloadRoute = "legacy.".$downloadRoute;
+
         return ["id" => $job->id, "status" => $status, "rows" => (int) $job->rows, "bytes" => (int) $job->byte_offset,
             "expires_at" => CarbonImmutable::parse($job->expires_at, "UTC")->toJSON(), "context" => $job->context,
-            "filters" => $job->filters["applied"], "download_url" => $status === "ready" ? "/api/httpErrors/exports/".$job->id."/download" : null,
+            "filters" => $job->filters["applied"],
+            "download_url" => $status === "ready" ? route($downloadRoute, ["uuid" => $job->id], false) : null,
             "message" => $messages[$status] ?? $messages["failed"], "failure_code" => $job->failure_code, "error_id" => $job->error_id];
 
     }

@@ -24,9 +24,9 @@ export function cashHistoryError(error, label = 'las aperturas y cierres') {
     return `No pudimos consultar ${label}. Revisa tu conexión y vuelve a intentarlo.`;
 }
 
-export async function fetchCashHistoryOptions({baseRoute = "/cashRegisters", id}, signal, transport = axios) {
+export async function fetchCashHistoryOptions({baseRoute = "/cash-registers", id}, signal, transport = axios) {
     if(!/^[1-9]\d{0,19}$/.test(String(id))) throw new TypeError("Invalid cash register");
-    const response = await transport.get(`${baseRoute.replace(/\/$/, "")}/${encodeURIComponent(id)}/sessions/initParams`, {signal, timeout: 20000, headers: {Accept: "application/json"}});
+    const response = await transport.get(`${baseRoute.replace(/\/$/, "")}/${encodeURIComponent(id)}/sessions/init-params`, {signal, timeout: 20000, headers: {Accept: "application/json"}});
     const payload = response?.data;
     if(typeof payload === "string" && /<html|<!doctype/i.test(payload)) throw Object.assign(new Error("Expired session"), {code: "SESSION_EXPIRED"});
     if(payload?.bool === false || !Array.isArray(payload?.data?.paymentMethods) || !Array.isArray(payload?.data?.statuses)) throw new Error("Invalid cash history options");
@@ -34,7 +34,7 @@ export async function fetchCashHistoryOptions({baseRoute = "/cashRegisters", id}
 }
 
 /** The selected register owns the route; a pagination link contributes only its opaque cursor. */
-export async function fetchCashHistory({baseRoute = "/cashRegisters", id, filters, link = null}, signal, transport = axios) {
+export async function fetchCashHistory({baseRoute = "/cash-registers", id, filters, link = null}, signal, transport = axios) {
     if(!/^[1-9]\d{0,19}$/.test(String(id))) throw new TypeError("Invalid cash register");
     const route = `${baseRoute.replace(/\/$/, "")}/${encodeURIComponent(id)}/sessions`;
     const request = cursorRequest(route, link, {filter: cashHistoryFilters(filters), per_page: 10});

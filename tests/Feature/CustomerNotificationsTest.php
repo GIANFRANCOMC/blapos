@@ -153,7 +153,7 @@ final class CustomerNotificationsTest extends TestCase {
         }
         $this->grant(["notifications"]);
         $this->get("/customers")->assertOk();
-        $this->getJson("/customers/initParams")->assertOk()->assertJsonPath("config.actions.notifications", true)->assertJsonPath("config.actions.retryNotification", false)->assertJsonPath("config.actions.view", false);
+        $this->getJson("/customers/init-params")->assertOk()->assertJsonPath("config.actions.notifications", true)->assertJsonPath("config.actions.retryNotification", false)->assertJsonPath("config.actions.view", false);
         $this->getJson("/customers/list?pagination=cursor")->assertOk()->assertJsonMissingPath("data.0.email");
         $this->getJson($this->url())->assertOk()->assertJsonPath("data.page.data.0.can_retry", false);
         $this->getJson($this->url()."/".$notification->id)->assertOk();

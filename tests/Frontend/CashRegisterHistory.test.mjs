@@ -20,7 +20,7 @@ const folder = "resources/js/System/Pages/Finance/cash_registers/";
 const root = "resources/js/System/Components/";
 const read = path => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
 const record = {id: 10, cash_register_id: 7, opened_at: "2026-12-03T09:00:00-05:00", closed_at: "2026-12-03T18:00:00-05:00", opened_by: {name: "Ágata 李"}, closed_by: {name: "María"}, expected_amount: "125.50", counted_amount: "125.00", difference_amount: "-0.50", status: "closed"};
-const page = rows => ({...emptyCursorPagination(), data: rows, per_page: 10, next_page_url: "/cashRegisters/7/sessions?cursor=NEXT&per_page=10", prev_page_url: "/cashRegisters/7/sessions?cursor=PREV&per_page=10"});
+const page = rows => ({...emptyCursorPagination(), data: rows, per_page: 10, next_page_url: "/cash-registers/7/sessions?cursor=NEXT&per_page=10", prev_page_url: "/cash-registers/7/sessions?cursor=PREV&per_page=10"});
 const deferred = () => {let resolve, reject; const promise = new Promise((yes, no) => {resolve = yes; reject = no;}); return {promise, resolve, reject};};
 const flush = async () => {for(let i = 0; i < 8; i++) {await Promise.resolve(); await Vue.nextTick();}};
 let previousDocument;
@@ -67,7 +67,7 @@ function panel(dependencies = {}) {
 }
 
 function mountedPanel(fetch = async () => page([record]), fetchOptions = async () => ({paymentMethods: [{id: 1, name: "Efectivo"}], statuses: [{id: "closed", label: "Cerrada"}]})) {
-    const calls = [], props = Vue.reactive({registerId: 7, baseRoute: "/cashRegisters", active: false});
+    const calls = [], props = Vue.reactive({registerId: 7, baseRoute: "/cash-registers", active: false});
     const optionCalls = [];
     const Component = {...panel({fetchCashHistoryOptions: (options, signal) => {optionCalls.push({options, signal}); return fetchOptions(options, signal);}, fetchCashHistory: (options, signal) => {calls.push({options: JSON.parse(JSON.stringify(options)), signal}); return fetch(options, signal);}}), render: () => null};
     const renderer = Vue.createRenderer({createComment: text => ({text}), createText: text => ({text}), createElement: tag => ({tag, children: []}), insert(node, parent) {parent.children.push(node); node.parent = parent;}, remove(node) {node.parent.children.splice(node.parent.children.indexOf(node), 1);}, setText() {}, setElementText() {}, parentNode: node => node.parent, nextSibling: () => null, patchProp() {}});
@@ -79,15 +79,15 @@ test("historial: los filtros cargan bajo demanda desde la caja con cancelación 
     let request; const signal = new AbortController().signal;
     const options = {paymentMethods: [{id: 1, name: "Efectivo"}], statuses: [{id: "open", label: "Abierta"}]};
     assert.deepEqual(await fetchCashHistoryOptions({id: 7}, signal, {get: async (route, config) => {request = {route, config}; return {data: {bool: true, data: options}};}}), options);
-    assert.equal(request.route, "/cashRegisters/7/sessions/initParams"); assert.equal(request.config.signal, signal);
+    assert.equal(request.route, "/cash-registers/7/sessions/init-params"); assert.equal(request.config.signal, signal);
     await assert.rejects(fetchCashHistoryOptions({id: 7}, signal, {get: async () => ({data: {data: {}}})}));
 });
 
 test("historial: el cursor nunca puede sustituir caja, ruta, filtros ni tamaño de diez", async () => {
     let request;
     const signal = new AbortController().signal;
-    const result = await fetchCashHistory({id: 7, filters: {search: " 李 Ñ ", status: "closed", date_from: "2026-01-01", date_to: "2026-12-03", payment_method_id: 2}, link: "https://other.invalid/cashRegisters/99/sessions?cursor=opaque&per_page=100&filter[status]=open"}, signal, {get: async (route, config) => {request = {route, config}; return {data: {bool: true, data: page([record])}};}});
-    assert.equal(request.route, "/cashRegisters/7/sessions"); assert.equal(request.config.params.per_page, 10); assert.equal(request.config.params.cursor, "opaque");
+    const result = await fetchCashHistory({id: 7, filters: {search: " 李 Ñ ", status: "closed", date_from: "2026-01-01", date_to: "2026-12-03", payment_method_id: 2}, link: "https://other.invalid/cash-registers/99/sessions?cursor=opaque&per_page=100&filter[status]=open"}, signal, {get: async (route, config) => {request = {route, config}; return {data: {bool: true, data: page([record])}};}});
+    assert.equal(request.route, "/cash-registers/7/sessions"); assert.equal(request.config.params.per_page, 10); assert.equal(request.config.params.cursor, "opaque");
     assert.deepEqual(request.config.params.filter, {search: "李 Ñ", status: "closed", date_from: "2026-01-01", date_to: "2026-12-03", payment_method_id: 2});
     assert.equal(request.config.signal, signal); assert.equal(request.config.timeout, 20000); assert.equal(result.data[0].id, 10);
 });
@@ -122,7 +122,7 @@ test("historial: búsqueda aplica borrador y cursor anterior/siguiente conserva 
     const env = mountedPanel(); env.props.active = true; await flush();
     env.vm.draft.search = "María"; env.vm.draft.status = "closed"; assert.equal(env.calls.length, 1);
     await env.vm.applyFilters(); env.vm.draft.search = "borrador sin aplicar";
-    await env.vm.loadPage("/cashRegisters/7/sessions?cursor=NEXT"); await env.vm.loadPage("/cashRegisters/7/sessions?cursor=PREV");
+    await env.vm.loadPage("/cash-registers/7/sessions?cursor=NEXT"); await env.vm.loadPage("/cash-registers/7/sessions?cursor=PREV");
     assert.deepEqual(env.calls.slice(1).map(call => [call.options.filters.search, call.options.filters.status]), [["María", "closed"], ["María", "closed"], ["María", "closed"]]);
     await env.vm.clearFilters(); assert.deepEqual(env.calls.at(-1).options.filters, emptyCashHistoryFilters()); assert.equal(env.calls.at(-1).options.link, null); env.close();
 });

@@ -205,12 +205,19 @@ class AssetService {
     /**
      * Get paginated list of records with filters
      *
-     * @param  array  $filters Filter parameters (filter_by, word)
+     * @param  array  $filters Filter parameters (filter_by, word, status, sort_direction)
      * @param  int  $perPage Items per page
      */
     public static function getPaginatedList(array $filters = [], int $perPage = 15): LengthAwarePaginator|\Illuminate\Contracts\Pagination\CursorPaginator {
 
         $query = Asset::query();
+        $status = $filters["status"] ?? null;
+
+        if(Utilities::isDefined($status)) {
+
+            $query->where("status", $status);
+
+        }
 
         // Apply filters
         $filterBy = $filters["filter_by"] ?? null;

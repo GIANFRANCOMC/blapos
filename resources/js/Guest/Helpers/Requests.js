@@ -1,52 +1,20 @@
 import axios from "axios";
 import * as Alerts from "./Alerts.js";
 import * as Utils from "./Utils.js";
-import { requestRoute, generalConfig } from "./Constants.js";
+import {requestRoute} from "./Constants.js";
 
 export function route() {
 
-    return `${requestRoute}`;
+    return requestRoute;
 
 }
 
-export function config({entity = "", type = "", onlyBase = false}) {
+export function config({entity = "", onlyBase = false}) {
+    if(onlyBase) return route();
 
-    let requestRoute = route({});
-
-    if(onlyBase) {
-
-        return requestRoute;
-
-    }
-
-    try {
-
-        // Add company
-        const pathname = window.location.pathname;
-        const basePath = pathname.split("/").slice(0, 2).join("/");
-
-        requestRoute = `${route({})}${basePath}`;
-
-    }catch(e) {
-
-        requestRoute = route({});
-
-    }
-
-    let config = {
-        routes: generateRoutes({entity, requestRoute})
-    };
-
-    if(Utils.isDefined({value: type})) {
-
-        return config?.routes[type];
-
-    }else {
-
-        return config;
-
-    }
-
+    const paths = window.guestRoutes?.[entity] ?? {};
+    const routes = Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, new URL(path, route()).href]));
+    return {routes};
 }
 
 export function get({route = "", data = {}, showAlert = false}) {
@@ -134,59 +102,5 @@ function write(method, url, data, id, formData) {
 export function valid({result}) {
 
     return result?.bool && result?.data?.bool;
-
-}
-
-export function generateRoutes({entity, requestRoute}) {
-
-    let routes = {
-        consult: `${requestRoute}/${entity}`,
-        list: `${requestRoute}/${entity}/list`,
-        get: `${requestRoute}/${entity}/get`,
-        create: `${requestRoute}/${entity}/create`,
-        store: `${requestRoute}/${entity}`,
-        update: `${requestRoute}/${entity}`,
-        initParams: `${requestRoute}/${entity}/initParams`,
-    };
-
-    if(["tracking_attendances"].includes(entity)) {
-
-        routes.cancel = `${requestRoute}/${entity}/cancel`;
-        routes.qrCamera  = `${requestRoute}/${entity}/qrCamera`;
-
-    }
-
-    if(["book_complaints"].includes(entity)) {
-
-        routes.status = `${requestRoute}/${entity}/status`;
-
-    }
-
-    return routes;
-
-}
-
-export function routeReport({resource, params = null, extras = null}) {
-
-    let route = `${config({entity: "reports", type: resource})}`;
-
-    const url = new URL(route);
-    const searchParams = url.searchParams;
-
-    Object.keys(params).forEach(key => {
-
-        searchParams.append(key, btoa(params[key]));
-
-    });
-
-    if(["reportSale"].includes(extras?.action)) {
-
-        const expirationDate = Utils.addDuration({startDate: new Date(), type: "month", quantity: 3});
-
-        searchParams.append("expdt", btoa(expirationDate));
-
-    }
-
-    return url.toString();
 
 }

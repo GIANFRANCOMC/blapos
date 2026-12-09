@@ -10,7 +10,7 @@ use App\Exports\System\Organizations\{UserImportTemplateExport, UserListExport};
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Catalogs\{CatalogImportValidation};
-use App\Http\Requests\System\Organizations\Users\{ChangeUserPasswordRequest, ImportUsersRequest, RegisterUserFingerprintRequest, StoreUserRequest, UpdateUserRequest};
+use App\Http\Requests\System\Organizations\Users\{ChangeUserPasswordRequest, ImportUsersRequest, RegisterUserFingerprintRequest, StoreUserRequest, UpdateUserRequest, UserDirectoryRequest};
 use App\Imports\System\Organizations\{UserImport};
 use App\Models\System\Organizations\{AuthenticationEvent};
 use App\Services\System\Auth\{AuthenticationAuditService};
@@ -51,19 +51,18 @@ class UserController extends BaseController {
      *
      * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
      */
-    public function list(Request $request) {
+    public function list(UserDirectoryRequest $request) {
 
-        $filters = $this->getSortableFilters($request);
         $perPage = $this->getPerPage($request, Utilities::$per_page_default);
 
-        return UserService::getPaginatedList($filters, $perPage);
+        return UserService::getPaginatedList($request->validated(), $perPage);
 
     }
 
-    public function export(Request $request): BinaryFileResponse {
+    public function export(UserDirectoryRequest $request): BinaryFileResponse {
 
         return Excel::download(
-            new UserListExport($this->getSortableFilters($request)),
+            new UserListExport($request->validated()),
             "colaboradores_".now()->format("Y-m-d_His").".xlsx"
         );
 

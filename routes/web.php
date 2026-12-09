@@ -21,10 +21,9 @@ $systemRoute = __DIR__."/System";
 $guestRoute = __DIR__."/Guest";
 
 // Guest Routes (Public)
-Route::prefix("{company_slug}/book_complaints")->middleware("company.exists")->group($guestRoute."/BookComplaint.php");
+Route::prefix("{company_slug}/book-complaints")->middleware("company.exists")->group($guestRoute."/BookComplaint.php");
 Route::prefix("{company_slug}/home")->middleware("company.exists")->group($guestRoute."/Home.php");
-Route::prefix("{company_slug}/tracking_attendances")->middleware("company.exists")->group($guestRoute."/TrackingAttendance.php");
-Route::prefix("{company_slug}/biometric_devices")->middleware("company.exists")->group($guestRoute."/BiometricDevice.php");
+Route::prefix("{company_slug}/tracking-attendances")->middleware("company.exists")->group($guestRoute."/TrackingAttendance.php");
 
 Route::get("/shared/reports/sale/{sale}/{type}", [ReportController::class, "sharedSale"])
     ->middleware(["signed", "throttle:guest-status"])
@@ -49,7 +48,7 @@ Route::middleware(["auth", "verified", "module.permission", "resource.scope", "n
 
     // Assets
     Route::prefix("/assets")->group($systemRoute."/Assets/Asset.php");
-    Route::prefix("/assets_management")->group($systemRoute."/Assets/AssetManagement.php");
+    Route::prefix("/assets-management")->group($systemRoute."/Assets/AssetManagement.php");
 
     // Catalogs
     Route::prefix("/brands")->group($systemRoute."/Catalogs/Brand.php");
@@ -61,11 +60,11 @@ Route::middleware(["auth", "verified", "module.permission", "resource.scope", "n
 
     // Customers
     Route::prefix("/customers")->group($systemRoute."/Customers/Customer.php");
-    Route::prefix("/tracking_attendances")->group($systemRoute."/Customers/TrackingAttendance.php");
-    Route::prefix("/tracking_subscriptions")->group($systemRoute."/Customers/TrackingSubscription.php");
+    Route::prefix("/tracking-attendances")->group($systemRoute."/Customers/TrackingAttendance.php");
+    Route::prefix("/tracking-subscriptions")->group($systemRoute."/Customers/TrackingSubscription.php");
 
     // Devices
-    Route::prefix("/biometric_devices")->group($systemRoute."/Devices/BiometricDevice.php");
+    Route::prefix("/biometric-devices")->group($systemRoute."/Devices/BiometricDevice.php");
 
     // Essentials
     Route::prefix("/account")->group($systemRoute."/Essentials/Account.php");
@@ -82,25 +81,25 @@ Route::middleware(["auth", "verified", "module.permission", "resource.scope", "n
     Route::prefix("/reports")->group($systemRoute."/Essentials/Report.php");
 
     // Organizations
-    Route::prefix("/book_complaints")->group($systemRoute."/Organizations/BookComplaint.php");
+    Route::prefix("/book-complaints")->group($systemRoute."/Organizations/BookComplaint.php");
     Route::prefix("/branches")->group($systemRoute."/Organizations/Branch.php");
     Route::prefix("/companies")->group($systemRoute."/Organizations/Company.php");
     Route::prefix("/roles")->group($systemRoute."/Organizations/Role.php");
     Route::prefix("/users")->group($systemRoute."/Organizations/User.php");
-    Route::prefix("/user_attendances")->group($systemRoute."/Organizations/UserAttendance.php");
+    Route::prefix("/user-attendances")->group($systemRoute."/Organizations/UserAttendance.php");
 
     // Operations
-    Route::prefix("/service_operations")->group($systemRoute."/Operations/ServiceOperation.php");
+    Route::prefix("/service-operations")->group($systemRoute."/Operations/ServiceOperation.php");
 
     // Sales
     Route::prefix("/sales")->group($systemRoute."/Sales/Sale.php");
     Route::prefix("/quotations")->group($systemRoute."/Sales/Quotation.php");
 
     // Finance
-    Route::prefix("/cashRegisters")->group($systemRoute."/Finance/CashRegister.php");
-    Route::prefix("/cashRegisters/sessions")->group($systemRoute."/Finance/CashSession.php");
-    Route::prefix("/accounts_receivable")->group($systemRoute."/Finance/AccountsReceivable.php");
-    Route::prefix("/accounts_payable")->group($systemRoute."/Finance/AccountsPayable.php");
+    Route::prefix("/cash-registers")->group($systemRoute."/Finance/CashRegister.php");
+    Route::prefix("/cash-registers/sessions")->group($systemRoute."/Finance/CashSession.php");
+    Route::prefix("/accounts-receivable")->group($systemRoute."/Finance/AccountsReceivable.php");
+    Route::prefix("/accounts-payable")->group($systemRoute."/Finance/AccountsPayable.php");
 
     // Purchases
     Route::prefix("/purchases")->group($systemRoute."/Purchases/Purchase.php");
@@ -108,7 +107,7 @@ Route::middleware(["auth", "verified", "module.permission", "resource.scope", "n
 
     // Warehouses
     Route::prefix("/inventory")->group($systemRoute."/Warehouses/InventoryPages.php");
-    Route::prefix("/stocks_management")->group($systemRoute."/Warehouses/StockManagement.php");
+    Route::prefix("/stocks-management")->group($systemRoute."/Warehouses/StockManagement.php");
 
     // Sessions
     Route::post("/logout", [AuthenticatedSessionController::class, "destroy"])->name("logout");

@@ -68,8 +68,8 @@ test("el paginador compartido muestra primera y última página y bloquea extrem
     assert.doesNotMatch(source, /href="javascript:void\(0\);"/);
 
     const filters = {filter: {search: "actual", cash_register_id: 7}, page: 99, cursor: "anterior"};
-    const request = cursorRequest("/cashRegisters/movements/list", {url: "https://otro.example/list?cursor=opaco%2Bfirmado%3D&per_page=25&page=999&filter[search]=viejo#tabla"}, filters);
-    assert.deepEqual(request, {route: "/cashRegisters/movements/list", data: {filter: filters.filter, cursor: "opaco+firmado=", per_page: 25}});
+    const request = cursorRequest("/cash-registers/movements/list", {url: "https://otro.example/list?cursor=opaco%2Bfirmado%3D&per_page=25&page=999&filter[search]=viejo#tabla"}, filters);
+    assert.deepEqual(request, {route: "/cash-registers/movements/list", data: {filter: filters.filter, cursor: "opaco+firmado=", per_page: 25}});
     assert.deepEqual(cursorRequest("/list", null, filters), {route: "/list", data: {filter: filters.filter}});
     assert.equal(filters.cursor, "anterior", "no modifica el estado de filtros del consumidor");
 

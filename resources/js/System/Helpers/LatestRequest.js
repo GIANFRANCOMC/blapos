@@ -44,8 +44,10 @@ export const LatestListRequestMixin = {
         loadEntityCursorPage(link, get, requestOptions = {}) {
             const list = this.entityList;
             const filters = (list.appliedFilters ??= {...list.filters});
+            const status = typeof filters.status === "string" ? filters.status : filters.status?.code;
             const request = cursorRequest(list.extras.route, link, {
-                pagination: "cursor", per_page: 10, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection
+                pagination: "cursor", per_page: 10, filter_by: filters.filter_by?.code, word: filters.word,
+                sort_direction: this.sortDirection, ...(status ? {status} : {})
             });
             list.extras.loading = true;
             list.extras.loadFailed = false;

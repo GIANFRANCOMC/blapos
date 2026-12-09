@@ -82,13 +82,13 @@ final class StockTraceabilityTest extends TestCase {
     public function test_product_is_required_so_the_endpoint_cannot_return_the_general_kardex(): void {
 
         $this->expectException(ValidationException::class);
-        app(StockManagementController::class)->traceability(Request::create("/stocks_management/traceability", "GET", ["warehouse_id" => DB::table("warehouses")->value("id")]));
+        app(StockManagementController::class)->traceability(Request::create("/stocks-management/traceability", "GET", ["warehouse_id" => DB::table("warehouses")->value("id")]));
 
     }
 
     private function request(int $warehouseId, int $itemId): Request {
 
-        return Request::create("/stocks_management/traceability", "GET", ["warehouse_id" => $warehouseId, "item_id" => $itemId]);
+        return Request::create("/stocks-management/traceability", "GET", ["warehouse_id" => $warehouseId, "item_id" => $itemId]);
 
     }
 

@@ -102,11 +102,11 @@ final class CashFinancialCycleTenantTest extends TestCase {
             }
             $expense = $this->postJson($this->url($source, "/movements/expenses"), $this->expense($refs, $session, "12.50"))->assertCreated()->assertJsonPath("bool", true)->json("data.id");
             $this->assertAmount(-1250, DB::table("cash_movements")->where("origin_type", "misc_expense")->where("origin_id", $expense)->value("amount"));
-            $preview = $this->getJson($this->url($source, "/sessions/{$session}/closePreview"))->assertOk();
+            $preview = $this->getJson($this->url($source, "/sessions/{$session}/close-preview"))->assertOk();
             $this->assertAmount(10300, $preview->json("data.expected_amount"));
             $this->patchJson($this->url($source, "/movements/expenses/{$expense}/cancel"), [])->assertOk()->assertJsonPath("data.status", "canceled");
             $this->patchJson($this->url($source, "/movements/expenses/{$expense}/cancel"), [])->assertUnprocessable();
-            $preview = $this->getJson($this->url($source, "/sessions/{$session}/closePreview"))->assertOk();
+            $preview = $this->getJson($this->url($source, "/sessions/{$session}/close-preview"))->assertOk();
             $this->assertAmount(11550, $preview->json("data.expected_amount"));
             $this->assertCount(2, $preview->json("data.payments"));
             foreach($preview->json("data.payments") as $payment) $this->assertAmount($payment["payment_method_id"] === null ? 10000 : 1550, $payment["expected_amount"]);
@@ -184,7 +184,7 @@ final class CashFinancialCycleTenantTest extends TestCase {
     private function url(string $source, string $suffix): string {
         auth("web")->forgetUser();
 
-        return $this->fixture->url($source, "/cashRegisters".$suffix);
+        return $this->fixture->url($source, "/cash-registers".$suffix);
     }
 
     private function financialSnapshot(): array {

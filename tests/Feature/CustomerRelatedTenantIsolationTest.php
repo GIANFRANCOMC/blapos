@@ -134,7 +134,7 @@ final class CustomerRelatedTenantIsolationTest extends TestCase {
             $this->login($source, "related-reader@example.test");
             $case = $cases[$source];
             $this->getJson($this->fixture->url($source, "/customers/{$this->customers[$source]}"))->assertForbidden();
-            $this->getJson($this->fixture->url($source, "/customers/initParams"))->assertOk()->assertJsonPath("config.actions.view", false)->assertJsonPath("config.actions.subscriptions", true)->assertJsonPath("config.actions.complaints", true);
+            $this->getJson($this->fixture->url($source, "/customers/init-params"))->assertOk()->assertJsonPath("config.actions.view", false)->assertJsonPath("config.actions.subscriptions", true)->assertJsonPath("config.actions.complaints", true);
             foreach(["subscriptions", "complaints"] as $resource) {
                 $first = $this->read($source, $resource)->assertOk()->assertJsonCount(10, "data.page.data");
                 if($source === "a") $cursors[$resource] = $first->json("data.page.next_cursor");

@@ -52,12 +52,12 @@ final class CatalogImageLinksTenantIsolationTest extends TestCase {
         foreach($referenceIds as $identifiers) $this->assertSame($identifiers['a'], $identifiers['b']);
         foreach([['a', 2], ['b', 3], ['a', 2]] as [$source, $limit]) {
             $this->login($source);
-            $this->read($source, '/products/initParams')->assertOk()->assertJsonPath('config.catalog_image_limit', $limit);
+            $this->read($source, '/products/init-params')->assertOk()->assertJsonPath('config.catalog_image_limit', $limit);
             $this->read($source, '/products/list')->assertOk()->assertJsonPath('data.0.image_urls', ["https://images.example.test/{$source}.webp"]);
             foreach(['brands', 'categories'] as $resource) {
-                $this->read($source, "/{$resource}/initParams")->assertOk()->assertJsonPath('config.catalog_image_limit', $limit);
+                $this->read($source, "/{$resource}/init-params")->assertOk()->assertJsonPath('config.catalog_image_limit', $limit);
                 $this->read($source, "/{$resource}/list")->assertOk()->assertJsonPath('data.0.image_urls', ["https://images.example.test/{$source}-{$resource}.webp"]);
-                $this->read($source, '/products/initParams')->assertOk()->assertJsonPath("config.{$resource}.records.0.image_urls", ["https://images.example.test/{$source}-{$resource}.webp"]);
+                $this->read($source, '/products/init-params')->assertOk()->assertJsonPath("config.{$resource}.records.0.image_urls", ["https://images.example.test/{$source}-{$resource}.webp"]);
             }
             foreach(['sales-pos', 'restaurant', 'recipes'] as $origin) {
                 $this->read($source, "/options/{$origin}/items?search=PHOTO-TENANT")->assertOk()->assertJsonPath('data.records.0.image_urls', ["https://images.example.test/{$source}.webp"]);

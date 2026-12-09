@@ -42,14 +42,14 @@ final class BranchCashRegisterTest extends TestCase {
 
     public function test_configuration_lives_only_in_branches_with_minimal_fresh_capabilities(): void {
         $this->assertFalse(Route::has("cash_registers.store"));
-        $this->postJson("/cashRegisters", [])->assertStatus(405);
-        $this->getJson("/cashRegisters/initParams")->assertOk()->assertJsonPath("config.actions.create", false);
+        $this->postJson("/cash-registers", [])->assertStatus(405);
+        $this->getJson("/cash-registers/init-params")->assertOk()->assertJsonPath("config.actions.create", false);
         $module = RoleConfigService::getInitParams("main", (int) $this->actor->id)->config->sections->records->flatMap->subSections->firstWhere("id", 100);
         foreach(["create", "update"] as $action) $this->assertContains($action, $module->available_actions);
         $this->assertSame("create", RolePermissionService::actionForRoute("branches.cashRegisters.store", "POST"));
         $this->assertSame("update", RolePermissionService::actionForRoute("branches.cashRegisters.update", "PATCH"));
         $this->assertFalse(property_exists(BranchConfigService::getInitParams("main", (int) $this->actor->id)->config, "cashRegisterActions"));
-        $this->getJson("/branches/initParams")->assertOk()->assertJsonPath("config.cashRegisterActions", ["view" => true, "create" => true, "update" => true])->assertJsonPath("config.actions", ["create" => true, "update" => true]);
+        $this->getJson("/branches/init-params")->assertOk()->assertJsonPath("config.cashRegisterActions", ["view" => true, "create" => true, "update" => true])->assertJsonPath("config.actions", ["create" => true, "update" => true]);
         $page = $this->getJson($this->path())->assertOk()->assertJsonPath("data.branch.id", $this->branch)->assertJsonPath("data.actions", ["create" => true, "update" => true]);
         $this->assertEqualsCanonicalizing(["id", "code", "name", "is_main", "status", "has_open_session"], array_keys($page->json("data.records.0")));
         foreach(["current_amount", "open_session", "created_by", "sessions", "movements"] as $field) $page->assertJsonMissingPath("data.records.0.".$field);
@@ -65,7 +65,7 @@ final class BranchCashRegisterTest extends TestCase {
             $navigation = CompanySectionService::getNavigationSections((int) $this->actor->role_id)->flatMap->subSections;
             $this->assertSame(in_array("view", $grants[100] ?? [], true), $navigation->contains("id", 100));
             $branchView = in_array("view", $grants[60] ?? [], true);
-            if($branchView) $this->getJson("/branches/initParams")->assertOk()->assertJsonPath("config.actions", ["create" => false, "update" => false]);
+            if($branchView) $this->getJson("/branches/init-params")->assertOk()->assertJsonPath("config.actions", ["create" => false, "update" => false]);
             $read = $branchView && isset($grants[100]);
             $create = $branchView && in_array("create", $grants[100] ?? [], true);
             $update = $branchView && in_array("update", $grants[100] ?? [], true);
@@ -114,7 +114,7 @@ final class BranchCashRegisterTest extends TestCase {
         AccessScopeService::clearUserCache((int) $this->actor->id);
         $this->getJson($this->path())->assertOk()->assertJsonCount(1, "data.records");
         $this->getJson("/branches/list")->assertOk()->assertJsonCount(1, "data");
-        $this->getJson("/branches/{$outside}/cashRegisters")->assertNotFound();
+        $this->getJson("/branches/{$outside}/cash-registers")->assertNotFound();
         $this->patchJson($this->path($foreign), $this->payload("No trasladar"))->assertNotFound();
         $this->patchJson($this->path($secondary), $this->payload("Secundaria restringida", true))->assertForbidden();
         $this->assertDatabaseHas("cash_registers", ["id" => $this->register, "is_main" => true]);
@@ -163,7 +163,7 @@ final class BranchCashRegisterTest extends TestCase {
     }
 
     private function path(?int $register = null): string {
-        return "/branches/{$this->branch}/cashRegisters".($register === null ? "" : "/{$register}");
+        return "/branches/{$this->branch}/cash-registers".($register === null ? "" : "/{$register}");
     }
 
     private function seedOpenTurn(): void {

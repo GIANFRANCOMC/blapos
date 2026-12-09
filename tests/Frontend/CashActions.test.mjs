@@ -100,7 +100,7 @@ function expensePanel(actions = {}, overrides = {}) {
         beginFormValidation: async () => ({active: true, close: async () => {}, showErrors: async () => ({})}), focusValidationField() {}, ...overrides.dependencies};
     const Main = component(base + "Pages/Finance/cash_registers/CashRegisterRecordsPanel.vue", dependencies);
     function context() {
-        const vm = {resource: "miscExpenses", active: true, registerId: null, baseRoute: "/cashRegisters", sourceOptions: [], sourceBusy: false, expenseCreateAvailable: false,
+        const vm = {resource: "miscExpenses", active: true, registerId: null, baseRoute: "/cash-registers", sourceOptions: [], sourceBusy: false, expenseCreateAvailable: false,
             $emit() {}, $refs: {transaction: {open: async value => {modalCalls.push(["open", value]); return true;}, close: async value => {modalCalls.push(["close", value]);}, focusField: value => modalCalls.push(["focus", value])}}, $nextTick: async callback => {callback?.();}};
         for(const [key, method] of Object.entries(Main.methods)) vm[key] = method.bind(vm);
         Object.assign(vm, Main.data.call(vm), {options, optionsReady: true});
@@ -299,7 +299,7 @@ test("revocar workspaces cancela el panel, retira datos y descarta una lista tar
 
 test("abrir y cerrar el registro conserva la tabla, filtros y cursor y no envía una operación", async () => {
     const env=expensePanel({create:true}),vm=env.context(),page={...emptyCursorPagination(),data:[{id:17}]};
-    vm.page=page; vm.applied={search:"conservado"};vm.lastLink="/cashRegisters/movements/expenses?cursor=opaque";
+    vm.page=page; vm.applied={search:"conservado"};vm.lastLink="/cash-registers/movements/expenses?cursor=opaque";
     vm.openEditor({id:"trigger"}); await Promise.resolve(); assert.equal(vm.editing,true);assert.equal(env.modalCalls[0][0],"open");assert.equal(vm.page,page);
     await vm.closeEditor(); vm.transactionClosed(); assert.equal(vm.editing,false);assert.deepEqual(vm.form,{});assert.equal(vm.page,page);assert.deepEqual(vm.applied,{search:"conservado"});assert.match(vm.lastLink,/cursor=opaque/);assert.deepEqual(env.calls,[]);
 });

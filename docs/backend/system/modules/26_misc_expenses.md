@@ -24,19 +24,19 @@ Anular conserva el gasto y registra canceled_at/canceled_by/updated_by. Si estab
 
 ## API pública
 
-Todas las rutas globales parten de `/cashRegisters/movements/expenses`:
+Todas las rutas globales parten de `/cash-registers/movements/expenses`:
 
 | Método y sufijo | Permiso109 | Resultado |
 | --- | --- | --- |
 | GET base |view| Lista por cursor10 y filtro aplicado. |
-| GET /initParams |view| Acciones frescas, sucursales/estados; sólo create añade referencias de alta y turnos abiertos autorizados. |
+| GET /init-params |view| Acciones frescas, sucursales/estados; sólo create añade referencias de alta y turnos abiertos autorizados. |
 | GET /{expenseId} |view| Detalle exacto y trazabilidad, cargado bajo demanda. |
 | POST base |create| Alta explícita register/unlinked; respuesta201 con id/status. |
 | PATCH /{expenseId}/cancel |operate| Anulación válida, respuesta con id/status. |
 
-Las equivalentes scoped añaden `/{id}` tras cashRegisters: `/cashRegisters/{id}/movements/expenses`. No incluyen gastos NULLsession; conservan los históricos ligados con branch_id nulo y los alcances previos. El detalle scoped y cancelación de un gasto ajeno/sin vínculo devuelven404. Falta de permiso403, validación o turno cerrado422. Los controllers capturan sólo DomainException conocida; fallos inesperados siguen Handler/UUID sin exponer getMessage SQL.
+Las equivalentes scoped añaden `/{id}` tras cashRegisters: `/cash-registers/{id}/movements/expenses`. No incluyen gastos NULLsession; conservan los históricos ligados con branch_id nulo y los alcances previos. El detalle scoped y cancelación de un gasto ajeno/sin vínculo devuelven404. Falta de permiso403, validación o turno cerrado422. Los controllers capturan sólo DomainException conocida; fallos inesperados siguen Handler/UUID sin exponer getMessage SQL.
 
-Se retiraron `/cashRegisters/miscExpenses`, initParams/list/store/cancel antiguos, las rutas Laravel misc_expenses.*, el controller/config exclusivos y sus Blade/Vue/JS. También se retiraron los antiguos endpoints scoped /{id}/miscExpenses. Permanecen tablas, índices, modelos, búsquedas y MiscExpenseService como dueño del registro/anulación; no hay compatibilidad HTTP obsoleta ni comandos nuevos.
+Se retiraron `/cash-registers/miscExpenses`, initParams/list/store/cancel antiguos, las rutas Laravel misc_expenses.*, el controller/config exclusivos y sus Blade/Vue/JS. También se retiraron los antiguos endpoints scoped /{id}/miscExpenses. Permanecen tablas, índices, modelos, búsquedas y MiscExpenseService como dueño del registro/anulación; no hay compatibilidad HTTP obsoleta ni comandos nuevos.
 
 ## Filtros, cursor y proyección
 

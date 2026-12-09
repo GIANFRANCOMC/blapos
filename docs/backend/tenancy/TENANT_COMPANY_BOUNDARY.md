@@ -36,16 +36,16 @@ Solo cuatro tablas tenant mantienen la relación porque describen estructura dir
 
 Cajas es la única entrada pública del grupo financiero en System. El espacio de trabajo tiene Cajas/Movimientos y la ficha tiene Resumen/Aperturas y cierres/Movimientos. Dentro de Movimientos se consulta ledger102 o gastos109 por separado, con carga bajo demanda. No se consulta Guest, Platform o otra base para construir la ficha; la conexión activa es el único límite tenant y el ID del path fija la caja.
 
-| Rutas scoped, base /cashRegisters/{id} | Permiso independiente |
+| Rutas scoped, base /cash-registers/{id} | Permiso independiente |
 | --- | --- |
-| GET /summary y /summary/initParams |103:view; agregado completo sin paginación. |
-| GET /sessions y /sessions/initParams |100:history. |
-| GET /movements y /movements/initParams |102:view; la puerta visual OR102/109 no concede esta lectura. |
+| GET /summary y /summary/init-params |103:view; agregado completo sin paginación. |
+| GET /sessions y /sessions/init-params |100:history. |
+| GET /movements y /movements/init-params |102:view; la puerta visual OR102/109 no concede esta lectura. |
 | POST /movements y GET /movements/export |102:create y102:export. |
-| GET /movements/expenses, /initParams y /{expenseId} |109:view. |
+| GET /movements/expenses, /init-params y /{expenseId} |109:view. |
 | POST /movements/expenses y PATCH /movements/expenses/{expenseId}/cancel |109:create y109:operate. |
 
-Las rutas globales de Movimientos parten de /cashRegisters/movements, con la misma separación102/109; no hay página independiente Gastos. Gastos global admite NULLsession y filter.cash_source=register/unlinked para encontrarlos explícitamente. Crear exige cash_source: register requiere turno abierto y deriva sucursal, sin branch_id alternativo; unlinked prohíbe sesión y conserva sucursal opcional autorizada. No crea un movimiento ficticio ni asocia gastos por compartir sucursal. La relación de ficha es exclusivamente cash_session_id → cash_register_id.
+Las rutas globales de Movimientos parten de /cash-registers/movements, con la misma separación102/109; no hay página independiente Gastos. Gastos global admite NULLsession y filter.cash_source=register/unlinked para encontrarlos explícitamente. Crear exige cash_source: register requiere turno abierto y deriva sucursal, sin branch_id alternativo; unlinked prohíbe sesión y conserva sucursal opcional autorizada. No crea un movimiento ficticio ni asocia gastos por compartir sucursal. La relación de ficha es exclusivamente cash_session_id → cash_register_id.
 
 CashRegisterContextRequest rechaza company_id/tenant_id/branch_id/register_id/cash_register_id alternativos. CashWorkspaceRequest rechaza empresa/tenant y contexto raíz fuera de los campos admitidos por alta. Los filtros usan whitelists; los servicios reautorizan sesión/caja y estado bajo bloqueo. Cada listado público usa diez filas por cursor, ligado a tenant/actor/fuente/alcance/filtros/tamaño y, scoped, caja/sucursal derivada; no transfiere permisos. Summary conserva agregado completo y rechaza cursor/page/per_page.
 
@@ -63,7 +63,7 @@ Las rutas /branches/{branchId}/cashRegisters(GET/POST) y /{registerId}(PATCH) ex
 
 El resultado visible_in_scope no asigna alcances: con selección restringida, una caja recién creada puede quedar oculta hasta asignación explícita; cashScope all derivado de sucursales incorpora el nuevoID tras commit. AccessScopeService incorpora NavigationCacheRevision al namespace de caché; el giro manual es por identidad física/tenant, en O(1), sin invalidar otros tenants. No altera los IDs autorizados ni consulta landlord. Se conservan las reglas de cursor que firman la huella del alcance efectivo.
 
-000009 tiene una excepción DML acotada a dos lecturas/escrituras de sub_sections por ID100: comprueba slug/ruta/mundo y actualiza sólo name/dom_label/updated_at. La prueba de arquitectura fija esa única tabla y prohíbe otras mutaciones/DDL. Conserva permisos, límites, preferencias y el aprovisionamiento automático. La retirada de POST /cashRegisters produce 405 natural, sin mutador ni alias. [Contrato de Sucursales](../system/modules/17_branches.md#configuración-de-cajas-físicas).
+000009 tiene una excepción DML acotada a dos lecturas/escrituras de sub_sections por ID100: comprueba slug/ruta/mundo y actualiza sólo name/dom_label/updated_at. La prueba de arquitectura fija esa única tabla y prohíbe otras mutaciones/DDL. Conserva permisos, límites, preferencias y el aprovisionamiento automático. La retirada de POST /cash-registers produce 405 natural, sin mutador ni alias. [Contrato de Sucursales](../system/modules/17_branches.md#configuración-de-cajas-físicas).
 
 La selección actual de configuración aprobó 247 casos únicos / 171473 aserciones y Pint 51, con QA 3/ 323 entre dos tenants dentro del total. Comprueba catálogos precalentados, alcance inmediato tras commit, aislamiento de revisiones, permisos propios100/60 y navegación sin enlaces GET denegados. La [evidencia deduplicada](../../../storage/app/cash-transaction-modal-qa/backend-results.json) conserva los intentos corregidos y los límites de la selección.
 

@@ -9,6 +9,7 @@ use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Operations\{AddServiceSessionItemRequest, CancelServiceSessionRequest, OpenServiceSessionRequest, PauseServiceSessionRequest, ReassignServiceSessionRequest, UpdatePreparationStatusRequest};
 use App\Services\System\Operations\{ServiceOperationConfigService, ServiceOperationService};
 use Illuminate\Http\{JsonResponse, Request};
+use Illuminate\Validation\{Rule};
 use Throwable;
 
 final class ServiceOperationController extends BaseController {
@@ -102,6 +103,9 @@ final class ServiceOperationController extends BaseController {
 
     public function reports(Request $request): JsonResponse {
 
+        $sessionType = "catalog_service";
+        $request->validate(["session_type" => ["nullable", "string", Rule::in([$sessionType])]]);
+
         return response()->json([
             "bool" => true,
             "data" => ServiceOperationService::reports(
@@ -110,10 +114,9 @@ final class ServiceOperationController extends BaseController {
                     "branch_id",
                     "service_station_id",
                     "assigned_user_id",
-                    "session_type",
                     "date_from",
                     "date_to",
-                ])
+                ]) + ["session_type" => $sessionType]
             ),
         ]);
 

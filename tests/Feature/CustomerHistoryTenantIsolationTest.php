@@ -59,7 +59,7 @@ final class CustomerHistoryTenantIsolationTest extends TestCase {
         $this->assertStringNotContainsString("Tenant B", $pageA->getContent());
         $pageA->assertJsonMissingPath("data.customer.email")->assertJsonMissingPath("data.customer.medical_notes");
         $this->assertSame(["Tenant A · Sucursal"], array_unique(array_column(array_column($pageA->json("data.page.data"), "branch"), "name")));
-        $this->read("a", "/customers/{$id}/historySummary")->assertOk()
+        $this->read("a", "/customers/{$id}/history-summary")->assertOk()
             ->assertJsonPath("data.customer.name", "Tenant A · Ágata 李")
             ->assertJsonPath("data.summary.sales_count", 11)
             ->assertJsonPath("data.summary.active_sales_amounts.0.total", "111.10")
@@ -79,7 +79,7 @@ final class CustomerHistoryTenantIsolationTest extends TestCase {
             ->assertJsonCount(10, "data.page.data");
         $this->assertStringNotContainsString("Tenant A", $pageB->getContent());
         $this->assertSame(["Tenant B · Sucursal"], array_unique(array_column(array_column($pageB->json("data.page.data"), "branch"), "name")));
-        $this->read("b", "/customers/{$id}/historySummary")->assertOk()
+        $this->read("b", "/customers/{$id}/history-summary")->assertOk()
             ->assertJsonPath("data.customer.name", "Tenant B · Ñandú")
             ->assertJsonPath("data.summary.sales_count", 11)
             ->assertJsonPath("data.summary.active_sales_amounts.0.total", "222.20")
@@ -92,7 +92,7 @@ final class CustomerHistoryTenantIsolationTest extends TestCase {
 
         $this->restrictToHistory();
         $this->read("b", "/customers/{$id}/history")->assertOk();
-        $this->read("b", "/customers/{$id}/historySummary")->assertOk();
+        $this->read("b", "/customers/{$id}/history-summary")->assertOk();
         $directory = $this->read("b", "/customers/list?pagination=cursor&filter_by=document_number&word=08001889")->assertOk();
         $this->assertSame(["Tenant B · Ñandú"], array_column($directory->json("data"), "name"));
         $directory->assertJsonMissingPath("data.0.email")->assertJsonMissingPath("data.0.phone_number")
@@ -110,7 +110,7 @@ final class CustomerHistoryTenantIsolationTest extends TestCase {
         $this->login("a");
         $this->read("a", "/customers/{$id}")->assertOk();
         $this->read("a", "/customers/{$id}/history?cursor=".rawurlencode($tokenA))->assertOk();
-        $this->read("a", "/customers/{$id}/historySummary")->assertOk()->assertJsonPath("data.summary.active_sales_amounts.0.total", "111.10");
+        $this->read("a", "/customers/{$id}/history-summary")->assertOk()->assertJsonPath("data.summary.active_sales_amounts.0.total", "111.10");
 
     }
 

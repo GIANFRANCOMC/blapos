@@ -19,6 +19,13 @@ Para crear o modificar un apartado o submódulo, aplica el [flujo y la lista de 
 - Los servicios expresan una acción del negocio (`createStation`, `open`, `pause`, `assignAssetToUsers`) y reciben el actor o los datos funcionales. La conexión activa determina el tenant.
 - Variables: usar `$companyId`, `$userId`, `$actorId`, `$branchId`, `$warehouseId`, `$cashRegisterId`; no usar nombres genericos como `$id2`, `$data2` o `$itemData` si puede ser mas preciso.
 
+## URLs HTTP
+
+- Los segmentos fijos de las URLs de System, Guest y Platform se escriben en minúsculas con guiones. Ejemplos `GET /user-attendances`, `GET /customers/init-params` y `GET /api/http-errors/tenant-options`.
+- Los nombres de las rutas Laravel, los parámetros y sus valores, los permisos, las claves de consulta y los campos de API siguen sus propios contratos. Genera los enlaces, redirecciones y URLs firmadas desde nombres de ruta.
+- `LegacyRouteAliases` mantiene el acceso a las URLs publicadas antes de la migración. Los aliases ejecutan el mismo controlador, con el mismo método, host, restricciones, permisos y límites de solicitudes. Mantienen la URI original para verificar firmas y usar cursores pendientes. Las pantallas y los enlaces nuevos usan la URL canónica.
+- El prefijo `_ignition` pertenece a las herramientas de diagnóstico de la dependencia de desarrollo.
+
 ## Requests
 
 - Toda mutación tenant debe usar el FormRequest correspondiente; puede extender `CompanyFormRequest` para compartir normalización y configuración.

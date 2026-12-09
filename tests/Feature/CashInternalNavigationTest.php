@@ -49,9 +49,9 @@ final class CashInternalNavigationTest extends TestCase {
         $this->assertTrue($sections->contains("id", 103));
         $this->assertTrue($sections->contains("id", 109));
         foreach(["cash_movements.index", "cash_movements.initParams", "cash_movements.list", "cash_movements.store", "cash_movements.export", "cash_summary.index", "cash_summary.initParams", "cash_summary.data"] as $route) $this->assertFalse(Route::has($route));
-        foreach(["/cashRegisters/movements/list", "/cashRegisters/summary", "/cashRegisters/summary/initParams", "/cashRegisters/summary/data", "/cashRegisters/miscExpenses", "/cashRegisters/miscExpenses/initParams", "/cashRegisters/miscExpenses/list"] as $path) $this->getJson($path)->assertNotFound();
-        $this->getJson("/cashRegisters/movements")->assertOk();
-        $this->getJson("/cashRegisters/movements/expenses")->assertOk();
+        foreach(["/cash-registers/movements/list", "/cash-registers/summary", "/cash-registers/summary/initParams", "/cash-registers/summary/data", "/cash-registers/miscExpenses", "/cash-registers/miscExpenses/initParams", "/cash-registers/miscExpenses/list"] as $path) $this->getJson($path)->assertNotFound();
+        $this->getJson("/cash-registers/movements")->assertOk();
+        $this->getJson("/cash-registers/movements/expenses")->assertOk();
         $this->artisan("system:doctor")->assertSuccessful();
     }
 
@@ -76,10 +76,10 @@ final class CashInternalNavigationTest extends TestCase {
         $this->assertSame([100], $workspace->pluck("id")->all());
         $this->assertNotContains("#", $workspace->pluck("url")->all());
         $this->actingAs($actor);
-        $this->get("/cashRegisters")->assertOk()->assertDontSee('data-search-label="Movimientos"', false)->assertDontSee('data-search-label="Resumen de caja"', false)->assertDontSee('data-search-label="Gastos varios"', false);
-        $this->getJson("/cashRegisters/initParams")->assertOk()->assertJsonPath("config.tabs", ["summary" => true, "history" => false, "movements" => false])
+        $this->get("/cash-registers")->assertOk()->assertDontSee('data-search-label="Movimientos"', false)->assertDontSee('data-search-label="Resumen de caja"', false)->assertDontSee('data-search-label="Gastos varios"', false);
+        $this->getJson("/cash-registers/init-params")->assertOk()->assertJsonPath("config.tabs", ["summary" => true, "history" => false, "movements" => false])
             ->assertJsonPath("config.actions", ["view" => false, "history" => false, "create" => false, "operate" => false]);
-        $this->getJson("/cashRegisters/list")->assertOk()->assertJsonMissingPath("data.0.current_amount")->assertJsonMissingPath("data.0.open_session");
+        $this->getJson("/cash-registers/list")->assertOk()->assertJsonMissingPath("data.0.current_amount")->assertJsonMissingPath("data.0.open_session");
         $this->assertSame($saved, DB::table("user_preferences")->where("user_id", $actor->id)->value("value"));
         $this->assertDatabaseMissing("role_sub_sections", ["role_id" => $role->id, "sub_section_id" => 100]);
     }
@@ -106,7 +106,7 @@ final class CashInternalNavigationTest extends TestCase {
         foreach([100 => 1, 109 => 2, 102 => 3, 103 => 4, 501 => 5, 502 => 6] as $id => $order) $this->assertDatabaseHas("sub_sections", ["id" => $id, "menu_group_id" => 7, "order" => $order]);
         $description = DB::table("sub_sections")->where("id", 100)->value("description");
         foreach(["resumen", "aperturas", "cierres", "movimientos"] as $word) $this->assertStringContainsString($word, $description);
-        $this->get("/cashRegisters")->assertOk()->assertSee($description);
+        $this->get("/cash-registers")->assertOk()->assertSee($description);
         $layout = DB::table("sub_sections")->orderBy("id")->get()->toJson();
         $this->migration()->up();
         $this->migration()->down();

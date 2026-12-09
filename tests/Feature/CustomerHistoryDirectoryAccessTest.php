@@ -54,7 +54,7 @@ final class CustomerHistoryDirectoryAccessTest extends TestCase {
             'medical_notes' => 'Never transport in the directory', 'status' => 'active', 'created_by' => $this->actor->id,
         ]);
         $this->get('/customers')->assertOk();
-        $params = $this->getJson('/customers/initParams')->assertOk();
+        $params = $this->getJson('/customers/init-params')->assertOk();
         $params->assertJsonPath('config.actions.history', true)->assertJsonPath('config.actions.view', false);
         foreach(['create', 'update', 'import', 'export', 'registerBiometricFingerprint'] as $action) $params->assertJsonPath('config.actions.'.$action, false);
         $first = $this->getJson('/customers/list?pagination=cursor&filter_by=name&word=Directory%20History')->assertOk()->assertJsonCount(10, 'data');
@@ -96,11 +96,11 @@ final class CustomerHistoryDirectoryAccessTest extends TestCase {
         $this->assertGreaterThan(0, $salesModule);
         DB::table('role_sub_sections')->insert(['role_id' => $this->roleId, 'sub_section_id' => $salesModule, 'actions' => '["view","create"]', 'status' => 'active', 'created_at' => now()]);
         $this->grant(['view']);
-        $this->getJson('/sales/initParams?page=main')->assertOk()->assertJsonPath('config.customerHistory.allowed', false);
+        $this->getJson('/sales/init-params?page=main')->assertOk()->assertJsonPath('config.customerHistory.allowed', false);
         $this->grant(['view', 'history']);
-        $this->getJson('/sales/initParams?page=main')->assertOk()->assertJsonPath('config.customerHistory.allowed', true);
+        $this->getJson('/sales/init-params?page=main')->assertOk()->assertJsonPath('config.customerHistory.allowed', true);
         $this->grant(['view']);
-        $this->getJson('/sales/initParams?page=main')->assertOk()->assertJsonPath('config.customerHistory.allowed', false);
+        $this->getJson('/sales/init-params?page=main')->assertOk()->assertJsonPath('config.customerHistory.allowed', false);
     }
 
     private function grant(array $actions): void {

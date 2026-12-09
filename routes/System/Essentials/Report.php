@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\{Route};
 $entity = "reports";
 
 Route::get("", [ReportController::class, "index"])->name("$entity.index");
-Route::get("/initParams", [ReportController::class, "initParams"])->name("$entity.initParams");
+Route::get("/init-params", [ReportController::class, "initParams"])->name("$entity.initParams");
 Route::get("/sale", [ReportController::class, "sale"])->name("$entity.sale");
 Route::get("/sale/share-link", [ReportController::class, "saleShareLink"])->name("$entity.sale.share-link");
 

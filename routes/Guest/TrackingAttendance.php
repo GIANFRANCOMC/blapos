@@ -9,8 +9,8 @@ Route::get("", [TrackingAttendanceController::class, "index"])->name("$entity.in
 Route::get("/access/{branch}", [TrackingAttendanceController::class, "signedIndex"])
     ->middleware(["signed", "throttle:guest-status"])
     ->name("$entity.signed");
-Route::get("/initParams", [TrackingAttendanceController::class, "initParams"])->name("$entity.initParams");
+Route::get("/init-params", [TrackingAttendanceController::class, "initParams"])->name("$entity.initParams");
 
-Route::post("qrCamera", [TrackingAttendanceController::class, "qrCamera"])
+Route::post("qr-camera", [TrackingAttendanceController::class, "qrCamera"])
     ->middleware(["public.attendance.access", "throttle:guest-attendance"])
     ->name("$entity.qrCamera");

@@ -7,9 +7,7 @@ namespace App\Http\Controllers\System\Devices;
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Devices\BiometricDevices\{StoreBiometricDeviceRequest, UpdateBiometricDeviceRequest};
-use App\Models\System\Devices\{BiometricDeviceModel};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
-use App\Services\System\Customers\Tracking\{TrackingAttendanceBusinessService};
 use App\Services\System\Devices\BiometricDevices\{BiometricDeviceConfigService, BiometricDeviceService};
 use Illuminate\Http\{JsonResponse, Request};
 
@@ -40,7 +38,7 @@ class BiometricDeviceController extends BaseController {
      */
     public function list(Request $request) {
 
-        $filters = $this->getSortableFilters($request);
+        $filters = $this->getCatalogFilters($request);
         $perPage = $this->getPerPage($request, Utilities::$per_page_default);
 
         return BiometricDeviceService::getPaginatedList($filters, $perPage);
@@ -65,8 +63,7 @@ class BiometricDeviceController extends BaseController {
 
         try {
 
-            $data = $this->prepareBiometricDeviceData($request);
-            $device = BiometricDeviceService::create($data, $this->getUserId());
+            $device = BiometricDeviceService::create($request->deviceData(), $this->getUserId());
 
             if(!Utilities::isDefined($device)) {
 
@@ -105,9 +102,7 @@ class BiometricDeviceController extends BaseController {
 
             }
 
-            $data = $this->prepareBiometricDeviceData($request);
-
-            $device = BiometricDeviceService::update($device, $data, $this->getUserId());
+            $device = BiometricDeviceService::update($device, $request->deviceData(), $this->getUserId());
 
             if(!Utilities::isDefined($device)) {
 
@@ -169,60 +164,6 @@ class BiometricDeviceController extends BaseController {
                 $this->getPerPage($request, Utilities::$per_page_default)
             ),
         ]);
-
-    }
-
-    /**
-     * Prepare record data from request
-     *
-     * @param  StoreBiometricDeviceRequest|UpdateBiometricDeviceRequest  $request
-     * @return array
-     */
-    private function resolveBiometricDeviceModelId($request): ?int {
-
-        $modelId = $request->input("biometric_device_model_id");
-
-        if(Utilities::isDefined($modelId)) {
-
-            return (int) $modelId;
-
-        }
-
-        $modelName = $request->input("model");
-
-        if(!Utilities::isDefined($modelName)) {
-
-            return null;
-
-        }
-
-        $query = BiometricDeviceModel::query()
-            ->where("status", "active")
-            ->where("name", $modelName);
-
-        if(Utilities::isDefined($request->input("brand"))) {
-
-            $query->whereHas("brand", fn($brandQuery) => $brandQuery->where("name", $request->input("brand")));
-
-        }
-
-        return $query->value("id");
-
-    }
-
-    private function prepareBiometricDeviceData($request): array {
-
-        return [
-            "branch_id" => $request->input("branch_id"),
-            "biometric_device_model_id" => $this->resolveBiometricDeviceModelId($request),
-            "name" => $request->input("name"),
-            "serial_number" => $request->input("serial_number"),
-            "ip_address" => $request->input("ip_address"),
-            "port" => $request->input("port"),
-            "device_id" => $request->input("device_id"),
-            "description" => $request->input("description"),
-            "status" => $request->input("status", "active"),
-        ];
 
     }
 

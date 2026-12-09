@@ -4,7 +4,7 @@ import {FLOOR_BACKGROUND_COLORS, TABLE_COLORS} from '../../../../Shared/restaura
 const validId = value => /^[1-9]\d{0,19}$/.test(String(value));
 export function branchRestaurantLayoutRoute(branchId, kind = null, id = null, layout = false) {
     if(!validId(branchId) || (kind !== null && !['floors', 'tables'].includes(kind)) || (id !== null && !validId(id)) || (id !== null && kind === null) || (layout && (kind !== 'tables' || id === null))) throw new TypeError('Invalid restaurant layout context');
-    return `/branches/${encodeURIComponent(branchId)}/restaurantLayout${kind ? '/' + kind : ''}${id == null ? '' : '/' + encodeURIComponent(id)}${layout ? '/layout' : ''}`;
+    return `/branches/${encodeURIComponent(branchId)}/restaurant-layout${kind ? '/' + kind : ''}${id == null ? '' : '/' + encodeURIComponent(id)}${layout ? '/layout' : ''}`;
 }
 export const newRestaurantFloor = (sequence = 1) => ({id: null, name: `Piso ${sequence}`, code: `P${String(sequence).padStart(2, '0')}`, level_number: sequence, sort_order: sequence, background_color: FLOOR_BACKGROUND_COLORS[0], description: '', status: 'active'});
 export const newRestaurantTable = (floor = null, sequence = 1) => ({id: null, service_floor_id: floor?.id ?? null, name: `Mesa ${String(sequence).padStart(2, '0')}`, code: `${floor?.code || 'P'}-M${String(sequence).padStart(2, '0')}`, station_type: 'table', capacity: 2, position_x: 10, position_y: 15, color: TABLE_COLORS[0], shape: 'round', description: '', status: 'active', has_active_session: false});

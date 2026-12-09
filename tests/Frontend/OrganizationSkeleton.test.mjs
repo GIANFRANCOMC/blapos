@@ -34,7 +34,8 @@ test("Sucursales y Usuarios muestran su tabla esqueleto hasta terminar initParam
 
         const {descriptor, errors} = parse(page, {filename: `${route}/main.vue`});
         assert.equal(errors.length, 0, route);
-        assert.ok(page.includes(`<CatalogListSkeleton v-if="initialLoading" kind="${route}" label="${label}"/>`), route);
+        const statusField = route === "users" ? " show-status" : "";
+        assert.ok(page.includes(`<CatalogListSkeleton v-if="initialLoading" kind="${route}" label="${label}"${statusField}/>`), route);
         const transition = descriptor.template.ast.children.find(node => node.tag === "InitialLoadTransition");
         const branches = transition.children.filter(node => node.type === 1);
         assert.deepEqual(branches.map(node => node.tag), ["CatalogListSkeleton", "main"], route);

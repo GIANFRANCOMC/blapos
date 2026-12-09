@@ -373,6 +373,9 @@ final class PlatformHttpErrorExportTest extends TestCase {
         $job = $this->create([], $this->tenantA);
         $completed = $this->finish($job['id']);
         $this->assertSame(count($values), $completed['rows']);
+        $this->assertSame($this->jobUrl($job['id']).'/download', $completed['download_url']);
+        $legacyJobUrl = '/api/httpErrors/exports/'.$job['id'];
+        $this->request('GET', $legacyJobUrl)->assertOk()->assertJsonPath('data.download_url', $legacyJobUrl.'/download');
         $response = $this->request('GET', $this->jobUrl($job['id']).'/download')->assertOk();
 
         try {
@@ -846,13 +849,13 @@ final class PlatformHttpErrorExportTest extends TestCase {
 
     private function sourceUrl(?TenantDatabase $tenant = null): string {
 
-        return $tenant === null ? '/api/httpErrors' : '/api/tenants/'.$tenant->public_id.'/httpErrors';
+        return $tenant === null ? '/api/http-errors' : '/api/tenants/'.$tenant->public_id.'/http-errors';
 
     }
 
     private function jobUrl(string $id): string {
 
-        return '/api/httpErrors/exports/'.$id;
+        return '/api/http-errors/exports/'.$id;
 
     }
 

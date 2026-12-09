@@ -49,9 +49,9 @@ final class RestaurantLayoutSynchronizationTest extends TestCase {
         foreach(['a', 'b'] as $source) {
             $refs = $this->refs[$source];
             $label = strtoupper($source);
-            $boardPath = '/service_operations/board?'.http_build_query(['branch_id' => $refs['branch_id'], 'service_floor_id' => $refs['floor_id']]);
-            $detailPath = '/service_operations/sessions/'.$refs['busy_session_id'];
-            $configPath = '/branches/'.$refs['branch_id'].'/restaurantLayout';
+            $boardPath = '/service-operations/board?'.http_build_query(['branch_id' => $refs['branch_id'], 'service_floor_id' => $refs['floor_id']]);
+            $detailPath = '/service-operations/sessions/'.$refs['busy_session_id'];
+            $configPath = '/branches/'.$refs['branch_id'].'/restaurant-layout';
             $this->login($source, 'operator');
             $before = $this->operationalSnapshot();
             $this->getJson($this->url($source, $boardPath))->assertOk()->assertJsonPath('data.stations.0.name', 'Mesa existente '.$label)->assertJsonPath('data.stations.0.active_session.id', $refs['busy_session_id']);
@@ -77,13 +77,13 @@ final class RestaurantLayoutSynchronizationTest extends TestCase {
                 $this->getJson($this->url($source, $detailPath))->assertOk()->assertJsonPath('data.station.name', 'Mesa renovada '.$label)->assertJsonPath('data.station.capacity', 8)->assertJsonPath('data.status', 'in_progress')->assertJsonPath('data.reference', 'BUSY-LAYOUT-'.$label)->assertJsonPath('data.items.0.name', 'Pedido '.$label)->assertJsonPath('data.items.0.preparation_status', 'preparing')->assertJsonPath('data.events.0.note', 'Pedido en preparación');
             }
             $this->getJson($this->url($source, $configPath))->assertForbidden();
-            $this->getJson($this->url($source, '/service_operations/board?branch_id='.$refs['outside_branch_id']))->assertForbidden();
+            $this->getJson($this->url($source, '/service-operations/board?branch_id='.$refs['outside_branch_id']))->assertForbidden();
             $this->assertSame($before, $this->operationalSnapshot());
 
             $this->login($source, 'reader');
             $this->getJson($this->url($source, $detailPath))->assertOk()->assertJsonPath('data.station.name', 'Mesa renovada '.$label);
             $this->patchJson($this->url($source, $configPath.'/tables/'.$refs['table_id']), $table)->assertForbidden();
-            $this->patchJson($this->url($source, '/service_operations/sessions/'.$refs['busy_session_id'].'/cancel'), ['reason' => 'No permitido'])->assertForbidden();
+            $this->patchJson($this->url($source, '/service-operations/sessions/'.$refs['busy_session_id'].'/cancel'), ['reason' => 'No permitido'])->assertForbidden();
 
             $this->login($source, 'configManager');
             foreach([['status' => 'inactive'], ['service_floor_id' => $refs['second_floor_id']], ['station_type' => 'booth']] as $change) $this->patchJson($this->url($source, $configPath.'/tables/'.$refs['table_id']), array_replace($table, $change))->assertUnprocessable();
@@ -95,12 +95,12 @@ final class RestaurantLayoutSynchronizationTest extends TestCase {
     public function test_board_recovers_a_retired_selected_floor_only_within_authorized_branch(): void {
         foreach(['a', 'b'] as $source) {
             $refs = $this->refs[$source];
-            $path = '/service_operations/board?branch_id='.$refs['branch_id'].'&service_floor_id=';
+            $path = '/service-operations/board?branch_id='.$refs['branch_id'].'&service_floor_id=';
             $this->login($source, 'operator');
             $before = $this->operationalSnapshot();
             $this->getJson($this->url($source, $path.$refs['second_floor_id']))->assertOk()->assertJsonPath('data.selected_floor_id', $refs['second_floor_id'])->assertJsonPath('data.stations.0.id', $refs['second_table_id']);
             $this->login($source, 'configManager');
-            $this->patchJson($this->url($source, '/branches/'.$refs['branch_id'].'/restaurantLayout/floors/'.$refs['second_floor_id']), ['code' => 'SEED-'.$refs['second_floor_id'].'-'.strtoupper($source), 'name' => 'Terraza existente '.strtoupper($source), 'level_number' => 1, 'sort_order' => 2, 'status' => 'inactive'])->assertOk();
+            $this->patchJson($this->url($source, '/branches/'.$refs['branch_id'].'/restaurant-layout/floors/'.$refs['second_floor_id']), ['code' => 'SEED-'.$refs['second_floor_id'].'-'.strtoupper($source), 'name' => 'Terraza existente '.strtoupper($source), 'level_number' => 1, 'sort_order' => 2, 'status' => 'inactive'])->assertOk();
             $this->login($source, 'operator');
             foreach([$refs['second_floor_id'], $refs['outside_floor_id'], 9999999] as $unavailable) {
                 $board = $this->getJson($this->url($source, $path.$unavailable))->assertOk()->assertJsonPath('data.selected_floor_id', $refs['floor_id'])->assertJsonPath('data.stations.0.id', $refs['table_id'])->assertJsonPath('data.stations.0.active_session.id', $refs['busy_session_id']);
@@ -116,18 +116,18 @@ final class RestaurantLayoutSynchronizationTest extends TestCase {
         $operation = array_replace($none, ['openSession' => true, 'operate' => true, 'preparation' => true]);
         foreach(['a', 'b'] as $source) {
             $refs = $this->refs[$source];
-            $board = '/service_operations/board?branch_id='.$refs['branch_id'].'&service_floor_id='.$refs['floor_id'];
+            $board = '/service-operations/board?branch_id='.$refs['branch_id'].'&service_floor_id='.$refs['floor_id'];
             $this->login($source, 'reader');
             $before = $this->operationalSnapshot();
-            $this->getJson($this->url($source, '/service_operations/initParams?page=restaurant'))->assertOk()->assertJsonPath('config.actions', $none);
+            $this->getJson($this->url($source, '/service-operations/init-params?page=restaurant'))->assertOk()->assertJsonPath('config.actions', $none);
             $this->getJson($this->url($source, $board))->assertOk()->assertJsonPath('data.actions', $none);
-            $this->postJson($this->url($source, '/service_operations/sessions'), ['branch_id' => $refs['branch_id'], 'session_type' => 'restaurant'])->assertForbidden();
-            $this->patchJson($this->url($source, '/service_operations/sessions/'.$refs['busy_session_id'].'/start'))->assertForbidden();
-            $this->patchJson($this->url($source, '/service_operations/items/'.$refs['detail_id'].'/preparation-status'), ['status' => 'ready'])->assertForbidden();
+            $this->postJson($this->url($source, '/service-operations/sessions'), ['branch_id' => $refs['branch_id'], 'session_type' => 'restaurant'])->assertForbidden();
+            $this->patchJson($this->url($source, '/service-operations/sessions/'.$refs['busy_session_id'].'/start'))->assertForbidden();
+            $this->patchJson($this->url($source, '/service-operations/items/'.$refs['detail_id'].'/preparation-status'), ['status' => 'ready'])->assertForbidden();
             $this->get($this->url($source, '/sales/pos'))->assertForbidden();
 
             $this->login($source, 'configManager');
-            $this->getJson($this->url($source, '/service_operations/initParams?page=restaurant'))->assertForbidden();
+            $this->getJson($this->url($source, '/service-operations/init-params?page=restaurant'))->assertForbidden();
             $this->assertSame($none, ServiceOperationConfigService::getInitParams('restaurant', $refs['users']['configManager']['id'])->config->actions);
             $this->assertSame($none, ServiceOperationActions::forActor(99999999));
             $this->assertSame(array_fill_keys(array_keys($none), true), ServiceOperationActions::forActor($refs['admin']['id']));
@@ -135,7 +135,7 @@ final class RestaurantLayoutSynchronizationTest extends TestCase {
             $this->login($source, 'operator');
             $actor = $refs['users']['operator']['id'];
             $role = $refs['users']['operator']['role_id'];
-            $this->getJson($this->url($source, '/service_operations/initParams?page=restaurant'))->assertOk()->assertJsonPath('config.actions', $operation);
+            $this->getJson($this->url($source, '/service-operations/init-params?page=restaurant'))->assertOk()->assertJsonPath('config.actions', $operation);
             $this->getJson($this->url($source, $board))->assertOk()->assertJsonPath('data.actions', $operation);
             $cacheKey = ServiceOperationConfigService::cacheKey('restaurant', $actor);
             $this->assertNotNull(Cache::get($cacheKey));
@@ -148,18 +148,18 @@ final class RestaurantLayoutSynchronizationTest extends TestCase {
             DB::table('role_sub_sections')->insert(['role_id' => $role, 'sub_section_id' => $salesModule, 'actions' => json_encode(['operate'], JSON_THROW_ON_ERROR), 'status' => 'active']);
             RolePermissionService::clearRoleCache($role);
             $checkout = array_replace($operation, ['checkout' => true]);
-            $this->getJson($this->url($source, '/service_operations/initParams?page=restaurant'))->assertOk()->assertJsonPath('config.actions', $checkout);
+            $this->getJson($this->url($source, '/service-operations/init-params?page=restaurant'))->assertOk()->assertJsonPath('config.actions', $checkout);
             $this->getJson($this->url($source, $board))->assertOk()->assertJsonPath('data.actions', $checkout);
             $this->get($this->url($source, '/sales/pos'))->assertOk();
 
             DB::table('role_sub_sections')->where('role_id', $role)->where('sub_section_id', $salesModule)->delete();
             DB::table('role_sub_sections')->where('role_id', $role)->where('sub_section_id', $posModule)->update(['actions' => json_encode(['view', 'create'], JSON_THROW_ON_ERROR)]);
             RolePermissionService::clearRoleCache($role);
-            $this->getJson($this->url($source, '/service_operations/initParams?page=restaurant'))->assertOk()->assertJsonPath('config.actions', $none);
+            $this->getJson($this->url($source, '/service-operations/init-params?page=restaurant'))->assertOk()->assertJsonPath('config.actions', $none);
             $this->getJson($this->url($source, $board))->assertOk()->assertJsonPath('data.actions', $none);
-            $this->postJson($this->url($source, '/service_operations/sessions'), ['branch_id' => $refs['branch_id'], 'session_type' => 'restaurant'])->assertForbidden();
-            $this->patchJson($this->url($source, '/service_operations/sessions/'.$refs['busy_session_id'].'/start'))->assertForbidden();
-            $this->patchJson($this->url($source, '/service_operations/items/'.$refs['detail_id'].'/preparation-status'), ['status' => 'ready'])->assertForbidden();
+            $this->postJson($this->url($source, '/service-operations/sessions'), ['branch_id' => $refs['branch_id'], 'session_type' => 'restaurant'])->assertForbidden();
+            $this->patchJson($this->url($source, '/service-operations/sessions/'.$refs['busy_session_id'].'/start'))->assertForbidden();
+            $this->patchJson($this->url($source, '/service-operations/items/'.$refs['detail_id'].'/preparation-status'), ['status' => 'ready'])->assertForbidden();
             $this->get($this->url($source, '/sales/pos'))->assertForbidden();
             $this->assertSame($cached, json_encode(Cache::get($cacheKey), JSON_THROW_ON_ERROR));
 

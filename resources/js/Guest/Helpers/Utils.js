@@ -193,14 +193,6 @@ export function addDuration({startDate, type, quantity, setEndOfDay = false}) {
 }
 
 
-export function getSubscriptions({customer}) {
-
-    let route = Requests.config({entity: "customers", type: "getSubscriptions"});
-
-    return Requests.get({route: `${route}/${customer?.id}`, data: {}});
-
-}
-
 export function findOverlaps(sale, subscriptions) {
 
     const parseDate = (date) => new Date(date.replace(" ", "T"));
@@ -326,23 +318,6 @@ export function sendWhatsapp({phoneNumber, message}) {
         window.open(link, "_blank");
 
     }
-
-}
-
-export function getMessageWhatsapp({data, action}) {
-
-    let message = null;
-
-    if(["reportSale"].includes(action)) {
-
-        const information = "¡Se ha creado la venta exitosamente! Para obtener el documento de la venta, visite el siguiente enlace:";
-        const url = Requests.routeReport({resource: "sale", params: {document: data?.id, type: "a4"}, extras: {action}});
-
-        message = `${information} ${url}`;
-
-    }
-
-    return message;
 
 }
 

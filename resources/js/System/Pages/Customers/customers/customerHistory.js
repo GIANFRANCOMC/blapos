@@ -95,7 +95,7 @@ export async function fetchCustomerHistory({baseRoute, id, filters, sortDirectio
 }
 
 export async function fetchCustomerHistorySummary({baseRoute, id, filters}, signal, transport = axios) {
-    const response = await transport.get(endpoint(baseRoute, id, "historySummary"), {params: customerHistoryFilters(filters), signal, timeout: 20000, headers: {Accept: "application/json"}});
+    const response = await transport.get(endpoint(baseRoute, id, "history-summary"), {params: customerHistoryFilters(filters), signal, timeout: 20000, headers: {Accept: "application/json"}});
     const payload = historyPayload(response, id);
     if(!payload.summary || typeof payload.summary !== "object" || Array.isArray(payload.summary)) throw new Error("Invalid customer history summary");
     return payload.summary;

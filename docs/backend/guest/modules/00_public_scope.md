@@ -7,9 +7,9 @@ Guest expone experiencias para visitantes y clientes finales sin permitir acceso
 ## Rutas
 
 1. `{company_slug}/home`
-2. `{company_slug}/book_complaints`
-3. `{company_slug}/tracking_attendances`
-4. `{company_slug}/biometric_devices`
+2. `{company_slug}/book-complaints`
+3. `{company_slug}/tracking-attendances`
+4. `POST /api/{company_slug}/biometric/events`
 
 ## Reglas
 

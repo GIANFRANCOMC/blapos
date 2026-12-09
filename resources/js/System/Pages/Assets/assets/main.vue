@@ -16,6 +16,8 @@
                 @update:filterByValue="filterByValue = $event"
                 :filter-word-value="filterWordValue"
                 @update:filterWordValue="filterWordValue = $event"
+                v-model:status-value="statusFilterValue"
+                :status-options="statusFilterOptions"
                 :filter-by-options="filterByOptions"
                 :search-placeholder="searchPlaceholder"
                 :loading="entityList.extras.loading"
@@ -77,7 +79,7 @@
                                 <FgEmptyState v-if="entityList.extras.loadFailed" title="No se pudo completar la búsqueda" description="Reintenta con los mismos filtros." role="alert">
                                     <button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Reintentar</button>
                                 </FgEmptyState>
-                                <FgEmptyState v-else :title="entityList.appliedFilters?.word ? 'No hay coincidencias' : 'Aún no hay activos registrados'" :description="entityList.appliedFilters?.word ? 'Prueba con otros filtros.' : undefined"/>
+                                <FgEmptyState v-else :title="hasAppliedFilters ? 'No hay coincidencias' : 'Aún no hay activos registrados'" :description="hasAppliedFilters ? 'Prueba con otros filtros.' : undefined"/>
                             </td>
                         </tr>
                     </tbody>
@@ -656,6 +658,21 @@ export default {
 
             return (this.options?.statuses ?? []).map(e => ({code: e.code, label: e.label}));
 
+        },
+        statusFilterOptions() {
+            return [{code: "", label: "Todos los estados"}, ...this.statuses];
+        },
+        statusFilterValue: {
+            get() {
+                return this.entityList.filters.status ?? this.statusFilterOptions[0];
+            },
+            set(value) {
+                this.entityList.filters.status = value;
+            }
+        },
+        hasAppliedFilters() {
+            const {word, status} = this.entityList.appliedFilters ?? {};
+            return Boolean(word || status?.code);
         },
         assetCategories() {
 

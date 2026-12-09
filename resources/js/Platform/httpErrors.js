@@ -4,6 +4,10 @@ const dateFormatters = new Map();
 export const centralErrorContext = () => ({type: "central", id: null, label: "Platform central", status: null});
 export const emptyErrorFilters = () => ({uuid: "", code: "", date_from: "", date_to: "", per_page: 25});
 
+export function errorEndpoint(context, centralApi, tenantErrorApi) {
+    return context.type === "tenant" ? tenantErrorApi.replace("__tenant__", encodeURIComponent(context.id)) : centralApi;
+}
+
 export function isErrorUuid(value) {
     return typeof value === "string" && uuidPattern.test(value);
 }
@@ -57,8 +61,10 @@ export function errorLocationUrl(base, context, filters, cursor = null, origin =
 export function resolvePlatformPage(pathname, routes = {}) {
     const cleanPath = value => new URL(value, "http://localhost").pathname.replace(/\/$/, "");
     const path = cleanPath(pathname);
-    const errors = cleanPath(routes.httpErrors || "/httpErrors");
-    if(path === errors) return {section: "httpErrors", tenantId: null};
+    const errors = cleanPath(routes.httpErrors || "/http-errors");
+    if(path === errors || (routes.legacyHttpErrors && path === cleanPath(routes.legacyHttpErrors))) {
+        return {section: "httpErrors", tenantId: null};
+    }
     const tenants = cleanPath(routes.tenants || "/tenants");
     const segment = path.startsWith(`${tenants}/`) ? path.slice(tenants.length + 1) : "";
     let tenantId = null;

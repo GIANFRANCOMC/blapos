@@ -76,7 +76,7 @@ for(const entity of ['brands','categories']) {
     });
     test(`${entity} initParams transports the configured limit`,async()=>{
         const component=load(entity,{Requests:{get:async()=>({bool:true,data:{config:{catalog_image_limit:3,statuses:[],usage_types:[]}}}),valid:()=>true}});
-        const vm={options:{},routeActions:{initParams:`/${entity}/initParams`}};
+        const vm={options:{},routeActions:{initParams:`/${entity}/init-params`}};
         assert.equal(await component.methods.initParams.call(vm),true);assert.equal(vm.options.catalog_image_limit,3);
     });
 }

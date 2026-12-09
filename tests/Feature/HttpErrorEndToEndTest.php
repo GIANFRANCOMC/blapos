@@ -276,7 +276,7 @@ final class HttpErrorEndToEndTest extends TestCase {
 
     private function detailUrl(string $uuid, ?TenantDatabase $tenant = null): string {
 
-        return $tenant === null ? '/api/httpErrors/'.$uuid : '/api/tenants/'.$tenant->public_id.'/httpErrors/'.$uuid;
+        return $tenant === null ? '/api/http-errors/'.$uuid : '/api/tenants/'.$tenant->public_id.'/http-errors/'.$uuid;
 
     }
 

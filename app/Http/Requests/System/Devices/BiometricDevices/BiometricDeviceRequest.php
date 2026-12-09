@@ -6,9 +6,13 @@ namespace App\Http\Requests\System\Devices\BiometricDevices;
 
 use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Rules\System\Defaults\{ExistsInTenant};
+use App\Services\System\Devices\BiometricDevices\{BiometricDeviceService};
 use Illuminate\Foundation\Http\{FormRequest};
+use Illuminate\Validation\{Validator};
 
 abstract class BiometricDeviceRequest extends FormRequest {
+
+    private ?int $resolvedModelId = null;
 
     public function authorize(): bool {
 
@@ -37,6 +41,34 @@ abstract class BiometricDeviceRequest extends FormRequest {
     public function messages(): array {
 
         return SystemFormLimits::messages("biometricDevices") + parent::messages();
+
+    }
+
+    public function after(): array {
+
+        return [function(Validator $validator): void {
+            if($this->filled("biometric_device_model_id") || $validator->errors()->hasAny(["biometric_device_model_id", "model", "brand"])) {
+                return;
+            }
+
+            $this->resolvedModelId = BiometricDeviceService::findActiveModelIdByName(
+                $this->input("model"),
+                $this->input("brand")
+            );
+
+            if($this->resolvedModelId === null) {
+                $validator->errors()->add("model", "Selecciona un modelo disponible para la marca indicada.");
+            }
+        }];
+
+    }
+
+    public function deviceData(): array {
+
+        $data = $this->safe()->except(["brand", "model"]);
+        $data["biometric_device_model_id"] = (int) ($data["biometric_device_model_id"] ?? $this->resolvedModelId);
+
+        return $data;
 
     }
 

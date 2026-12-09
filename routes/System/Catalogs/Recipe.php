@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\{Route};
 $entity = "recipes";
 
 Route::get("", [RecipeController::class, "index"])->name("$entity.index");
-Route::get("/initParams", [RecipeController::class, "initParams"])->name("$entity.initParams");
+Route::get("/init-params", [RecipeController::class, "initParams"])->name("$entity.initParams");
 Route::get("/list", [RecipeController::class, "list"])->name("$entity.list");
 Route::get("/waste-records", [RecipeController::class, "wasteRecords"])->name("$entity.waste-records");
 Route::post("", [RecipeController::class, "store"])->name("$entity.store");

@@ -1,6 +1,23 @@
 <!DOCTYPE html>
 
-@php($ownerApp = config("app.owner_app"))
+@php
+    $ownerApp = config("app.owner_app");
+    $companyRoute = ["company_slug" => $company->slug];
+    $guestRoutes = [
+        "home" => [
+            "initParams" => route("guest.home.initParams", $companyRoute, false),
+        ],
+        "book_complaints" => [
+            "initParams" => route("guest.book_complaints.initParams", $companyRoute, false),
+            "store" => route("guest.book_complaints.store", $companyRoute, false),
+            "status" => route("guest.book_complaints.status", $companyRoute + ["trackingCode" => "__tracking_code__"], false),
+        ],
+        "tracking_attendances" => [
+            "initParams" => route("guest.tracking_attendances.initParams", $companyRoute, false),
+            "qrCamera" => route("guest.tracking_attendances.qrCamera", $companyRoute, false),
+        ],
+    ];
+@endphp
 
 <html lang="es" dir="ltr">
     <head>
@@ -10,6 +27,7 @@
             window.ownerApp = @json($ownerApp ?? null);
             window.withMenu = {{ json_encode($withMenu ?? true) }};
             window.company  = @json($company);
+            window.guestRoutes = @json($guestRoutes);
             window.numericInputConfig = @json(\App\Helpers\System\Numbers::inputConfig());
             window.branch   = @json($branch ?? null);
             window.captchaSiteKey = @json(config("app.CAPTCHA_KEY_FRONTEND"));
@@ -28,10 +46,10 @@
                         <div class="collapse navbar-collapse" id="navbarMenu">
                             <ul class="navbar-nav fg-guest-nav__links">
                                 <li class="nav-item">
-                                    <a class="nav-link" href="{{ url($company->slug.'/home') }}">Inicio</a>
+                                    <a class="nav-link" href="{{ route('guest.home.index', $companyRoute, false) }}">Inicio</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link" href="{{ url($company->slug.'/book_complaints') }}">Libro de reclamaciones</a>
+                                    <a class="nav-link" href="{{ route('guest.book_complaints.index', $companyRoute, false) }}">Libro de reclamaciones</a>
                                 </li>
                             </ul>
                         </div>

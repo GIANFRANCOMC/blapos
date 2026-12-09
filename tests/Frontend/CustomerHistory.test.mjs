@@ -159,7 +159,7 @@ test("los totales se solicitan de forma independiente, sin cursor ni cálculo de
     let request;
     const summary = {active_sales_amounts: [{code: "PEN", sign: "S/", total: "999999999999.999"}], attendance_hours: "1.234"};
     const result = await fetchCustomerHistorySummary({baseRoute: "/customers", id: 7, filters: {type: "all", period_type: "this_year", cursor: "stale", per_page: 999}}, undefined, {get: async (route, options) => {request = {route, ...options}; return {data: {bool: true, data: {customer: {id: 7}, summary}}};}});
-    assert.equal(request.route, "/customers/7/historySummary");
+    assert.equal(request.route, "/customers/7/history-summary");
     assert.deepEqual(request.params, {type: "all", period_type: "this_year"});
     assert.equal(result.active_sales_amounts[0].total, "999999999999.999");
     let summaries = 0;

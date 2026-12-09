@@ -12,9 +12,11 @@
         'validation' => \App\Http\Requests\Platform\PlatformFormFields::forShell(),
         'routes' => [
             'tenants' => route('platform.tenants.index'),
-            'tenantApi' => url('/api/tenants'),
+            'tenantApi' => route('platform.api.tenants.index'),
             'httpErrors' => route('platform.httpErrors.index'),
-            'httpErrorApi' => url('/api/httpErrors'),
+            'legacyHttpErrors' => route('legacy.platform.httpErrors.index'),
+            'httpErrorApi' => route('platform.api.httpErrors.index'),
+            'httpErrorTenantApi' => route('platform.api.tenants.httpErrors.index', ['tenant' => '__tenant__']),
             'httpErrorTenantOptions' => route('platform.api.httpErrors.tenantOptions'),
             'profile' => route('platform.api.profile.update'),
             'logout' => route('platform.logout'),

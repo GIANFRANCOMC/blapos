@@ -159,6 +159,34 @@ test("los filtros actuales sustituyen los incluidos en un enlace anterior, inclu
     assert.equal(currentQueryRoute("/list", {word: "nuevo"}), "/list");
 });
 
+test("el listado compartido conserva el estado aplicado al paginar y lo omite en Todos los estados", async () => {
+    const requests = [];
+    const context = {
+        ...LatestListRequestMixin.methods,
+        sortDirection: "desc",
+        entityList: {
+            filters: {filter_by: {code: "name"}, word: "Equipo", status: {code: "blocked"}},
+            appliedFilters: {filter_by: {code: "name"}, word: "Equipo", status: {code: "inactive"}},
+            extras: {route: "/list"}
+        }
+    };
+    const get = async request => {
+        requests.push(request);
+        return {bool: true, data: emptyCursorPagination()};
+    };
+
+    await context.loadEntityCursorPage({url: "/list?cursor=next&status=active"}, get);
+    assert.deepEqual(requests[0].data, {
+        pagination: "cursor", per_page: 10, filter_by: "name", word: "Equipo",
+        sort_direction: "desc", status: "inactive", cursor: "next"
+    });
+
+    context.entityList.appliedFilters.status = {code: ""};
+    await context.loadEntityCursorPage(null, get);
+    assert.equal(Object.hasOwn(requests[1].data, "status"), false);
+    assert.equal(Object.hasOwn(requests[1].data, "cursor"), false);
+});
+
 test("Asistencia del personal muestra el resumen del último colaborador consultado", async () => {
     const requests = [];
     const Requests = {
@@ -191,7 +219,7 @@ test("la nómina usa los filtros aplicados y el orden, sin llevar el cursor al C
     const path = root + "Organizations/user_attendances/main.vue";
     const context = {
         actions: {export: true},
-        config: {routes: {export: "/user_attendances/export"}},
+        config: {routes: {export: "/user-attendances/export"}},
         appliedFilters: {user: {id: 2}, branch: {id: 4}, weekStart: "2026-12-07"},
         filters: {user: {id: 42}},
         sortDirection: "asc",
@@ -528,7 +556,7 @@ for(const resource of ["movements", "miscExpenses"]) test(resource + ": el panel
     },cashHistoryError:()=>"No pudimos consultar los registros."};
     const load=method(path,"loadPage",dependencies);
     const make=()=>{
-        const context={resource,active:true,optionsReady:true,registerId:null,baseRoute:"/cashRegisters",options:{actions:{create:true}},
+        const context={resource,active:true,optionsReady:true,registerId:null,baseRoute:"/cash-registers",options:{actions:{create:true}},
             applied:{search:"HIST-QA",cash_source:"unlinked"},page:{data:[{id:1}],next_page_url:"/next"},readRequest:createLatestRequest(),
             optionsRequest:createLatestRequest(),writeRequest:createLatestRequest(),downloadRequest:createLatestRequest(),detailRequest:createLatestRequest(),$emit:noop};
         context.cancelTransaction=method(path,"cancelTransaction",{}).bind(context);
@@ -537,8 +565,8 @@ for(const resource of ["movements", "miscExpenses"]) test(resource + ": el panel
         return context;
     };
     for(const rejected of [false,true]) {
-        const context=make(); request=deferred(); const pending=load.call(context,"/cashRegisters/movements?cursor=opaque");
-        assert.deepEqual(context.page.data,[]); assert.equal(context.loading,true); assert.equal(context.lastLink,"/cashRegisters/movements?cursor=opaque");
+        const context=make(); request=deferred(); const pending=load.call(context,"/cash-registers/movements?cursor=opaque");
+        assert.deepEqual(context.page.data,[]); assert.equal(context.loading,true); assert.equal(context.lastLink,"/cash-registers/movements?cursor=opaque");
         if(rejected) request.reject(new Error("fallo de red")); else request.resolve({...emptyCursorPagination(),data:[{id:42}]});
         await pending; assert.equal(context.loading,false); assert.deepEqual(context.page.data,rejected?[]:[{id:42}]);
         if(rejected) assert.ok(context.error); assert.equal("total" in context.page,false);

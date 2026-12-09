@@ -63,7 +63,7 @@ test('Guest initializes shared feedback from its real layout before opening its 
     const previous = {window: globalThis.window, document: globalThis.document, Swal: globalThis.Swal};
     const calls = [];
     const Swal = {fire(options) {calls.push(options); return Promise.resolve({isConfirmed: true});}};
-    globalThis.window = {location: new URL('http://alpha.localhost:57763/tests/book_complaints'), Swal};
+    globalThis.window = {location: new URL('http://alpha.localhost:57763/tests/book-complaints'), Swal};
     globalThis.Swal = Swal;
     globalThis.document = {getElementById() {return null;}, querySelector() {return null;}};
     try {

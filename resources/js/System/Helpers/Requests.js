@@ -347,7 +347,7 @@ export function valid({result}) {
 // Configuración de rutas especiales por entidad
 const ENTITY_SPECIAL_ROUTES = {
     dashboard: {
-        initData: "initData"
+        initData: "init-data"
     },
     sales: {
         cancel: "cancel",
@@ -361,21 +361,21 @@ const ENTITY_SPECIAL_ROUTES = {
     tracking_attendances: {
         export: "export",
         cancel: "cancel",
-        qrCamera: "qrCamera",
-        qrScanner: "qrScanner"
+        qrCamera: "qr-camera",
+        qrScanner: "qr-scanner"
     },
     customers: {
         import: "import",
-        getSubscriptions: "getSubscriptions",
-        registerBiometricFingerprint: "registerBiometricFingerprint"
+        getSubscriptions: "get-subscriptions",
+        registerBiometricFingerprint: "register-biometric-fingerprint"
     },
     assets_management: {
-        assignAssetToBranch: "assignAssetToBranch",
-        unassignAssetFromBranch: "unassignAssetFromBranch",
-        getAssetAssignments: "getAssetAssignments",
-        assetInBranch: "assetInBranch",
-        assignToUser: "assignToUser",
-        unassignToUser: "unassignToUser"
+        assignAssetToBranch: "assign-asset-to-branch",
+        unassignAssetFromBranch: "unassign-asset-from-branch",
+        getAssetAssignments: "get-asset-assignments",
+        assetInBranch: "asset-in-branch",
+        assignToUser: "assign-to-user",
+        unassignToUser: "unassign-to-user"
     },
     reports: {
         sale: "sale",
@@ -452,18 +452,14 @@ const ENTITY_SPECIAL_ROUTES = {
         import: "import"
     },
     helpers: {
-        searchDocumentNumber: "searchDocumentNumber",
-        sendEmail: "sendEmail"
+        searchDocumentNumber: "search-document-number",
+        sendEmail: "send-email"
     }
 };
 
 export function generateRoutes({entity, requestRoute}) {
 
-    const resourcePaths = {
-        cash_registers: "cashRegisters",
-        "cash-sessions": "cashRegisters/sessions",
-    };
-    const resourcePath = resourcePaths[entity] || entity;
+    const resourcePath = entity === "cash-sessions" ? "cash-registers/sessions" : entity.replaceAll("_", "-");
     const baseRoutes = {
         consult: `${requestRoute}/${resourcePath}`,
         list: `${requestRoute}/${resourcePath}/list`,
@@ -472,7 +468,7 @@ export function generateRoutes({entity, requestRoute}) {
         create: `${requestRoute}/${resourcePath}/create`,
         store: `${requestRoute}/${resourcePath}`,
         update: `${requestRoute}/${resourcePath}`,
-        initParams: `${requestRoute}/${resourcePath}/initParams`
+        initParams: `${requestRoute}/${resourcePath}/init-params`
     };
 
     // Agregar rutas especiales si existen

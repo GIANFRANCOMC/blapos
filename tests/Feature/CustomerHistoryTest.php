@@ -241,7 +241,7 @@ final class CustomerHistoryTest extends TestCase {
 
     private function url(array $filters = [], bool $summary = false): string {
 
-        return "/customers/".$this->customerId.($summary ? "/historySummary" : "/history")."?".http_build_query($filters);
+        return "/customers/".$this->customerId.($summary ? "/history-summary" : "/history")."?".http_build_query($filters);
 
     }
 

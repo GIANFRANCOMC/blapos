@@ -55,7 +55,7 @@ function page(overrides = {}) {
         initCrudModule: () => ({
             options: {},
             lists: {products: {filters: {}, appliedFilters: null, extras: {loading: false, route: "/products/list"}, records: emptyCursorPagination()}},
-            config: {entity: {routes: {initParams: "/products/initParams", import: "/products/import", export: "/products/export"}, page: {menu: {id: "products"}}}}
+            config: {entity: {routes: {initParams: "/products/init-params", import: "/products/import", export: "/products/export"}, page: {menu: {id: "products"}}}}
         })
     });
     const context = actions => {

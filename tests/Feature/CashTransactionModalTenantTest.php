@@ -42,15 +42,15 @@ final class CashTransactionModalTenantTest extends TestCase {
         foreach(['a', 'b'] as $source) {
             $this->login($source, 'branchManager');
             $refs = $this->refs[$source];
-            $path = '/branches/'.$refs['branch_id'].'/cashRegisters';
+            $path = '/branches/'.$refs['branch_id'].'/cash-registers';
             $before = $this->financialSnapshot();
             $list = $this->getJson($this->url($source, $path))->assertOk()->assertJsonPath('bool', true)->assertJsonPath('data.actions', ['create' => true, 'update' => true]);
             $this->assertSame('Sede QA '.strtoupper($source), $list->json('data.branch.name'));
             foreach($list->json('data.records') as $row) foreach(['current_amount', 'expected_amount', 'open_session', 'created_at', 'created_by'] as $key) $this->assertArrayNotHasKey($key, $row);
             $this->assertContains($refs['register_id'], array_map('intval', array_column($list->json('data.records'), 'id')));
-            $this->getJson($this->url($source, '/branches/'.$refs['outside_branch_id'].'/cashRegisters'))->assertNotFound();
+            $this->getJson($this->url($source, '/branches/'.$refs['outside_branch_id'].'/cash-registers'))->assertNotFound();
             $payload = ['name' => 'Sucursal caja '.strtoupper($source), 'code' => 'QA-BRANCH-'.$source, 'is_main' => false, 'status' => 'active'];
-            $legacy = $this->postJson($this->url($source, '/cashRegisters'), $payload + ['branch_id' => $refs['branch_id']]);
+            $legacy = $this->postJson($this->url($source, '/cash-registers'), $payload + ['branch_id' => $refs['branch_id']]);
             $this->assertContains($legacy->status(), [404, 405], 'Cash register creation belongs only to Branches.');
             $beforeRegisters = DB::table('cash_registers')->count();
             foreach(['branch_id' => $refs['branch_id'], 'register_id' => $refs['outside_register_id'], 'tenant_id' => 'another-tenant', 'company_id' => 1] as $field => $value) $this->postJson($this->url($source, $path), $payload + [$field => $value])->assertUnprocessable()->assertJsonValidationErrors($field);
@@ -107,13 +107,13 @@ final class CashTransactionModalTenantTest extends TestCase {
         foreach(['a', 'b'] as $source) {
             $this->login($source, 'operator');
             $refs = $this->refs[$source];
-            $global = '/cashRegisters/movements/expenses';
-            $scoped = '/cashRegisters/'.$refs['register_id'].'/movements/expenses';
+            $global = '/cash-registers/movements/expenses';
+            $scoped = '/cash-registers/'.$refs['register_id'].'/movements/expenses';
             $before = $this->financialSnapshot();
-            $params = $this->getJson($this->url($source, $global.'/initParams'))->assertOk();
+            $params = $this->getJson($this->url($source, $global.'/init-params'))->assertOk();
             $this->assertSame([$refs['cash_session_id']], array_map('intval', array_column($params->json('data.cashSessions'), 'id')));
             $this->assertSame($refs['register_name'], $params->json('data.cashSessions.0.register.name'));
-            $this->getJson($this->url($source, $scoped.'/initParams'))->assertOk()->assertJsonPath('data.openSession.id', $refs['cash_session_id']);
+            $this->getJson($this->url($source, $scoped.'/init-params'))->assertOk()->assertJsonPath('data.openSession.id', $refs['cash_session_id']);
             $expense = ['concept' => 'VALIDATION-ONLY', 'expense_date' => now()->toDateString(), 'amount' => '12.50', 'currency_id' => $refs['currency_id'], 'payment_method_id' => $refs['payment_method_id']];
             $this->postJson($this->url($source, $global), [])->assertUnprocessable()->assertJsonValidationErrors(['cash_source', 'concept', 'amount', 'currency_id', 'expense_date']);
             $this->postJson($this->url($source, $global), $expense + ['cash_source' => 'unlinked', 'cash_session_id' => $refs['cash_session_id']])->assertUnprocessable()->assertJsonValidationErrors('cash_session_id');
@@ -125,12 +125,12 @@ final class CashTransactionModalTenantTest extends TestCase {
             $foreign = $this->refs[$source === 'a' ? 'b' : 'a']['cash_session_id'];
             $this->postJson($this->url($source, $global), $expense + ['cash_source' => 'register', 'cash_session_id' => $foreign])->assertForbidden();
             $movement = ['cash_session_id' => $refs['cash_session_id'], 'movement_type' => 'income', 'amount' => '12.5011'];
-            $this->postJson($this->url($source, '/cashRegisters/movements'), $movement)->assertUnprocessable()->assertJsonValidationErrors('amount');
-            $this->postJson($this->url($source, '/cashRegisters/'.$refs['register_id'].'/movements'), $movement)->assertUnprocessable()->assertJsonValidationErrors('amount');
-            $this->getJson($this->url($source, '/branches/'.$refs['branch_id'].'/cashRegisters'))->assertForbidden();
+            $this->postJson($this->url($source, '/cash-registers/movements'), $movement)->assertUnprocessable()->assertJsonValidationErrors('amount');
+            $this->postJson($this->url($source, '/cash-registers/'.$refs['register_id'].'/movements'), $movement)->assertUnprocessable()->assertJsonValidationErrors('amount');
+            $this->getJson($this->url($source, '/branches/'.$refs['branch_id'].'/cash-registers'))->assertForbidden();
             $this->assertSame($before, $this->financialSnapshot());
             $this->login($source, 'reader');
-            foreach([$global, $scoped, '/cashRegisters/movements', '/cashRegisters/'.$refs['register_id'].'/movements'] as $path) $this->postJson($this->url($source, $path), [])->assertForbidden();
+            foreach([$global, $scoped, '/cash-registers/movements', '/cash-registers/'.$refs['register_id'].'/movements'] as $path) $this->postJson($this->url($source, $path), [])->assertForbidden();
             $this->patchJson($this->url($source, $global.'/999/cancel'), [])->assertForbidden();
             $this->assertSame($before, $this->financialSnapshot());
         }

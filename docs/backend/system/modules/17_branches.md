@@ -75,9 +75,9 @@ La acción **Gestionar cajas** de una sucursal abre una modal FG con la lista au
 
 | Ruta | Autorización efectiva |
 | --- | --- |
-| GET /branches/{branchId}/cashRegisters | branches:view y al menos 100:view/create/update. |
-| POST /branches/{branchId}/cashRegisters | branches:view y 100:create. |
-| PATCH /branches/{branchId}/cashRegisters/{registerId} | branches:view y 100:update. |
+| GET /branches/{branchId}/cash-registers | branches:view y al menos 100:view/create/update. |
+| POST /branches/{branchId}/cash-registers | branches:view y 100:create. |
+| PATCH /branches/{branchId}/cash-registers/{registerId} | branches:view y 100:update. |
 
 Los grants permanecen en100 y60; no se trasladan ni se amplían por ubicar la acción en Sucursales. branches:update no reemplaza branches:view ni100:update. El servidor comprueba permiso y alcance de sucursal/caja. El path fija la sucursal, la caja debe pertenecer exactamente a ella y no se aceptan company_id/tenant_id/branch_id/register_id/cash_register_id del cuerpo. El listado de Sucursales ahora aplica el alcance de sucursales del actor.
 
@@ -87,7 +87,7 @@ Los campos son nombre obligatorio(max100), código opcional(max30, generado al a
 
 BranchCashRegisterService serializa la configuración mediante bloqueos de empresa/sucursal/cajas y vuelve a comprobar estado bajo bloqueo. No escribe tablas financieras. Al confirmar rota NavigationCacheRevision e invalida CashRegisterConfigService, SaleConfigService, RoleConfigService y UserConfigService. Los catálogos precalentados de asignación se reconstruyen tras alta, cambio de nombre o inactivación, usando el índice de usuarios cacheados y sin escanear todos los colaboradores. AccessScopeService incluye esa revisión en sus claves, por lo que los alcances derivados de sucursal incorporan la caja nueva sin esperar 30 min y sin recorrer usuarios para la revisión. El giro sólo afecta al tenant conectado; no modifica las restricciones ni el alcance de otro tenant.
 
-La entrada ID100 se llama **Gestión de cajas**, con la misma ruta cash_registers.index e IDs/grants. La migración normal 2026_12_04_000009_move_cash_register_configuration_to_branches.php actualiza únicamente name/dom_label de esa identidad, conservando configuración local, permisos, preferencias y datos. POST /cashRegisters queda retirado y devuelve 405 natural mientras GET sigue disponible; no existe cash_registers.store ni controlador mutador raíz. El aprovisionamiento automático de la caja predeterminada se conserva y no depende de la UI.
+La entrada ID100 se llama **Gestión de cajas**, con la misma ruta cash_registers.index e IDs/grants. La migración normal 2026_12_04_000009_move_cash_register_configuration_to_branches.php actualiza únicamente name/dom_label de esa identidad, conservando configuración local, permisos, preferencias y datos. POST /cash-registers queda retirado y devuelve 405 natural mientras GET sigue disponible; no existe cash_registers.store ni controlador mutador raíz. El aprovisionamiento automático de la caja predeterminada se conserva y no depende de la UI.
 
 Archivos específicos: BranchCashRegisterController, BranchCashRegisterRequest, SaveBranchCashRegisterRequest, BranchCashRegisterService y resources/js/System/Pages/Organizations/branches/{BranchCashRegistersModal.vue,branchCashRegisters.js}. [Operación de caja](25_cash_registers.md), [límite de contexto](../../tenancy/TENANT_COMPANY_BOUNDARY.md). Las pruebas funcionales y la evidencia se registran en storage/app/cash-transaction-modal-qa; las nuevas mediciones de rendimiento siguen pendientes.
 
@@ -97,12 +97,12 @@ Archivos específicos: BranchCashRegisterController, BranchCashRegisterRequest, 
 
 | Ruta | Autorización efectiva |
 | --- | --- |
-| GET /branches/{branchId}/restaurantLayout | 60:view y al menos105:view/create/update. |
-| POST /branches/{branchId}/restaurantLayout/floors | 60:view y105:create. |
-| PATCH /branches/{branchId}/restaurantLayout/floors/{floorId} | 60:view y105:update. |
-| POST /branches/{branchId}/restaurantLayout/tables | 60:view y105:create. |
-| PATCH /branches/{branchId}/restaurantLayout/tables/{tableId} | 60:view y105:update. |
-| PATCH /branches/{branchId}/restaurantLayout/tables/{tableId}/layout | 60:view y105:update. |
+| GET /branches/{branchId}/restaurant-layout | 60:view y al menos105:view/create/update. |
+| POST /branches/{branchId}/restaurant-layout/floors | 60:view y105:create. |
+| PATCH /branches/{branchId}/restaurant-layout/floors/{floorId} | 60:view y105:update. |
+| POST /branches/{branchId}/restaurant-layout/tables | 60:view y105:create. |
+| PATCH /branches/{branchId}/restaurant-layout/tables/{tableId} | 60:view y105:update. |
+| PATCH /branches/{branchId}/restaurant-layout/tables/{tableId}/layout | 60:view y105:update. |
 
 GET devuelve `bool/data` con `branch:{id,name,status}`, acciones conjuntas, `floors`, `tables` y opciones mínimas (`stationTypes`, `stationColors`, `stationShapes`, `statuses`). Incluye activos e inactivos para su gestión. Cada piso lleva identidad, nombre/código, nivel, orden, fondo, descripción, estado y `tables_count`; cada mesa lleva identidad, piso, nombre/código, tipo, capacidad, posición porcentual, color, forma, descripción, estado y `has_active_session`. No serializa atenciones completas, clientes, pedidos, saldos ni auditoría. POST devuelve201 y PATCH200, con la identidad y propiedades físicas confirmadas.
 

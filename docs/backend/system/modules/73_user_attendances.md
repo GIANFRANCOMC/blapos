@@ -8,6 +8,8 @@
 
 Registra las jornadas laborales de los colaboradores. Consolida ingreso, salida, pausas, minutos ordinarios, tardanzas y horas extra, con solicitudes de corrección auditables. Se encuentra en **Equipo y activos → Personal**.
 
+La pantalla usa `/user-attendances`. El listado, los movimientos de jornada y las correcciones comparten ese prefijo y mantienen los nombres de ruta Laravel `user_attendances.*`.
+
 Los diálogos de pausa, solicitud de corrección y revisión leen del FormRequest el máximo de 500 caracteres para el motivo o la nota.
 
 El listado y su CSV usan los filtros aplicados y el orden global por fecha de ingreso. La jornada en curso del colaborador se consulta con el mismo alcance de sucursal y aparece aunque quede fuera de la página visible.

@@ -91,7 +91,7 @@ final class CustomerTransferTenantIsolationTest extends TestCase {
         $this->assertCount(2, $exportA);
         $this->assertSame('00000141', $exportA[1][1]);
         $this->assertSame('Tenant A Ágata 李', $exportA[1][2]);
-        $this->read('a', '/customers/initParams')->assertOk()->assertJsonPath('config.customerBirthdatePolicy.today', '2026-12-03');
+        $this->read('a', '/customers/init-params')->assertOk()->assertJsonPath('config.customerBirthdatePolicy.today', '2026-12-03');
         $birthdayFile = $this->csv('birthday-company-timezone.csv', $template[0], [
             ['dni', '00000143', 'Fecha local A', '', '', '', '2026-12-03', '', '', '', 'active'],
         ]);
@@ -101,7 +101,7 @@ final class CustomerTransferTenantIsolationTest extends TestCase {
         $this->assertTenant('b');
         $templateB = $this->xlsx($this->read('b', '/customers/import')->assertOk(), 'template-b.xlsx');
         $this->assertSame($template[0], $templateB[0]);
-        $this->read('b', '/customers/initParams')->assertOk()->assertJsonPath('config.customerBirthdatePolicy.today', '2026-12-02');
+        $this->read('b', '/customers/init-params')->assertOk()->assertJsonPath('config.customerBirthdatePolicy.today', '2026-12-02');
         $this->upload('b', $birthdayFile)->assertUnprocessable()->assertJsonPath('errors.file.0', 'Fila 2, birthdate: La fecha no puede ser futura.');
         $this->assertSame(0, Customer::query()->where('document_number', '00000143')->count());
         $this->assertSame('2026-12-03', DB::connection('customer_transfer_a')->table('customers')->where('document_number', '00000143')->value('birthdate'));

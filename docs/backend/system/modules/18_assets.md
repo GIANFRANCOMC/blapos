@@ -10,7 +10,9 @@ Administra los bienes físicos de la empresa, su clasificación, identificación
 
 La ficha de edición y la creación rápida de categorías aplican los límites del FormRequest en los campos de texto. La descripción admite hasta 500 caracteres en ambos editores.
 
-El directorio aplica el orden por nombre sobre todos los activos que coinciden con la búsqueda antes de paginar.
+El directorio aplica la búsqueda, el estado y el orden por nombre antes de paginar. Estado permite seleccionar **Todos los estados**, **Activo** o **Inactivo**. **Buscar** aplica la selección y **Limpiar filtros** recupera el listado completo. El orden y la navegación por cursor conservan los filtros aplicados.
+
+El 8 de diciembre de 2026 se verificaron en la demo 12 activos y 12 inactivos con el prefijo `QA EYD 1208`, a 1280 y 390 px. Cada estado conservó sus coincidencias al ordenar A–Z y Z–A, avanzar de 10 a 2 registros y regresar. El formulario mostró el error de código interno duplicado, conservó el borrador y devolvió el foco al código. `SystemOrganizationAssetDeviceCursorTest` e `InternalCodePrefixTest` comprueban el cursor y las reglas de código en la base de pruebas.
 
 ## Backend
 
@@ -21,6 +23,7 @@ El directorio aplica el orden por nombre sobre todos los activos que coinciden c
 - `assets.serial_number`: serie fisica opcional y unica por empresa.
 - Modelo `AssetCategory`, relaciones en `Asset` y validaciones de pertenencia/unicidad.
 - Endpoints protegidos para listar, crear y editar categorias bajo `/assets/categories`.
+- `GET /assets/list` acepta `status` opcional con los códigos de `Asset::getStatuses()`. El parámetro vacío u omitido devuelve activos de ambos estados.
 - `StoreAssetRequest` y `UpdateAssetRequest` comparten la normalización, límites y reglas de `AssetRequest`. Al editar se excluye solo el activo de la ruta en las comprobaciones de unicidad de código interno, código patrimonial y serie.
 - `StoreAssetCategoryRequest` y `UpdateAssetCategoryRequest` reutilizan `CompanyFormRequest`, normalizan textos y aplican unicidad empresarial antes de persistir.
 - Las operaciones de asignacion y retiro usan requests especificos: `AssignAssetToBranchRequest`, `UnassignAssetFromBranchRequest`, `UpdateAssetInBranchRequest`, `AssignAssetToUserRequest` y `UnassignAssetFromUserRequest`.

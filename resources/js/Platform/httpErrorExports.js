@@ -1,5 +1,5 @@
 import {createLatestRequest} from "../System/Helpers/LatestRequest.js";
-import {ensurePlatformJsonResponse, isErrorUuid, matchesErrorContext, isExpiredPlatformSession, errorReferenceFrom, normalizeErrorFilters} from "./httpErrors.js";
+import {ensurePlatformJsonResponse, isErrorUuid, matchesErrorContext, isExpiredPlatformSession, errorReferenceFrom, normalizeErrorFilters, errorEndpoint} from "./httpErrors.js";
 
 const activeStatuses = new Set(["queued", "processing"]);
 const statuses = new Set([...activeStatuses, "ready", "failed", "cancelled", "expired"]);
@@ -104,7 +104,7 @@ function rememberExport(storage, id) {
 }
 
 /** Controla sólo metadatos pequeños: el navegador descarga el CSV mediante un enlace nativo. */
-export function createErrorExportWorkflow({client, baseUrl, tenantApi, origin, storage, onChange = () => {}, onReady = () => {}, onSessionExpired = () => {}, setTimer = setTimeout, clearTimer = clearTimeout}) {
+export function createErrorExportWorkflow({client, baseUrl, tenantErrorApi, origin, storage, onChange = () => {}, onReady = () => {}, onSessionExpired = () => {}, setTimer = setTimeout, clearTimer = clearTimeout}) {
     let state = {job: null, snapshot: null, pending: "", error: "", errorReference: null, conflict: false, sessionExpired: false, recoverable: false};
     const requestTracker = createLatestRequest();
     let timer;
@@ -119,7 +119,7 @@ export function createErrorExportWorkflow({client, baseUrl, tenantApi, origin, s
         return request;
     };
     const snapshotFor = job => errorExportSnapshot(job.context, job.filters,
-        job.context.type === "tenant" ? `${tenantApi.replace(/\/$/, "")}/${encodeURIComponent(job.context.id)}/httpErrors` : baseUrl.replace(/\/exports\/?$/, ""));
+        errorEndpoint(job.context, baseUrl.replace(/\/exports\/?$/, ""), tenantErrorApi));
     const accept = (job, snapshot = snapshotFor(job), {conflict = false, silent = false} = {}) => {
         rememberExport(storage, job.id);
         publish({job, snapshot, pending: "", error: "", errorReference: null, conflict, recoverable: true});

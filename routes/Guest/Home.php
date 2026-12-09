@@ -6,5 +6,5 @@ use Illuminate\Support\Facades\{Route};
 $entity = "guest.home";
 
 Route::get("", [HomeController::class, "index"])->name("$entity.index");
-Route::get("/initParams", [HomeController::class, "initParams"])->name("$entity.initParams");
-Route::get("/initData", [HomeController::class, "initData"])->name("$entity.initData");
+Route::get("/init-params", [HomeController::class, "initParams"])->name("$entity.initParams");
+Route::get("/init-data", [HomeController::class, "initData"])->name("$entity.initData");

@@ -62,7 +62,7 @@ final class RestaurantPosRefundTenantTest extends TestCase {
             $this->assertNotContains('refund', RolePermissionService::actionCodesForModule('restaurant_pos.index'));
 
             $this->login($source, 'reader');
-            $this->getJson($this->url($source, '/sales/initParams?page=list'))->assertOk()->assertJsonPath('config.actions.refund', false);
+            $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()->assertJsonPath('config.actions.refund', false);
             $this->getJson($this->url($source, $path))->assertOk()->assertJsonPath('data.canRefund', false)
                 ->assertJsonPath('data.confirmationToken', null)->assertJsonPath('data.sessions', []);
             $this->postJson($this->url($source, $path), [])->assertForbidden();
@@ -74,14 +74,14 @@ final class RestaurantPosRefundTenantTest extends TestCase {
 
             // Neither the old cancellation grant nor cash creation alone grants refunds.
             $this->grant($refs, 'operator', 102, ['create']);
-            $this->getJson($this->url($source, '/sales/initParams?page=list'))->assertOk()->assertJsonPath('config.actions.refund', false);
+            $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()->assertJsonPath('config.actions.refund', false);
             $this->postJson($this->url($source, $path), [])->assertForbidden();
             $this->grant($refs, 'operator', $refs['sales_module_id'], ['view', 'operate', 'refund']);
             $this->grant($refs, 'operator', 102, []);
-            $this->getJson($this->url($source, '/sales/initParams?page=list'))->assertOk()->assertJsonPath('config.actions.refund', false);
+            $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()->assertJsonPath('config.actions.refund', false);
             $this->postJson($this->url($source, $path), [])->assertForbidden();
             $this->grant($refs, 'operator', 102, ['create']);
-            $this->getJson($this->url($source, '/sales/initParams?page=list'))->assertOk()->assertJsonPath('config.actions.refund', true);
+            $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()->assertJsonPath('config.actions.refund', true);
 
             $this->grant($refs, 'outsideScope', $refs['sales_module_id'], ['view', 'refund']);
             $this->grant($refs, 'outsideScope', 102, ['create']);
@@ -168,7 +168,7 @@ final class RestaurantPosRefundTenantTest extends TestCase {
             $this->grant($refs, 'reader', $refs['sales_module_id'], null);
             $this->grant($refs, 'reader', 102, ['create']);
             $this->login($source, 'reader');
-            $this->getJson($this->url($source, '/sales/initParams?page=list'))->assertOk()->assertJsonPath('config.actions.refund', false);
+            $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()->assertJsonPath('config.actions.refund', false);
             $this->postJson($this->url($source, $path), $payload)->assertForbidden();
             $this->grant($refs, 'reader', $refs['sales_module_id'], ['view', 'refund']);
             $wrongActorToken = $this->preview($source, $refs['sale_id'])['confirmationToken'];

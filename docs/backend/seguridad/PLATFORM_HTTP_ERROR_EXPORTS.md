@@ -20,12 +20,12 @@ El cliente espera al menos un segundo entre avances, también cuando otro proces
 
 | Método y ruta | Resultado |
 | --- | --- |
-| `POST /api/httpErrors/exports` | Crea tarea central, 202 |
-| `POST /api/tenants/{tenant}/httpErrors/exports` | Crea tarea del tenant público, 202 |
-| `GET /api/httpErrors/exports/{uuid}` | Estado; no procesa filas |
-| `POST /api/httpErrors/exports/{uuid}/advance` | Ejecuta una porción acotada de preparación |
-| `POST /api/httpErrors/exports/{uuid}/cancel` | Cancela una tarea activa propia |
-| `GET /api/httpErrors/exports/{uuid}/download` | Descarga nativa del CSV completo autorizado |
+| `POST /api/http-errors/exports` | Crea tarea central, 202 |
+| `POST /api/tenants/{tenant}/http-errors/exports` | Crea tarea del tenant público, 202 |
+| `GET /api/http-errors/exports/{uuid}` | Estado; no procesa filas |
+| `POST /api/http-errors/exports/{uuid}/advance` | Ejecuta una porción acotada de preparación |
+| `POST /api/http-errors/exports/{uuid}/cancel` | Cancela una tarea activa propia |
+| `GET /api/http-errors/exports/{uuid}/download` | Descarga nativa del CSV completo autorizado |
 
 La creación admite `uuid`, `code`, `date_from`, `date_to` y `sort_direction`. El orden aplicado queda registrado con la tarea. Rechaza parámetros extra, incluidos cursor, tamaño de página o selección arbitraria de base. Las acciones no admiten parámetros. Una segunda creación con una tarea activa devuelve 409 con su estado para recuperar la preparación existente. La interfaz muestra el origen y los filtros de esa tarea.
 

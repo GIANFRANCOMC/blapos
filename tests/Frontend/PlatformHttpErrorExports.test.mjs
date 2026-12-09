@@ -7,15 +7,16 @@ import {
 } from "../../resources/js/Platform/httpErrorExports.js";
 
 const origin = "https://platform.blapos.test";
-const baseUrl = "/api/httpErrors/exports";
+const baseUrl = "/api/http-errors/exports";
 const tenantApi = "/api/tenants";
+const tenantErrorApi = `${tenantApi}/__tenant__/http-errors`;
 const id = "cee35c90-2a39-4686-a122-8ddc5094b8b9";
 const otherId = "40d4d06e-23c0-4de1-a40d-35e2e4a54bf0";
 const tenantA = {type: "tenant", id: "2945c2a1-a32c-459d-b586-dbdc5da8b759", label: "Cliente A", status: "active"};
 const tenantB = {type: "tenant", id: "4c1d8dd1-cffe-4ab8-b393-3a1c77db81a7", label: "Cliente B", status: "suspended"};
 const central = {type: "central", id: null, label: "Platform central", status: null};
 const filters = {uuid: "", code: "503", date_from: "2026-11-01", date_to: "2026-12-01"};
-const snapshot = (context = tenantA, values = filters) => errorExportSnapshot(context, values, context.type === "tenant" ? `${tenantApi}/${context.id}/httpErrors` : "/api/httpErrors");
+const snapshot = (context = tenantA, values = filters) => errorExportSnapshot(context, values, context.type === "tenant" ? `${tenantApi}/${context.id}/http-errors` : "/api/http-errors");
 const job = (values = {}) => ({
     id, status: "queued", rows: 0, bytes: 3, context: tenantA, filters,
     expires_at: "2099-12-01T17:00:00.000000Z", download_url: null, failure_code: null, error_id: null, ...values
@@ -33,7 +34,7 @@ function fixture(client = {}) {
     const storage = makeStorage();
     let expired = 0;
     const workflow = createErrorExportWorkflow({
-        client, baseUrl, tenantApi, origin, storage,
+        client, baseUrl, tenantErrorApi, origin, storage,
         onChange: state => changes.push(state), onReady: job => ready.push({job, published: changes.at(-1)}),
         onSessionExpired: () => { expired++; },
         setTimer: (callback, delay) => { timers.set(++timerId, {callback, delay}); return timerId; }, clearTimer: value => timers.delete(value)
@@ -48,7 +49,7 @@ test("exportar copia sólo filtros aplicados y origen, sin cursor ni tamaño de 
     applied.code = "404";
     assert.deepEqual(captured.filters, filters);
     assert.equal(captured.context.id, tenantA.id);
-    assert.equal(captured.endpoint, `/api/tenants/${tenantA.id}/httpErrors`);
+    assert.equal(captured.endpoint, `/api/tenants/${tenantA.id}/http-errors`);
     assert.ok(Object.isFrozen(captured));
     assert.ok(Object.isFrozen(captured.filters));
     assert.ok(Object.isFrozen(captured.context));
@@ -93,7 +94,7 @@ test("start envía una copia mínima y conserva el origen inicial al cambiar el 
     await promise;
     assert.equal(currentView.context.id, tenantB.id);
     assert.equal(f.workflow.state().snapshot.context.id, tenantA.id);
-    assert.equal(calls[0][0], `/api/tenants/${tenantA.id}/httpErrors/exports`);
+    assert.equal(calls[0][0], `/api/tenants/${tenantA.id}/http-errors/exports`);
     assert.deepEqual(calls[0][1], filters);
     assert.equal(f.storage.value, id);
     assert.equal(f.workflow.state().job.status, "queued");
@@ -340,7 +341,7 @@ test("recuperar sesión de pestaña guarda sólo UUID y valida ownership/context
     await f.workflow.restore();
     assert.deepEqual(calls, [`${baseUrl}/${id}`]);
     assert.equal(f.workflow.state().snapshot.context.id, tenantB.id);
-    assert.equal(f.workflow.state().snapshot.endpoint, `${tenantApi}/${tenantB.id}/httpErrors`);
+    assert.equal(f.workflow.state().snapshot.endpoint, `${tenantApi}/${tenantB.id}/http-errors`);
     assert.equal(f.storage.value, id);
     f.workflow.dispose();
 });
@@ -374,7 +375,7 @@ test("409 recupera la tarea activa real sin confundirla con los filtros o tenant
     await f.workflow.start(snapshot(tenantB, {...filters, code: "404"}));
     assert.equal(f.workflow.state().job.context.id, tenantA.id);
     assert.equal(f.workflow.state().snapshot.filters.code, "503");
-    assert.equal(f.workflow.state().snapshot.endpoint, `${tenantApi}/${tenantA.id}/httpErrors`);
+    assert.equal(f.workflow.state().snapshot.endpoint, `${tenantApi}/${tenantA.id}/http-errors`);
     assert.equal(f.workflow.state().conflict, true);
     f.workflow.dispose();
 });
@@ -469,7 +470,7 @@ test("failed/cancelled/expired pueden rehacerse con su snapshot sin incorporar c
         await f.workflow.start(snapshot(central));
         assert.equal(f.workflow.state().job.status, status);
         await f.workflow.retry();
-        assert.equal(calls[1][0], "/api/httpErrors/exports");
+        assert.equal(calls[1][0], "/api/http-errors/exports");
         assert.deepEqual(calls[1][1], filters);
         f.workflow.dispose();
     }
@@ -510,7 +511,7 @@ test("almacenamiento bloqueado o corrupto no impide trabajar y jamás restaura d
     assert.equal(readErrorExportId(storage), null);
     assert.equal(storage.value, null);
     assert.equal(readErrorExportId({getItem() { throw new Error("denied"); }}), null);
-    const workflow = createErrorExportWorkflow({client: {post: async () => response(job())}, baseUrl, tenantApi, origin,
+    const workflow = createErrorExportWorkflow({client: {post: async () => response(job())}, baseUrl, tenantErrorApi, origin,
         storage: {setItem() { throw new Error("denied"); }}, setTimer: () => 1, clearTimer() {}});
     await workflow.start(snapshot());
     assert.equal(workflow.state().job.id, id);

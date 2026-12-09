@@ -17,6 +17,8 @@
                 :filter-word-value="filterWordValue"
                 @update:filterWordValue="filterWordValue = $event"
                 :filter-by-options="filterByOptions"
+                v-model:status-value="statusFilterValue"
+                :status-options="statusFilterOptions"
                 :search-placeholder="searchPlaceholder"
                 :loading="entityList.extras.loading"
                 :filter-by-title="MODULE.texts.filters.filterBy"
@@ -103,10 +105,7 @@
                         </template>
                         <tr class="fg-table__state" v-else role="row">
                             <td colspan="7" role="cell">
-                                <FgEmptyState v-if="entityList.extras.loadFailed" title="No se pudo completar la búsqueda" description="Reintenta con los mismos filtros." role="alert">
-                                    <button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Reintentar</button>
-                                </FgEmptyState>
-                                <FgEmptyState v-else :title="entityList.appliedFilters?.word ? 'No hay coincidencias' : 'Aún no hay dispositivos registrados'" :description="entityList.appliedFilters?.word ? 'Prueba con otros filtros.' : undefined"/>
+                                <FgEmptyState :title="hasAppliedFilters ? 'No hay coincidencias' : 'Aún no hay dispositivos registrados'" :description="hasAppliedFilters ? 'Prueba con otros filtros.' : undefined"/>
                             </td>
                         </tr>
                     </tbody>
@@ -142,7 +141,7 @@
                                     :textBottomInfo="forms[entity].createUpdate.errors?.branch_id" data-validation-field="branch_id">
                                     <template #input="{id}">
                                         <FgSelect :input-id="id"
-                                            v-model="forms[entity].createUpdate.data.branch"
+                                            v-model="forms[entity].createUpdate.data.branch_id"
                                             :options="branches"
                                             :class="config.forms.classes.select2"
                                             :clearable="false"
@@ -183,11 +182,12 @@
                                     :textBottomInfo="forms[entity].createUpdate.errors?.brand" data-validation-field="brand">
                                     <template #input="{id}">
                                         <FgSelect :input-id="id"
-                                            v-model="forms[entity].createUpdate.data.brand"
+                                            :model-value="forms[entity].createUpdate.data.brand"
                                             :options="brands"
                                             :class="config.forms.classes.select2"
                                             :clearable="false"
-                                            :searchable="false"/>
+                                            :searchable="false"
+                                            @update:model-value="selectBrand"/>
                                     </template>
                                 </InputSlot>
                             </div>
@@ -198,10 +198,10 @@
                                     :titleClass="[config.forms.classes.title]"
                                     isRequired
                                     hasTextBottom
-                                    :textBottomInfo="forms[entity].createUpdate.errors?.model" data-validation-field="model">
+                                    :textBottomInfo="forms[entity].createUpdate.errors?.biometric_device_model_id" data-validation-field="biometric_device_model_id">
                                     <template #input="{id}">
                                         <FgSelect :input-id="id"
-                                            v-model="forms[entity].createUpdate.data.model"
+                                            v-model="forms[entity].createUpdate.data.biometric_device_model_id"
                                             :options="modelsByBrand"
                                             :class="config.forms.classes.select2"
                                             :clearable="false"
@@ -238,8 +238,8 @@
                                     hasDiv
                                     :title="MODULE.texts.form.port"
                                     :titleClass="[config.forms.classes.title]"
-                                    isRequired
                                     v-bind="systemFieldAttrs('biometricDevices', 'port')"
+                                    :decimals="0"
                                     hasTextBottom
                                     :textBottomInfo="forms[entity].createUpdate.errors?.port" data-validation-field="port"/>
                             </div>
@@ -419,11 +419,11 @@ const MODULE_CONFIG = {
 };
 
 const FORM_FIELDS = {
-    branch: null,
+    branch_id: null,
     name: "",
     description: "",
     brand: null,
-    model: null,
+    biometric_device_model_id: null,
     serial_number: "",
     ip_address: "",
     port: null,
@@ -432,11 +432,10 @@ const FORM_FIELDS = {
 };
 
 const FORM_FIELD_CONFIG = {
-    branch: {getCode: true},
+    branch_id: {getCode: true},
     name: {trim: true},
     description: {normalize: true},
-    brand: {getCode: true},
-    model: {getCode: true},
+    biometric_device_model_id: {getCode: true},
     serial_number: {trim: true},
     ip_address: {trim: true},
     port: {toNumber: true},
@@ -445,24 +444,23 @@ const FORM_FIELD_CONFIG = {
 };
 
 const VALIDATION_RULES = {
-    branch: {required: true},
+    branch_id: {required: true},
     name: {required: true},
     description: {required: false},
     brand: {required: true},
-    model: {required: true},
+    biometric_device_model_id: {required: true},
     serial_number: {required: false},
     ip_address: {required: true, ip: true},
-    port: {required: true, number: true},
     device_id: {required: false},
     status: {required: true}
 };
 
 const ERROR_LABELS = {
-    branch: "Sucursal",
+    branch_id: "Sucursal",
     name: "Nombre",
     description: "Descripción",
     brand: "Marca",
-    model: "Modelo",
+    biometric_device_model_id: "Modelo",
     serial_number: "Número de serie",
     ip_address: "Dirección IP",
     port: "Puerto",
@@ -684,6 +682,13 @@ export default {
             }
         },
         // Forms
+        selectBrand(brand) {
+            const data = this.forms[this.entity].createUpdate.data;
+            if(data.brand?.code === brand?.code) return;
+
+            data.brand = brand;
+            data.biometric_device_model_id = null;
+        },
         openModal(record = null) {
 
             const entityForms = this.forms[this.entity].createUpdate;
@@ -694,30 +699,32 @@ export default {
             if(this.isDefined(record)) {
 
                 // Map record data to form
-                const branchOption = this.branches.find(b => b.code === record?.branch?.id),
-                      brandOption  = this.brands.find(b => b.code === record.brand),
-                      modelOption  = this.modelsByBrand.find(m => m.code === record.model),
-                      statusOption = this.statuses.find(s => s.code === record.status);
+                const branch = record.branch;
+                const model = record.model;
+                const brand = model?.brand;
 
                 entityForms.data.id            = record.id;
-                entityForms.data.branch        = branchOption;
+                entityForms.data.branch_id     = this.branches.find(option => option.code === record.branch_id)
+                    ?? (branch ? {code: branch.id, label: branch.name} : null);
                 entityForms.data.name          = record.name;
                 entityForms.data.description   = record.description;
-                entityForms.data.brand         = brandOption;
-                entityForms.data.model         = modelOption;
+                entityForms.data.brand         = this.brands.find(option => option.code === brand?.id)
+                    ?? (brand ? {code: brand.id, label: brand.name} : null);
+                entityForms.data.biometric_device_model_id = this.modelsByBrand.find(option => option.code === record.biometric_device_model_id)
+                    ?? (model ? {code: model.id, label: model.name} : null);
                 entityForms.data.serial_number = record.serial_number;
                 entityForms.data.ip_address    = record.ip_address;
                 entityForms.data.port          = record.port;
                 entityForms.data.device_id     = record.device_id;
-                entityForms.data.status        = statusOption;
+                entityForms.data.status        = this.statuses.find(option => option.code === record.status);
 
             }else {
 
                 // Set defaults for new record
-                entityForms.data.branch = this.branches.length > 0 ? this.branches[0] : null;
-                entityForms.data.brand  = this.brands.length > 0 ? this.brands[0] : null;
-                entityForms.data.model  = this.modelsByBrand.length > 0 ? this.modelsByBrand[0] : null;
-                entityForms.data.status = this.statuses.length > 0 ? this.statuses[0] : null;
+                entityForms.data.branch_id = this.branches[0] ?? null;
+                entityForms.data.brand = this.brands[0] ?? null;
+                entityForms.data.biometric_device_model_id = this.modelsByBrand[0] ?? null;
+                entityForms.data.status = this.statuses[0] ?? null;
                 entityForms.data.port   = 4370;
 
             }
@@ -739,8 +746,8 @@ export default {
                 if(!feedback.active) return;
                 entityForms.errors = {};
 
-                const formData   = Utils.cloneJson(entityForms.data);
-                const validation = Forms.validateFormData({...formData, brand: formData.brand?.code ?? formData.brand, model: formData.model?.code ?? formData.model}, systemFormRules("biometricDevices", this.MODULE.validationRules), {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
+                const {brand, ...formData} = Utils.cloneJson(entityForms.data);
+                const validation = Forms.validateFormData({...formData, brand: brand?.label}, systemFormRules("biometricDevices", this.MODULE.validationRules), {isDescriptive: true, errorLabels: this.MODULE.errorLabels});
 
                 if(!validation.bool) {
                     entityForms.errors = validation.errors;
@@ -750,10 +757,6 @@ export default {
                 }
 
                 const preparedData = Forms.prepareFormData(formData, this.MODULE.formFieldConfig);
-
-                // Map input data to request data
-                preparedData.branch_id = preparedData.branch;
-                delete preparedData.branch;
 
                 const id            = preparedData.id;
                 const isUpdate      = this.isDefined(id);
@@ -779,7 +782,7 @@ export default {
                     const hasValidationErrors = result?.code === 422 && getValidationIssues(result?.errors).length > 0;
                     if(!hasValidationErrors) await feedback.close();
                     Forms.handleFormResponseErrors({result, formErrorsObject: entityForms.errors, config: this.config,
-                        errorLabels: this.MODULE.errorLabels, showAlert: !hasValidationErrors});
+                        errorLabels: this.MODULE.errorLabels, errorAliases: {model: "biometric_device_model_id"}, showAlert: !hasValidationErrors});
                     if(hasValidationErrors) {
                         this.isSaving = false;
                         await this.presentEntityErrors(entityForms.errors, {feedback});
@@ -845,6 +848,10 @@ export default {
         },
     },
     computed: {
+        hasAppliedFilters() {
+            const filters = this.entityList.appliedFilters;
+            return Boolean(filters?.word?.trim() || filters?.status?.code);
+        },
         listTitle() {
             const word = this.entityList.appliedFilters?.word?.trim();
             return word ? "Resultados de «" + word + "»" : "Dispositivos biométricos registrados";
@@ -880,15 +887,15 @@ export default {
         },
         brands() {
 
-            return (this.options?.brands ?? []).map(e => ({code: e.code, label: e.label, data: e}));
+            return (this.options?.brands?.records ?? []).map(brand => ({code: brand.id, label: brand.name}));
 
         },
         modelsByBrand() {
 
-            const brand  = this.forms[this.entity].createUpdate.data.brand?.code || "ZKTeco";
-            const models = this.options.models?.[brand] ?? [];
-
-            return models.map(m => ({code: m.code, label: m.label}));
+            const brandId = this.forms[this.entity].createUpdate.data.brand?.code;
+            return (this.options?.models?.records ?? [])
+                .filter(model => model.biometric_device_brand_id === brandId)
+                .map(model => ({code: model.id, label: model.name}));
 
         },
         statuses() {
@@ -937,6 +944,17 @@ export default {
 
             }
         },
+        statusFilterOptions() {
+            return [{code: "", label: "Todos los estados"}, ...this.statuses];
+        },
+        statusFilterValue: {
+            get() {
+                return this.entityList.filters.status ?? this.statusFilterOptions[0];
+            },
+            set(value) {
+                this.entityList.filters.status = value;
+            }
+        },
         searchPlaceholder() {
 
             const filterBy = this.entityList.filters.filter_by;
@@ -945,19 +963,6 @@ export default {
 
             return `Buscar por ${(filterBy.label || "...").toLowerCase()}`;
 
-        }
-    },
-    watch: {
-        "forms.biometric_devices.createUpdate.data.brand": {
-            handler(newBrand) {
-
-                // Reset model when brand changes
-                // this.forms.biometric_devices.createUpdate.data.model = null;
-
-                // Future implementation
-
-            },
-            immediate: false
         }
     }
 };

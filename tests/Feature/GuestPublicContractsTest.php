@@ -106,7 +106,10 @@ final class GuestPublicContractsTest extends TestCase {
             ["id" => 4, "name" => "Inactivo", "see_my_web" => true, "see_my_web_price" => true, "status" => "inactive"] + $item,
         ]);
 
-        $response = $this->getJson("/empresa-publica/home/initParams?page=main")->assertOk()->assertJsonPath("bool", true);
+        $this->get("/empresa-publica/home")->assertOk()
+            ->assertSee('href="/empresa-publica/book-complaints"', false)
+            ->assertSee(json_encode("/empresa-publica/home/init-params"), false);
+        $response = $this->getJson("/empresa-publica/home/init-params?page=main")->assertOk()->assertJsonPath("bool", true);
         [$visible, $hidden] = $response->assertJsonCount(2, "config.items.records")->json("config.items.records");
         self::assertSame(1, $visible["id"]);
         self::assertSame("PEN", $visible["currency"]["code"]);
@@ -118,7 +121,7 @@ final class GuestPublicContractsTest extends TestCase {
         foreach(["price", "min_price", "max_price", "currency"] as $field) {
             self::assertArrayNotHasKey($field, $hidden);
         }
-        $this->getJson("/empresa-inactiva/home/initParams?page=main")->assertNotFound();
+        $this->getJson("/empresa-inactiva/home/init-params?page=main")->assertNotFound();
     }
 
     public function test_public_attendance_preserves_the_signed_branch_and_validates_its_active_status(): void {
@@ -133,7 +136,7 @@ final class GuestPublicContractsTest extends TestCase {
             ["id" => 2, "name" => "Sucursal retirada", "status" => "inactive"],
         ]);
 
-        $path = "/empresa-publica/tracking_attendances";
+        $path = "/empresa-publica/tracking-attendances";
         $expiry = now()->addMinutes(5);
         $signed = fn(int $branch): string => URL::temporarySignedRoute(
             "guest.tracking_attendances.signed", $expiry, ["company_slug" => "empresa-publica", "branch" => $branch]
@@ -141,20 +144,22 @@ final class GuestPublicContractsTest extends TestCase {
 
         $this->getJson($path)->assertNotFound();
         $this->getJson($path."/access/1")->assertForbidden();
-        $this->postJson($path."/qrCamera", ["branch_id" => 1, "customers" => []])->assertForbidden();
+        $this->postJson($path."/qr-camera", ["branch_id" => 1, "customers" => []])->assertForbidden();
         $this->getJson($signed(2))->assertNotFound();
+        self::assertSame($path."/access/1", parse_url($signed(1), PHP_URL_PATH));
         $this->get($signed(1))->assertOk()
+            ->assertSee(json_encode($path."/qr-camera"), false)
             ->assertSessionHas("_public_attendance_access", ["branch_id" => 1, "expires_at" => $expiry->timestamp])
             ->assertViewHas("publicAttendanceAccess", [
                 "branch_id" => 1, "branch_name" => "Sucursal activa", "branch_address" => null, "expires_at" => $expiry->timestamp,
             ]);
-        $this->postJson($path."/qrCamera", ["branch_id" => 2, "customers" => []])->assertForbidden();
-        $this->postJson($path."/qrCamera", ["branch_id" => 1, "customers" => []])->assertUnprocessable()
+        $this->postJson($path."/qr-camera", ["branch_id" => 2, "customers" => []])->assertForbidden();
+        $this->postJson($path."/qr-camera", ["branch_id" => 1, "customers" => []])->assertUnprocessable()
             ->assertJsonValidationErrors("customers")
             ->assertJsonMissingValidationErrors("branch_id");
 
         DB::table("branches")->where("id", 1)->update(["status" => "inactive"]);
-        $this->postJson($path."/qrCamera", ["branch_id" => 1, "customers" => []])->assertUnprocessable()
+        $this->postJson($path."/qr-camera", ["branch_id" => 1, "customers" => []])->assertUnprocessable()
             ->assertJsonValidationErrors("branch_id");
     }
 
@@ -182,7 +187,7 @@ final class GuestPublicContractsTest extends TestCase {
             "responded_at" => "2026-12-08 10:00:00",
         ]);
 
-        $path = "/empresa-publica/book_complaints/status/";
+        $path = "/empresa-publica/book-complaints/status/";
         $response = $this->getJson($path."demo12345abc")->assertOk()
             ->assertJsonPath("bool", true)
             ->assertJsonPath("data.tracking_code", "DEMO12345ABC")

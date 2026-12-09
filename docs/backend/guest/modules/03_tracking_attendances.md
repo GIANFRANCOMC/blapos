@@ -15,7 +15,7 @@ Permite registrar asistencia de clientes desde un enlace firmado y temporal asoc
 
 ## Flujo Seguro
 
-1. En System, **Modo público → Iniciar escaneo** abre `GET /tracking_attendances/public-access/{branchId}` en otra pestaña. Requiere permiso de registrar asistencias y acceso a la sucursal elegida.
+1. En System, **Modo público → Iniciar escaneo** abre `GET /tracking-attendances/public-access/{branchId}` en otra pestaña. Requiere permiso de registrar asistencias y acceso a la sucursal elegida.
 2. El servidor comprueba la empresa y la sucursal activa, genera la URL firmada y redirige a Guest. El enlace del botón vence en 24 horas.
 3. Guest valida la firma y guarda en sesión la sucursal y el vencimiento del acceso temporal.
 4. El POST de lectura QR exige esa capacidad, coincidencia de empresa y sucursal y límite de solicitudes.

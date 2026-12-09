@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\{Route};
 $entity = "brands";
 
 Route::get("", [BrandController::class, "index"])->name("$entity.index");
-Route::get("/initParams", [BrandController::class, "initParams"])->name("$entity.initParams");
+Route::get("/init-params", [BrandController::class, "initParams"])->name("$entity.initParams");
 Route::get("/list", [BrandController::class, "list"])->name("$entity.list");
 Route::get("/export", [BrandController::class, "export"])->name("$entity.export");
 Route::get("/import", [BrandController::class, "importTemplate"])->name("$entity.import.template");

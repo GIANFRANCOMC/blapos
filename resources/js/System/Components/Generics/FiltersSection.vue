@@ -33,6 +33,13 @@
                     :placeholder="searchPlaceholder"
                     :disabled="loading"/>
             </div>
+            <div v-if="statusOptions.length" class="col-12 col-sm-4 col-lg-2">
+                <FgField label="Estado" v-slot="{id}">
+                    <FgSelect :input-id="id" :model-value="statusValue ?? statusOptions[0]" :options="statusOptions"
+                        :clearable="false" :searchable="false" :disabled="loading"
+                        @update:model-value="$emit('update:statusValue', $event)"/>
+                </FgField>
+            </div>
             <slot name="extraFilters"></slot>
             <div class="col-12 col-lg-auto">
                 <div class="fg-filter-bar__actions">
@@ -129,7 +136,7 @@ export default {
         SelectNoOptions,
         SearchInput
     },
-    emits: ["search", "add", "import", "download", "update:filterByValue", "update:filterWordValue"],
+    emits: ["search", "add", "import", "download", "update:filterByValue", "update:filterWordValue", "update:statusValue"],
     props: {
         filterByValue: {
             type: Object,
@@ -145,6 +152,8 @@ export default {
             required: true,
             default: []
         },
+        statusValue: {type: Object, default: null},
+        statusOptions: {type: Array, default: () => []},
         searchPlaceholder: {
             type: String,
             required: false,
@@ -269,6 +278,10 @@ export default {
         clearFilters() {
             this.$emit("update:filterByValue", this.filterByOptions[0] ?? null);
             this.$emit("update:filterWordValue", "");
+            if(this.statusOptions.length) {
+                this.$emit("update:statusValue", this.statusOptions[0]);
+                this.$emit("search");
+            }
             showFiltersCleared();
         },
         getOptionLabel(option) {

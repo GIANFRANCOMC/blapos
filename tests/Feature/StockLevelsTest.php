@@ -44,7 +44,7 @@ final class StockLevelsTest extends TestCase {
             "user_id" => auth()->id(), "unit_cost" => 3, "value_before" => 12, "value_after" => 30,
         ]);
         $this->assertDatabaseHas("inventory_stock_alerts", ["warehouse_item_id" => $data["stock_id"], "status" => "resolved", "minimum_stock" => 2, "resolved_by" => auth()->id()]);
-        $params = app(StockManagementController::class)->initParams(Request::create("/stocks_management/initParams", "GET", ["page" => "stock"]));
+        $params = app(StockManagementController::class)->initParams(Request::create("/stocks-management/init-params", "GET", ["page" => "stock"]));
         $this->assertTrue($params->config->can_update_stock);
 
     }
@@ -166,7 +166,7 @@ final class StockLevelsTest extends TestCase {
 
     private function request(array $data): UpdateStockLevelsRequest {
 
-        $request = UpdateStockLevelsRequest::create("/stocks_management/stock-levels", "POST", $data, [], [], ["HTTP_ACCEPT" => "application/json"]);
+        $request = UpdateStockLevelsRequest::create("/stocks-management/stock-levels", "POST", $data, [], [], ["HTTP_ACCEPT" => "application/json"]);
         $request->setContainer(app());
         $request->setRedirector(app("redirect"));
         $request->setUserResolver(fn() => auth()->user());

@@ -16,9 +16,9 @@ final class CashPageActionsTenantIsolationTest extends TestCase {
     private ?HttpTrustState $httpTrust = null;
     private array $readers = [];
     private ?string $loggedSource = null;
-    private const PAGES = ["registers" => ["/cashRegisters/initParams", CashRegisterConfigService::class, "config.actions"],
-        "movements" => ["/cashRegisters/{register}/movements/initParams", null, "data.actions"],
-        "expenses" => ["/cashRegisters/movements/expenses/initParams", null, "data.actions"]];
+    private const PAGES = ["registers" => ["/cash-registers/init-params", CashRegisterConfigService::class, "config.actions"],
+        "movements" => ["/cash-registers/{register}/movements/init-params", null, "data.actions"],
+        "expenses" => ["/cash-registers/movements/expenses/init-params", null, "data.actions"]];
 
     protected function setUp(): void {
         parent::setUp();
@@ -95,18 +95,18 @@ final class CashPageActionsTenantIsolationTest extends TestCase {
             $readerCache[$page] = $class::getInitParams("main", $this->readers["a"]["id"]);
             $this->assertFalse(property_exists($readerCache[$page]->config, "actions"));
         }
-        foreach(["/cashRegisters/sessions/open", "/cashRegisters/sessions/close", "/cashRegisters/{register}/movements", "/cashRegisters/movements/expenses"] as $path) {
+        foreach(["/cash-registers/sessions/open", "/cash-registers/sessions/close", "/cash-registers/{register}/movements", "/cash-registers/movements/expenses"] as $path) {
             auth("web")->forgetUser();
             $this->postJson($this->url("a", $path), [])->assertForbidden();
         }
         auth("web")->forgetUser();
-        $this->postJson($this->fixture->url("a", "/cashRegisters"), [])->assertStatus(405);
+        $this->postJson($this->fixture->url("a", "/cash-registers"), [])->assertStatus(405);
         auth("web")->forgetUser();
-        $this->patchJson($this->fixture->url("a", "/cashRegisters/movements/expenses/1/cancel"), [])->assertForbidden();
-        $this->read("a", "/cashRegisters/{register}/movements/export")->assertForbidden();
+        $this->patchJson($this->fixture->url("a", "/cash-registers/movements/expenses/1/cancel"), [])->assertForbidden();
+        $this->read("a", "/cash-registers/{register}/movements/export")->assertForbidden();
 
         auth("web")->forgetUser();
-        $this->getJson($this->fixture->url("b", "/cashRegisters/initParams"))->assertUnauthorized();
+        $this->getJson($this->fixture->url("b", "/cash-registers/init-params"))->assertUnauthorized();
         $this->login("b", "reader@example.test");
         $partial = ["registers" => ["view" => true, "history" => true, "create" => false, "operate" => true], "movements" => ["create" => false, "export" => true, "createExpense" => false], "expenses" => ["create" => false, "operate" => true]];
         foreach(self::PAGES as $page => [$path, $class, $field]) {

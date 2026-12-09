@@ -34,7 +34,7 @@
                 v-if="section === 'httpErrors'"
                 :key="errorPageKey"
                 :api-base="config.routes.httpErrorApi"
-                :tenant-api="config.routes.tenantApi"
+                :tenant-error-api="config.routes.httpErrorTenantApi"
                 :tenant-options-api="config.routes.httpErrorTenantOptions"
                 :page-url="config.routes.httpErrors"
                 :login-url="config.routes.login"

@@ -132,14 +132,14 @@ test("Clientes initParams response is projected into all field attributes and va
     const returned = fixture(); returned.fields.name.maxLength = 73;
     const calls = [];
     const Requests = {async get(options) {calls.push(options); return {bool: true, data: {config: {validation: returned, genders: [], statuses: []}}};}, valid: ({result}) => result.bool};
-    Object.assign(vm, {routeActions: {initParams: "/customers/initParams"}, customerActions: {view: true}});
+    Object.assign(vm, {routeActions: {initParams: "/customers/init-params"}, customerActions: {view: true}});
     assert.equal(await member(mainPath, "methods", "initParams", {Requests}).call(vm), true);
     assert.equal(vm.options.validation, returned);
     assert.equal(vm.customerFields.name.attrs.maxlength, 73);
     assert.equal(vm.validationRules.name.maxLength, 73);
     assert.equal(vm.customerFields.birthdate.attrs.max, returned.fields.birthdate.maxDate);
     assert.deepEqual(data, values());
-    assert.deepEqual(calls, [{route: "/customers/initParams", data: {page: "main"}, showAlert: false}]);
+    assert.deepEqual(calls, [{route: "/customers/init-params", data: {page: "main"}, showAlert: false}]);
 });
 
 test("both save actions fail closed before changing the draft or issuing requests when metadata is unavailable", async () => {
@@ -160,7 +160,7 @@ test("the main configuration retry refreshes metadata without reloading the list
     const before = structuredClone(data);
     const Requests = {async get() {return {bool: true, data: {config: {validation: fixture()}}};}, valid: ({result}) => result.bool};
     Object.assign(vm, {
-        routeActions: {initParams: "/customers/initParams"}, customerActions: {view: true},
+        routeActions: {initParams: "/customers/init-params"}, customerActions: {view: true},
         listEntity() {throw new Error("Metadata retry must not reload the list");},
         initializeCustomers() {throw new Error("Metadata retry must not restart the page");}
     });
@@ -173,16 +173,16 @@ test("the main configuration retry refreshes metadata without reloading the list
 
 test("a creator without Customers viewing permission retries through its parent endpoint and preserves both drafts", async () => {
     for(const [path, route, page, context] of [
-        ["resources/js/System/Pages/Sales/sales/main.vue", "/sales/initParams", "main", {config: {entity: {routes: {initParams: "/sales/initParams"}}}}],
-        ["resources/js/System/Pages/Sales/quotations/main.vue", "/quotations/initParams", "main", {config: {routes: {initParams: "/quotations/initParams"}}}],
-        ["resources/js/System/Pages/Sales/pos/main.vue", "/sales/initParams", "pos", {config: {routes: {initParams: "/sales/initParams"}}}]
+        ["resources/js/System/Pages/Sales/sales/main.vue", "/sales/init-params", "main", {config: {entity: {routes: {initParams: "/sales/init-params"}}}}],
+        ["resources/js/System/Pages/Sales/quotations/main.vue", "/quotations/init-params", "main", {config: {routes: {initParams: "/quotations/init-params"}}}],
+        ["resources/js/System/Pages/Sales/pos/main.vue", "/sales/init-params", "pos", {config: {routes: {initParams: "/sales/init-params"}}}]
     ]) {
         const parentDraft = {holder: 31, payments: [{amount: "30.00"}], currency: 2};
         const parentBefore = structuredClone(parentDraft);
         context.form = parentDraft;
         context.initParams = () => {throw new Error("Retry must not reset the parent's form");};
         const calls = [];
-        const Requests = {async get(options) {assert.notEqual(options.route, "/customers/initParams"); calls.push(options); return {bool: true, data: {config: {customers: {validation: fixture()}}}};}, valid: ({result}) => result.bool};
+        const Requests = {async get(options) {assert.notEqual(options.route, "/customers/init-params"); calls.push(options); return {bool: true, data: {config: {customers: {validation: fixture()}}}};}, valid: ({result}) => result.bool};
         const {vm, data} = customerContext(quickPath, null);
         vm.loadValidation = member(path, "methods", "loadCustomerValidation", {Requests, requestCustomerValidation}).bind(context);
         await member(quickPath, "methods", "refreshCustomerValidation", {customerValidationProjection}).call(vm);
