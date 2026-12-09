@@ -5,26 +5,25 @@ declare(strict_types=1);
 namespace App\Http\Requests\System\Catalogs\Subscriptions;
 
 use App\Helpers\System\{Numbers};
+use App\Http\Requests\System\Catalogs\Offerings\{OfferingValidation};
 use App\Rules\System\Catalogs\{DelimitedArrayTextLength};
 
 final class SubscriptionValidationDefinition {
 
-    public const CAPACITY_REQUIRED = "Indica cuántos cupos estarán disponibles.";
     public const CODE_LIMIT = 50;
     public const NAME_LIMIT = 100;
     public const DESCRIPTION_LIMIT = 100;
 
     private static function fields(mixed $minimum = null, mixed $maximum = null): array {
-        $companyMaximum = Numbers::maxValue();
-        $minimumBound = is_numeric($minimum) && (float) $minimum > 0 ? $minimum : 0;
-        $saleMaximum = is_numeric($maximum) && (float) $maximum > 0 ? $maximum : $companyMaximum;
+        ["minimumBound" => $minimumBound, "saleMinimum" => $saleMinimum, "saleMaximum" => $saleMaximum, "companyMaximum" => $companyMaximum]
+            = OfferingValidation::priceBounds($minimum, $maximum);
         return [
             "internal_code" => ["type" => "string", "required" => true, "maxLength" => self::CODE_LIMIT],
             "name" => ["type" => "string", "required" => true, "maxLength" => self::NAME_LIMIT],
             "description" => ["type" => "string", "maxLength" => self::DESCRIPTION_LIMIT],
             "duration_value" => ["type" => "integer", "required" => true, "min" => 1, "max" => $saleMaximum],
             "duration_type" => ["type" => "string", "required" => true, "allowedValues" => ["hour", "day", "today", "month", "year"]],
-            "price" => ["type" => "number", "required" => true, "min" => $minimumBound ?: Numbers::decimalStep(), "max" => $saleMaximum],
+            "price" => ["type" => "number", "required" => true, "min" => $saleMinimum, "max" => $saleMaximum],
             "min_price" => ["type" => "number", "min" => 0, "max" => $companyMaximum],
             "max_price" => ["type" => "number", "min" => $minimumBound, "max" => $companyMaximum],
             "price_includes_tax" => ["type" => "boolean"],
@@ -33,7 +32,7 @@ final class SubscriptionValidationDefinition {
             "commission_value" => ["type" => "number", "min" => 0, "max" => $companyMaximum],
             "currency_id" => ["type" => "integer", "required" => true],
             "capacity_control_enabled" => ["type" => "boolean"],
-            "capacity_limit" => ["type" => "integer", "min" => 1, "max" => 1000000],
+            "capacity_limit" => ["type" => "integer", "min" => OfferingValidation::CAPACITY_MIN, "max" => OfferingValidation::CAPACITY_MAX],
             "expires_at" => ["type" => "date"],
             "attendance_limit_per_day" => ["type" => "integer", "min" => 1, "max" => 1000],
             "benefits" => ["type" => "string", "maxLength" => 100, "maxEntries" => 50, "listLabel" => "beneficios"],
@@ -44,7 +43,7 @@ final class SubscriptionValidationDefinition {
 
     private static function copy(string $key, array $field): array {
         return [
-            "required" => $key === "capacity_limit" ? self::CAPACITY_REQUIRED : "Campo obligatorio.",
+            "required" => $key === "capacity_limit" ? OfferingValidation::CAPACITY_REQUIRED : "Campo obligatorio.",
             "type" => match($field["type"]) {
                 "number" => "Ingresa un número válido.",
                 "integer" => "Ingresa un número entero válido.",

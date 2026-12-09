@@ -180,6 +180,8 @@ test("limpiar filtros muestra el aviso informativo de Toastr y usa el botón com
     for(const page of ["Sales/sales/list.vue", "Sales/sales/deliveries.vue", "Sales/quotations/main.vue", "Finance/accounts_receivable/main.vue", "Finance/accounts_payable/main.vue"]) {
         const source = read(`resources/js/System/Pages/${page}`);
         assert.match(source, /<FgResponsiveFilters[^>]*@clear="clearFilters"/);
-        assert.match(source, /Alerts\.showFiltersCleared\(\)/);
+        if(page.startsWith("Finance/")) assert.match(source, /mixins: \[CreditAccountListMixin,/);
+        else assert.match(source, /Alerts\.showFiltersCleared\(\)/);
     }
+    assert.match(read("resources/js/System/Pages/Finance/CreditAccountListMixin.js"), /Alerts\.showFiltersCleared\(\)/);
 });

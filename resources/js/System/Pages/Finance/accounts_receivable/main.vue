@@ -1,7 +1,7 @@
 <template>
     <FgPageHeader title="Cuentas por cobrar" description="Consulta los saldos y vencimientos de las ventas a crédito.">
         <template #actions>
-            <span v-if="!initialLoading && !loading.list && !failedList" class="fg-help">
+            <span v-if="!initialLoading && !loading.list && !listError" class="fg-help">
                 {{ summary.accounts || 0 }} {{ summary.accounts === 1 ? "cuenta registrada" : "cuentas registradas" }}
             </span>
         </template>
@@ -18,8 +18,8 @@
                             <span class="fg-receivables-metric__icon"><i :class="metric.icon" aria-hidden="true"></i></span>
                             <span>{{ metric.label }}</span>
                         </div>
-                        <strong class="fg-money__value">{{ loading.list || failedList ? "—" : summaryAmount(metric.key) }}</strong>
-                        <span v-if="metric.key === 'overdue' && !loading.list && !failedList">
+                        <strong class="fg-money__value">{{ loading.list || listError ? "—" : summaryAmount(metric.key) }}</strong>
+                        <span v-if="metric.key === 'overdue' && !loading.list && !listError">
                             {{ summary.overdue_accounts || 0 }} {{ summary.overdue_accounts === 1 ? "cuenta vencida" : "cuentas vencidas" }}
                         </span>
                         <span v-else>{{ metric.description }}</span>
@@ -136,7 +136,7 @@
                                     </template>
                                     <tr role="row" v-else class="fg-table__state">
                                         <td role="cell" colspan="9">
-                                            <FgEmptyState v-if="failedList" title="No pudimos cargar cuentas por cobrar" :description="cursorListError || 'Vuelve a intentar la consulta.'">
+                                            <FgEmptyState v-if="listError" title="No pudimos cargar cuentas por cobrar" :description="cursorListError || 'Vuelve a intentar la consulta.'">
                                                 <button type="button" class="fg-button fg-button--secondary" @click="retryListCursor">Reintentar</button>
                                                 <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                                             </FgEmptyState>
@@ -149,7 +149,7 @@
                             </table>
                         </ResponsiveTable>
 
-                    <Paginator v-if="!failedList && (accounts.data?.length || loading.list)" singular="cuenta" plural="cuentas" cursor :has-cursor="hasListCursor" :failed="Boolean(failedList)" :pagination="accounts" :loading="loading.list" @clickPage="loadAccounts($event.url)"/>
+                    <Paginator v-if="!listError && (accounts.data?.length || loading.list)" singular="cuenta" plural="cuentas" cursor :has-cursor="hasListCursor" :failed="listError" :pagination="accounts" :loading="loading.list" @clickPage="loadAccounts($event.url)"/>
                 </section>
             </section>
 
@@ -252,8 +252,6 @@
 </template>
 
 <script>
-import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
-import {emptyCursorPagination, cursorRequest} from "@System/Helpers/CursorPagination.js";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
@@ -261,28 +259,20 @@ import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
+import CreditAccountListMixin from "../CreditAccountListMixin.js";
 
 export default {
-    mixins: [LatestListRequestMixin, InitialPageMixin],
+    mixins: [CreditAccountListMixin, InitialPageMixin],
     components: {ListOrderSelect, SearchInput},
     name: "AccountsReceivableMain",
     data() {
         return {
-            cursorListLink: null,
-            cursorListError: "",
-            sortDirection: "priority",
-            sortOptions: [{code: "priority", label: "Prioridad de pago"}, {code: "asc", label: "Vencimiento más próximo"}, {code: "desc", label: "Vencimiento más lejano"}],
             config: Requests.config({entity: "accounts_receivable"}),
-            accounts: emptyCursorPagination(),
-            summary: {accounts: 0, overdue_accounts: 0, amounts: []},
             selectedAccount: null,
             detailModalId: Utils.uuid(),
             filters: {search: "", status: new URLSearchParams(window.location.search).get("status") === "overdue" ? "overdue" : "", date_from: "", date_to: ""},
-            appliedFilters: null,
-            failedList: null,
             detailError: false,
             detailRequest: 0,
-            loading: {list: false, detail: false},
             metrics: [
                 {key: "total", label: "Total financiado", description: "Capital más recargos", icon: "fa-solid fa-file-invoice-dollar", tone: "primary"},
                 {key: "paid", label: "Cobrado", description: "Pagos aplicados al crédito", icon: "fa-solid fa-circle-check", tone: "success"},
@@ -292,7 +282,6 @@ export default {
         };
     },
     computed: {
-        hasListCursor() { return Boolean(cursorRequest("", this.cursorListLink).data.cursor); },
         breadcrumbTitles() {
             return [{title: "Gestión de ventas"}, {title: "Cuentas por cobrar", active: true}];
         },
@@ -306,56 +295,6 @@ export default {
         await this.loadInitialParams(() => this.loadAccounts());
     },
     methods: {
-        changeSort(direction) {
-            if(this.loading.list || direction === this.sortDirection || !["priority", "asc", "desc"].includes(direction)) return;
-            this.sortDirection = direction;
-            return this.loadAccounts();
-        },
-        searchAccounts() {
-            if(this.loading.list) return;
-            this.appliedFilters = {...this.filters};
-            return this.loadAccounts();
-        },
-        async loadAccounts(url = null) {
-            url = typeof url === "object" ? url?.url : url;
-            this.appliedFilters ??= {...this.filters};
-            const ticket = this.beginEntityListRequest();
-            this.cursorListLink = url || null;
-            this.cursorListError = "";
-            this.loading.list = true;
-            this.failedList = null;
-            this.accounts = emptyCursorPagination();
-            this.summary = {accounts: 0, overdue_accounts: 0, amounts: []};
-            try {
-                const request = cursorRequest(this.config.routes.list, this.cursorListLink, {...this.appliedFilters, sort_direction: this.sortDirection, pagination: "cursor", per_page: 10});
-                const result = await Requests.get({...request, signal: ticket.signal});
-                if(!ticket.current()) return;
-                const page = result?.data?.data;
-                if(result?.bool && result.data?.bool !== false && page?.pagination_type === "cursor" && Array.isArray(page.data)) {
-                    this.accounts = page;
-                    this.summary = result.data.summary || {accounts: 0, overdue_accounts: 0, amounts: []};
-                }else {
-                    this.failedList = {url: this.cursorListLink};
-                    this.cursorListError = result?.code === 422 ? "La página dejó de estar disponible. Vuelve al inicio para continuar." : "Vuelve a intentar con los filtros aplicados.";
-                }
-            }catch(error) {
-                if(!ticket.current()) return;
-                this.failedList = {url: this.cursorListLink};
-                this.cursorListError = "Revisa tu conexión y vuelve a intentar la consulta.";
-            }finally {
-                if(!ticket.current()) return;
-                this.loading.list = false;
-                this.entityListRequest.finish(ticket);
-            }
-        },
-        async retryListCursor() {
-            await this.loadAccounts(this.cursorListLink);
-            this.$refs.cursorQuery?.focus();
-        },
-        async resetListCursor() {
-            await this.loadAccounts();
-            this.$refs.cursorQuery?.focus();
-        },
         openDetail(account) {
             const request = this.loadDetail(account);
             Alerts.modals({type: "show", id: this.detailModalId});
@@ -374,22 +313,12 @@ export default {
             if(Requests.valid({result}) && result.data.data) this.selectedAccount = result.data.data;
             else this.detailError = true;
         },
-        clearFilters() {
-            this.filters = {search: "", status: "", date_from: "", date_to: ""};
-            return Alerts.showFiltersCleared();
-        },
-        summaryAmount(key) {
-            return Utils.formatCurrencyTotals(this.summary.amounts, key);
-        },
         paymentProgress(account) {
             const total = account.total_amount;
 
             if(Utils.compareNumbers(total, 0) <= 0) return 0;
 
             return Math.max(0, Math.min(100, Utils.proportion(account.paid_amount, 100, total, 0)));
-        },
-        money(account, value) {
-            return Utils.formatCurrencyAmount(value, account.currency);
         },
         separatorNumber(value) {
             return Utils.separatorNumber(value);
@@ -403,15 +332,6 @@ export default {
             if(!value) return "Sin fecha";
 
             return new Intl.DateTimeFormat("es-PE", {dateStyle: "short", timeStyle: "short"}).format(new Date(value));
-        },
-        statusLabel(status) {
-            return {
-                pending: "Pendiente",
-                partial: "Pago parcial",
-                paid: "Pagada",
-                overdue: "Vencida",
-                canceled: "Anulada"
-            }[status] || "Pendiente";
         }
     }
 };

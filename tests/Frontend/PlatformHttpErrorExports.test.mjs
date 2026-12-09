@@ -60,7 +60,7 @@ test("el contrato verifica tarea, fuente, filtros, progreso y descarga privada d
     assert.equal(validate(job({status: "ready", rows: 1000000, download_url: `${baseUrl}/${id}/download`})).rows, "1000000");
     assert.equal(validate(job({status: "ready", download_url: `${origin}${baseUrl}/${id}/download`})).download_url, `${baseUrl}/${id}/download`);
     for(const invalid of [
-        job({id: "invalid"}), job({rows: -1}), job({rows: 9007199254740992}), job({status: "invented"}),
+        job({id: "invalid"}), job({id: [id]}), job({rows: -1}), job({rows: 9007199254740992}), job({status: "invented"}),
         job({expires_at: "invalid"}), job({context: {...central, id: tenantA.id}}), job({download_url: "/early.csv"}),
         job({status: "ready", download_url: `https://other.test${baseUrl}/${id}/download`}),
         job({status: "ready", download_url: `javascript:alert(1)`}), job({status: "ready", download_url: `${baseUrl}/${otherId}/download`}),

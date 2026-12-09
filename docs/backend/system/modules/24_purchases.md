@@ -18,6 +18,8 @@ Registra órdenes y facturas de compra, controla lo pendiente por recibir y alim
 
 Nueva compra y recepción usan los límites y mensajes de `TransactionFormLimits` para series, números, observaciones, referencias y cantidad de filas. El diálogo de validación conserva los datos escritos en el formulario.
 
+Compras comparte con Ventas los límites de cuotas y medios de pago, la selección de variantes disponibles y la regla de referencia. Las pruebas de contrato comprueban los límites publicados y las variantes del selector.
+
 1. Se registra proveedor, almacén de recepción, moneda, documento, fechas y productos.
 2. Cada detalle guarda cantidad solicitada y costo unitario.
 3. La compra guarda `delivery_mode`: `immediate` para recibir todo al crear o `pending` para recepciones posteriores.

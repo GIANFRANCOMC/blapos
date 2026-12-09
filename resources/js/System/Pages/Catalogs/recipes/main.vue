@@ -441,25 +441,21 @@ export default {
             this.appliedFilters = {filter_by: this.filterBy?.code || "all", word: this.word, status: this.statusFilter?.code || null};
             return this.listRecipes();
         },
-        async listRecipes(link = null) {
-            const ticket = this.beginEntityListRequest();
+        listRecipes(link = null) {
             this.listRequestLink = typeof link === "object" ? link?.url || null : link || null;
             this.loading = true;
             this.listFailed = false;
             this.listError = "";
             this.records = emptyCursorPagination();
-            try {
-                const page = await fetchCatalogPage({route: CONFIG.routes.list, link: this.listRequestLink, filters: {...this.appliedFilters, sort_direction: this.sortDirection}, perPage: 10}, ticket.signal);
-                if(ticket.current()) this.records = page;
-            }catch(error) {
-                if(!ticket.current()) return;
-                this.listFailed = true;
-                this.listError = catalogQueryError(error);
-            }finally {
-                if(!ticket.current()) return;
-                this.loading = false;
-                this.entityListRequest.finish(ticket);
-            }
+            return this.runLatestEntityListRequest({
+                request: signal => fetchCatalogPage({route: CONFIG.routes.list, link: this.listRequestLink, filters: {...this.appliedFilters, sort_direction: this.sortDirection}, perPage: 10}, signal),
+                onResult: page => {this.records = page;},
+                onError: error => {
+                    this.listFailed = true;
+                    this.listError = catalogQueryError(error);
+                },
+                onFinish: () => {this.loading = false;}
+            });
         },
         async resetListCursor() {
             await this.listRecipes();

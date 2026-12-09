@@ -32,8 +32,7 @@ test("el aforo conserva el campo capacity y aparece también en el reporte", () 
     const skeleton = read("resources/js/System/Components/Catalogs/catalogColumns.js");
     const report = read("app/Http/Controllers/System/Essentials/ReportController.php");
     const exportFile = read("app/Exports/BranchExport.php");
-    const storeRequest = read("app/Http/Requests/System/Organizations/Branches/StoreBranchRequest.php");
-    const updateRequest = read("app/Http/Requests/System/Organizations/Branches/UpdateBranchRequest.php");
+    const branchRequest = read("app/Http/Requests/System/Organizations/Branches/BranchRequest.php");
 
     assert.match(page, /<th\b(?=[^>]*class="text-center")(?=[^>]*scope="col")[^>]*>Aforo<\/th>/);
     assert.match(page, /capacity: "Aforo"/);
@@ -44,6 +43,5 @@ test("el aforo conserva el campo capacity y aparece también en el reporte", () 
     assert.match(skeleton, /title: "Aforo"/);
     assert.match(report, /\$record->aforo = \$branch->capacity;/);
     assert.match(exportFile, /"AFORO"/);
-    assert.match(storeRequest, /"capacity" => "aforo"/);
-    assert.match(updateRequest, /"capacity" => "aforo"/);
+    assert.match(branchRequest, /"capacity" => "aforo"/);
 });

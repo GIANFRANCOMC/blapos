@@ -10,9 +10,22 @@ use Illuminate\Validation\{Validator};
 
 abstract class HttpErrorReadRequest extends FormRequest {
 
+    protected const TRIMMED_INPUTS = [];
+
     public function authorize(): bool {
 
         return $this->attributes->get("platformUser") instanceof PlatformUser;
+
+    }
+
+    protected function prepareForValidation(): void {
+
+        foreach(static::TRIMMED_INPUTS as $field) {
+
+            $value = $this->input($field);
+            if(is_string($value)) $this->merge([$field => trim($value)]);
+
+        }
 
     }
 

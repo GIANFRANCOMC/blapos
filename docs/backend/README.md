@@ -2,6 +2,14 @@
 
 Consulta estas guías para trabajar con Laravel, reglas de negocio, endpoints, persistencia y aislamiento de datos.
 
+## Crear o modificar un apartado o submódulo
+
+Usa el [flujo y la lista de verificación de módulos](proyecto/CHECKLIST_MODULOS.md) en cada alta o modificación. Define la operación y sus permisos, localiza las rutas y servicios que ya resuelven el flujo y conserva los contratos de los consumidores. En escrituras tenant, separa validación, coordinación y reglas de negocio según las [convenciones de Laravel](desarrollo/BACKEND_CONVENTIONS.md).
+
+Comparte con la interfaz las restricciones que necesita mostrar. Si el cambio afecta un listado, aplica filtros y orden estable a la consulta y reutiliza su alcance para exportar. Antes de entregar, verifica permisos, aislamiento, límites y efectos del cambio con las [pruebas pertinentes](desarrollo/TESTING.md).
+
+## Guías por área
+
 | Área | Guías |
 | --- | --- |
 | Desarrollo | [Convenciones de controladores, requests, servicios y transacciones](desarrollo/BACKEND_CONVENTIONS.md) · [Estilo PHP](desarrollo/CODE_STYLE.md) · [Pruebas automatizadas](desarrollo/TESTING.md) · [Validación de rendimiento por módulo](desarrollo/PERFORMANCE_VALIDATION.md) |

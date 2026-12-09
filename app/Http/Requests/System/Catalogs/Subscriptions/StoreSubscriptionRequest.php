@@ -4,27 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Catalogs\Subscriptions;
 
-use App\Http\Requests\System\Base\{CompanyFormRequest};
-use App\Http\Requests\System\Concerns\ValidatesCatalogImages;
-use App\Http\Requests\System\Concerns\{ValidatesCatalogCommission, ValidatesInternalCodePrefix};
+use App\Http\Requests\System\Catalogs\Offerings\{OfferingRequest};
 use App\Rules\System\Defaults\{ExistsInTenant, UniqueInTenant};
-use Illuminate\Validation\{Validator};
 
-class StoreSubscriptionRequest extends CompanyFormRequest {
-
-    use ValidatesCatalogImages;
-
-    use ValidatesCatalogCommission, ValidatesInternalCodePrefix;
+class StoreSubscriptionRequest extends OfferingRequest {
 
     protected function internalCodeEntity(): string {
 
         return "subscription";
-
-    }
-
-    protected function normalizedStringFields(): array {
-
-        return ["name", "description"];
 
     }
 
@@ -53,54 +40,6 @@ class StoreSubscriptionRequest extends CompanyFormRequest {
     public function messages(): array {
 
         return array_merge(parent::messages(), SubscriptionValidationDefinition::messages());
-
-    }
-
-    public function after(): array {
-
-        return [
-
-            function(Validator $validator) {
-
-                $this->validateCommission($validator);
-                $this->validateCapacity($validator);
-
-            },
-        ];
-
-    }
-
-    protected function prepareForValidation(): void {
-
-        parent::prepareForValidation();
-
-        $capacityEnabled = $this->boolean("capacity_control_enabled");
-
-        $this->merge([
-            "capacity_control_enabled" => $capacityEnabled,
-            "capacity_limit" => $capacityEnabled ? $this->input("capacity_limit") : null,
-            "expires_at" => $this->filled("expires_at") ? $this->input("expires_at") : null,
-            "price" => $this->normalizeDecimalInput($this->input("price")),
-            "min_price" => $this->normalizeDecimalInput($this->input("min_price")),
-            "max_price" => $this->normalizeDecimalInput($this->input("max_price")),
-            ...$this->normalizedCommission(),
-        ]);
-
-    }
-
-    private function validateCapacity(Validator $validator): void {
-
-        if($validator->errors()->has("capacity_limit") || !$this->boolean("capacity_control_enabled")) {
-
-            return;
-
-        }
-
-        if(!$this->filled("capacity_limit")) {
-
-            $validator->errors()->add("capacity_limit", SubscriptionValidationDefinition::CAPACITY_REQUIRED);
-
-        }
 
     }
 

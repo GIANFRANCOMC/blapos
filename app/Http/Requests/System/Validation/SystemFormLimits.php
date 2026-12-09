@@ -21,6 +21,7 @@ final class SystemFormLimits {
         "max" => "max",
         "between" => "between",
         "after" => "after",
+        "afterOrEqual" => "after_or_equal",
     ];
 
     private const COPY = [
@@ -74,7 +75,7 @@ final class SystemFormLimits {
 
         foreach(self::FORMS[$form] ?? [] as $name => $field) {
             foreach(self::RULE_NAMES + ["required" => "required", "requiredWith" => "required_with", "email" => "email", "url" => "url", "regex" => "regex",
-                "date" => "date", "afterOrEqual" => "after_or_equal"] as $bound => $rule) {
+                "date" => "date"] as $bound => $rule) {
                 $active = isset($field[$bound]) || ($field["format"] ?? null) === $bound;
                 if($bound === "between") $active = isset($field["min"], $field["max"]);
                 if($bound === "required") $active = ($field["required"] ?? null) === true;

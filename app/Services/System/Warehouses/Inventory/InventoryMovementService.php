@@ -55,7 +55,7 @@ final class InventoryMovementService {
 
     public const ORIGIN_RECIPE_WASTE = "recipe_waste";
 
-    private const MOVEMENT_TYPES = [
+    public const MOVEMENT_TYPES = [
         self::TYPE_ENTRY,
         self::TYPE_EXIT,
         self::TYPE_CORRECTION,

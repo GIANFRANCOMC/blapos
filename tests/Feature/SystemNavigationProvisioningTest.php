@@ -99,7 +99,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
             9 => "Servicios y asistencias",
             11 => "Gestión de clientes",
             13 => "Oferta comercial",
-            19 => "Activos",
+            19 => "Activos y dispositivos",
         ], DB::table("menu_groups")
             ->whereIn("id", [1, 5, 7, 8, 9, 11, 13, 19])
             ->orderBy("id")
@@ -1412,9 +1412,10 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertDatabaseMissing("menu_groups", ["id" => 22]);
         $this->assertDatabaseMissing("menu_groups", ["id" => 32]);
         $this->assertSame(
-            ["Personal", "Activos", "Control de acceso"],
+            ["Personal", "Activos y dispositivos"],
             DB::table("menu_groups")->where("section_id", 11)->orderBy("order")->pluck("name")->all()
         );
+        $this->assertDatabaseMissing("menu_groups", ["id" => 33]);
 
         $routesByWorld = [
             7 => [
@@ -1425,7 +1426,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
                 "roles.index",
                 "master_data.index",
             ],
-            11 => ["users.index", "user_attendances.index", "assets.index", "assets_management.index", "biometric_devices.index"],
+            11 => ["user_attendances.index", "users.index", "assets_management.index", "assets.index", "biometric_devices.index"],
         ];
 
         foreach($routesByWorld as $sectionId => $expectedRoutes) {
@@ -1437,6 +1438,75 @@ final class SystemNavigationProvisioningTest extends TestCase {
                 ->pluck("modules.dom_route")
                 ->all());
         }
+
+    }
+
+    public function test_people_navigation_migration_reorders_the_existing_modules_and_preserves_access(): void {
+
+        DB::table("menu_groups")->where("id", 19)->update(["name" => "Activos"]);
+        DB::table("menu_groups")->insert([
+            "id" => 33, "section_id" => 11, "slug" => "access_devices", "name" => "Control de acceso",
+            "dom_icon" => "fa-solid fa-fingerprint", "order" => 3, "status" => "active",
+        ]);
+
+        $previousLayout = [71 => [30, 1, 1001], 104 => [30, 2, 1002], 61 => [19, 1, 2001], 62 => [19, 2, 2002], 63 => [33, 1, 3001]];
+        foreach($previousLayout as $id => [$group, $order, $companyOrder]) {
+            DB::table("sub_sections")->where("id", $id)->update(["menu_group_id" => $group, "order" => $order]);
+            DB::table("companies_sub_sections")->where("company_id", 1)->where("sub_section_id", $id)
+                ->update(["sub_section_order" => $companyOrder]);
+        }
+        DB::table("companies_sub_sections")->where("company_id", 1)->where("sub_section_id", 63)->update(["status" => "inactive"]);
+
+        $localId = DB::table("sub_sections")->insertGetId([
+            "section_id" => 11, "menu_group_id" => 33, "order" => 2, "slug" => "sc_local-access-audit",
+            "name" => "local-access-audit", "dom_route" => "local.access.audit", "status" => "active",
+        ]);
+
+        $roleId = DB::table("roles")->insertGetId([
+            "slug" => "people-reader", "name" => "Lector de equipo", "is_full_access" => false, "status" => "active",
+        ]);
+        DB::table("role_sub_sections")->insert([
+            "role_id" => $roleId, "sub_section_id" => 62, "actions" => json_encode(["view"]), "status" => "active",
+        ]);
+        $userId = DB::table("users")->where("email", "admin@example.test")->value("id");
+        DB::table("user_preferences")->updateOrInsert(["user_id" => $userId, "slug" => "config_companies_sub_sections"], [
+            "status" => "active", "value" => json_encode(["sub_sections" => [["sub_section_id" => 63, "is_favorite" => true]]]),
+        ]);
+
+        $grants = DB::table("role_sub_sections")->whereIn("sub_section_id", array_keys($previousLayout))->orderBy("id");
+        $preferences = DB::table("user_preferences")->where("user_id", $userId)->orderBy("id");
+        $previousGrants = $grants->get()->toJson();
+        $previousPreferences = $preferences->get()->toJson();
+
+        $migration = require database_path("migrations/2026_12_08_000001_reorganize_people_navigation.php");
+        $migration->up();
+
+        $currentLayout = [
+            104 => ["user_attendances.index", 30, 1, 1001],
+            71 => ["users.index", 30, 2, 1002],
+            62 => ["assets_management.index", 19, 1, 2001],
+            61 => ["assets.index", 19, 2, 2002],
+            63 => ["biometric_devices.index", 19, 3, 2003],
+        ];
+        foreach($currentLayout as $id => [$route, $group, $order, $companyOrder]) {
+            $this->assertDatabaseHas("sub_sections", [
+                "id" => $id, "section_id" => 11, "menu_group_id" => $group, "order" => $order, "dom_route" => $route,
+            ]);
+            $this->assertDatabaseHas("companies_sub_sections", [
+                "company_id" => 1, "sub_section_id" => $id, "sub_section_order" => $companyOrder,
+                "status" => $id === 63 ? "inactive" : "active",
+            ]);
+        }
+        $this->assertDatabaseHas("menu_groups", ["id" => 19, "name" => "Activos y dispositivos"]);
+        $this->assertSame($previousGrants, $grants->get()->toJson());
+        $this->assertSame($previousPreferences, $preferences->get()->toJson());
+        $this->assertDatabaseHas("menu_groups", ["id" => 33, "status" => "active"]);
+        $this->assertDatabaseHas("sub_sections", ["id" => $localId, "menu_group_id" => 33, "order" => 2]);
+
+        DB::table("sub_sections")->where("id", $localId)->delete();
+        $migration->up();
+
+        $this->assertDatabaseHas("menu_groups", ["id" => 33, "status" => "inactive"]);
 
     }
 

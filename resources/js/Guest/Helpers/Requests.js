@@ -101,102 +101,34 @@ export function get({route = "", data = {}, showAlert = false}) {
 
 export function post({route = "", data = {}, id = "", formData = null}) {
 
-	return new Promise((resolve, reject) => {
-
-		let requestURL  = route,
-			requestData = formData ?? {...data, id};
-
-        if(!Utils.isDefined({value: requestData?.id})) {
-
-            delete requestData.id;
-
-        }
-
-		axios
-		.post(requestURL, requestData)
-		.then(response => {
-
-			resolve({data: response.data, bool: true});
-
-		})
-		.catch(error => {
-
-            const responseData = error?.response?.data;
-            const responseMessage = responseData?.msg || responseData?.message || error?.message || "No se pudo completar la solicitud.";
-
-            if([405].includes(error?.response?.status)) {
-
-                resolve({data: {msg: `${responseMessage} (Code ${error?.response?.status})`}, bool: false});
-
-            }else if([422].includes(error?.response?.status)) {
-
-                resolve({data: {...responseData, msg: `${responseMessage} (Code ${error?.response?.status})`}, errors: responseData?.errors, bool: false});
-
-            }else {
-
-                resolve({data: responseData || {msg: responseMessage},  bool: false});
-
-            }
-
-		})
-		.finally(() => {
-
-			Alerts.tooltips({});
-
-		});
-
-	});
+    return write("post", route, data, id, formData);
 
 }
 
 export function patch({route = "", data = {}, id = "", formData = null}) {
 
-	return new Promise((resolve, reject) => {
+    return write("patch", `${route}/${id}`, data, id, formData);
 
-		let requestURL  = `${route}/${id}`,
-			requestData = formData ?? {...data, id};
+}
 
-        if(!Utils.isDefined({value: requestData?.id})) {
+function write(method, url, data, id, formData) {
+    const payload = formData ?? {...data, id};
+    if(!Utils.isDefined({value: payload.id})) delete payload.id;
 
-            delete requestData.id;
+    return new Promise(resolve => {
+        axios[method](url, payload)
+            .then(response => resolve({data: response.data, bool: true}))
+            .catch(error => {
+                const status = error?.response?.status;
+                const responseData = error?.response?.data;
+                const message = responseData?.msg || responseData?.message || error?.message || "No se pudo completar la solicitud.";
 
-        }
-
-		axios
-		.patch(requestURL, requestData)
-		.then(response => {
-
-			resolve({data: response.data, bool: true});
-
-		})
-		.catch(error => {
-
-            const responseData = error?.response?.data;
-            const responseMessage = responseData?.msg || responseData?.message || error?.message || "No se pudo completar la solicitud.";
-
-            if([405].includes(error?.response?.status)) {
-
-                resolve({data: {msg: `${responseMessage} (Code ${error?.response?.status})`}, bool: false});
-
-            }else if([422].includes(error?.response?.status)) {
-
-                resolve({data: {...responseData, msg: `${responseMessage} (Code ${error?.response?.status})`}, errors: responseData?.errors, bool: false});
-
-            }else {
-
-                resolve({data: responseData || {msg: responseMessage},  bool: false});
-
-            }
-
-		})
-		.finally(() => {
-
-			Alerts.tooltips({});
-
-		});
-
-	});
-
+                if(status === 405) return resolve({data: {msg: `${message} (Code ${status})`}, bool: false});
+                if(status === 422) return resolve({data: {...responseData, msg: `${message} (Code ${status})`}, errors: responseData?.errors, bool: false});
+                return resolve({data: responseData || {msg: message}, bool: false});
+            })
+            .finally(() => Alerts.tooltips({}));
+    });
 }
 
 export function valid({result}) {

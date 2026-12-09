@@ -1,289 +1,342 @@
 <template>
-    <Breadcrumb :list="breadcrumbTitles"/>
-    <FgPageHeader title="Asistencia del personal" description="Consulta y registra jornadas del equipo por sucursal."/>
+    <FgPageHeader title="Asistencia del personal" description="Registra ingresos, salidas y pausas por colaborador."/>
 
     <InitialLoadTransition>
         <PageSkeleton v-if="initialLoading" table/>
-        <div v-else class="fg-page-content">
-            <section class="fg-entity-list">
-                <div class="fg-filter-bar mb-3">
-                    <div class="row g-2 align-items-end w-100">
-                        <div class="col-xl-3 col-md-6">
-                            <label class="form-label">Sucursal</label>
-                            <v-select v-model="filters.branch" :options="branchOptions" :clearable="false"/>
+        <div v-else class="fg-page-content fg-attendance-page fg-staff-attendance">
+            <FgEmptyState v-if="!parametersReady" state="error" title="No pudimos preparar Asistencia del personal"
+                description="Vuelve a cargar las sucursales y los colaboradores disponibles.">
+                <FgButton tone="secondary" @click="initialize">Volver a intentar</FgButton>
+            </FgEmptyState>
+            <template v-else>
+                <form class="fg-filters fg-filter-grid fg-staff-attendance__filters" role="search" aria-label="Filtrar jornadas"
+                    @submit.prevent="searchAttendance">
+                    <FgField label="Sucursal">
+                        <FgSelect v-model="filters.branch" :options="branchOptions" placeholder="Todas las sucursales"/>
+                    </FgField>
+                    <FgField label="Colaborador">
+                        <FgSelect v-model="filters.user" :options="userOptions" placeholder="Todos los colaboradores"/>
+                    </FgField>
+                    <FgField label="Desde" v-slot="{id}">
+                        <div class="fg-field__control">
+                            <input :id="id" v-model="filters.weekStart" class="fg-input" type="date">
                         </div>
-                        <div class="col-xl-4 col-md-6">
-                            <label class="form-label">Colaborador</label>
-                            <v-select v-model="filters.user" :options="userOptions" :clearable="false" searchable/>
-                        </div>
-                        <div class="col-xl-3 col-md-6">
-                            <label class="form-label">Semana</label>
-                            <input v-model="filters.weekStart" type="date" class="form-control">
-                        </div>
-                        <div class="col-xl-2 col-md-6 d-flex gap-2">
-                            <SearchButton @click="searchAttendance" :disabled="loading"/>
-                            <button
-                                type="button"
-                                class="fg-button fg-button--secondary"
-                                data-bs-toggle="tooltip"
-                                data-bs-placement="top"
-                                title="Exportar nómina"
-                                :disabled="exportingPayroll"
-                                @click="exportPayroll">
-                                <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
-                                <span class="d-xl-none">Exportar</span>
-                            </button>
-                        </div>
+                    </FgField>
+                    <div class="fg-filter-grid__actions">
+                        <FgFilterActions submit clear-label="Limpiar" clear-tone="link" :loading="loading" :disabled="saving" @clear="clearFilters"/>
                     </div>
+                    <p v-if="filtersPending" class="fg-help fg-staff-attendance__pending" role="status">Pulsa Buscar para aplicar los cambios.</p>
+                </form>
+
+                <div class="fg-staff-attendance__context">
+                    <section class="fg-staff-attendance__card" aria-labelledby="staff-shift-title" :aria-busy="loading || undefined">
+                        <div class="fg-staff-attendance__card-content">
+                            <div class="fg-staff-attendance__card-heading">
+                                <h2 id="staff-shift-title" class="fg-section-title">Jornada del colaborador</h2>
+                                <StatusBadge v-if="activeAttendance && !listFailed && !loading"
+                                    :status="activeBreak(activeAttendance) ? 'pending' : 'active'"
+                                    :formatted-status="activeBreak(activeAttendance) ? 'En pausa' : 'En curso'"/>
+                            </div>
+                            <p v-if="appliedFilters.user" class="fg-staff-attendance__person">
+                                {{ appliedFilters.user.label }}
+                                <span v-if="activeAttendance?.branch?.name || appliedFilters.branch"> · {{ activeAttendance?.branch?.name || appliedFilters.branch.label }}</span>
+                            </p>
+                            <p v-if="loading" class="fg-help" role="status">Consultando la jornada…</p>
+                            <p v-else-if="listFailed" class="fg-help">No se pudo confirmar el estado de la jornada.</p>
+                            <p v-else-if="activeAttendance" class="fg-help">
+                                Ingreso {{ formatDateTime(activeAttendance.checked_in_at) }}
+                                <span v-if="activeBreak(activeAttendance)"> · Finaliza la pausa antes de registrar la salida.</span>
+                            </p>
+                            <p v-else-if="!appliedFilters.user || !appliedFilters.branch" class="fg-help">
+                                Elige una sucursal y un colaborador, y pulsa Buscar.
+                            </p>
+                            <p v-else class="fg-help">Sin jornada abierta en la consulta.</p>
+                        </div>
+                        <div v-if="actions.operate && appliedFilters.user && appliedFilters.branch"
+                            class="fg-staff-attendance__shift-actions">
+                            <FgButton v-if="activeAttendance && activeBreak(activeAttendance)" tone="secondary"
+                                icon="fa-solid fa-play" :disabled="!canOperate || saving" @click="endBreak(activeAttendance)">
+                                Finalizar pausa
+                            </FgButton>
+                            <FgButton v-else-if="activeAttendance" icon="fa-solid fa-right-from-bracket"
+                                :disabled="!canOperate || saving" @click="checkOut">Registrar salida</FgButton>
+                            <FgButton v-else icon="fa-solid fa-right-to-bracket" :disabled="!canOperate || saving"
+                                @click="checkIn">Registrar ingreso</FgButton>
+                        </div>
+                    </section>
+
+                    <section class="fg-staff-attendance__card" aria-labelledby="staff-week-title" :aria-busy="summaryLoading || undefined">
+                        <div class="fg-staff-attendance__card-content">
+                            <h2 id="staff-week-title" class="fg-section-title">Horas finalizadas de la semana</h2>
+                            <p v-if="summaryLoading" class="fg-help" role="status">Consultando el resumen…</p>
+                            <template v-else-if="summary">
+                                <p class="fg-staff-attendance__hours">{{ hoursLabel }} h</p>
+                                <p class="fg-help">{{ formatDate(summary.week_start) }} – {{ formatDate(summary.week_end) }}</p>
+                            </template>
+                            <template v-else-if="summaryFailed">
+                                <p class="fg-help">No se pudo cargar el resumen.</p>
+                                <FgButton tone="secondary" @click="getSummary">Volver a intentar</FgButton>
+                            </template>
+                            <p v-else class="fg-help">Busca un colaborador para consultar su resumen.</p>
+                        </div>
+                    </section>
                 </div>
 
-                <div class="row g-3 mb-3">
-                    <div class="col-md-4">
-                        <div class="fg-home-section h-100 p-3">
-                            <small class="text-muted">Horas de la semana</small>
-                            <strong class="d-block text-secondary">{{ summary.total_hours || 0 }} h</strong>
-                            <span class="text-muted">{{ summary.week_start || '-' }} al {{ summary.week_end || '-' }}</span>
+                <section class="fg-staff-attendance__results" aria-labelledby="staff-attendance-results-title">
+                    <div class="fg-list-heading">
+                        <h2 id="staff-attendance-results-title" ref="listHeading" class="fg-section-title" tabindex="-1">Jornadas registradas</h2>
+                        <div class="fg-page-header__actions">
+                            <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading || saving"
+                                @update:model-value="changeSort"/>
+                            <FgButton v-if="actions.export" tone="secondary" icon="fa-solid fa-download"
+                                :loading="exportingPayroll" :disabled="loading || saving || listFailed" @click="exportPayroll">
+                                Exportar nómina
+                            </FgButton>
                         </div>
                     </div>
-                    <div class="col-md-4">
-                        <div class="fg-home-section h-100 p-3">
-                            <small class="text-muted">Estado actual</small>
-                            <strong class="d-block" :class="activeAttendance ? 'text-success' : 'text-secondary'">
-                                {{ activeAttendance ? 'Jornada en curso' : 'Sin jornada abierta' }}
-                            </strong>
-                            <span class="text-muted">{{ activeAttendance?.branch?.name || 'Selecciona una sede para operar' }}</span>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="fg-home-section h-100 p-3 d-flex align-items-center justify-content-end gap-2">
-                            <button
-                                type="button"
-                                class="fg-button fg-button--success"
-                                :disabled="loading || saving || !canOperate || Boolean(activeAttendance)"
-                                @click="checkIn">
-                                <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
-                                <span>Registrar ingreso</span>
-                            </button>
-                            <button
-                                type="button"
-                                class="fg-button fg-button--danger"
-                                :disabled="loading || saving || !activeAttendance"
-                                @click="checkOut">
-                                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
-                                <span>Registrar salida</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
 
-                <header class="fg-list-heading">
-                    <h2 class="fg-section-title">Jornadas registradas</h2>
-                    <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
-                </header>
-                <Loader v-if="loading" label="Buscando jornadas…"/>
-                <FgEmptyState v-else-if="listFailed" state="error" title="No se pudieron cargar las jornadas" description="Vuelve a intentar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="getRecords()">Volver a intentar</button></FgEmptyState>
-                <template v-else>
-                    <ResponsiveTable>
-                        <table class="fg-table fg-entity-table mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Colaborador</th>
-                                    <th>Sucursal</th>
-                                    <th>Ingreso</th>
-                                    <th>Salida</th>
-                                    <th class="text-end">Tiempo</th>
-                                    <th class="text-end">Ordinarias / Extra</th>
-                                    <th>Pausas y correcciones</th>
-                                    <th class="text-center">Estado</th>
-                                    <th class="text-center">Acciones</th>
+                    <ResponsiveTable role="region" aria-labelledby="staff-attendance-results-title">
+                        <table class="fg-table fg-record-table fg-staff-attendance__table" role="table"
+                            aria-labelledby="staff-attendance-results-title">
+                            <thead role="rowgroup">
+                                <tr role="row">
+                                    <th scope="col" role="columnheader">Colaborador</th>
+                                    <th scope="col" role="columnheader">Ingreso y salida</th>
+                                    <th scope="col" role="columnheader">Horas</th>
+                                    <th scope="col" role="columnheader">Pausas y correcciones</th>
+                                    <th scope="col" role="columnheader">Estado</th>
+                                    <th scope="col" role="columnheader"><span class="fg-sr-only">Acciones</span></th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <tr v-for="record in records.data" :key="record.id">
-                                    <td><strong>{{ record.user?.name }}</strong></td>
-                                    <td>{{ record.branch?.name }}</td>
-                                    <td>{{ formatDateTime(record.checked_in_at) }}</td>
-                                    <td>{{ formatDateTime(record.checked_out_at) }}</td>
-                                    <td class="text-end fw-medium">{{ formatMinutes(record.worked_minutes) }}</td>
-                                    <td class="text-end">
-                                        <div class="fg-attendance-metrics">
-                                            <strong>{{ formatMinutes(record.ordinary_minutes) }}</strong>
-                                            <small>Extra: {{ formatMinutes(record.overtime_minutes) }}</small>
-                                            <small v-if="record.late_minutes" class="text-danger">Tardanza: {{ formatMinutes(record.late_minutes) }}</small>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="fg-entity-table__meta d-block">
-                                            Pausas: {{ formatMinutes(record.break_minutes) }}
-                                        </span>
-                                        <span v-if="activeBreak(record)" class="fg-badge fg-badge--warning">Pausa en curso</span>
-                                        <span v-if="pendingCorrection(record)" class="fg-badge fg-status-inactive">Corrección pendiente</span>
-                                    </td>
-                                    <td class="text-center">
-                                        <span class="fg-badge" :class="statusClass(record.status)">
-                                            {{ statusLabel(record.status) }}
-                                        </span>
-                                    </td>
-                                    <td class="text-center">
-                                        <div class="fg-table-actions">
-                                            <button
-                                                v-if="record.status === 'active' && !activeBreak(record)"
-                                                type="button"
-                                                class="fg-icon-action fg-icon-action-info"
-                                                data-bs-toggle="tooltip"
-                                                data-bs-placement="top"
-                                                title="Iniciar pausa"
-                                                @click="startBreak(record)">
-                                                <i class="fa-solid fa-mug-hot" aria-hidden="true"></i>
-                                            </button>
-                                            <button
-                                                v-if="record.status === 'active' && activeBreak(record)"
-                                                type="button"
-                                                class="fg-icon-action fg-icon-action-primary"
-                                                data-bs-toggle="tooltip"
-                                                data-bs-placement="top"
-                                                title="Finalizar pausa"
-                                                @click="endBreak(record)">
-                                                <i class="fa-solid fa-play" aria-hidden="true"></i>
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="fg-icon-action fg-icon-action-edit"
-                                                data-bs-toggle="tooltip"
-                                                data-bs-placement="top"
-                                                title="Solicitar corrección"
-                                                @click="requestCorrection(record)">
-                                                <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
-                                            </button>
-                                            <button
-                                                v-if="pendingCorrection(record)"
-                                                type="button"
-                                                class="fg-icon-action fg-icon-action-primary"
-                                                data-bs-toggle="tooltip"
-                                                data-bs-placement="top"
-                                                title="Aprobar corrección"
-                                                @click="reviewCorrection(record, true)">
-                                                <i class="fa-solid fa-check" aria-hidden="true"></i>
-                                            </button>
-                                            <button
-                                                v-if="pendingCorrection(record)"
-                                                type="button"
-                                                class="fg-icon-action fg-icon-action-danger"
-                                                data-bs-toggle="tooltip"
-                                                data-bs-placement="top"
-                                                title="Rechazar corrección"
-                                                @click="reviewCorrection(record, false)">
-                                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                                            </button>
-                                        </div>
+                            <tbody role="rowgroup">
+                                <tr v-if="loading" role="row" class="fg-table__state">
+                                    <td role="cell" colspan="6"><FgListLoading label="Buscando jornadas…"/></td>
+                                </tr>
+                                <tr v-else-if="listFailed" role="row" class="fg-table__state">
+                                    <td role="cell" colspan="6">
+                                        <FgEmptyState state="error" title="No se pudieron cargar las jornadas"
+                                            description="Vuelve a intentar con los filtros aplicados.">
+                                            <FgButton tone="secondary" @click="getRecords()">{{ listHasCursor ? 'Volver al inicio' : 'Volver a intentar' }}</FgButton>
+                                        </FgEmptyState>
                                     </td>
                                 </tr>
+                                <tr v-else-if="!records.data.length" role="row" class="fg-table__state">
+                                    <td role="cell" colspan="6">
+                                        <FgEmptyState title="No hay jornadas para esta consulta"
+                                            description="Prueba con otra fecha, sucursal o colaborador."/>
+                                    </td>
+                                </tr>
+                                <template v-else>
+                                    <tr v-for="record in records.data" :key="record.id" role="row">
+                                        <td role="cell" class="fg-record-table__identity">
+                                            <div class="fg-attendance-client">
+                                                <strong>{{ record.user?.name || 'Colaborador no disponible' }}</strong>
+                                                <small class="fg-help">{{ record.branch?.name || 'Sucursal no disponible' }}</small>
+                                            </div>
+                                        </td>
+                                        <td role="cell" class="fg-staff-attendance__time-cell">
+                                            <div class="fg-staff-attendance__times">
+                                                <span><small>Ingreso</small> {{ formatDateTime(record.checked_in_at) }}</span>
+                                                <span><small>Salida</small> {{ record.checked_out_at ? formatDateTime(record.checked_out_at) : 'Pendiente' }}</span>
+                                            </div>
+                                        </td>
+                                        <td role="cell" class="fg-staff-attendance__hours-cell">
+                                            <span class="fg-record-table__label" aria-hidden="true">Horas</span>
+                                            <div class="fg-record-table__value fg-attendance-client">
+                                                <strong>{{ formatMinutes(record.worked_minutes) }}</strong>
+                                                <small class="fg-help">Ordinarias {{ formatMinutes(record.ordinary_minutes) }} · Extra {{ formatMinutes(record.overtime_minutes) }}</small>
+                                                <small v-if="record.late_minutes" class="fg-help">Tardanza {{ formatMinutes(record.late_minutes) }}</small>
+                                            </div>
+                                        </td>
+                                        <td role="cell" class="fg-staff-attendance__notes-cell">
+                                            <span class="fg-record-table__label" aria-hidden="true">Pausas y correcciones</span>
+                                            <div class="fg-record-table__value fg-attendance-client">
+                                                <span>Pausas {{ formatMinutes(record.break_minutes) }}</span>
+                                                <small v-if="activeBreak(record)" class="fg-help">Pausa en curso</small>
+                                                <small v-if="pendingCorrection(record)" class="fg-help">Corrección pendiente</small>
+                                            </div>
+                                        </td>
+                                        <td role="cell" class="fg-record-table__state">
+                                            <StatusBadge :status="record.status" :formatted-status="statusLabel(record.status)"/>
+                                        </td>
+                                        <td role="cell" class="fg-record-table__actions">
+                                            <ActionsDropdown v-if="actions.update || (actions.operate && record.status === 'active')" type="button"
+                                                :label="'Acciones de ' + (record.user?.name || 'la jornada')" :disabled="saving">
+                                                <li v-if="actions.operate && record.status === 'active'">
+                                                    <button v-if="activeBreak(record)" type="button" class="dropdown-item fg-menu__item"
+                                                        @click="endBreak(record)">Finalizar pausa</button>
+                                                    <button v-else type="button" class="dropdown-item fg-menu__item"
+                                                        @click="openStaffAction('break', record, $event)">Iniciar pausa</button>
+                                                </li>
+                                                <li v-if="actions.update">
+                                                    <button type="button" class="dropdown-item fg-menu__item"
+                                                        @click="openStaffAction('request', record, $event)">Solicitar corrección</button>
+                                                </li>
+                                                <template v-if="actions.update && pendingCorrection(record)">
+                                                    <li><button type="button" class="dropdown-item fg-menu__item"
+                                                        @click="openStaffAction('approve', record, $event)">Aprobar corrección</button></li>
+                                                    <li><button type="button" class="dropdown-item fg-menu__item fg-menu__item--danger"
+                                                        @click="openStaffAction('reject', record, $event)">Rechazar corrección</button></li>
+                                                </template>
+                                            </ActionsDropdown>
+                                        </td>
+                                    </tr>
+                                </template>
                             </tbody>
                         </table>
                     </ResponsiveTable>
-                    <FgEmptyState v-if="!records.data.length" title="No hay jornadas en este periodo" description="Prueba con otras fechas o una sucursal diferente."/>
+                    <Paginator cursor aria-label="Paginación de jornadas" :has-cursor="listHasCursor" :failed="listFailed"
+                        singular="jornada" plural="jornadas" :pagination="records" :loading="loading || saving" @click-page="getRecords"/>
+                </section>
 
-                </template>
-                <Paginator cursor :has-cursor="listHasCursor" :failed="listFailed" :links="records.links" :pagination="records" :loading="loading" @clickPage="getRecords"/>
-            </section>
+                <StaffAttendanceActionModal :modal-id="staffActionModalId" :action="staffAction.action" :record="staffAction.record"
+                    :correction="staffAction.correction" :saving="saving" :errors="staffActionErrors"
+                    @submit="submitStaffAction" @hidden="resetStaffAction"/>
+            </template>
         </div>
     </InitialLoadTransition>
 </template>
 
 <script>
-import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
-import {cursorRequest, emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
+import ActionsDropdown from "@System/Components/Generics/ActionsDropdown.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
+import Paginator from "@System/Components/Paginator.vue";
+import StatusBadge from "@System/Components/Generics/StatusBadge.vue";
+import FgButton from "@System/Components/Figma/FgButton.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
+import FgField from "@System/Components/Figma/FgField.vue";
+import FgFilterActions from "@System/Components/Figma/FgFilterActions.vue";
+import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
+import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
-import SearchButton from "@/Shared/SearchButton.vue";
+import {createLatestRequest, LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
+import {cursorRequest, emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Requests from "@System/Helpers/Requests.js";
-import * as Utils from "@System/Helpers/Utils.js";
-import {bindSystemTextLimit, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {uuid} from "@System/Helpers/Utils.js";
+import StaffAttendanceActionModal from "./StaffAttendanceActionModal.vue";
+import {formatStaffAttendanceDateTime} from "./staffAttendanceDate.js";
+
+const dayFormatter = new Intl.DateTimeFormat("es-PE", {dateStyle: "short", timeZone: "UTC"});
+const limaCalendar = new Intl.DateTimeFormat("en", {year: "numeric", month: "numeric", day: "numeric", timeZone: "America/Lima"});
+const hoursFormatter = new Intl.NumberFormat("es-PE", {maximumFractionDigits: 2});
 
 export default {
-    components: {ListOrderSelect, ResponsiveTable, FgEmptyState, FgPageHeader, SearchButton},
+    components: {
+        ActionsDropdown, FgButton, FgEmptyState, FgField, FgFilterActions, FgListLoading, FgPageHeader, FgSelect,
+        ListOrderSelect, Paginator, ResponsiveTable, StaffAttendanceActionModal, StatusBadge
+    },
     mixins: [LatestListRequestMixin, InitialPageMixin],
     data() {
         return {
             config: Requests.config({entity: "user_attendances"}),
-            options: {branches: [], users: [], statuses: []},
+            options: {branches: [], users: [], actions: {}},
+            parametersReady: false,
             filters: {branch: null, user: null, weekStart: this.currentMonday()},
             appliedFilters: {branch: null, user: null, weekStart: ""},
             sortDirection: "desc",
-            sortOptions: [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguas primero"}],
+            sortOptions: [{code: "desc", label: "Ingreso más reciente"}, {code: "asc", label: "Ingreso más antiguo"}],
             activeAttendance: null,
             records: emptyCursorPagination(),
-            summary: {},
+            summary: null,
+            summaryLoading: false,
+            summaryFailed: false,
             loading: false,
             listHasCursor: false,
             listFailed: false,
             saving: false,
-            exportingPayroll: false
+            exportingPayroll: false,
+            staffActionModalId: uuid(),
+            staffAction: {action: "", record: null, correction: null},
+            staffActionErrors: {}
         };
     },
     computed: {
-        breadcrumbTitles() {
-            return [{title: "Equipo y activos"}, {title: "Personal"}, {title: "Asistencia del personal", active: true}];
-        },
         branchOptions() {
-            return this.options.branches.map(record => ({...record, label: record.name}));
+            return (this.options.branches || []).map(record => ({...record, label: record.name}));
         },
         userOptions() {
-            return this.options.users.map(record => ({...record, label: record.name}));
+            return (this.options.users || []).map(record => ({...record, label: record.name}));
+        },
+        actions() {
+            return this.options.actions || {};
+        },
+        filtersPending() {
+            return this.filters.branch?.id !== this.appliedFilters.branch?.id
+                || this.filters.user?.id !== this.appliedFilters.user?.id
+                || this.filters.weekStart !== this.appliedFilters.weekStart;
         },
         canOperate() {
-            return Boolean(this.appliedFilters.branch && this.appliedFilters.user);
+            return Boolean(this.actions.operate && this.appliedFilters.branch && this.appliedFilters.user
+                && !this.filtersPending && !this.loading && !this.listFailed);
+        },
+        hoursLabel() {
+            return hoursFormatter.format(this.summary?.total_hours || 0);
         }
     },
-    async mounted() {
+    mounted() {
         navbarItem("menu-parent-people", {addClass: "open"});
         navbarItem("menu-user-attendances", {addClass: "active"});
-        const initialized = await this.loadInitialParams(() => this.initParams());
-        if(initialized) await this.searchAttendance();
+        this.initialize();
+    },
+    beforeUnmount() {
+        this.summaryRequest?.cancel();
     },
     methods: {
         currentMonday() {
-            const date = new Date();
-            const day = date.getDay() || 7;
-            date.setDate(date.getDate() - day + 1);
+            const parts = Object.fromEntries(limaCalendar.formatToParts(new Date()).map(part => [part.type, part.value]));
+            const date = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
+            date.setUTCDate(date.getUTCDate() - (date.getUTCDay() || 7) + 1);
             return date.toISOString().slice(0, 10);
         },
+        async initialize() {
+            this.initialLoading = true;
+            this.parametersReady = await this.loadInitialParams(() => this.initParams());
+            if(this.parametersReady) await this.searchAttendance();
+        },
         async initParams() {
-            this.loading = true;
             const result = await Requests.get({route: this.config.routes.initParams});
-            this.loading = false;
-            if(!Requests.valid({result})) return;
+            if(!Requests.valid({result})) return false;
 
             this.options = result.data.config;
             this.filters.branch = this.branchOptions[0] || null;
             this.filters.user = this.userOptions[0] || null;
             return true;
         },
-        async refresh() {
-            await Promise.all([this.getRecords(), this.getSummary()]);
+        refresh() {
+            return Promise.all([this.getRecords(), this.getSummary()]);
         },
         searchAttendance() {
-            if(this.loading) return;
+            if(this.loading || this.saving) return;
             this.appliedFilters = {...this.filters};
             this.activeAttendance = null;
             return this.refresh();
+        },
+        clearFilters() {
+            if(this.loading || this.saving) return;
+            this.filters = {branch: null, user: null, weekStart: ""};
+            return this.searchAttendance();
         },
         changeSort(direction) {
             if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;
             this.sortDirection = direction;
             return this.getRecords();
         },
+        listFilters() {
+            return {
+                branch_id: this.appliedFilters.branch?.id,
+                user_id: this.appliedFilters.user?.id,
+                date_from: this.appliedFilters.weekStart || undefined,
+                sort_direction: this.sortDirection
+            };
+        },
         async getRecords(url = null) {
             const ticket = this.beginEntityListRequest();
             const request = cursorRequest(this.config.routes.list, url, {
-                pagination: "cursor", per_page: 10,
-                branch_id: this.appliedFilters.branch?.id, user_id: this.appliedFilters.user?.id,
-                date_from: this.appliedFilters.weekStart, sort_direction: this.sortDirection
+                ...this.listFilters(), pagination: "cursor", per_page: 10
             });
             this.listHasCursor = Boolean(request.data.cursor);
             this.loading = true;
@@ -292,207 +345,136 @@ export default {
                 this.records = emptyCursorPagination();
                 const result = await Requests.get({...request, signal: ticket.signal});
                 if(!ticket.current()) return;
-                this.listFailed = !result?.bool;
-                if(result?.bool) {
+                this.listFailed = !Requests.valid({result});
+                if(!this.listFailed) {
                     this.records = result.data.data || emptyCursorPagination();
-                    this.activeAttendance = result.data.active_attendance;
+                    this.activeAttendance = result.data.active_attendance ?? null;
                 }
             } catch {
                 if(ticket.current()) this.listFailed = true;
             } finally {
-                if(!ticket.current()) return;
-                this.loading = false;
-                this.entityListRequest.finish(ticket);
+                if(ticket.current()) {
+                    this.loading = false;
+                    this.entityListRequest.finish(ticket);
+                }
             }
         },
         async getSummary() {
-            this.summary = {};
-            if(!this.appliedFilters.user) return;
-            const result = await Requests.get({
-                route: this.config.routes.weekly,
-                data: {
-                    user_id: this.appliedFilters.user.id,
-                    branch_id: this.appliedFilters.branch?.id,
-                    week_start: this.appliedFilters.weekStart
+            this.summaryRequest ??= createLatestRequest();
+            const ticket = this.summaryRequest.start();
+            this.summary = null;
+            this.summaryFailed = false;
+            this.summaryLoading = Boolean(this.appliedFilters.user);
+            try {
+                if(!this.summaryLoading) return;
+
+                const result = await Requests.get({
+                    route: this.config.routes.weekly,
+                    data: {
+                        user_id: this.appliedFilters.user.id,
+                        branch_id: this.appliedFilters.branch?.id,
+                        week_start: this.appliedFilters.weekStart || undefined
+                    },
+                    signal: ticket.signal
+                });
+                if(!ticket.current()) return;
+
+                this.summaryFailed = !Requests.valid({result}) || !result.data.summary;
+                if(!this.summaryFailed) this.summary = result.data.summary;
+            } catch {
+                if(ticket.current()) this.summaryFailed = true;
+            } finally {
+                if(ticket.current()) {
+                    this.summaryLoading = false;
+                    this.summaryRequest.finish(ticket);
                 }
-            });
-            if(Requests.valid({result})) this.summary = result.data.summary;
+            }
         },
-        async checkIn() {
-            if(!this.canOperate) return;
-            this.saving = true;
-            Alerts.loading?.({message: "Registrando ingreso"});
-            const result = await Requests.post({
+        checkIn() {
+            if(!this.canOperate || this.activeAttendance) return;
+            return this.runAttendanceAction(() => Requests.post({
                 route: this.config.routes.checkIn,
                 data: {branch_id: this.appliedFilters.branch.id, user_id: this.appliedFilters.user.id}
-            });
-            this.finishAction(result);
+            }));
         },
-        async checkOut() {
-            if(!this.activeAttendance) return;
-            this.saving = true;
-            Alerts.loading?.({message: "Registrando salida"});
-            const result = await Requests.patch({
+        checkOut() {
+            if(!this.canOperate || !this.activeAttendance || this.activeBreak(this.activeAttendance)) return;
+            return this.runAttendanceAction(() => Requests.patch({
                 route: this.config.routes.checkOut,
                 data: {branch_id: this.activeAttendance.branch_id, user_id: this.appliedFilters.user.id}
-            });
-            this.finishAction(result);
+            }));
         },
-        async startBreak(record) {
-            const confirmation = await Swal.fire({
-                allowEscapeKey: false,
-                title: "¿Iniciar pausa?",
-                text: "El tiempo de pausa se registrará en la asistencia de este colaborador.",
-                input: "text",
-                inputLabel: "Motivo",
-                inputPlaceholder: "Almuerzo, descanso, gestión interna...",
-                didOpen: () => bindSystemTextLimit(Swal.getInput(), "staffBreak", "reason"),
-                inputValidator: reason => {
-                    const errors = systemFormLimitErrors("staffBreak", {reason});
-                    return errors.reason?.[0] || errors._form?.[0] || null;
-                },
-                showCancelButton: true,
-                showCloseButton: true,
-                closeButtonAriaLabel: "Cerrar confirmación",
-                buttonsStyling: false,
-                confirmButtonText: "Iniciar pausa",
-                customClass: {
-                    container: "fg-swal-layer",
-                    popup: "fg-swal fg-swal--confirm",
-                    confirmButton: "fg-button",
-                    cancelButton: "fg-button fg-button--secondary ms-2"
-                }
-            });
-
-            if(!confirmation.isConfirmed) return;
-
-            this.saving = true;
-            Alerts.swals({type: "loading", message: "Registrando pausa"});
-            const result = await Requests.post({
-                route: `${this.config.routes.store}/${record.id}/breaks`,
-                data: {reason: confirmation.value || ""}
-            });
-            this.finishAction(result);
+        endBreak(record) {
+            if(!this.actions.operate || !this.activeBreak(record)) return;
+            return this.runAttendanceAction(() => Requests.patch({
+                route: this.config.routes.store + "/" + record.id + "/breaks/end"
+            }));
         },
-        async endBreak(record) {
-            this.saving = true;
-            Alerts.swals({type: "loading", message: "Finalizando pausa"});
-            const result = await Requests.patch({
-                route: `${this.config.routes.store}/${record.id}/breaks/end`
-            });
-            this.finishAction(result);
+        openStaffAction(action, record, event) {
+            if(this.saving || (action === "break" ? !this.actions.operate : !this.actions.update)) return;
+            this.staffActionTrigger = event?.currentTarget?.closest(".fg-menu")?.querySelector("button");
+            this.staffActionErrors = {};
+            this.staffAction = {action, record, correction: this.pendingCorrection(record)};
+            this.$nextTick(() => Alerts.modals({type: "show", id: this.staffActionModalId}));
         },
-        async requestCorrection(record) {
-            const confirmation = await Swal.fire({
-                allowEscapeKey: false,
-                title: "¿Solicitar corrección?",
-                html: `
-                    <p class="mb-2">Indica los horarios corregidos y el motivo. La corrección queda pendiente de revisión.</p>
-                    <input id="brCorrectionIn" class="swal2-input" type="datetime-local" value="${this.datetimeInputValue(record.checked_in_at)}">
-                    <input id="brCorrectionOut" class="swal2-input" type="datetime-local" value="${this.datetimeInputValue(record.checked_out_at)}">
-                    <textarea id="brCorrectionReason" class="swal2-textarea" aria-label="Motivo de la corrección" placeholder="Motivo de la corrección"></textarea>
-                `,
-                showCancelButton: true,
-                showCloseButton: true,
-                closeButtonAriaLabel: "Cerrar confirmación",
-                buttonsStyling: false,
-                confirmButtonText: "Solicitar corrección",
-                didOpen: popup => bindSystemTextLimit(popup.querySelector("#brCorrectionReason"), "staffCorrection", "reason"),
-                customClass: {
-                    container: "fg-swal-layer",
-                    popup: "fg-swal fg-swal--confirm",
-                    confirmButton: "fg-button",
-                    cancelButton: "fg-button fg-button--secondary ms-2"
-                },
-                preConfirm: () => {
-                    const reason = document.getElementById("brCorrectionReason")?.value?.trim();
-                    const errors = systemFormLimitErrors("staffCorrection", {reason});
-                    const message = errors.reason?.[0] || errors._form?.[0];
-                    if(message) {
-                        Swal.showValidationMessage(message);
-                        return false;
-                    }
-
-                    return {
-                        checked_in_at: document.getElementById("brCorrectionIn")?.value || null,
-                        checked_out_at: document.getElementById("brCorrectionOut")?.value || null,
-                        reason
-                    };
-                }
-            });
-
-            if(!confirmation.isConfirmed) return;
-
-            this.saving = true;
-            Alerts.swals({type: "loading", message: "Registrando corrección"});
-            const result = await Requests.post({
-                route: `${this.config.routes.store}/${record.id}/corrections`,
-                data: confirmation.value
-            });
-            this.finishAction(result);
+        resetStaffAction() {
+            this.staffAction = {action: "", record: null, correction: null};
+            this.staffActionErrors = {};
+            const target = this.staffActionTrigger?.isConnected ? this.staffActionTrigger : this.$refs.listHeading;
+            target?.focus();
+            this.staffActionTrigger = null;
         },
-        async reviewCorrection(record, approve) {
-            const correction = this.pendingCorrection(record);
-            if(!correction) return;
-
-            const confirmation = await Swal.fire({
-                allowEscapeKey: false,
-                title: approve ? "¿Aprobar corrección?" : "¿Rechazar corrección?",
-                text: approve
-                    ? "Los horarios aprobados sustituirán los registrados en la asistencia."
-                    : "La solicitud no modificará la asistencia; indica el motivo del rechazo.",
-                input: "textarea",
-                inputLabel: "Nota de revisión",
-                inputPlaceholder: approve ? "Observación opcional" : "Indica el motivo del rechazo",
-                didOpen: () => bindSystemTextLimit(Swal.getInput(), "staffCorrectionReview", "note"),
-                showCancelButton: true,
-                showCloseButton: true,
-                closeButtonAriaLabel: "Cerrar confirmación",
-                buttonsStyling: false,
-                confirmButtonText: approve ? "Aprobar corrección" : "Rechazar corrección",
-                customClass: {
-                    container: "fg-swal-layer",
-                    popup: approve ? "fg-swal fg-swal--confirm" : "fg-swal fg-swal--confirm",
-                    confirmButton: approve ? "fg-button" : "fg-button fg-button--danger",
-                    cancelButton: "fg-button fg-button--secondary ms-2"
-                },
-                preConfirm: value => {
-                    const errors = systemFormLimitErrors("staffCorrectionReview", {note: value});
-                    const message = errors.note?.[0] || errors._form?.[0];
-                    if(message) {
-                        Swal.showValidationMessage(message);
-                        return false;
-                    }
-                    if(!approve && !value?.trim()) {
-                        Swal.showValidationMessage("Indica el motivo del rechazo.");
-                        return false;
-                    }
-
-                    return value || "";
-                }
-            });
-
-            if(!confirmation.isConfirmed) return;
-
+        submitStaffAction({action, record, correction, data}) {
+            if(action === "break" && this.actions.operate) {
+                return this.runAttendanceAction(() => Requests.post({
+                    route: this.config.routes.store + "/" + record.id + "/breaks", data
+                }), true);
+            }
+            if(!this.actions.update) return;
+            if(action === "request") {
+                return this.runAttendanceAction(() => Requests.post({
+                    route: this.config.routes.store + "/" + record.id + "/corrections", data
+                }), true);
+            }
+            if(correction && ["approve", "reject"].includes(action)) {
+                return this.runAttendanceAction(() => Requests.patch({
+                    route: this.config.routes.store + "/corrections/" + correction.id, data
+                }), true);
+            }
+        },
+        async runAttendanceAction(request, fromModal = false) {
+            if(this.saving) return;
             this.saving = true;
-            Alerts.swals({type: "loading", message: approve ? "Aprobando corrección" : "Rechazando corrección"});
-            const result = await Requests.patch({
-                route: `${this.config.routes.store}/corrections/${correction.id}`,
-                data: {
-                    approve,
-                    note: confirmation.value || null
+            if(fromModal) this.staffActionErrors = {};
+            let result;
+            try {
+                result = await request();
+            } catch {
+                result = {};
+            } finally {
+                this.saving = false;
+            }
+            if(Requests.valid({result})) {
+                if(fromModal) {
+                    await this.$nextTick();
+                    Alerts.modals({type: "hide", id: this.staffActionModalId});
                 }
-            });
-            this.finishAction(result);
+                Alerts.toastrs({type: "success", subtitle: result.data.msg || "La jornada se actualizó."});
+                return this.refresh();
+            }
+            if(fromModal && result.data?.errors && Object.keys(result.data.errors).length) {
+                this.staffActionErrors = result.data.errors;
+                return;
+            }
+            Alerts.toastrs({type: "error", subtitle: result.data?.msg || "No fue posible completar la acción. Intenta nuevamente."});
         },
         async exportPayroll() {
-            if(this.exportingPayroll) return;
+            if(!this.actions.export || this.exportingPayroll || this.loading || this.listFailed) return;
             this.exportingPayroll = true;
             try {
                 await Requests.downloadExport({
                     route: this.config.routes.export,
-                    data: {branch_id: this.appliedFilters.branch?.id || "", user_id: this.appliedFilters.user?.id || "",
-                        date_from: this.appliedFilters.weekStart || "", sort_direction: this.sortDirection},
+                    data: this.listFilters(),
                     fileName: "nomina.csv",
                     format: "CSV",
                     loadingTitle: "Preparando la nómina"
@@ -501,40 +483,23 @@ export default {
                 this.exportingPayroll = false;
             }
         },
-        async finishAction(result) {
-            this.saving = false;
-            Alerts.close?.();
-            window.Swal?.close?.();
-            Alerts.toastrs({
-                type: Requests.valid({result}) ? "success" : "error",
-                subtitle: result.data?.msg || "No fue posible completar la acción."
-            });
-            if(Requests.valid({result})) await this.refresh();
+        formatDate(value) {
+            const date = new Date(value || NaN);
+            return Number.isFinite(date.getTime()) ? dayFormatter.format(date) : "—";
         },
-        formatDateTime(value) {
-            return value ? new Intl.DateTimeFormat("es-PE", {dateStyle: "short", timeStyle: "short"}).format(new Date(value)) : "-";
-        },
+        formatDateTime: formatStaffAttendanceDateTime,
         formatMinutes(value) {
             const minutes = Number(value || 0);
-            return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+            return Math.floor(minutes / 60) + " h " + (minutes % 60) + " min";
         },
         statusLabel(status) {
             return {active: "En curso", finalized: "Finalizada", canceled: "Cancelada"}[status] || status;
         },
-        statusClass(status) {
-            return {active: "fg-status-active", finalized: "fg-status-inactive", canceled: "fg-status-inactive"}[status];
-        },
         activeBreak(record) {
-            return (record.breaks || []).find(item => item.status === "active") || null;
+            return (record?.breaks || []).find(item => item.status === "active") || null;
         },
         pendingCorrection(record) {
-            return (record.corrections || []).find(item => item.status === "pending") || null;
-        },
-        datetimeInputValue(value) {
-            if(!value) return "";
-            const date = new Date(value);
-            date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-            return date.toISOString().slice(0, 16);
+            return (record?.corrections || []).find(item => item.status === "pending") || null;
         }
     }
 };

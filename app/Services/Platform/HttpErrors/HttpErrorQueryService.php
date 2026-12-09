@@ -15,7 +15,15 @@ use RuntimeException;
 /** Platform selects one trusted source. Reading it never changes the application's tenant context. */
 final class HttpErrorQueryService {
 
+    public const RECORDS_MAX_PER_PAGE = 50;
+
+    public const TENANT_OPTIONS_MAX_PER_PAGE = 25;
+
+    private const DEFAULT_PER_PAGE = 25;
+
     private const LIST_COLUMNS = "id,error_uuid,occurred_at,status,method,route_name,route_template";
+
+    private const DETAIL_COLUMNS = self::LIST_COLUMNS.",exception_class,source_file,source_line";
 
     public function __construct(private readonly HttpErrorConnectionFactory $connections, private readonly HttpErrorCursor $cursors) {
     }
@@ -26,7 +34,7 @@ final class HttpErrorQueryService {
         $tenant = $this->tenant($tenantUuid);
         $context = $this->context($tenant);
         $normalized = $this->filters($filters);
-        $perPage = max(1, min(50, (int) ($filters["per_page"] ?? 25)));
+        $perPage = max(1, min(self::RECORDS_MAX_PER_PAGE, (int) ($filters["per_page"] ?? self::DEFAULT_PER_PAGE)));
         $fingerprint = $this->fingerprint($actor, "records", $context["id"], $normalized + ["per_page" => $perPage]);
         $cursor = $this->cursors->decode($filters["cursor"] ?? null, $fingerprint, "records");
         $pdo = null;
@@ -34,26 +42,11 @@ final class HttpErrorQueryService {
         try {
 
             $pdo = $this->connection($tenant);
-            $snapshot = $cursor["snapshot"] ?? (string) ($this->rows($pdo, "SELECT id FROM http_exceptions ORDER BY id DESC LIMIT 1")[0]["id"] ?? "0");
-            [$where, $bindings] = $this->predicates($normalized, $snapshot);
+            $snapshot = $cursor["snapshot"] ?? $this->latestId($pdo);
 
             $previous = ($cursor["direction"] ?? "next") === "previous";
             $ascending = ($normalized["sort_direction"] ?? "desc") === "asc";
-            $readAscending = $ascending !== $previous;
-
-            if($cursor !== null) {
-
-                $operator = $readAscending ? ">" : "<";
-                $where[] = "(occurred_at".$operator."? OR (occurred_at=? AND id".$operator."?))";
-                $bindings[] = $cursor["position"]["occurred_at"];
-                $bindings[] = $cursor["position"]["occurred_at"];
-                $bindings[] = $cursor["position"]["id"];
-
-            }
-
-            $order = $readAscending ? "ASC" : "DESC";
-            $records = $this->rows($pdo, "SELECT ".self::LIST_COLUMNS." FROM http_exceptions WHERE ".implode(" AND ", $where)
-                ." ORDER BY occurred_at ".$order.",id ".$order." LIMIT ".($perPage + 1), $bindings);
+            $records = $this->readWindow($pdo, $normalized, $snapshot, $cursor["position"] ?? null, $ascending !== $previous, $perPage + 1, self::LIST_COLUMNS);
 
         }catch(PDOException|RuntimeException $failure) {
 
@@ -93,7 +86,7 @@ final class HttpErrorQueryService {
         try {
 
             $pdo = $this->connection($tenant);
-            $snapshot = (string) ($this->rows($pdo, "SELECT id FROM http_exceptions ORDER BY id DESC LIMIT 1")[0]["id"] ?? "0");
+            $snapshot = $this->latestId($pdo);
 
             return ["snapshot" => $snapshot, "filters" => $this->filters($filters), "context" => $this->context($tenant), "source_fingerprint" => $this->sourceFingerprint($tenant)];
 
@@ -116,23 +109,12 @@ final class HttpErrorQueryService {
         $tenant = $this->tenant($tenantUuid);
         if(!hash_equals($sourceFingerprint, $this->sourceFingerprint($tenant))) throw new HttpErrorExportFailure("source_changed");
         $pdo = null;
-        [$where, $bindings] = $this->predicates($filters, $snapshot);
         $ascending = ($filters["sort_direction"] ?? "desc") === "asc";
-
-        if($position !== null) {
-
-            $operator = $ascending ? ">" : "<";
-            $where[] = "(occurred_at".$operator."? OR (occurred_at=? AND id".$operator."?))";
-            array_push($bindings, $position["occurred_at"], $position["occurred_at"], $position["id"]);
-
-        }
 
         try {
 
             $pdo = $this->connection($tenant);
-            $order = $ascending ? "ASC" : "DESC";
-            $records = $this->rows($pdo, "SELECT ".self::LIST_COLUMNS.",exception_class,source_file,source_line FROM http_exceptions WHERE ".implode(" AND ", $where)
-                ." ORDER BY occurred_at ".$order.",id ".$order." LIMIT ".max(1, min(1000, $limit)), $bindings);
+            $records = $this->readWindow($pdo, $filters, $snapshot, $position, $ascending, max(1, min(1000, $limit)), self::DETAIL_COLUMNS);
 
             return ["data" => array_map(fn(array $record) => $this->serialize($record, true), $records),
                 "position" => $records === [] ? $position : $this->position($records[array_key_last($records)])];
@@ -146,6 +128,30 @@ final class HttpErrorQueryService {
             $pdo = null;
 
         }
+
+    }
+
+    private function latestId(PDO $pdo): string {
+
+        return (string) ($this->rows($pdo, "SELECT id FROM http_exceptions ORDER BY id DESC LIMIT 1")[0]["id"] ?? "0");
+
+    }
+
+    private function readWindow(PDO $pdo, array $filters, string $snapshot, ?array $position, bool $ascending, int $limit, string $columns): array {
+
+        [$where, $bindings] = $this->predicates($filters, $snapshot);
+        if($position !== null) {
+
+            $operator = $ascending ? ">" : "<";
+            $where[] = "(occurred_at".$operator."? OR (occurred_at=? AND id".$operator."?))";
+            array_push($bindings, $position["occurred_at"], $position["occurred_at"], $position["id"]);
+
+        }
+
+        $order = $ascending ? "ASC" : "DESC";
+
+        return $this->rows($pdo, "SELECT ".$columns." FROM http_exceptions WHERE ".implode(" AND ", $where)
+            ." ORDER BY occurred_at ".$order.",id ".$order." LIMIT ".$limit, $bindings);
 
     }
 
@@ -193,7 +199,7 @@ final class HttpErrorQueryService {
         try {
 
             $pdo = $this->connection($tenant);
-            $records = $this->rows($pdo, "SELECT ".self::LIST_COLUMNS.",exception_class,source_file,source_line FROM http_exceptions WHERE error_uuid=? LIMIT 1", [hex2bin(str_replace("-", "", $uuid))]);
+            $records = $this->rows($pdo, "SELECT ".self::DETAIL_COLUMNS." FROM http_exceptions WHERE error_uuid=? LIMIT 1", [hex2bin(str_replace("-", "", $uuid))]);
 
         }catch(PDOException|RuntimeException $failure) {
 
@@ -215,7 +221,7 @@ final class HttpErrorQueryService {
 
         $this->authorize($actor);
         $search = trim((string) ($filters["q"] ?? ""));
-        $perPage = max(1, min(25, (int) ($filters["per_page"] ?? 25)));
+        $perPage = max(1, min(self::TENANT_OPTIONS_MAX_PER_PAGE, (int) ($filters["per_page"] ?? self::DEFAULT_PER_PAGE)));
         $fingerprint = $this->fingerprint($actor, "tenantOptions", null, ["q" => $search, "per_page" => $perPage]);
         $cursor = $this->cursors->decode($filters["cursor"] ?? null, $fingerprint, "tenantOptions");
 
@@ -347,6 +353,7 @@ final class HttpErrorQueryService {
 
         // Keep the implicit descending fingerprint compatible with existing cursor URLs.
         $sort = ($filters["sort_direction"] ?? null) === "asc" ? ["sort_direction" => "asc"] : [];
+
         return [
             "uuid" => empty($filters["uuid"]) ? null : strtolower(trim((string) $filters["uuid"])),
             "code" => isset($filters["code"]) && $filters["code"] !== "" ? (int) $filters["code"] : null,

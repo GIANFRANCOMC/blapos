@@ -6,7 +6,7 @@ El directorio usa `pagination=cursor&per_page=10`, conserva búsqueda y orden es
 
 ## Qué hace
 
-Administra los bienes físicos de la empresa, su clasificación, identificación interna, control patrimonial y número de serie. Se encuentra en **Equipo y activos → Activos**.
+Administra los bienes físicos de la empresa, su clasificación, identificación interna, control patrimonial y número de serie. Se encuentra en **Equipo y activos → Activos y dispositivos → Activos**.
 
 La ficha de edición y la creación rápida de categorías aplican los límites del FormRequest en los campos de texto. La descripción admite hasta 500 caracteres en ambos editores.
 
@@ -21,6 +21,7 @@ El directorio aplica el orden por nombre sobre todos los activos que coinciden c
 - `assets.serial_number`: serie fisica opcional y unica por empresa.
 - Modelo `AssetCategory`, relaciones en `Asset` y validaciones de pertenencia/unicidad.
 - Endpoints protegidos para listar, crear y editar categorias bajo `/assets/categories`.
+- `StoreAssetRequest` y `UpdateAssetRequest` comparten la normalización, límites y reglas de `AssetRequest`. Al editar se excluye solo el activo de la ruta en las comprobaciones de unicidad de código interno, código patrimonial y serie.
 - `StoreAssetCategoryRequest` y `UpdateAssetCategoryRequest` reutilizan `CompanyFormRequest`, normalizan textos y aplican unicidad empresarial antes de persistir.
 - Las operaciones de asignacion y retiro usan requests especificos: `AssignAssetToBranchRequest`, `UnassignAssetFromBranchRequest`, `UpdateAssetInBranchRequest`, `AssignAssetToUserRequest` y `UnassignAssetFromUserRequest`.
 - Los requests de gestion de activos validan arrays completos antes de llegar al servicio; el servicio conserva la validacion de pertenencia a sucursal y activo como segunda barrera.

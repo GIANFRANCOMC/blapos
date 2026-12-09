@@ -11,7 +11,7 @@ El alcance es **System → Operaciones y clientes → Gestión de clientes → C
 - Ruta: `routes/System/Customers/Customer.php`.
 - Controlador: `CustomerNotificationController`.
 - Requests: `CustomerNotificationRequest`, `ListCustomerNotificationsRequest`, `RetryCustomerNotificationRequest`.
-- Servicios de consulta: `CustomerNotificationService`, `CustomerNotificationCursor`.
+- `CustomerNotificationService` usa el mismo codificador de cursor que las demás secciones relacionadas de Clientes. El contexto sigue identificando el recurso `customer_notifications` y conserva la compatibilidad con enlaces vigentes.
 - Modelo y tabla conservados: `SubscriptionEmail`, `subscription_emails`.
 - Generación y envío conservados: `LogSubscriptionEmail`, `TrackingSubscriptionService`, `NotificationService`, `SendPendingSubscriptionEmails`.
 - Migraciones normales: `2026_12_03_000001_customer_notification_indexes.php`, `2026_12_03_000002_merge_customer_notifications_navigation.php`.

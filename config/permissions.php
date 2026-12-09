@@ -148,6 +148,7 @@ return [
         "tracking_attendances.corrections.store" => "update",
         "tracking_attendances.corrections.review" => "update",
         "tracking_attendances.export" => "export",
+        "tracking_attendances.public-access" => "create",
         "recipes.waste-records.store" => "operate",
         "purchases.returns.store" => "operate",
         "purchases.approve" => "operate",

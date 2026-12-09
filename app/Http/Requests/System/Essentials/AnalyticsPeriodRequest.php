@@ -15,7 +15,7 @@ abstract class AnalyticsPeriodRequest extends FormRequest {
 
         return [
             "from" => ["required", "date_format:Y-m-d"],
-            "to" => ["required", "date_format:Y-m-d", "after_or_equal:from"],
+            "to" => ["required", "date_format:Y-m-d", SystemFormLimits::rule("analyticsPeriod", "to", "afterOrEqual")],
             "branch_id" => ["nullable", "integer", "min:1"],
             "page" => ["sometimes", "integer", "min:1", "max:2147483647"],
         ];
@@ -30,12 +30,11 @@ abstract class AnalyticsPeriodRequest extends FormRequest {
 
     public function messages(): array {
 
-        $fields = EssentialsFormLimits::FORMS["analyticsPeriod"];
+        $messages = SystemFormLimits::messages("analyticsPeriod");
 
-        return SystemFormLimits::messages("analyticsPeriod") + [
-            "from.date_format" => "Ingresa una fecha válida.",
-            "to.date_format" => "Ingresa una fecha válida.",
-            "to.after_or_equal" => $fields["to"]["messages"]["afterOrEqual"],
+        return $messages + [
+            "from.date_format" => $messages["from.date"],
+            "to.date_format" => $messages["to.date"],
         ];
 
     }

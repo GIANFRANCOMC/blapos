@@ -127,7 +127,7 @@ class Item extends Model {
 
         return $this->belongsToMany(Category::class, "category_items", "item_id", "category_id")
             ->wherePivot("status", "active")
-            ->where("categories.status", "active")
+            ->active()
             ->orderBy("categories.name");
 
     }

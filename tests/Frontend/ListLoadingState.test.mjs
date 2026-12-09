@@ -4,10 +4,10 @@ import test from "node:test";
 import {parse} from "@babel/parser";
 import {emptyPagination, currentQueryRoute} from "../../resources/js/System/Helpers/ListState.js";
 import {emptyCursorPagination, cursorRequest, hasListCursor} from "../../resources/js/System/Helpers/CursorPagination.js";
-import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
+import {createLatestRequest, LatestListRequestMixin} from "../../resources/js/System/Helpers/LatestRequest.js";
 import {customerQueryError} from "../../resources/js/System/Pages/Customers/customers/customerDirectory.js";
 import {customerHistoryError, customerHistoryIdentity} from "../../resources/js/System/Pages/Customers/customers/customerHistory.js";
-import {fetchCatalogPage, catalogQueryError} from "../../resources/js/System/Components/Catalogs/catalogDirectory.js";
+import {fetchCatalogPage, catalogQueryError, loadCatalogEntityPage} from "../../resources/js/System/Components/Catalogs/catalogDirectory.js";
 
 const root = "resources/js/System/Pages/";
 const read = file => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
@@ -62,7 +62,7 @@ const lists = [
 
 // The legacy and cursor APIs coexist. These fixtures follow the actual endpoint mode,
 // while every scenario keeps exercising clearing, navigation and failed requests.
-const isCursorList = (path, argType) => argType !== "array" && (argType?.includes("Cursor") || read(root + path).includes("emptyCursorPagination"));
+const isCursorList = (path, argType) => argType !== "array" && (argType?.includes("Cursor") || /emptyCursorPagination|loadEntityCursorPage|CreditAccountListMixin/.test(read(root + path)));
 const isFlatCursor = (path, name) => ["listEntity", "listRecipes", "listRoles", "listPurchases", "listSuppliers", "listQuotations", "listDeliveries"].includes(name) || path.endsWith("inventoryState.js");
 const navigationArg = (argType, url) => argType === "object" ? {url} : url;
 
@@ -81,7 +81,7 @@ for(const [path, name, recordsPath, loadingPath, argType] of lists.filter(([path
         const requests = [];
         const Requests = {emptyPagination, get: options => {const pending = deferred(); requests.push({...options, ...pending}); return pending.promise;}};
         const run = method(root + path, name, {Requests, emptyCursorPagination, cursorRequest, hasListCursor, createLatestRequest,
-            inventoryPage: (type, link, filters) => cursorRequest("/list", link, {...filters, pagination: "cursor", per_page: 10}), fetchCatalogPage: catalogTransport(Requests), catalogQueryError, MODULE: {perPage: 10, config: {perPage: 10}}, CONFIG: {routes: {list: "/list"}}, window: {location: {origin: "https://example.test"}}, Alerts: {tooltips: noop}});
+            inventoryPage: (type, link, filters) => cursorRequest("/list", link, {...filters, pagination: "cursor", per_page: 10}), fetchCatalogPage: catalogTransport(Requests), loadCatalogEntityPage: (view, options) => loadCatalogEntityPage(view, {...options, requestPage: catalogTransport(Requests)}), catalogQueryError, MODULE: {perPage: 10, config: {perPage: 10}}, CONFIG: {routes: {list: "/list"}}, window: {location: {origin: "https://example.test"}}, Alerts: {tooltips: noop}});
         const context = contextFor(loadingPath, argType);
         const first = run.call(context);
         const second = run.call(context);
@@ -109,7 +109,7 @@ function contextFor(loadingPath, argType) {
     const context = {
         entity: "entity", entityList, lists: {entity: entityList},
         entityListRequest: createLatestRequest(),
-        beginEntityListRequest() {return this.entityListRequest.start();},
+        ...LatestListRequestMixin.methods,
         MODULE: {config: {perPage: 10}}, config: {routes, entity: {routes}}, routes,
         sessionConfig: {routes}, movementConfig: {routes}, summaryConfig: {routes}, summary: {}, routeActions: {store: "/list", consult: "/list", seriesAudit: "/list"},
         filters: {word: "producto", warehouse: {code: 1}, productSearch: "producto"},
@@ -120,7 +120,7 @@ function contextFor(loadingPath, argType) {
         listRequest: createLatestRequest(), detailRequest: createLatestRequest(),
         loadErrors: {registers: false, sessions: false, movements: false, summary: false},
         selectedResourceCode: "automatic",
-        baseFilters: () => ({}), requestFilters: () => ({}), getListFilters: () => ({}), purchaseListFilters: () => ({}), currentStockAdvancedFilters: () => ({}), currentReportFilters: () => ({}), resourceRoute: () => "/list",
+        baseFilters: () => ({}), requestFilters: () => ({}), getListFilters: () => ({}), listFilters: () => ({}), purchaseListFilters: () => ({}), currentStockAdvancedFilters: () => ({}), currentReportFilters: () => ({}), resourceRoute: () => "/list",
         isDefined: value => value != null && (typeof value !== "object" || !("value" in value) || value.value != null),
         $nextTick: async () => {}, initChart: noop, notify: noop
     };
@@ -159,6 +159,55 @@ test("los filtros actuales sustituyen los incluidos en un enlace anterior, inclu
     assert.equal(currentQueryRoute("/list", {word: "nuevo"}), "/list");
 });
 
+test("Asistencia del personal muestra el resumen del último colaborador consultado", async () => {
+    const requests = [];
+    const Requests = {
+        valid: ({result}) => Boolean(result?.bool && result.data?.bool),
+        get: options => {
+            const reply = deferred();
+            requests.push({...options, ...reply});
+            return reply.promise;
+        }
+    };
+    const path = root + "Organizations/user_attendances/main.vue";
+    const load = method(path, "getSummary", {Requests, createLatestRequest});
+    const context = {config: {routes: {weekly: "/weekly"}}, appliedFilters: {user: {id: 1}, branch: {id: 4}, weekStart: "2026-12-07"}};
+    const first = load.call(context);
+    context.appliedFilters.user = {id: 2};
+    const second = load.call(context);
+    assert.equal(requests[0].signal.aborted, true);
+    assert.deepEqual(requests[1].data, {user_id: 2, branch_id: 4, week_start: "2026-12-07"});
+    requests[0].resolve({bool: true, data: {bool: true, summary: {total_hours: 4}}});
+    await first;
+    assert.equal(context.summary, null);
+    assert.equal(context.summaryLoading, true);
+    requests[1].resolve({bool: true, data: {bool: true, summary: {total_hours: 8}}});
+    await second;
+    assert.equal(context.summary.total_hours, 8);
+    assert.equal(context.summaryLoading, false);
+});
+
+test("la nómina usa los filtros aplicados y el orden, sin llevar el cursor al CSV", async () => {
+    const path = root + "Organizations/user_attendances/main.vue";
+    const context = {
+        actions: {export: true},
+        config: {routes: {export: "/user_attendances/export"}},
+        appliedFilters: {user: {id: 2}, branch: {id: 4}, weekStart: "2026-12-07"},
+        filters: {user: {id: 42}},
+        sortDirection: "asc",
+        listHasCursor: true,
+        listFilters: method(path, "listFilters", {})
+    };
+    // The extraction helper wraps methods in async functions, so test its returned value independently.
+    const data = await context.listFilters();
+    context.listFilters = () => data;
+    let exported;
+    const download = method(path, "exportPayroll", {Requests: {downloadExport: options => {exported = options;}}});
+    await download.call(context);
+    assert.equal(exported.format, "CSV");
+    assert.deepEqual(exported.data, {user_id: 2, branch_id: 4, date_from: "2026-12-07", sort_direction: "asc"});
+});
+
 for(const [path, name, recordsPath, loadingPath, argType] of lists) {
     test(`${path}: ${name} limpia antes de buscar o paginar y permanece vacío si falla`, async () => {
         const isCursor = isCursorList(path, argType);
@@ -168,9 +217,11 @@ for(const [path, name, recordsPath, loadingPath, argType] of lists) {
             emptyPagination, config: () => "/list", valid: ({result}) => Boolean(result?.bool && result?.data?.bool),
             get: ({route}) => { calls++; assert.equal(typeof route, "string", "la ruta debe ser texto, incluso al paginar"); return request.promise; }
         };
-        const run = method(root + path, name, {
+        const methodPath = name === "loadAccounts" ? "Finance/CreditAccountListMixin.js" : path;
+        const run = method(root + methodPath, name, {
             Requests, emptyCursorPagination, cursorRequest, hasListCursor, createLatestRequest,
-            inventoryPage: (type, link, filters) => cursorRequest("/list", link, {...filters, pagination: "cursor", per_page: 10}), fetchCatalogPage: catalogTransport(Requests), catalogQueryError, Utils: {cloneJson: structuredClone}, Alerts: {tooltips: noop, loading: noop, close: noop, swals: noop, generateAlert: noop},
+            emptySummary: () => ({accounts: 0, overdue_accounts: 0, amounts: []}),
+            inventoryPage: (type, link, filters) => cursorRequest("/list", link, {...filters, pagination: "cursor", per_page: 10}), fetchCatalogPage: catalogTransport(Requests), loadCatalogEntityPage: (view, options) => loadCatalogEntityPage(view, {...options, requestPage: catalogTransport(Requests)}), catalogQueryError, Utils: {cloneJson: structuredClone}, Alerts: {tooltips: noop, loading: noop, close: noop, swals: noop, generateAlert: noop},
             fetchCustomerPage: async ({route, filters, perPage}, signal) => {
                 calls++;
                 assert.equal(typeof route, "string", "la ruta debe ser texto, incluso al paginar");
@@ -248,7 +299,7 @@ for(const [path, name, recordsPath, loadingPath, argType] of lists) {
             const result = valueAt(context, recordsPath);
             assert.deepEqual(argType === "array" ? result : result.data, [], "descarta la respuesta al abandonar la página");
         }
-        if(isCursor && (["customerCursor", "catalogCursor"].includes(argType) || read(root + path).includes("beginEntityListRequest")) && !path.startsWith("Customers/tracking_")) {
+        if(isCursor && (["customerCursor", "catalogCursor"].includes(argType) || /beginEntityListRequest|loadEntityCursorPage|runLatestEntityListRequest/.test(read(root + path))) && !path.startsWith("Customers/tracking_")) {
             const context = contextFor(loadingPath, argType);
             const first = deferred();
             const second = deferred();

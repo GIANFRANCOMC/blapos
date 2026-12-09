@@ -9,6 +9,9 @@ Route::get("", [TrackingAttendanceController::class, "index"])->name("$entity.in
 Route::get("/initParams", [TrackingAttendanceController::class, "initParams"])->name("$entity.initParams");
 Route::get("/list", [TrackingAttendanceController::class, "list"])->name("$entity.list");
 Route::get("/export", [TrackingAttendanceController::class, "export"])->name("$entity.export");
+Route::get("/public-access/{branchId}", [TrackingAttendanceController::class, "publicAccess"])
+    ->whereNumber("branchId")
+    ->name("$entity.public-access");
 Route::post("", [TrackingAttendanceController::class, "store"])->name("$entity.store");
 Route::patch("/{id}", [TrackingAttendanceController::class, "update"])->name("$entity.update");
 Route::patch("/cancel/{id}", [TrackingAttendanceController::class, "cancel"])->name("$entity.cancel");

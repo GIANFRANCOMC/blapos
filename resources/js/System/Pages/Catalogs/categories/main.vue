@@ -99,7 +99,7 @@ import CatalogImageLinks from "@System/Components/Catalogs/CatalogImageLinks.vue
 import {catalogImagesChanged, normalizeCatalogImageUrls, validateCatalogImageUrls} from "@/Shared/catalogImages.js";
 import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
 import {emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
-import {fetchCatalogPage, catalogQueryError, hasCatalogCursor} from "@System/Components/Catalogs/catalogDirectory.js";
+import {hasCatalogCursor, loadCatalogEntityPage} from "@System/Components/Catalogs/catalogDirectory.js";
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
@@ -291,27 +291,8 @@ export default {
             finally { this.loadingValidation = false; }
         },
         // List
-        async listEntity(params = null) {
-            const list = this.entityList;
-            const ticket = this.beginEntityListRequest();
-            list.appliedFilters ??= {...list.filters};
-            this.listRequestLink = typeof params === "object" ? params?.url || null : params || null;
-            list.extras.loading = true;
-            this.listFailed = false;
-            this.listError = "";
-            list.records = emptyCursorPagination();
-            try {
-                const page = await fetchCatalogPage({route: list.extras.route, link: this.listRequestLink, filters: this.getListFilters(), perPage: this.MODULE.config.perPage}, ticket.signal);
-                if(ticket.current()) list.records = page;
-            }catch(error) {
-                if(!ticket.current()) return;
-                this.listFailed = true;
-                this.listError = catalogQueryError(error);
-            }finally {
-                if(!ticket.current()) return;
-                list.extras.loading = false;
-                this.entityListRequest.finish(ticket);
-            }
+        listEntity(link = null) {
+            return loadCatalogEntityPage(this, {link, perPage: this.MODULE.config.perPage});
         },
         async resetListCursor() {
             await this.listEntity();

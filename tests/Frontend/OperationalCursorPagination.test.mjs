@@ -4,7 +4,7 @@ import test from "node:test";
 import {parse} from "@babel/parser";
 import {parse as parseSfc, compileScript, compileTemplate} from "@vue/compiler-sfc";
 import {cursorRequest, emptyCursorPagination} from "../../resources/js/System/Helpers/CursorPagination.js";
-import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
+import {createLatestRequest, LatestListRequestMixin} from "../../resources/js/System/Helpers/LatestRequest.js";
 
 const root = "resources/js/System/Pages/";
 const read = file => readFileSync(new URL(`../../${root}${file}`, import.meta.url), "utf8");
@@ -30,7 +30,8 @@ const deferred = () => {
 };
 
 function methods(file, dependencies) {
-    const script = read(file).match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
+    const source = read(file);
+    const script = file.endsWith(".vue") ? source.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1] : source;
     const component = parse(script, {sourceType: "module"}).program.body.find(node => node.type === "ExportDefaultDeclaration").declaration;
     const nodes = component.properties.find(node => node.key?.name === "methods").value.properties;
     return Object.fromEntries(nodes.filter(node => node.type === "ObjectMethod").map(node => {
@@ -39,6 +40,14 @@ function methods(file, dependencies) {
         const method = new Function(...Object.keys(dependencies), `return ${node.async ? "async " : ""}function(${parameters}) ${body}`)(...Object.values(dependencies));
         return [node.key.name, method];
     }));
+}
+
+function listMethods(file, get) {
+    if(file.startsWith("Finance/accounts_")) {
+        assert.match(read(file), /mixins: \[CreditAccountListMixin,/);
+        return methods("Finance/CreditAccountListMixin.js", {Requests: {get}, cursorRequest, emptyCursorPagination, emptySummary: () => ({accounts: 0, overdue_accounts: 0, amounts: []})});
+    }
+    return methods(file, {Requests: {get}, cursorRequest, emptyCursorPagination, Utils: {cloneJson: structuredClone}});
 }
 
 function fixture(file, loadingPath, get) {
@@ -53,10 +62,11 @@ function fixture(file, loadingPath, get) {
         loading: loadingPath.includes(".") && loadingPath.startsWith("loading.") ? {list: false} : false,
         sortDirection: "asc", sessionOrder: "asc", activeMode: "list", selectedBranch: {id: 3}, selectedStatus: {code: "pending"},
         sessionsRequestSequence: 0, word: "aplicado", appliedWord: "aplicado", cursorListLink: null,
-        entityListRequest: createLatestRequest(), beginEntityListRequest() { return this.entityListRequest.start(); },
+        entityListRequest: createLatestRequest(), ...LatestListRequestMixin.methods,
+        sortOptions: [{code: "asc"}, {code: "desc"}, {code: "priority"}],
         $refs: {cursorQuery: {focus: () => {context.focusCount++;}}}, focusCount: 0
     };
-    const actual = methods(file, {Requests: {get}, cursorRequest, emptyCursorPagination, Utils: {cloneJson: structuredClone}});
+    const actual = listMethods(file, get);
     for(const [name, method] of Object.entries(actual)) context[name] = method.bind(context);
     return context;
 }
@@ -117,7 +127,7 @@ for(const [file, load, recordsPath, loadingPath, objectArg, nested] of modules) 
 
         const pending = deferred();
         result = response(nested, 3);
-        context[load] = async (...args) => {await pending.promise; return methods(file, {Requests: {get: async options => {requests.push(options); return result;}}, cursorRequest, emptyCursorPagination, Utils: {cloneJson: structuredClone}})[load].apply(context, args);};
+        context[load] = async (...args) => {await pending.promise; return listMethods(file, async options => {requests.push(options); return result;})[load].apply(context, args);};
         const reset = context.resetListCursor();
         assert.equal(context.focusCount, 1, "espera la recarga antes de enfocar");
         pending.resolve(); await reset;

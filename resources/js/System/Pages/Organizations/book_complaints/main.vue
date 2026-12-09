@@ -350,7 +350,6 @@
 
 <script>
 import {systemFieldAttrs, systemFormLimitErrors, systemFormRules} from "@System/Helpers/SystemFormLimits.js";
-import {cursorRequest, emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
@@ -566,43 +565,7 @@ export default {
         },
         // List
         async listEntity(params = null) {
-            const ticket = this.beginEntityListRequest();
-
-            const entityList   = this.lists[this.entity];
-            const filters      = (entityList.appliedFilters ??= {...entityList.filters});
-            const filterData   = {pagination: "cursor", per_page: 10, filter_by: filters.filter_by?.code, word: filters.word, sort_direction: this.sortDirection};
-
-            entityList.extras.loading = true;
-            entityList.extras.loadFailed = false;
-            this.entityList.records = emptyCursorPagination();
-
-            try {
-
-                const url = this.isDefined(params) && typeof params === "object" ? params.url : params;
-
-                const request = cursorRequest(entityList.extras.route, url, filterData);
-                entityList.extras.hasCursor = Boolean(request.data.cursor);
-
-                const response = await Requests.get({...request, signal: ticket.signal});
-                if(!ticket.current()) return;
-                entityList.extras.loadFailed = !response?.bool;
-
-                entityList.records = response?.bool ? (response.data || emptyCursorPagination()) : emptyCursorPagination();
-
-            }catch(error) {
-                if(!ticket.current()) return;
-
-                entityList.extras.loadFailed = true;
-                entityList.records = emptyCursorPagination();
-
-            }finally {
-                if(!ticket.current()) return;
-
-                entityList.extras.loading = false;
-
-                this.entityListRequest.finish(ticket);
-            }
-
+            return this.loadEntityCursorPage(params, Requests.get);
         },
         changeSort(direction) {
             if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;

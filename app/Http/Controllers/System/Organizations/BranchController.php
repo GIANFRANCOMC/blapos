@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\System\Organizations;
 
-use App\Services\System\Pagination\{SystemListPagination};
-
 use App\Helpers\System\{Utilities};
+
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Organizations\Branches\{StoreBranchRequest, UpdateBranchRequest};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
+use App\Services\System\Customers\Tracking\{PublicAttendanceLinkService};
 use App\Services\System\Organizations\Branches\{BranchCashRegisterService, BranchConfigService, BranchRestaurantLayoutService, BranchService, SerieService};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
-use App\Services\System\Tenancy\{TenantCompanyContext};
+use App\Services\System\Pagination\{SystemListPagination};
 use Illuminate\Http\{JsonResponse, Request};
-use Illuminate\Support\Facades\{URL};
 
 class BranchController extends BaseController {
 
@@ -191,32 +190,21 @@ class BranchController extends BaseController {
 
     public function publicAttendanceLink(Request $request, int $id): JsonResponse {
 
-        $branch = BranchService::findByIdInTenant($id, ["active"]);
+        $link = PublicAttendanceLinkService::create(
+            $this->getAuthUser(),
+            $id,
+            (int) $request->input("expires_in_minutes", PublicAttendanceLinkService::DEFAULT_MINUTES)
+        );
 
-        if(!$branch) {
+        if($link === null) {
 
             return $this->notFoundResponse();
 
         }
 
-        $minutes = max(5, min((int) $request->input("expires_in_minutes", 1440), 10080));
-
-        $expiresAt = now()->addMinutes($minutes);
-        $url = URL::temporarySignedRoute(
-            "guest.tracking_attendances.signed",
-            $expiresAt,
-            [
-                "company_slug" => app(TenantCompanyContext::class)->get()->slug,
-                "branch" => $branch->id,
-            ]
-        );
-
         return response()->json([
             "bool" => true,
-            "data" => [
-                "url" => $url,
-                "expires_at" => $expiresAt->toIso8601String(),
-            ],
+            "data" => $link,
         ]);
 
     }

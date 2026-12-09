@@ -109,6 +109,7 @@ import api, {errorMessage} from "../api";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
 import PlatformFormField from "../components/PlatformFormField.vue";
 import {platformFieldProps, platformProjection, platformServerErrors, platformValidation, platformValidationDialog} from "../formValidation.js";
+import {tenantStatusLabel, tenantStatusLabels} from "../tenantStatus.js";
 
 const emptyAnnouncement = () => ({title: "", message: "", severity: "info", starts_at: "", ends_at: "", dismissible: true});
 
@@ -121,7 +122,7 @@ export default {
         return {tenant: null, modules: [], announcements: [], enabledModuleIds: [], statusForm: "active", statusReason: "", showStatusModal: false, announcementForm: emptyAnnouncement(), loading: true, loadingStatus: false, savingStatus: false, savingModules: false, publishing: false, updatingAnnouncementId: null, formErrors: {}};
     },
     computed: {
-        statusLabels() { return {active: "Activo", inactive: "Inactivo", suspended: "Suspendido", provisioning: "En preparación", provisioning_failed: "Preparación fallida", maintenance: "Mantenimiento"}; },
+        statusLabels() { return tenantStatusLabels; },
         severityLabels() { return {info: "Información", success: "Éxito", warning: "Advertencia", danger: "Importante"}; },
         statusOptions() { return this.validation?.tenantStatus?.fields?.status?.allowedValues ?? []; },
         severityOptions() { return this.validation?.announcement?.fields?.severity?.allowedValues ?? []; },
@@ -164,7 +165,7 @@ export default {
         isEnabled(id) { return this.enabledModuleIds.includes(Number(id)); },
         uniqueModules(modules) { return [...new Map(modules.map(module => [Number(module.id), module])).values()]; },
         toggleModule(id) { const value = Number(id); this.enabledModuleIds = this.isEnabled(value) ? this.enabledModuleIds.filter(current => current !== value) : [...this.enabledModuleIds, value]; },
-        statusLabel(status) { return this.statusLabels[status] || status; },
+        statusLabel: tenantStatusLabel,
         async openStatusModal() {
             if(this.loadingStatus) return;
             this.loadingStatus = true;

@@ -14,6 +14,7 @@ Administra ítems `service`: se venden, no descuentan stock y pueden medirse den
 - `price_includes_tax` define si el precio ya contiene IGV.
 - `igv_exempt` define si el servicio está exonerado de IGV. Cuando está activo, no se calcula IGV para ese detalle y `price_includes_tax` queda desactivado.
 - Moneda, categoría y código interno se validan por empresa.
+- Servicios y Planes de membresía comparten los límites de precios, la validación de cupos y las reglas de persistencia de publicación, IGV y disponibilidad. El formulario de Servicios conserva la comisión histórica y su duración estimada. [Planes de membresía](13_catalog_subscriptions.md).
 - Crear o editar invalida las configuraciones dependientes de ventas y catálogo.
 
 ## Interfaz

@@ -5,6 +5,7 @@ import {formatValidationDetail, getValidationIssues} from "../../resources/js/Sh
 
 globalThis.window = {location: new URL("http://app.blapos.test")};
 const {platformProjection, platformValidation, platformServerErrors, platformLabels, passwordHelp} = await import("../../resources/js/Platform/formValidation.js");
+const {initializePlatformLoginValidation} = await import("../../resources/js/Platform/loginValidation.js");
 
 const text = (maxLength, required = true, extra = {}) => ({
     type: "string", maxLength, required, nullable: !required, lengthUnit: "codePoint",
@@ -44,6 +45,32 @@ test("la confirmación se vuelve obligatoria sólo cuando existe la nueva contra
     assert.deepEqual(platformValidation(contract, "profile", values).errors.password_confirmation, ["Completa este dato."]);
     assert.deepEqual(platformValidation(contract, "profile", {...values, password_confirmation: "Diferente@123"}).errors.password_confirmation, ["Las contraseñas deben coincidir."]);
     assert.equal(values.current_password, "Clave actual");
+});
+
+test("el acceso aplica el límite publicado al terminar de componer y conserva el texto fuera de la selección", () => {
+    const events = new Map();
+    const input = {
+        value: "ABZ", selectionStart: 1, selectionEnd: 2,
+        addEventListener(name, handler) { events.set(name, handler); },
+        removeAttribute(name) { assert.equal(name, "maxlength"); },
+        setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; }
+    };
+    const contract = {version: 1, fields: {email: text(190), password: text(3, true, {trim: false})}};
+    const form = {
+        dataset: {validation: JSON.stringify(contract)},
+        elements: {namedItem: name => name === "password" ? input : {...input, addEventListener() {}}},
+        addEventListener() {}
+    };
+
+    initializePlatformLoginValidation(form);
+    assert.equal(form.noValidate, true);
+    events.get("compositionstart")({});
+    input.value = "A😀😃Z";
+    events.get("input")({isComposing: true});
+    assert.equal(input.value, "A😀😃Z");
+    events.get("compositionend")({});
+    assert.equal(input.value, "A😀Z");
+    assert.equal(input.selectionStart, "A😀".length);
 });
 
 test("el intervalo y la comparación de fechas proyectan tanto atributos como errores", () => {

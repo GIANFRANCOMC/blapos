@@ -401,16 +401,10 @@
                                     placeholder="Método"
                                     @update:modelValue="syncPaymentVariant(payment)">
                                     <template #selected-option="{ label, data }">
-                                        <span class="fg-payment-select-option">
-                                            <img v-if="paymentAssetUrl(data)" :src="paymentAssetUrl(data)" alt="" class="fg-payment-select-option__image">
-                                            <span>{{ label }}</span>
-                                        </span>
+                                        <PaymentSelectOption :label="label" :record="data"/>
                                     </template>
                                     <template #option="{ label, data }">
-                                        <span class="fg-payment-select-option">
-                                            <img v-if="paymentAssetUrl(data)" :src="paymentAssetUrl(data)" alt="" class="fg-payment-select-option__image">
-                                            <span>{{ label }}</span>
-                                        </span>
+                                        <PaymentSelectOption :label="label" :record="data"/>
                                     </template>
                                 </FgSelect>
                                 <FgSelect
@@ -423,16 +417,10 @@
                                     :searchable="true"
                                     placeholder="Variante">
                                     <template #selected-option="{ label, data }">
-                                        <span class="fg-payment-select-option">
-                                            <img v-if="paymentAssetUrl(data)" :src="paymentAssetUrl(data)" alt="" class="fg-payment-select-option__image">
-                                            <span>{{ label }}</span>
-                                        </span>
+                                        <PaymentSelectOption :label="label" :record="data"/>
                                     </template>
                                     <template #option="{ label, data }">
-                                        <span class="fg-payment-select-option">
-                                            <img v-if="paymentAssetUrl(data)" :src="paymentAssetUrl(data)" alt="" class="fg-payment-select-option__image">
-                                            <span>{{ label }}</span>
-                                        </span>
+                                        <PaymentSelectOption :label="label" :record="data"/>
                                     </template>
                                 </FgSelect>
                                 <InputNumber
@@ -499,6 +487,7 @@
 
 <script>
 import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {paymentVariantOptions, syncPaymentVariant, paymentRequiresReference} from "@System/Helpers/CommercialPayments.js";
 import {navbarItem} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
@@ -510,6 +499,7 @@ import {requestCustomerValidation} from "@System/Components/Customers/customerVa
 import InputNumber from "@System/Components/InputNumber.vue";
 import InputText from "@System/Components/InputText.vue";
 import ProductIdentity from "@System/Components/Generics/ProductIdentity.vue";
+import PaymentSelectOption from "@System/Components/Generics/PaymentSelectOption.vue";
 import CatalogImageGallery from "@System/Components/Catalogs/CatalogImageGallery.vue";
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
 import SearchButton from "@/Shared/SearchButton.vue";
@@ -522,6 +512,7 @@ export default {
         CatalogImageGallery,
         ProductIdentity,
         PosProductCard,
+        PaymentSelectOption,
         SearchInput,
         SearchButton,
         AddCustomer,
@@ -1004,48 +995,14 @@ export default {
                 return method.is_default || code.includes("cash") || name.includes("efectivo");
             }) || this.paymentMethodOptions[0] || null;
         },
-        paymentAssetUrl(record) {
-
-            const path = record?.image_path || record?.data?.image_path;
-
-            if(!path) return "";
-
-            if(/^https?:\/\//i.test(path) || path.startsWith("/")) return path;
-
-            return `/${path}`;
-
-        },
         paymentVariantOptions(payment) {
-
-            const method = payment?.method?.data || payment?.method || {};
-            const variants = method.supports_variants ? (method.variants || []) : [];
-
-            return variants
-                .filter(variant => variant.status !== "inactive")
-                .map(variant => ({
-                    code: variant.id,
-                    label: variant.name,
-                    data: variant
-                }));
-
+            return paymentVariantOptions(payment, true);
         },
         syncPaymentVariant(payment) {
-
-            if(!payment) return;
-
-            const options = this.paymentVariantOptions(payment);
-
-            if(options.length === 0) {
-                payment.variant = null;
-                return;
-            }
-
-            const current = options.find(option => Number(option.code) === Number(payment.variant?.code));
-            payment.variant = current || options.find(option => option.data?.is_default) || options[0];
-
+            syncPaymentVariant(payment, true);
         },
         paymentRequiresReference(payment) {
-            return Boolean(payment?.variant?.data?.requires_reference ?? payment?.method?.data?.requires_reference ?? payment?.method?.requires_reference);
+            return paymentRequiresReference(payment, true);
         },
         paymentReference(payment) {
             const reference = String(payment.reference || "").trim();

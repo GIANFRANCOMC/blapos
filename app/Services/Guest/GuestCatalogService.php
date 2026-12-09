@@ -34,14 +34,23 @@ final class GuestCatalogService {
             ->with(["currency", "categories"])
             ->orderByDesc("type")
             ->orderBy("name")
-            ->get();
+            ->get()
+            ->each(function(Item $item): void {
+
+                if(!$item->see_my_web_price) {
+
+                    unset($item->price, $item->min_price, $item->max_price, $item->currency);
+
+                }
+
+            });
 
     }
 
     public static function publicCategories(): Collection {
 
         return Category::query()
-            ->where("status", "active")
+            ->active()
             ->orderBy("name")
             ->get();
 

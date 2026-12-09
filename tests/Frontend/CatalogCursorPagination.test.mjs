@@ -7,8 +7,8 @@ import {compile} from '@vue/compiler-dom';
 import * as Vue from 'vue';
 import {renderToString} from 'vue/server-renderer';
 import {emptyCursorPagination} from '../../resources/js/System/Helpers/CursorPagination.js';
-import {createLatestRequest} from '../../resources/js/System/Helpers/LatestRequest.js';
-import {fetchCatalogPage,catalogQueryError,hasCatalogCursor} from '../../resources/js/System/Components/Catalogs/catalogDirectory.js';
+import {createLatestRequest,LatestListRequestMixin} from '../../resources/js/System/Helpers/LatestRequest.js';
+import {fetchCatalogPage,catalogQueryError,hasCatalogCursor,loadCatalogEntityPage} from '../../resources/js/System/Components/Catalogs/catalogDirectory.js';
 import {ALL_CATALOG_STATUSES} from '../../resources/js/System/Components/Catalogs/catalogFilterOptions.js';
 import {catalogColumns} from '../../resources/js/System/Components/Catalogs/catalogColumns.js';
 
@@ -26,16 +26,19 @@ function moduleScenario(entity,transport){
     const list={filters:{filter_by:null,word:''},appliedFilters:null,extras:{loading:false,route:`/${entity}/list`},records:emptyCursorPagination()};
     const states=[{code:'active',label:'Activo'},{code:'inactive',label:'Inactivo'}];
     const control=createLatestRequest();
+    const requestPage=(options,signal)=>fetchCatalogPage(options,signal,{get:async(route,config)=>{calls.push({route,...config});return transport?transport(route,config):{data:page()};}});
     Object.assign(dependencies,{
         emptyCursorPagination,ALL_CATALOG_STATUSES,catalogQueryError,hasCatalogCursor,
         Forms:{initFormData:structuredClone},Utils:{cloneJson:structuredClone,isDefined:({value})=>value!=null},
         Requests:{config:()=>({routes:{list:`/${entity}/list`}})},
-        fetchCatalogPage:(options,signal)=>fetchCatalogPage(options,signal,{get:async(route,config)=>{calls.push({route,...config});return transport?transport(route,config):{data:page()};}}),
+        fetchCatalogPage:requestPage,
+        loadCatalogEntityPage:(view,options)=>loadCatalogEntityPage(view,{...options,requestPage}),
         downloadCatalogList:async options=>exports.push(options),
         initCrudModule:()=>({lists:{[entity]:list},forms:{[entity]:{createUpdate:{data:{},errors:{}}}},options:{statuses:states},config:{entity:{routes:{export:`/${entity}/export`}}}})
     });
     const component=new Function(...Object.keys(dependencies),script.replace(/^import .*;\s*$/gm,'').replace('export default','return'))(...Object.values(dependencies));
-    const vm={...component.data(),initialLoading:false,entityListRequest:control,beginEntityListRequest:()=>control.start()};
+    const vm={...component.data(),initialLoading:false,entityListRequest:control,beginEntityListRequest:()=>control.start(),
+        runLatestEntityListRequest:LatestListRequestMixin.methods.runLatestEntityListRequest};
     if(entity==='recipes')vm.statuses=states;
     for(const[name,getter]of Object.entries(component.computed))Object.defineProperty(vm,name,typeof getter==='function'?{get:()=>getter.call(vm)}:{get:()=>getter.get.call(vm),set:value=>getter.set.call(vm,value)});
     for(const[name,method]of Object.entries(component.methods))if(typeof method==='function')vm[name]=method.bind(vm);

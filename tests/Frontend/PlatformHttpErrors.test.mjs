@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import test from "node:test";
+import {parse} from "@babel/parser";
+import {parse as parseSfc} from "@vue/compiler-sfc";
+import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
 import {
     centralErrorContext, emptyErrorFilters, normalizeErrorFilters, errorLocationState, errorLocationUrl,
-    resolvePlatformPage, createLatestRequest, ensureErrorResponse, isExpiredPlatformSession,
+    resolvePlatformPage, ensureErrorResponse, isExpiredPlatformSession,
     errorQueryMessage, errorReferenceFrom, formatErrorDate, copyErrorReference
 } from "../../resources/js/Platform/httpErrors.js";
 
@@ -12,6 +16,16 @@ const errorUuid = "ce18e8da-5305-4a88-920a-c61d0e22b512";
 const row = {uuid: errorUuid, status: 500, occurred_at: "2026-12-01T17:00:00.123456Z", method: "GET", route_name: "sales.index", route_template: "sales"};
 const list = context => ({data: [row], context, meta: {next_cursor: "opaque-next", previous_cursor: null, per_page: 25, has_more: true, timezone: "America/Lima"}});
 const response = data => ({data, headers: {"content-type": "application/json"}});
+
+function loadPageWith(api) {
+    const source = readFileSync(new URL("../../resources/js/Platform/pages/HttpErrorIndex.vue", import.meta.url), "utf8");
+    const script = parseSfc(source).descriptor.script.content;
+    const component = parse(script, {sourceType: "module"}).program.body.find(node => node.type === "ExportDefaultDeclaration").declaration;
+    const method = component.properties.find(node => node.key?.name === "methods").value.properties.find(node => node.key?.name === "loadPage");
+    return new Function("api", "emptyMeta", "ensureErrorResponse", "isExpiredPlatformSession", "errorQueryMessage", "errorReferenceFrom", "platformServerErrors",
+        `return async function(cursor = null, remember = true) ${script.slice(method.body.start, method.body.end)}`)(api,
+        () => ({timezone: "America/Lima", previous_cursor: null, next_cursor: null}), ensureErrorResponse, isExpiredPlatformSession, errorQueryMessage, errorReferenceFrom, () => ({}));
+}
 
 test("navegar entre lista, detalle y errores usa el pathname sin restaurar un tenant inicial obsoleto", () => {
     const routes = {tenants: "https://platform.blapos.test/tenants", httpErrors: "https://platform.blapos.test/httpErrors"};
@@ -80,11 +94,35 @@ test("cambiar de origen o desmontar invalida cualquier respuesta anterior", () =
     const first = request.start();
     const second = request.start();
     assert.equal(first.signal.aborted, true);
-    assert.equal(first.isCurrent(), false);
-    assert.equal(second.isCurrent(), true);
+    assert.equal(first.current(), false);
+    assert.equal(second.current(), true);
     request.cancel();
     assert.equal(second.signal.aborted, true);
-    assert.equal(second.isCurrent(), false);
+    assert.equal(second.current(), false);
+});
+
+test("una consulta anterior no cambia los resultados ni el indicador del nuevo origen", async () => {
+    const requests = [];
+    const fixture = {context: tenantA, appliedFilters: {code: "500"}, endpoint: "/api/tenants/a/httpErrors", pageRequest: createLatestRequest()};
+    const loadPage = loadPageWith({get: (url, options) => new Promise(resolve => requests.push({url, ...options, resolve}))});
+    const previous = loadPage.call(fixture, "previous", false);
+    fixture.context = tenantB;
+    fixture.endpoint = "/api/tenants/b/httpErrors";
+    const current = loadPage.call(fixture, null, false);
+    assert.equal(requests[0].signal.aborted, true);
+    assert.deepEqual(requests[1].params, {code: "500", cursor: undefined});
+
+    requests[0].resolve(response(list(tenantA)));
+    await previous;
+    assert.deepEqual(fixture.rows, []);
+    assert.equal(fixture.context, tenantB);
+    assert.equal(fixture.loading, true);
+
+    requests[1].resolve(response(list(tenantB)));
+    await current;
+    assert.deepEqual(fixture.rows, [row]);
+    assert.equal(fixture.meta.next_cursor, "opaque-next");
+    assert.equal(fixture.loading, false);
 });
 
 test("una lista vacía válida sigue siendo distinguible de un payload ausente o de otro contexto", () => {
@@ -93,6 +131,7 @@ test("una lista vacía válida sigue siendo distinguible de un payload ausente o
     assert.deepEqual(ensureErrorResponse(response(payload), "list", tenantA).data, []);
     assert.throws(() => ensureErrorResponse(response({}), "list", tenantA), {code: "PLATFORM_RESPONSE_INVALID"});
     assert.throws(() => ensureErrorResponse(response(list(tenantB)), "list", tenantA), {code: "PLATFORM_RESPONSE_INVALID"});
+    assert.throws(() => ensureErrorResponse(response(list({...tenantA, id: [tenantA.id]})), "list", tenantA), {code: "PLATFORM_RESPONSE_INVALID"});
     assert.throws(() => ensureErrorResponse(response({...list(tenantA), meta: {}}), "list", tenantA), {code: "PLATFORM_RESPONSE_INVALID"});
 });
 

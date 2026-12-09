@@ -155,6 +155,7 @@ import RecordListStateRow from "@System/Components/Generics/RecordListStateRow.v
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import {createLatestRequest} from "@System/Helpers/LatestRequest.js";
+import {tenantStatusLabel} from "../tenantStatus.js";
 
 const emptyForm = () => ({slug: "", commercial_name: "", legal_name: "", document_number: "", admin_name: "", admin_email: "", admin_password: "", admin_password_confirmation: ""});
 
@@ -176,9 +177,9 @@ export default {
                 {code: "active", label: "Activos"},
                 {code: "inactive", label: "Inactivos"},
                 {code: "suspended", label: "Suspendidos"},
-                {code: "maintenance", label: "Mantenimiento"},
-                {code: "provisioning", label: "En preparación"},
-                {code: "provisioning_failed", label: "Preparación fallida"}
+                {code: "maintenance", label: tenantStatusLabel("maintenance")},
+                {code: "provisioning", label: tenantStatusLabel("provisioning")},
+                {code: "provisioning_failed", label: tenantStatusLabel("provisioning_failed")}
             ],
             sortDirection: "asc",
             sortOptions: [{code: "asc", label: "Nombre A–Z"}, {code: "desc", label: "Nombre Z–A"}],
@@ -282,11 +283,15 @@ export default {
             return this.loadTenants(1);
         },
         selectStatus(status) { this.filters.status = this.filters.status === status && status !== "" ? "" : status; },
-        statusLabel(status) { return {active: "Activo", inactive: "Inactivo", suspended: "Suspendido", provisioning: "En preparación", provisioning_failed: "Preparación fallida", maintenance: "Mantenimiento"}[status] || status; },
+        statusLabel: tenantStatusLabel,
         openCreateModal() { this.provisionErrors = {}; this.showCreate = true; document.body.classList.add("platform-modal-open"); },
         closeCreateModal() { if(this.creating) return; this.showCreate = false; document.body.classList.remove("platform-modal-open"); },
         normalizeSlug(value) { this.form.slug = value.toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/-{2,}/g, "-"); },
         preventUnload(event) { event.preventDefault(); event.returnValue = ""; },
+        async findTenantBySlug(slug) {
+            const {data} = await api.get(this.apiBase, {params: {search: slug, per_page: 10}});
+            return (data.data || []).find(item => item.slug === slug);
+        },
         async refreshCreatingStatus(slug) {
 
             if(!this.creating || this.creatingStatusPending) return;
@@ -295,8 +300,7 @@ export default {
 
             try {
 
-                const {data} = await api.get(this.apiBase, {params: {search: slug, per_page: 10}});
-                const tenant = (data.data || []).find(item => item.slug === slug);
+                const tenant = await this.findTenantBySlug(slug);
 
                 if(tenant?.status === "provisioning") {
 
@@ -358,10 +362,7 @@ export default {
 
                 try {
 
-                    const {data} = await api.get(this.apiBase, {
-                        params: {search: slug, per_page: 10}
-                    });
-                    const tenant = (data.data || []).find(item => item.slug === slug);
+                    const tenant = await this.findTenantBySlug(slug);
 
                     if(tenant?.status === "active") {
 

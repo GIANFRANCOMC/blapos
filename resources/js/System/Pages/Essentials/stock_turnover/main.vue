@@ -21,14 +21,7 @@
             </FgEmptyState>
             <form v-else ref="filtersForm" class="fg-filters fg-filter-grid fg-filter-grid--analytics" role="search" novalidate
                 aria-label="Filtrar rotación y reposición" @submit.prevent="search">
-                <FgField :data-validation-field="field.key" v-for="field in dates" :key="field.key" :label="field.label" :error="errors[field.key]"
-                    class="fg-filter-grid__field fg-filter-grid__field--compact" v-slot="{id, invalid, describedBy}">
-                    <div class="fg-field__control" :class="{'is-invalid': invalid}">
-                        <input :id="id" v-model="draft[field.key]" type="date" class="fg-input"
-                            :min="periodField(field.key).min" :max="periodField(field.key).max" :required="periodField(field.key).isRequired"
-                            :aria-invalid="invalid || undefined" :aria-describedby="describedBy" :disabled="loading"/>
-                    </div>
-                </FgField>
+                <AnalyticsPeriodFields v-model:from="draft.from" v-model:to="draft.to" :errors="errors" :disabled="loading"/>
                 <FgField data-validation-field="branch_id" label="Sucursal" :error="errors.branch_id" class="fg-filter-grid__field">
                     <FgSelect :model-value="draft.branch_id" :options="branches" :reduce="option => option.id"
                         :clearable="false" :searchable="branches.length > 6" :disabled="loading" @update:model-value="selectBranch"/>
@@ -103,11 +96,12 @@ import QuantityValue from "@System/Components/Generics/QuantityValue.vue";
 import Paginator from "@System/Components/Paginator.vue";
 import {showFiltersCleared} from "@System/Helpers/Alerts.js";
 import {get} from "@System/Helpers/Requests.js";
-import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
 import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
 import {cursorRequest, emptyCursorPagination, hasListCursor} from "@System/Helpers/CursorPagination.js";
 import InventoryTable from "@System/Pages/Warehouses/inventory/InventoryTable.vue";
 import {inventoryBadgeTones} from "@System/Pages/Warehouses/inventory/inventoryPresentation.js";
+import AnalyticsPeriodFields from "../AnalyticsPeriodFields.vue";
 
 const props = defineProps({paramsUrl: {type: String, required: true}, listUrl: {type: String, required: true}});
 const columns = [
@@ -119,7 +113,6 @@ const columns = [
     {label: "Reposición", width: "15%", align: "center"},
 ];
 const filterLabels = ["Desde", "Hasta", "Sucursal", "Almacén"];
-const dates = [{key: "from", label: filterLabels[0]}, {key: "to", label: filterLabels[1]}];
 const all = "all";
 const baseFilters = {from: "", to: "", branch_id: all, warehouse_id: all, replenishment_only: false};
 const draft = reactive({...baseFilters});
@@ -135,7 +128,6 @@ const warehouses = shallowRef([]);
 const records = shallowRef(emptyCursorPagination());
 const errors = shallowRef({});
 const filtersForm = ref(null);
-const periodField = field => systemFieldAttrs("analyticsPeriod", field, {values: draft});
 const initialLoading = ref(true);
 const initFailed = ref(false);
 const loading = ref(false);

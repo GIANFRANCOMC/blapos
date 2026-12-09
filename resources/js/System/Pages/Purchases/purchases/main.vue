@@ -190,16 +190,10 @@
                                                     :clearable="false"
                                                     @update:modelValue="syncPurchasePaymentVariant(payment)">
                                                     <template #selected-option="{ label, data }">
-                                                        <span class="fg-payment-select-option">
-                                                            <img v-if="paymentAssetUrl(data)" :src="paymentAssetUrl(data)" alt="" class="fg-payment-select-option__image">
-                                                            <span>{{ label }}</span>
-                                                        </span>
+                                                        <PaymentSelectOption :label="label" :record="data"/>
                                                     </template>
                                                     <template #option="{ label, data }">
-                                                        <span class="fg-payment-select-option">
-                                                            <img v-if="paymentAssetUrl(data)" :src="paymentAssetUrl(data)" alt="" class="fg-payment-select-option__image">
-                                                            <span>{{ label }}</span>
-                                                        </span>
+                                                        <PaymentSelectOption :label="label" :record="data"/>
                                                     </template>
                                                 </FgSelect>
                                                 <FgSelect
@@ -210,16 +204,10 @@
                                                     :clearable="false"
                                                     placeholder="Variante">
                                                     <template #selected-option="{ label, data }">
-                                                        <span class="fg-payment-select-option">
-                                                            <img v-if="paymentAssetUrl(data)" :src="paymentAssetUrl(data)" alt="" class="fg-payment-select-option__image">
-                                                            <span>{{ label }}</span>
-                                                        </span>
+                                                        <PaymentSelectOption :label="label" :record="data"/>
                                                     </template>
                                                     <template #option="{ label, data }">
-                                                        <span class="fg-payment-select-option">
-                                                            <img v-if="paymentAssetUrl(data)" :src="paymentAssetUrl(data)" alt="" class="fg-payment-select-option__image">
-                                                            <span>{{ label }}</span>
-                                                        </span>
+                                                        <PaymentSelectOption :label="label" :record="data"/>
                                                     </template>
                                                 </FgSelect>
                                                 <InputNumber v-model="payment.amount" title="" :titleClass="[]" :inputClass="['form-control', 'fg-document-payment-amount']" :minValue="0" :placeholder="separatorNumber(purchaseTotal)">
@@ -492,6 +480,8 @@
 
 <script>
 import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {paymentVariantOptions, syncPaymentVariant, paymentRequiresReference} from "@System/Helpers/CommercialPayments.js";
+import PaymentSelectOption from "@System/Components/Generics/PaymentSelectOption.vue";
 import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
 import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
 import {emptyCursorPagination, cursorRequest} from "@System/Helpers/CursorPagination.js";
@@ -514,7 +504,7 @@ import FgSelect from "@System/Components/Figma/FgSelect.vue";
 
 export default {
     mixins: [LatestListRequestMixin, InitialPageMixin],
-    components: {ListOrderSelect, FgPageHeader, FgResponsiveFilters, FgListLoading, FgEmptyState, ResponsiveTable, ProductIdentity, SearchInput, FgField, FgSelect},
+    components: {ListOrderSelect, FgPageHeader, FgResponsiveFilters, FgListLoading, FgEmptyState, ResponsiveTable, ProductIdentity, SearchInput, FgField, FgSelect, PaymentSelectOption},
     async mounted() {
         navbarItem("menu-parent-purchases", {addClass: "open"});
         navbarItem({
@@ -742,51 +732,9 @@ export default {
             return payment;
 
         },
-        paymentAssetUrl(record) {
-
-            const path = record?.image_path || record?.data?.image_path;
-
-            if(!path) return "";
-
-            if(/^https?:\/\//i.test(path) || path.startsWith("/")) return path;
-
-            return `/${path}`;
-
-        },
-        purchasePaymentVariantOptions(payment) {
-
-            const method = payment?.method?.data || {};
-            const variants = method.supports_variants ? (method.variants || []) : [];
-
-            return variants
-                .filter(variant => variant.status !== "inactive")
-                .map(variant => ({
-                    code: variant.id,
-                    label: variant.name,
-                    data: variant
-                }));
-
-        },
-        syncPurchasePaymentVariant(payment) {
-
-            if(!payment) return;
-
-            const options = this.purchasePaymentVariantOptions(payment);
-
-            if(options.length === 0) {
-                payment.variant = null;
-                return;
-            }
-
-            const current = options.find(option => Number(option.code) === Number(payment.variant?.code));
-            payment.variant = current || options.find(option => option.data?.is_default) || options[0];
-
-        },
-        paymentRequiresReference(payment) {
-
-            return Boolean(payment?.variant?.data?.requires_reference ?? payment?.method?.data?.requires_reference);
-
-        },
+        purchasePaymentVariantOptions: paymentVariantOptions,
+        syncPurchasePaymentVariant: syncPaymentVariant,
+        paymentRequiresReference,
         addPurchasePayment() {
             const pending = this.purchasePaymentDifference > 0 ? this.purchasePaymentDifference : "";
             this.purchaseForm.payments.push(this.newPurchasePayment({amount: pending}));

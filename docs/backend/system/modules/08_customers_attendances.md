@@ -97,6 +97,7 @@ Para entradas biométricas, el dispositivo y `device_user_id` deben resolver una
 
 ## Estado UI Implementado
 
+- **Modo público → Iniciar escaneo** abre Guest en otra pestaña para la sucursal elegida. El servidor exige permiso de registrar asistencias y verifica que la sucursal esté activa y dentro del alcance del usuario. Guest muestra el vencimiento en hora de Lima. [Asistencia pública](../../guest/modules/03_tracking_attendances.md)
 - El listado muestra el origen del registro: dispositivo biometrico, fuente informada o registro manual.
 - Se agrego exportacion desde la vista con los filtros activos del listado.
 - Cada asistencia activa o finalizada permite solicitar una correccion auditada con fechas opcionales y motivo obligatorio.

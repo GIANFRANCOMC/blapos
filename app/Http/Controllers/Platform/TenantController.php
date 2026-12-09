@@ -21,7 +21,7 @@ final class TenantController extends Controller {
         $tenants = $administration->paginate(
             trim((string) ($data["search"] ?? "")),
             $data["status"] ?? null,
-            (int) ($data["per_page"] ?? 20),
+            (int) ($data["per_page"] ?? TenantAdministrationService::LIST_DEFAULT_PER_PAGE),
             $data["sort_direction"] ?? "asc"
         );
 

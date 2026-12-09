@@ -29,3 +29,9 @@
 5. [new_requirements](new_requirements)
 
 Las reglas transversales viven en [GENERALIDADES.md](../desarrollo/GENERALIDADES.md). Toda capacidad implementada, sea backend o visual, se documenta en el módulo afectado.
+
+## Revisión de mantenimiento del 8 de diciembre de 2026
+
+Se aplicó el [checklist de módulos](../proyecto/CHECKLIST_MODULOS.md) al catálogo público, el Libro de reclamaciones, la asistencia por enlace y la integración biométrica. El catálogo decide qué precios puede publicar, las consultas y reglas de sucursales activas comparten su fuente y el Libro recibe sus límites del `FormRequest`. La consulta por código y el enlace de asistencia leen sus parámetros por nombre y conservan sus controles de acceso.
+
+Pasaron 34 pruebas dirigidas de backend. Se verificaron por HTTP el catálogo y la proyección pública, la firma y el alcance de Asistencia, la consulta de reclamaciones y el rechazo de firmas biométricas inválidas. En la demo se comprobó el Libro en vistas de 1280 y 390 px. El catálogo y el lector QR se revisaron en ambos anchos con datos aislados y una cámara simulada para el lector.

@@ -20,6 +20,8 @@ Los `FormRequest` de Platform y `PlatformFormFields` publican las reglas para el
 
 Los errores de campos usan **Revisa los datos**, mantienen el borrador y enfocan el control pendiente al pulsar **Corregir datos**. Los rechazos 422 reutilizan las etiquetas y los mensajes junto a los campos. La unicidad, las credenciales y la pertenencia de avisos se comprueban en el servidor. Consulta el [contrato de validación](../patrones/FORM_VALIDATION_CONTRACT.md).
 
+El acceso usa `bindTextLength` para aplicar a sus campos nativos la longitud Unicode de su contrato. El contador de los formularios autenticados usa la misma unidad mediante `PlatformFormField`.
+
 El 7 de diciembre de 2026 se comprobó el límite Unicode de creación de clientes tenant a 1.280 px. A 390 px se probaron el perfil, el motivo de cambio de estado, la relación de fechas de un aviso y el rango de códigos HTTP. Se verificaron la conservación del editor y el foco de corrección. El contrato del acceso, los máximos de texto, la cantidad de módulos, los filtros y la pertenencia de avisos cuentan con pruebas automatizadas.
 
 ### Listados
@@ -27,6 +29,8 @@ El 7 de diciembre de 2026 se comprobó el límite Unicode de creación de client
 Clientes tenant y Errores HTTP reutilizan la tabla FG del directorio de Clientes. La cabecera, el borde, el espaciado, el alternado de filas y los estados de consulta comparten los mismos estilos. La tabla conserva el desplazamiento horizontal cuando las columnas lo requieren. En móvil, las filas pasan al formato de registros con etiquetas visibles y conservan sus datos y acciones. El encabezado y el pie de paginación quedan fuera de la superficie de la tabla. El encabezado muestra el título de los resultados y **Ordenado por**. Los botones **Buscar** conservan la lupa y la etiqueta visible.
 
 **Clientes tenant** ordena por nombre visible (subdominio) de A–Z o de Z–A. El listado solicita al servidor la primera página del nuevo orden con los filtros vigentes. Enter también aplica los cambios del formulario.
+
+El directorio, el detalle del cliente y el selector de origen de Errores HTTP leen las etiquetas de estado de `tenantStatus.js`. El seguimiento del aprovisionamiento y la recuperación tras un fallo de respuesta buscan el mismo subdominio exacto, con mensajes distintos para cada momento del flujo.
 
 ### Errores HTTP
 
@@ -51,6 +55,8 @@ Consulta [el contrato de acceso y consulta](../../backend/seguridad/PLATFORM_HTT
 `HttpErrorExport.vue` presenta una acción secundaria compacta sobre el listado y un estado local que permite seguir usando los filtros y la paginación durante la preparación. Exporta todos los resultados de los **filtros aplicados** y avisa si existen cambios aún sin Buscar. El panel conserva el origen y filtros de la tarea aunque se cambie la consulta. Muestra filas procesadas y estados de preparación, listo, cancelado, vencido y fallo.
 
 `httpErrorExports.js` concentra contrato, snapshot, autorización de URL de descarga, peticiones cancelables y recuperación. Sólo guarda el UUID de tarea en `sessionStorage`; cada restauración se autoriza en backend. Los avances usan JSON pequeño y la descarga del archivo listo usa un enlace nativo del mismo origen, sin acumular el CSV en un Blob. La acción Cancelar y los reintentos conservan el foco; un archivo listo sigue disponible hasta su vencimiento para repetir una descarga.
+
+La consulta, su detalle, los orígenes remotos y la preparación del CSV reutilizan `createLatestRequest` para descartar respuestas de consultas anteriores. La lista, el detalle y el CSV comprueban el UUID y la correspondencia del origen desde `httpErrors.js`. El CSV comprueba además los filtros capturados, la vigencia y el enlace del archivo.
 
 El origen central y los clientes tenant usan el mismo diálogo FG **CSV generado correctamente**. Se muestra una vez por tarea al confirmar el archivo vigente y habilitar **Descargar CSV**. Si está abierto el detalle de un error o el perfil, el aviso espera a que se cierre. **Entendido** lleva el foco al enlace. Al recargar una exportación que ya estaba lista, el panel conserva el enlace sin volver a mostrar el aviso.
 

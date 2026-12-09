@@ -27,42 +27,41 @@ class TrackingAttendanceController extends Controller {
 
     }
 
-    public function signedIndex(Request $request, int $branch) {
+    public function signedIndex(Request $request) {
 
         $company = $request->get("company");
-        $record = Branch::query()
-            ->where("status", "active")
-            ->find($branch);
+        $branchId = $request->route("branch");
+        $record = ctype_digit((string) $branchId)
+            ? Branch::query()->active()->find($branchId)
+            : null;
 
         abort_unless($record, 404, "La sucursal no está disponible.");
 
-        $request->session()->put("_public_attendance_access", [
+        $access = [
             "branch_id" => (int) $record->id,
             "expires_at" => (int) $request->query("expires", now()->addMinutes(15)->timestamp),
-        ]);
+        ];
+        $request->session()->put("_public_attendance_access", $access);
 
         return view("Guest/general/tracking_attendances/main", [
             "company" => $company,
             "branch" => $record,
             "withMenu" => false,
             "publicAttendanceAccess" => [
-                "branch_id" => (int) $record->id,
+                "branch_id" => $access["branch_id"],
                 "branch_name" => $record->name,
                 "branch_address" => $record->address,
-                "expires_at" => (int) $request->query("expires", now()->addMinutes(15)->timestamp),
+                "expires_at" => $access["expires_at"],
             ],
             "meta" => [
                 "title" => "Asistencia pública | {$company->commercial_name}",
                 "description" => "Registro público de asistencia para la sucursal {$record->name}.",
-                "image" => $company->combinationmark ?: $company->logotype ?: $company->logomark,
             ],
         ]);
 
     }
 
     public function qrCamera(PublicAttendanceRequest $request, TrackingAttendanceBusinessService $attendanceService) {
-
-        $company = $request->get("company");
 
         $startDate = now();
         $endDate = now();

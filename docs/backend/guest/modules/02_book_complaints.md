@@ -13,9 +13,10 @@ Permite que un visitante registre quejas, reclamos o sugerencias sin iniciar ses
 - Genera `tracking_code` aleatorio y único por empresa.
 - Separa `admin_response` de `public_response`.
 - Registra estado inicial en `book_complaint_status_histories`.
-- Admite hasta 5 adjuntos PDF, JPG o PNG de máximo 5 MB.
+- Admite hasta 5 adjuntos PDF, JPG o PNG. El máximo por archivo proviene de la configuración vigente de la empresa.
 - Guarda adjuntos en disco privado dentro del directorio tenant; si falla la transacción, elimina archivos escritos.
 - `GET /{company_slug}/book_complaints/status/{trackingCode}` expone únicamente código, tipo, estado, respuesta pública y fechas.
+- La consulta lee el código de seguimiento de su parámetro nombrado. El middleware resuelve la empresa y la consulta se mantiene dentro del tenant activo.
 
 ## UI/UX Implementado
 
@@ -25,6 +26,7 @@ Permite que un visitante registre quejas, reclamos o sugerencias sin iniciar ses
 - El CAPTCHA se renderiza solo cuando existe `CAPTCHA_KEY_FRONTEND`.
 - Si Turnstile carga tarde, la pantalla reintenta el render por unos segundos sin bloquear el formulario.
 - La carga múltiple muestra los nombres de archivos seleccionados antes de enviar.
+- El formulario recibe de `StoreBookComplaintRequest` las longitudes de los campos y la cantidad, formatos y tamaño máximo de los adjuntos. Usa esos valores para los controles y para la ayuda visible.
 - Al registrar correctamente, el formulario limpia campos, adjuntos y CAPTCHA para evitar reenvíos accidentales.
 - Al registrar correctamente, el usuario ve el código de seguimiento en una alerta clara.
 - La consulta normaliza el código de seguimiento antes de llamar al backend.

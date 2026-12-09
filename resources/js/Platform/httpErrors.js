@@ -4,6 +4,16 @@ const dateFormatters = new Map();
 export const centralErrorContext = () => ({type: "central", id: null, label: "Platform central", status: null});
 export const emptyErrorFilters = () => ({uuid: "", code: "", date_from: "", date_to: "", per_page: 25});
 
+export function isErrorUuid(value) {
+    return typeof value === "string" && uuidPattern.test(value);
+}
+
+export function matchesErrorContext(context, expectedContext = null) {
+    return Boolean(context && typeof context.label === "string"
+        && (context.type === "central" ? context.id === null : context.type === "tenant" && isErrorUuid(context.id))
+        && (!expectedContext || (context.type === expectedContext.type && context.id === expectedContext.id)));
+}
+
 export function normalizeErrorFilters(filters = {}) {
     return {
         uuid: String(filters.uuid || "").trim().toLowerCase(),
@@ -58,20 +68,6 @@ export function resolvePlatformPage(pathname, routes = {}) {
     return {section: "tenants", tenantId};
 }
 
-export function createLatestRequest() {
-    let sequence = 0;
-    let controller;
-    return {
-        start() {
-            controller?.abort();
-            controller = new AbortController();
-            const current = ++sequence;
-            return {signal: controller.signal, isCurrent: () => current === sequence && !controller.signal.aborted};
-        },
-        cancel() { sequence++; controller?.abort(); }
-    };
-}
-
 function invalidResponse() {
     const error = new Error("No pudimos verificar la respuesta. Vuelve a intentar la consulta.");
     error.code = "PLATFORM_RESPONSE_INVALID";
@@ -98,19 +94,16 @@ export function ensurePlatformJsonResponse(response) {
 export function ensureErrorResponse(response, kind, expectedContext = null, expectedUuid = null) {
     const payload = ensurePlatformJsonResponse(response);
     const nullableToken = value => value === null || value === undefined || typeof value === "string";
-    const validRecord = row => row && typeof row === "object" && uuidPattern.test(row.uuid)
+    const validRecord = row => row && typeof row === "object" && isErrorUuid(row.uuid)
         && Number.isInteger(row.status) && row.status >= 400 && row.status <= 599
         && typeof row.occurred_at === "string" && /Z$/.test(row.occurred_at) && !Number.isNaN(parseErrorDate(row.occurred_at).valueOf())
         && typeof row.method === "string";
     if(kind === "options") {
         if(!Array.isArray(payload.data) || !payload.meta || !nullableToken(payload.meta.next_cursor)
-            || !payload.data.every(row => row && uuidPattern.test(row.id) && typeof row.label === "string")) throw invalidResponse();
+            || !payload.data.every(row => row && isErrorUuid(row.id) && typeof row.label === "string")) throw invalidResponse();
         return payload;
     }
-    const context = payload.context;
-    if(!context || !["central", "tenant"].includes(context.type) || typeof context.label !== "string"
-        || (context.type === "tenant" ? !uuidPattern.test(context.id) : context.id !== null)
-        || (expectedContext && (context.type !== expectedContext.type || context.id !== expectedContext.id))) throw invalidResponse();
+    if(!matchesErrorContext(payload.context, expectedContext)) throw invalidResponse();
     if(kind === "detail") {
         if(!validRecord(payload.data) || payload.data.uuid !== expectedUuid) throw invalidResponse();
     }else if(!Array.isArray(payload.data) || !payload.data.every(validRecord) || !payload.meta
@@ -133,7 +126,7 @@ export function errorQueryMessage(error, fallback = "No pudimos consultar este o
 
 export function errorReferenceFrom(error) {
     const value = error?.response?.data?.error_id || error?.response?.headers?.["x-error-id"];
-    return typeof value === "string" && uuidPattern.test(value) ? value : null;
+    return isErrorUuid(value) ? value : null;
 }
 
 export function formatErrorDate(value, timezone = "America/Lima") {

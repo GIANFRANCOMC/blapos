@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\System\Customers\Customers;
 
 use App\Http\Requests\System\Base\{CompanyFormRequest};
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Rules\System\Defaults\{ExistsInTenant};
 use App\Services\System\General\{AutomaticMasterDataService};
 
@@ -30,8 +31,8 @@ final class RegisterCustomerFingerprintRequest extends CompanyFormRequest {
                     "El dispositivo biométrico no está disponible."
                 ),
             ],
-            "device_user_id" => ["nullable", "integer", "min:1"],
-            "finger_index" => ["nullable", "integer", "min:0", "max:9"],
+            "device_user_id" => ["nullable", "integer", SystemFormLimits::rule("staffFingerprint", "device_user_id", "min")],
+            "finger_index" => ["nullable", "integer", SystemFormLimits::rule("staffFingerprint", "finger_index", "min"), SystemFormLimits::rule("staffFingerprint", "finger_index", "max")],
         ];
 
     }

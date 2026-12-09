@@ -1,0 +1,225 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Http\Middleware\{ResolveTenant, TrustHosts};
+use Illuminate\Database\Schema\{Blueprint};
+use Illuminate\Support\Facades\{Crypt, DB, Schema, URL};
+use PDO;
+use Tests\{TestCase};
+
+/** Exercise the public routes against an isolated replica of the selected tenant. */
+final class GuestPublicContractsTest extends TestCase {
+    private const CONNECTION = "guest_public_contract_fixture";
+
+    private ?string $previousConnection = null;
+
+    protected function setUp(): void {
+        parent::setUp();
+        if(!in_array("sqlite", PDO::getAvailableDrivers(), true)) {
+            self::markTestSkipped("The isolated Guest fixture requires PDO SQLite.");
+        }
+
+        $this->previousConnection = DB::getDefaultConnection();
+        config(["database.connections.".self::CONNECTION => ["driver" => "sqlite", "database" => ":memory:", "prefix" => ""]]);
+        DB::setDefaultConnection(self::CONNECTION);
+        self::assertSame(":memory:", DB::connection()->getDatabaseName());
+        $this->withoutMiddleware([ResolveTenant::class, TrustHosts::class]);
+        $this->withoutVite();
+
+        Schema::create("companies", function(Blueprint $table): void {
+            $table->id();
+            $table->string("slug");
+            $table->string("commercial_name");
+            $table->string("status");
+            $table->string("combinationmark")->nullable();
+            $table->string("logotype")->nullable();
+            $table->string("logomark")->nullable();
+        });
+        DB::table("companies")->insert([
+            ["id" => 1, "slug" => "empresa-publica", "commercial_name" => "Empresa pública", "status" => "active"],
+            ["id" => 2, "slug" => "empresa-inactiva", "commercial_name" => "Empresa inactiva", "status" => "inactive"],
+        ]);
+    }
+
+    protected function tearDown(): void {
+        if($this->previousConnection !== null) {
+            DB::purge(self::CONNECTION);
+            DB::setDefaultConnection($this->previousConnection);
+        }
+        parent::tearDown();
+    }
+
+    public function test_public_catalog_only_produces_published_items_and_authorized_prices(): void {
+        Schema::create("company_socials_media", function(Blueprint $table): void {
+            $table->id();
+            $table->unsignedInteger("company_id");
+            $table->string("status");
+        });
+        Schema::create("items", function(Blueprint $table): void {
+            $table->id();
+            $table->string("name");
+            $table->string("description")->nullable();
+            $table->decimal("price");
+            $table->decimal("min_price");
+            $table->decimal("max_price");
+            $table->unsignedInteger("currency_id");
+            $table->string("type");
+            $table->string("duration_type")->nullable();
+            $table->unsignedInteger("duration_value")->nullable();
+            $table->boolean("see_my_web");
+            $table->boolean("see_my_web_price");
+            $table->string("status");
+        });
+        Schema::create("currencies", function(Blueprint $table): void {
+            $table->id();
+            $table->string("code");
+        });
+        Schema::create("categories", function(Blueprint $table): void {
+            $table->id();
+            $table->string("name");
+            $table->string("status");
+        });
+        Schema::create("category_items", function(Blueprint $table): void {
+            $table->unsignedInteger("item_id");
+            $table->unsignedInteger("category_id");
+            $table->string("status");
+        });
+
+        DB::table("currencies")->insert(["id" => 1, "code" => "PEN"]);
+        DB::table("categories")->insert([
+            ["id" => 1, "name" => "Disponible", "status" => "active"],
+            ["id" => 2, "name" => "Retirada", "status" => "inactive"],
+        ]);
+        DB::table("category_items")->insert([
+            ["item_id" => 1, "category_id" => 1, "status" => "active"],
+            ["item_id" => 1, "category_id" => 2, "status" => "active"],
+            ["item_id" => 2, "category_id" => 1, "status" => "inactive"],
+        ]);
+        $item = ["type" => "product", "price" => 30, "min_price" => 10, "max_price" => 40, "currency_id" => 1];
+        DB::table("items")->insert([
+            ["id" => 1, "name" => "A. Precio visible", "see_my_web" => true, "see_my_web_price" => true, "status" => "active"] + $item,
+            ["id" => 2, "name" => "B. Precio a consultar", "see_my_web" => true, "see_my_web_price" => false, "status" => "active"] + $item,
+            ["id" => 3, "name" => "Sin publicar", "see_my_web" => false, "see_my_web_price" => true, "status" => "active"] + $item,
+            ["id" => 4, "name" => "Inactivo", "see_my_web" => true, "see_my_web_price" => true, "status" => "inactive"] + $item,
+        ]);
+
+        $response = $this->getJson("/empresa-publica/home/initParams?page=main")->assertOk()->assertJsonPath("bool", true);
+        [$visible, $hidden] = $response->assertJsonCount(2, "config.items.records")->json("config.items.records");
+        self::assertSame(1, $visible["id"]);
+        self::assertSame("PEN", $visible["currency"]["code"]);
+        self::assertEquals(30, $visible["price"]);
+        self::assertSame([1], array_column($visible["categories"], "id"));
+        self::assertSame([1], array_column($response->json("config.categories.records"), "id"));
+        self::assertSame(2, $hidden["id"]);
+        self::assertSame([], $hidden["categories"]);
+        foreach(["price", "min_price", "max_price", "currency"] as $field) {
+            self::assertArrayNotHasKey($field, $hidden);
+        }
+        $this->getJson("/empresa-inactiva/home/initParams?page=main")->assertNotFound();
+    }
+
+    public function test_public_attendance_preserves_the_signed_branch_and_validates_its_active_status(): void {
+        Schema::create("branches", function(Blueprint $table): void {
+            $table->id();
+            $table->string("name");
+            $table->string("address")->nullable();
+            $table->string("status");
+        });
+        DB::table("branches")->insert([
+            ["id" => 1, "name" => "Sucursal activa", "status" => "active"],
+            ["id" => 2, "name" => "Sucursal retirada", "status" => "inactive"],
+        ]);
+
+        $path = "/empresa-publica/tracking_attendances";
+        $expiry = now()->addMinutes(5);
+        $signed = fn(int $branch): string => URL::temporarySignedRoute(
+            "guest.tracking_attendances.signed", $expiry, ["company_slug" => "empresa-publica", "branch" => $branch]
+        );
+
+        $this->getJson($path)->assertNotFound();
+        $this->getJson($path."/access/1")->assertForbidden();
+        $this->postJson($path."/qrCamera", ["branch_id" => 1, "customers" => []])->assertForbidden();
+        $this->getJson($signed(2))->assertNotFound();
+        $this->get($signed(1))->assertOk()
+            ->assertSessionHas("_public_attendance_access", ["branch_id" => 1, "expires_at" => $expiry->timestamp])
+            ->assertViewHas("publicAttendanceAccess", [
+                "branch_id" => 1, "branch_name" => "Sucursal activa", "branch_address" => null, "expires_at" => $expiry->timestamp,
+            ]);
+        $this->postJson($path."/qrCamera", ["branch_id" => 2, "customers" => []])->assertForbidden();
+        $this->postJson($path."/qrCamera", ["branch_id" => 1, "customers" => []])->assertUnprocessable()
+            ->assertJsonValidationErrors("customers")
+            ->assertJsonMissingValidationErrors("branch_id");
+
+        DB::table("branches")->where("id", 1)->update(["status" => "inactive"]);
+        $this->postJson($path."/qrCamera", ["branch_id" => 1, "customers" => []])->assertUnprocessable()
+            ->assertJsonValidationErrors("branch_id");
+    }
+
+    public function test_public_complaint_status_uses_the_tracking_code_and_only_exposes_public_fields(): void {
+        Schema::create("book_complaints", function(Blueprint $table): void {
+            $table->id();
+            $table->string("tracking_code");
+            $table->string("type");
+            $table->string("status");
+            $table->string("public_response");
+            $table->string("admin_response");
+            $table->string("email");
+            $table->timestamp("responded_at");
+            $table->timestamps();
+        });
+
+        DB::table("book_complaints")->insert([
+            "tracking_code" => "DEMO12345ABC",
+            "type" => "claim",
+            "status" => "resolved",
+            "public_response" => "La solicitud fue atendida.",
+            "admin_response" => "Nota interna de la solicitud",
+            "email" => "privado@example.test",
+            "created_at" => "2026-12-08 09:00:00",
+            "responded_at" => "2026-12-08 10:00:00",
+        ]);
+
+        $path = "/empresa-publica/book_complaints/status/";
+        $response = $this->getJson($path."demo12345abc")->assertOk()
+            ->assertJsonPath("bool", true)
+            ->assertJsonPath("data.tracking_code", "DEMO12345ABC")
+            ->assertJsonPath("data.type", "Reclamo")
+            ->assertJsonPath("data.public_response", "La solicitud fue atendida.");
+        self::assertSame(
+            ["tracking_code", "type", "status", "public_response", "responded_at", "created_at"],
+            array_keys($response->json("data"))
+        );
+        $this->getJson($path."otro-codigo")->assertNotFound()->assertJsonPath("bool", false)->assertJsonMissingPath("data");
+    }
+
+    public function test_public_biometric_route_keeps_payload_and_signature_checks(): void {
+        Schema::create("biometric_devices", function(Blueprint $table): void {
+            $table->id();
+            $table->string("access_key");
+            $table->text("secret_encrypted");
+            $table->string("status");
+        });
+        DB::table("biometric_devices")->insert([
+            "access_key" => "fixture-device",
+            "secret_encrypted" => Crypt::encryptString("isolated-fixture-secret"),
+            "status" => "active",
+        ]);
+
+        $path = "/api/empresa-publica/biometric/events";
+        $this->postJson($path, ["event_type" => "unsupported"])->assertUnprocessable()
+            ->assertJsonValidationErrors(["event_type", "event_uuid", "subject_type", "device_user_id", "occurred_at"]);
+        $this->postJson($path, [
+            "event_uuid" => "fixture-event",
+            "event_type" => "check_in",
+            "subject_type" => "customer",
+            "device_user_id" => 1,
+            "occurred_at" => "2026-12-08T10:00:00-05:00",
+        ], ["X-Device-Key" => "fixture-device", "X-Device-Signature" => "invalid"])
+            ->assertUnprocessable()
+            ->assertJsonPath("bool", false)
+            ->assertJsonPath("msg", "La firma del evento biométrico no es válida.");
+    }
+}

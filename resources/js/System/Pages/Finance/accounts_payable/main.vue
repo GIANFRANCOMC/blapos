@@ -159,8 +159,6 @@
 </template>
 
 <script>
-import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
-import {emptyCursorPagination, cursorRequest} from "@System/Helpers/CursorPagination.js";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
@@ -170,32 +168,22 @@ import FgField from "@System/Components/Figma/FgField.vue";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
-import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Requests from "@System/Helpers/Requests.js";
-import * as Utils from "@System/Helpers/Utils.js";
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
+import CreditAccountListMixin from "../CreditAccountListMixin.js";
 
 export default {
-    mixins: [LatestListRequestMixin, InitialPageMixin],
+    mixins: [CreditAccountListMixin, InitialPageMixin],
     components: {ListOrderSelect, FgPageHeader, FgEmptyState, FgListLoading, FgResponsiveFilters, FgField, ResponsiveTable, SearchInput},
     name: "AccountsPayableMain",
     data() {
         return {
-            cursorListLink: null,
-            cursorListError: "",
-            sortDirection: "priority",
-            sortOptions: [{code: "priority", label: "Prioridad de pago"}, {code: "asc", label: "Vencimiento más próximo"}, {code: "desc", label: "Vencimiento más lejano"}],
             config: Requests.config({entity: "accounts_payable"}),
-            accounts: emptyCursorPagination(),
-            summary: {accounts: 0, overdue_accounts: 0, amounts: []},
             selectedAccount: null,
             detailRequest: 0,
             detailTrigger: null,
             detailError: false,
-            listError: false,
             filters: {search: "", status: "", date_from: "", date_to: ""},
-            appliedFilters: null,
-            loading: {list: false, detail: false},
             metrics: [
                 {key: "total", label: "Total financiado", description: "Capital más recargos", icon: "fa-solid fa-file-invoice-dollar", tone: "primary"},
                 {key: "paid", label: "Pagado", description: "Pagos aplicados", icon: "fa-solid fa-circle-check", tone: "success"},
@@ -205,7 +193,6 @@ export default {
         };
     },
     computed: {
-        hasListCursor() { return Boolean(cursorRequest("", this.cursorListLink).data.cursor); },
         hasAppliedFilters() {
             return Object.values(this.appliedFilters ?? {}).some(value => String(value || "").trim() !== "");
         }
@@ -216,56 +203,6 @@ export default {
         await this.loadInitialParams(() => this.loadAccounts());
     },
     methods: {
-        changeSort(direction) {
-            if(this.loading.list || direction === this.sortDirection || !["priority", "asc", "desc"].includes(direction)) return;
-            this.sortDirection = direction;
-            return this.loadAccounts();
-        },
-        searchAccounts() {
-            if(this.loading.list) return;
-            this.appliedFilters = {...this.filters};
-            return this.loadAccounts();
-        },
-        async loadAccounts(url = null) {
-            url = typeof url === "object" ? url?.url : url;
-            this.appliedFilters ??= {...this.filters};
-            const ticket = this.beginEntityListRequest();
-            this.cursorListLink = url || null;
-            this.cursorListError = "";
-            this.loading.list = true;
-            this.listError = false;
-            this.accounts = emptyCursorPagination();
-            this.summary = {accounts: 0, overdue_accounts: 0, amounts: []};
-            try {
-                const request = cursorRequest(this.config.routes.list, this.cursorListLink, {...this.appliedFilters, sort_direction: this.sortDirection, pagination: "cursor", per_page: 10});
-                const result = await Requests.get({...request, signal: ticket.signal});
-                if(!ticket.current()) return;
-                const page = result?.data?.data;
-                if(result?.bool && result.data?.bool !== false && page?.pagination_type === "cursor" && Array.isArray(page.data)) {
-                    this.accounts = page;
-                    this.summary = result.data.summary || {accounts: 0, overdue_accounts: 0, amounts: []};
-                }else {
-                    this.listError = true;
-                    this.cursorListError = result?.code === 422 ? "La página dejó de estar disponible. Vuelve al inicio para continuar." : "Vuelve a intentar con los filtros aplicados.";
-                }
-            }catch(error) {
-                if(!ticket.current()) return;
-                this.listError = true;
-                this.cursorListError = "Revisa tu conexión y vuelve a intentar la consulta.";
-            }finally {
-                if(!ticket.current()) return;
-                this.loading.list = false;
-                this.entityListRequest.finish(ticket);
-            }
-        },
-        async retryListCursor() {
-            await this.loadAccounts(this.cursorListLink);
-            this.$refs.cursorQuery?.focus();
-        },
-        async resetListCursor() {
-            await this.loadAccounts();
-            this.$refs.cursorQuery?.focus();
-        },
         async openDetail(account, event) {
             const request = ++this.detailRequest;
             if(event) this.detailTrigger = event.currentTarget;
@@ -289,24 +226,11 @@ export default {
             this.detailTrigger?.focus();
             this.detailTrigger = null;
         },
-        clearFilters() {
-            this.filters = {search: "", status: "", date_from: "", date_to: ""};
-            return Alerts.showFiltersCleared();
-        },
-        summaryAmount(key) {
-            return Utils.formatCurrencyTotals(this.summary.amounts, key);
-        },
-        money(account, value) {
-            return Utils.formatCurrencyAmount(value, account.currency);
-        },
         formatDate(value) {
             if(!value) return "Sin fecha";
 
             return new Intl.DateTimeFormat("es-PE", {day: "2-digit", month: "2-digit", year: "numeric"})
                 .format(new Date(`${String(value).slice(0, 10)}T00:00:00`));
-        },
-        statusLabel(status) {
-            return {pending: "Pendiente", partial: "Pago parcial", paid: "Pagada", overdue: "Vencida", canceled: "Anulada"}[status] || "Pendiente";
         }
     }
 };

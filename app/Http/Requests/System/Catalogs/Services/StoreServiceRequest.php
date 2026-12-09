@@ -4,28 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Catalogs\Services;
 
-use App\Http\Requests\System\Base\{CompanyFormRequest};
 use App\Http\Requests\System\Catalogs\{ProductServiceValidation};
-use App\Http\Requests\System\Concerns\ValidatesCatalogImages;
-use App\Http\Requests\System\Concerns\{ValidatesCatalogCommission, ValidatesInternalCodePrefix};
+use App\Http\Requests\System\Catalogs\Offerings\{OfferingRequest, OfferingValidation};
 use App\Rules\System\Defaults\{ExistsInTenant, UniqueInTenant};
-use Illuminate\Validation\{Validator};
 
-class StoreServiceRequest extends CompanyFormRequest {
-
-    use ValidatesCatalogImages;
-
-    use ValidatesCatalogCommission, ValidatesInternalCodePrefix;
+class StoreServiceRequest extends OfferingRequest {
 
     protected function internalCodeEntity(): string {
 
         return "service";
-
-    }
-
-    protected function normalizedStringFields(): array {
-
-        return ["name", "description"];
 
     }
 
@@ -40,12 +27,8 @@ class StoreServiceRequest extends CompanyFormRequest {
         $fields = ProductServiceValidation::serviceFields();
         $rules = array_map(ProductServiceValidation::rules(...), $fields);
         $currentId = $this->route("id") ? (int) $this->route("id") : null;
-        $minimumPrice = $this->input("min_price");
-        $maximumPrice = $this->input("max_price");
-        $companyMaximum = $fields["price"]["max"];
-        $minimumBound = is_numeric($minimumPrice) && (float) $minimumPrice > 0 ? $minimumPrice : 0;
-        $minValue = $minimumBound ?: $fields["price"]["min"];
-        $maxValue = is_numeric($maximumPrice) && (float) $maximumPrice > 0 ? $maximumPrice : $companyMaximum;
+        ["minimumBound" => $minimumBound, "saleMinimum" => $minValue, "saleMaximum" => $maxValue, "companyMaximum" => $companyMaximum]
+            = OfferingValidation::priceBounds($this->input("min_price"), $this->input("max_price"));
 
         return [
             ...$this->catalogImageRules(),
@@ -63,52 +46,10 @@ class StoreServiceRequest extends CompanyFormRequest {
         return [...parent::messages(), ...ProductServiceValidation::messages(ProductServiceValidation::serviceFields())];
     }
 
-    public function after(): array {
-
-        return [
-
-            function(Validator $validator) {
-
-                $this->validateCommission($validator);
-                $this->validateCapacity($validator);
-
-            },
-        ];
-
-    }
-
     protected function prepareForValidation(): void {
 
         parent::prepareForValidation();
-
-        $capacityEnabled = $this->boolean("capacity_control_enabled");
-
-        $this->merge([
-            "capacity_control_enabled" => $capacityEnabled,
-            "capacity_limit" => $capacityEnabled ? $this->input("capacity_limit") : null,
-            "expires_at" => $this->filled("expires_at") ? $this->input("expires_at") : null,
-            "price" => $this->normalizeDecimalInput($this->input("price")),
-            "min_price" => $this->normalizeDecimalInput($this->input("min_price")),
-            "max_price" => $this->normalizeDecimalInput($this->input("max_price")),
-            "commission_rate" => $this->normalizeDecimalInput($this->input("commission_rate")),
-            ...$this->normalizedCommission(),
-        ]);
-
-    }
-
-    private function validateCapacity(Validator $validator): void {
-
-        if($validator->errors()->has("capacity_limit") || !$this->boolean("capacity_control_enabled")) {
-
-            return;
-
-        }
-
-        if(!$this->filled("capacity_limit")) {
-
-            $validator->errors()->add("capacity_limit", ProductServiceValidation::SERVICE_CAPACITY_REQUIRED);
-
-        }
+        $this->merge(["commission_rate" => $this->normalizeDecimalInput($this->input("commission_rate"))]);
 
     }
 

@@ -88,7 +88,7 @@ import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import ActionsDropdown from "@System/Components/Generics/ActionsDropdown.vue";
 
 import {downloadCatalogList} from "@System/Components/Catalogs/downloadCatalogList.js";
-import {catalogQueryError, fetchCatalogPage, hasCatalogCursor} from "@System/Components/Catalogs/catalogDirectory.js";
+import {hasCatalogCursor, loadCatalogEntityPage} from "@System/Components/Catalogs/catalogDirectory.js";
 import {ALL_CATALOG_STATUSES} from "@System/Components/Catalogs/catalogFilterOptions.js";
 import CatalogPriceCell from "@System/Components/Catalogs/CatalogPriceCell.vue";
 import CatalogRowIdentity from "@System/Components/Catalogs/CatalogRowIdentity.vue";
@@ -227,34 +227,13 @@ export default {
             return valid;
 
         },
-        async listEntity(link = null) {
+        listEntity(link = null) {
             const list = this.entityList;
-            const ticket = this.beginEntityListRequest();
-            this.listRequestLink = typeof link === "object" ? link?.url || null : link;
             this.hadListPagination = Boolean(list.records.data.length) || (list.extras.loading && this.hadListPagination);
-            list.extras.loading = true;
-            list.records = emptyCursorPagination();
-            this.listFailed = false;
-            this.listError = "";
-            try {
-                const page = await fetchCatalogPage({
-                    route: list.extras.route,
-                    link: this.listRequestLink,
-                    filters: this.getListFilters(),
-                    perPage: this.MODULE.config.perPage
-                }, ticket.signal);
-                if(ticket.current()) list.records = page;
-            } catch(error) {
-                if(!ticket.current()) return;
-                this.listFailed = true;
-                this.listError = catalogQueryError(error);
-            } finally {
-                if(ticket.current()) {
-                    list.extras.loading = false;
-                    this.$nextTick(() => Alerts.tooltips({}));
-                    this.entityListRequest.finish(ticket);
-                }
-            }
+            return loadCatalogEntityPage(this, {
+                link, perPage: this.MODULE.config.perPage,
+                onFinish: () => this.$nextTick(() => Alerts.tooltips({}))
+            });
         },
         changeSort(direction) {
             if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;

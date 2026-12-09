@@ -21,14 +21,7 @@
             </FgEmptyState>
             <form v-else ref="filtersForm" class="fg-filters fg-filter-grid fg-filter-grid--analytics" role="search" novalidate
                 aria-label="Filtrar rendimiento comercial" @submit.prevent="search()">
-                <FgField :data-validation-field="field.key" v-for="field in dates" :key="field.key" :label="field.label" :error="errors[field.key]"
-                    class="fg-filter-grid__field fg-filter-grid__field--compact" v-slot="{id, invalid, describedBy}">
-                    <div class="fg-field__control" :class="{'is-invalid': invalid}">
-                        <input :id="id" v-model="draft[field.key]" type="date" class="fg-input"
-                            :min="periodField(field.key).min" :max="periodField(field.key).max" :required="periodField(field.key).isRequired"
-                            :aria-invalid="invalid || undefined" :aria-describedby="describedBy" :disabled="loading"/>
-                    </div>
-                </FgField>
+                <AnalyticsPeriodFields v-model:from="draft.from" v-model:to="draft.to" :errors="errors" :disabled="loading"/>
                 <FgField data-validation-field="branch_id" :label="filterLabels[2]" :error="errors.branch_id" class="fg-filter-grid__field">
                     <FgSelect v-model="draft.branch_id" :options="branches" :reduce="option => option.id"
                         :searchable="branches.length > 6" :clearable="false" :disabled="loading"/>
@@ -124,14 +117,14 @@ import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import Paginator from "@System/Components/Paginator.vue";
 import {showFiltersCleared} from "@System/Helpers/Alerts.js";
 import {get} from "@System/Helpers/Requests.js";
-import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
 import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
 import {cursorRequest, emptyCursorPagination, hasListCursor} from "@System/Helpers/CursorPagination.js";
+import AnalyticsPeriodFields from "../AnalyticsPeriodFields.vue";
 import PerformanceChart from "./PerformanceChart.vue";
 
 const props = defineProps({paramsUrl: {type: String, required: true}, listUrl: {type: String, required: true}});
 const filterLabels = ["Desde", "Hasta", "Sucursal", "Tipo de ítem"];
-const dates = [{key: "from", label: filterLabels[0]}, {key: "to", label: filterLabels[1]}];
 const dateFormat = new Intl.DateTimeFormat("es-PE", {dateStyle: "medium", timeZone: "UTC"});
 const displayDate = day => dateFormat.format(new Date(`${day}T00:00:00Z`));
 const defaults = ref({});
@@ -145,7 +138,6 @@ const records = shallowRef(emptyCursorPagination());
 const evolution = shallowRef(null);
 const errors = shallowRef({});
 const filtersForm = ref(null);
-const periodField = field => systemFieldAttrs("analyticsPeriod", field, {values: draft});
 const initialLoading = ref(true);
 const initFailed = ref(false);
 const loading = ref(false);

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Warehouses;
 
-use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Services\System\Warehouses\Inventory\{InventoryMovementService};
 use Illuminate\Validation\{Rule, Validator};
 
@@ -18,7 +18,7 @@ final class StoreInventoryOperationRequest extends CompanyFormRequest {
 
         return [
             "warehouse_id" => ["required", "integer"],
-            "movement_type" => ["required", "in:entry,exit,correction"],
+            "movement_type" => ["required", Rule::in(InventoryMovementService::MOVEMENT_TYPES)],
             "origin_type" => ["required", Rule::in(InventoryMovementService::manualOperationOrigins((string) $this->input("movement_type")))],
             "items" => ["required", "array", "min:1", SystemFormLimits::rule("inventoryOperation", "items", "maxItems")],
             "items.*.item_id" => ["required", "integer", "distinct"],
@@ -34,7 +34,7 @@ final class StoreInventoryOperationRequest extends CompanyFormRequest {
 
         return [function(Validator $validator): void {
 
-            $requiredField = $this->input("movement_type") === "correction"
+            $requiredField = $this->input("movement_type") === InventoryMovementService::TYPE_CORRECTION
                 ? "resulting_balance"
                 : "quantity";
 

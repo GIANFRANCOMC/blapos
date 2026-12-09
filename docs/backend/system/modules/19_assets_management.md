@@ -6,7 +6,7 @@
 
 ## Qué hace
 
-Gestiona asignaciones de activos a sucursales y colaboradores. Se encuentra en **Equipo y activos → Activos**.
+Gestiona asignaciones de activos a sucursales y colaboradores. Se encuentra en **Equipo y activos → Activos y dispositivos → Gestión de activos**.
 
 Editar una asignación de sucursal aplica el mismo límite de 500 caracteres para la nota en el campo y al guardar. Cantidad y valor de adquisición usan los límites numéricos vigentes de la empresa.
 

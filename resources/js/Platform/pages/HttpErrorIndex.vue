@@ -147,13 +147,15 @@ import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import RecordListSection from "@System/Components/Generics/RecordListSection.vue";
 import CursorPaginator from "@System/Components/CursorPaginator.vue";
+import {createLatestRequest} from "@System/Helpers/LatestRequest.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import HttpErrorReference from "../components/HttpErrorReference.vue";
 import HttpErrorExport from "../components/HttpErrorExport.vue";
 import HttpErrorStatus from "../components/HttpErrorStatus.vue";
 import HttpErrorDetail from "../components/HttpErrorDetail.vue";
 import {platformProjection, platformServerErrors, platformValidation, platformValidationDialog} from "../formValidation.js";
-import {centralErrorContext, emptyErrorFilters, normalizeErrorFilters, errorLocationState, errorLocationUrl, createLatestRequest, ensureErrorResponse, isExpiredPlatformSession, errorQueryMessage, errorReferenceFrom, formatErrorDate} from "../httpErrors.js";
+import {centralErrorContext, emptyErrorFilters, normalizeErrorFilters, errorLocationState, errorLocationUrl, ensureErrorResponse, isExpiredPlatformSession, errorQueryMessage, errorReferenceFrom, formatErrorDate} from "../httpErrors.js";
+import {tenantStatusLabel} from "../tenantStatus.js";
 
 const emptyMeta = () => ({next_cursor: null, previous_cursor: null, per_page: 25, has_more: false, timezone: "America/Lima"});
 const sortOptions = [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguos primero"}];
@@ -207,7 +209,7 @@ export default {
     },
     methods: {
         displayDate(value) { return formatErrorDate(value, this.meta.timezone || "America/Lima"); },
-        statusLabel(status) { return {active: "Activo", inactive: "Inactivo", suspended: "Suspendido", maintenance: "Mantenimiento", provisioning: "En preparación", provisioning_failed: "Preparación fallida"}[status] || ""; },
+        statusLabel(status) { return tenantStatusLabel(status, ""); },
         rememberLocation() {
             const url = errorLocationUrl(this.pageUrl, this.context, this.appliedFilters, this.cursor, window.location.href);
             const current = `${window.location.pathname}${window.location.search}`;
@@ -222,28 +224,26 @@ export default {
             const expectedContext = {...this.context};
             try {
                 const response = await api.get(this.endpoint, {params: {...this.appliedFilters, cursor: this.cursor || undefined}, signal: request.signal});
-                if(!request.isCurrent()) return;
+                if(!request.current()) return;
                 const payload = ensureErrorResponse(response, "list", expectedContext);
                 this.context = payload.context; this.selectedContext = {...payload.context}; this.rows = payload.data; this.meta = {...emptyMeta(), ...payload.meta};
             } catch(error) {
-                if(!request.isCurrent()) return;
+                if(!request.current()) return;
                 if(isExpiredPlatformSession(error)) this.expireSession();
                 this.queryError = errorQueryMessage(error);
                 this.queryErrorReference = errorReferenceFrom(error);
                 this.fieldErrors = platformServerErrors(error, "httpFilters");
-            } finally { if(request.isCurrent()) this.loading = false; }
+            } finally { if(request.current()) this.loading = false; }
         },
         async search() {
             if(this.loading || this.sessionExpired) return;
             const checked = platformValidation(this.validation?.httpFilters, "httpFilters", this.filters);
             if(!checked.available) return;
             this.fieldErrors = checked.errors;
-            if(Object.keys(this.fieldErrors).length) {
-                await this.$nextTick();
-                return platformValidationDialog(this.$refs.filtersEditor, this.fieldErrors, "httpFilters");
+            if(!Object.keys(this.fieldErrors).length) {
+                this.appliedFilters = normalizeErrorFilters(this.filters);
+                await this.loadPage(null);
             }
-            this.appliedFilters = normalizeErrorFilters(this.filters);
-            await this.loadPage(null);
             if(Object.keys(this.fieldErrors).length) {
                 await this.$nextTick();
                 await platformValidationDialog(this.$refs.filtersEditor, this.fieldErrors, "httpFilters");
@@ -303,15 +303,15 @@ export default {
             if(!cursor) { this.tenantOptions = []; this.optionsCursor = null; }
             try {
                 const response = await api.get(this.tenantOptionsApi, {params: {q: query.trim(), cursor: cursor || undefined}, signal: request.signal});
-                if(!request.isCurrent()) return;
+                if(!request.current()) return;
                 const payload = ensureErrorResponse(response, "options");
                 this.tenantOptions = [...new Map([...(cursor ? this.tenantOptions : []), ...payload.data].map(option => [option.id, option])).values()];
                 this.optionsCursor = payload.meta.next_cursor || null; this.appliedOptionsQuery = query; this.optionsLoaded = true;
             } catch(error) {
-                if(!request.isCurrent()) return;
+                if(!request.current()) return;
                 if(isExpiredPlatformSession(error)) this.expireSession();
                 this.optionsError = errorQueryMessage(error, "No pudimos consultar los clientes. Vuelve a abrir el selector.");
-            } finally { if(request.isCurrent()) this.optionsLoading = false; }
+            } finally { if(request.current()) this.optionsLoading = false; }
         },
         async openDetail(row, event) {
             this.detailOpener = event?.currentTarget;
@@ -327,16 +327,16 @@ export default {
             const expectedContext = {...this.context};
             try {
                 const response = await api.get(`${this.endpoint}/${encodeURIComponent(uuid)}`, {signal: request.signal});
-                if(!request.isCurrent()) return;
+                if(!request.current()) return;
                 const payload = ensureErrorResponse(response, "detail", expectedContext, uuid);
                 this.detailRecord = payload.data;
             } catch(error) {
-                if(!request.isCurrent()) return;
+                if(!request.current()) return;
                 if(isExpiredPlatformSession(error)) this.expireSession();
                 this.detailStatus = error?.response?.status;
                 this.detailError = this.detailStatus === 404 ? "Este error ya no está disponible. Puede haber vencido su periodo de conservación." : errorQueryMessage(error);
                 this.detailErrorReference = errorReferenceFrom(error);
-            } finally { if(request.isCurrent()) this.detailLoading = false; }
+            } finally { if(request.current()) this.detailLoading = false; }
         },
         closeDetail(restoreFocus = true) {
             this.detailRequest.cancel(); this.detailOpen = false; this.detailRecord = null; this.detailError = "";

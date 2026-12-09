@@ -117,7 +117,7 @@ La revisión de cursor actualiza Aperturas y cierres, Movimientos y Gastos vario
 | Diseño en Figma | Ruta | Vista raíz | Aspecto revisado |
 | --- | --- | --- | --- |
 | [Colaboradores](https://www.figma.com/design/IRXrziag9ZYkuk7jJhjyak?node-id=1-489) | `users.index` | [main.vue](../../../resources/js/System/Pages/Organizations/users/main.vue) | Grid de filtros del historial de acceso. alta, importación y permisos |
-| [Asistencia del personal](https://www.figma.com/design/kBWJk9b3ol4ijoF4ZLWkIh?node-id=1-489) | `user_attendances.index` | [main.vue](../../../resources/js/System/Pages/Organizations/user_attendances/main.vue) | Personal, filtros, manual y correcciones de jornada |
+| [Asistencia del personal](https://www.figma.com/design/kBWJk9b3ol4ijoF4ZLWkIh?node-id=5-1118) | `user_attendances.index` | [main.vue](../../../resources/js/System/Pages/Organizations/user_attendances/main.vue) | Filtros, jornada del colaborador, tabla y tarjetas móviles, nómina CSV, pausas y correcciones |
 | [Activos](https://www.figma.com/design/m0EMXm8IQUaPj8GiKImJ4p?node-id=1-489) | `assets.index` | [main.vue](../../../resources/js/System/Pages/Assets/assets/main.vue) | Catálogo de bienes, estados, formulario y tabla ancha |
 | [Gestión de activos](https://www.figma.com/design/oUi8J0Cr3qlJyCeO4aIT8j?node-id=1-489) | `assets_management.index` | [main.vue](../../../resources/js/System/Pages/Assets/assets_management/main.vue) | Asignación, traslados e historial del activo |
 | [Dispositivos biométricos](https://www.figma.com/design/lM4efXcAtfIcx9Oa8HvwTz?node-id=1-489) | `biometric_devices.index` | [main.vue](../../../resources/js/System/Pages/Devices/biometric_devices/main.vue) | Configuración, sincronización y estados de dispositivo |

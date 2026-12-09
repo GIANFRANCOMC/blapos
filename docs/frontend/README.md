@@ -2,6 +2,14 @@
 
 Guía de trabajo para construir y revisar interfaces del ERP conservando la identidad, densidad y estructura que ya usa Blapos.
 
+## Crear o modificar un apartado o submódulo
+
+Usa el [flujo y la lista de verificación de módulos](../backend/proyecto/CHECKLIST_MODULOS.md) en cada alta o modificación. Revisa el flujo, su contrato y una pantalla equivalente. En System, usa [Clientes](modulos/clientes/README.md) como referencia para formularios y listados y reutiliza los componentes FG de la superficie.
+
+Conecta campos, contadores y mensajes al [contrato de validación](patrones/FORM_VALIDATION_CONTRACT.md). Comprueba el estado inicial, la consulta, la corrección de errores con foco y la conservación de filtros al ordenar, paginar o exportar cuando aplique. Usa la [lista de verificación de interfaz](calidad/DESIGN_CHECKLIST.md) para la revisión en escritorio y móvil.
+
+## Guías por necesidad
+
 | Necesidad | Guía |
 | --- | --- |
 | Entender la arquitectura visual y cómo extenderla | [Sistema de diseño](fundamentos/DESIGN_SYSTEM.md) |

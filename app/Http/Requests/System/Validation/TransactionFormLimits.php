@@ -6,6 +6,15 @@ namespace App\Http\Requests\System\Validation;
 
 final class TransactionFormLimits {
 
+    private const INSTALLMENT_COUNT = ["type" => "integer", "min" => 1, "max" => 120, "nullable" => true];
+    private const PAYMENT_REFERENCE = ["maxLength" => 100, "nullable" => true];
+    private const PAYMENTS = [
+        "payments" => ["type" => "array", "maxItems" => 20, "nullable" => true],
+        "payments.*.reference" => self::PAYMENT_REFERENCE,
+        "payments.*.note" => ["maxLength" => 300, "nullable" => true],
+    ];
+    private const PRODUCT_BATCH = ["type" => "array", "maxItems" => 100, "required" => true, "messages" => ["maxItems" => "Puedes agregar hasta :max productos."]];
+
     public const FORMS = [
         "supplier" => [
             "document_type" => ["maxLength" => 20, "nullable" => true],
@@ -30,12 +39,10 @@ final class TransactionFormLimits {
         "purchase" => [
             "document_series" => ["maxLength" => 20, "nullable" => true],
             "document_number" => ["maxLength" => 50, "nullable" => true],
-            "installment_count" => ["type" => "integer", "min" => 1, "max" => 120, "nullable" => true],
+            "installment_count" => self::INSTALLMENT_COUNT,
             "observation" => ["maxLength" => 1000, "nullable" => true],
-            "payments" => ["type" => "array", "maxItems" => 20, "nullable" => true],
-            "payments.*.reference" => ["maxLength" => 100, "nullable" => true],
-            "payments.*.note" => ["maxLength" => 300, "nullable" => true],
-            "items" => ["type" => "array", "maxItems" => 100, "required" => true, "messages" => ["maxItems" => "Puedes agregar hasta :max productos."]],
+            ...self::PAYMENTS,
+            "items" => self::PRODUCT_BATCH,
         ],
         "purchaseReceipt" => [
             "observation" => ["maxLength" => 1000, "nullable" => true],
@@ -43,10 +50,8 @@ final class TransactionFormLimits {
         "sale" => [
             "observation" => ["maxLength" => 300, "nullable" => true],
             "delivery_observation" => ["maxLength" => 500, "nullable" => true],
-            "installment_count" => ["type" => "integer", "min" => 1, "max" => 120, "nullable" => true],
-            "payments" => ["type" => "array", "maxItems" => 20, "nullable" => true],
-            "payments.*.reference" => ["maxLength" => 100, "nullable" => true],
-            "payments.*.note" => ["maxLength" => 300, "nullable" => true],
+            "installment_count" => self::INSTALLMENT_COUNT,
+            ...self::PAYMENTS,
             "details.*.observation" => ["maxLength" => 300, "nullable" => true],
             "details.*.extras.observation" => ["maxLength" => 300, "nullable" => true],
         ],
@@ -56,7 +61,7 @@ final class TransactionFormLimits {
         ],
         "saleRefund" => [
             "reason" => ["maxLength" => 500, "required" => true, "messages" => ["required" => "Indica por qué se devuelve el dinero."]],
-            "payment_references.*.reference" => ["maxLength" => 100, "nullable" => true],
+            "payment_references.*.reference" => self::PAYMENT_REFERENCE,
         ],
         "quotation" => [
             "observation" => ["maxLength" => 2000, "nullable" => true],
@@ -65,14 +70,14 @@ final class TransactionFormLimits {
         ],
         "inventoryOperation" => [
             "reason" => ["maxLength" => 100, "required" => true],
-            "items" => ["type" => "array", "maxItems" => 100, "required" => true, "messages" => ["maxItems" => "Puedes agregar hasta :max productos."]],
+            "items" => self::PRODUCT_BATCH,
         ],
         "inventoryStock" => [
             "reason" => ["maxLength" => 100, "nullable" => true],
         ],
         "inventoryTransfer" => [
             "reason" => ["maxLength" => 255, "required" => true],
-            "items" => ["type" => "array", "maxItems" => 100, "required" => true, "messages" => ["maxItems" => "Puedes agregar hasta :max productos."]],
+            "items" => self::PRODUCT_BATCH,
         ],
         "inventoryTransferOperation" => [
             "kind" => ["nullable" => true],

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\System\Catalogs;
 
 use App\Helpers\System\{Numbers};
+use App\Http\Requests\System\Catalogs\Offerings\{OfferingValidation};
 use App\Rules\System\Catalogs\{ValidEan13};
 
 /** The public rules do not contain references, permission checks or database queries. */
@@ -16,7 +17,6 @@ final class ProductServiceValidation {
     public const DESCRIPTION_LENGTH = 100;
     public const SERVICE_DURATION_MIN = 1;
     public const SERVICE_DURATION_MAX = 10080;
-    public const SERVICE_CAPACITY_REQUIRED = "Indica cuántos cupos estarán disponibles.";
 
     private static function commonFields(): array {
         $maximum = Numbers::maxValue();
@@ -76,8 +76,8 @@ final class ProductServiceValidation {
         $fields["name"]["messages"]["required"] = "Ingresa el nombre del servicio.";
         $fields["estimated_duration_minutes"] = self::number("integer", false, self::SERVICE_DURATION_MIN, self::SERVICE_DURATION_MAX);
         $fields["capacity_control_enabled"] = self::field("boolean", false);
-        $fields["capacity_limit"] = self::number("integer", false, 1, 1000000);
-        $fields["capacity_limit"]["messages"]["required"] = self::SERVICE_CAPACITY_REQUIRED;
+        $fields["capacity_limit"] = self::number("integer", false, OfferingValidation::CAPACITY_MIN, OfferingValidation::CAPACITY_MAX);
+        $fields["capacity_limit"]["messages"]["required"] = OfferingValidation::CAPACITY_REQUIRED;
         return $fields;
     }
 

@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Http\Requests\Platform\{ExportHttpErrorsRequest, ListHttpErrorsRequest, PlatformFormFields, UpdatePlatformAnnouncementStatusRequest};
+use App\Http\Requests\Platform\{ExportHttpErrorsRequest, HttpErrorTenantOptionsRequest, ListHttpErrorsRequest, PlatformFormFields, UpdatePlatformAnnouncementStatusRequest};
 use App\Models\System\Tenancy\{PlatformUser, TenantAnnouncement, TenantDatabase};
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
@@ -84,6 +85,45 @@ final class PlatformValidationContractTest extends TestCase {
         $limit = PlatformFormFields::forClient(PlatformFormFields::LOGIN)["fields"]["password"]["maxLength"];
         $this->postJson($url, ["email" => "correo@example.test", "password" => str_repeat("a", $limit + 1)])
             ->assertUnprocessable()->assertJsonPath("errors.password.0", "Usa ".$limit." caracteres o menos.");
+
+    }
+
+    public function test_http_filter_requests_normalize_only_their_own_inputs_and_reject_export_page_tokens(): void {
+
+        $uuid = "11111111-1111-4111-8111-111111111111";
+        $filters = ["uuid" => " ".$uuid." ", "date_from" => " 2026-12-07 ", "date_to" => " 2026-12-08 "];
+        $normalized = ["uuid" => $uuid, "date_from" => "2026-12-07", "date_to" => "2026-12-08"];
+
+        foreach([
+            [new ListHttpErrorsRequest, $filters + ["cursor" => " test-page ", "per_page" => 50], $normalized + ["cursor" => "test-page", "per_page" => 50]],
+            [new ExportHttpErrorsRequest, $filters, $normalized],
+            [new HttpErrorTenantOptionsRequest, ["q" => " empresa ", "cursor" => " test-page ", "per_page" => 25], ["q" => "empresa", "cursor" => " test-page ", "per_page" => 25]],
+        ] as [$request, $input, $expected]) {
+
+            $request->setContainer(app())->setRedirector(app("redirect"))->merge($input);
+            $request->attributes->set("platformUser", new PlatformUser);
+            $request->validateResolved();
+            $this->assertEquals($expected, $request->validated());
+
+        }
+
+        $export = new ExportHttpErrorsRequest;
+        $export->setContainer(app())->setRedirector(app("redirect"))->merge($filters + ["cursor" => "test-page", "per_page" => 25]);
+        $export->attributes->set("platformUser", new PlatformUser);
+
+        try {
+
+            $export->validateResolved();
+            $this->fail("La exportación debe rechazar los parámetros de paginación.");
+
+        }catch(ValidationException $exception) {
+
+            $this->assertSame([
+                "cursor" => ["Este filtro no está disponible."],
+                "per_page" => ["Este filtro no está disponible."],
+            ], $exception->errors());
+
+        }
 
     }
 

@@ -43,6 +43,8 @@ El módulo separa dos conceptos:
 
 ## Tipos de movimiento
 
+Las solicitudes para un movimiento individual y para una operación por lote consultan los tipos y orígenes manuales definidos por `InventoryMovementService`. La validación comprueba cantidad en entradas y salidas, y saldo resultante en una corrección.
+
 ### Entrada
 
 Suma una cantidad positiva al saldo. Orígenes implementados:

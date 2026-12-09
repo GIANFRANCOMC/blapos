@@ -4,7 +4,7 @@
 
 El directorio y `GET /biometric_devices/{id}/events` aceptan `pagination=cursor&per_page=10`. Conservan filtros y órdenes nombre/ID y fecha/ID, respectivamente; los conteos de eventos fallidos y pendientes por dispositivo permanecen disponibles. Los eventos conservan la envoltura `bool/data`. Cada página devuelve registros, `count`, cursores y enlaces anterior/siguiente, sin total global. El cursor cifrado se vincula al dispositivo de la ruta, filtros, tenant, actor y sesión: reutilizarlo para otro dispositivo o contexto produce 422 en `errors.cursor`. El listado y el historial tienen solicitudes cancelables independientes en la interfaz. Sin el modo nuevo se mantiene el contrato numerado. La regresión de ambas rutas y sus permisos está en `SystemOrganizationAssetDeviceCursorTest`.
 
-Se encuentra en **Equipo y activos → Control de acceso**.
+Se encuentra en **Equipo y activos → Activos y dispositivos → Dispositivos biométricos**.
 
 El directorio ordena los dispositivos filtrados por nombre y el historial de un dispositivo ordena los eventos por fecha. Ambas consultas aplican el orden antes de paginar.
 
@@ -13,6 +13,7 @@ El directorio ordena los dispositivos filtrados por nombre y el historial de un 
 - Marca y modelo son catalogos separados por empresa.
 - Cada dispositivo pertenece a empresa, sucursal y modelo.
 - Al crear un dispositivo sin estado explícito, el backend lo registra como `active` para que pueda usarse inmediatamente.
+- `StoreBiometricDeviceRequest` y `UpdateBiometricDeviceRequest` comparten `BiometricDeviceRequest`. El estado es opcional al crear y obligatorio al editar.
 - Al crearlo se generan `access_key` y secreto; el secreto se devuelve una sola vez y se almacena cifrado.
 - `rotateCredentials` invalida las credenciales anteriores y conserva fecha de rotacion.
 - `PATCH /biometric_devices/{id}/credentials` ejecuta la rotacion, audita el actor y devuelve el nuevo secreto una sola vez.
@@ -20,7 +21,7 @@ El directorio ordena los dispositivos filtrados por nombre y el historial de un 
 - `biometric_device_events` conserva eventos idempotentes, intentos, error y estado.
 - `GET /biometric_devices/{id}/events` lista contactos, errores y eventos procesados por dispositivo dentro de la empresa actual.
 - Clientes y colaboradores usan tablas de huellas separadas, pero comparten la reserva de `device_user_id`.
-- Clientes usan `RegisterCustomerFingerprintRequest` y colaboradores usan `RegisterUserFingerprintRequest`; ambos validan pertenencia empresarial del dispositivo antes de persistir.
+- Clientes usan `RegisterCustomerFingerprintRequest` y colaboradores usan `RegisterUserFingerprintRequest`. Ambos validan pertenencia empresarial del dispositivo y comparten la fuente de límites del identificador y del índice de huella.
 
 ## UI/UX Implementado
 

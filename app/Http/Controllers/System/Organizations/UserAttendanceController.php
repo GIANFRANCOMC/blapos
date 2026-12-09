@@ -9,6 +9,7 @@ use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Organizations\UserAttendances\{BiometricCheckInRequest, CheckInUserAttendanceRequest, CheckOutUserAttendanceRequest, RequestUserAttendanceCorrectionRequest, ReviewUserAttendanceCorrectionRequest, StartUserAttendanceBreakRequest, UserAttendanceSummaryRequest};
 use App\Services\System\Base\{CompanyReferenceDataService};
 use App\Services\System\Organizations\Companies\{CompanySettingService};
+use App\Services\System\Organizations\Roles\{RolePermissionService};
 use App\Services\System\Organizations\Users\{UserAttendanceConfigService, UserAttendanceService};
 use Illuminate\Http\{JsonResponse, Request, Response};
 use Illuminate\Validation\{ValidationException};
@@ -25,18 +26,23 @@ final class UserAttendanceController extends BaseController {
 
     public function initParams(Request $request): JsonResponse {
 
-        return response()->json(
-            UserAttendanceConfigService::getInitParams(
-                (string) $request->input("page", "main"),
-                $this->getUserId()
-            )
-        );
+        $params = clone UserAttendanceConfigService::getInitParams((string) $request->input("page", "main"), $this->getUserId());
+        $params->config = clone $params->config;
+        $actor = $this->getAuthUser();
+        $params->config->actions = [
+            "operate" => RolePermissionService::canAccessRoute($actor, "user_attendances.checkin", "POST"),
+            "update" => RolePermissionService::canAccessRoute($actor, "user_attendances.corrections.store", "POST"),
+            "export" => RolePermissionService::canAccessRoute($actor, "user_attendances.export", "GET"),
+        ];
+
+        return response()->json($params);
 
     }
 
     public function list(Request $request) {
         $filters = $this->attendanceFilters($request);
         $branches = $this->allowedBranchIds();
+
         return response()->json([
             "bool" => true,
             "data" => UserAttendanceService::getPaginatedList(

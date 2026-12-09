@@ -18,8 +18,8 @@
                     </div>
                 </div>
 
-                <div class="fg-guest-attendance__expires" v-if="access.expires_at">
-                    <span>Enlace vigente hasta</span>
+                <div class="fg-guest-attendance__expires" v-if="expiresAtLabel">
+                    <span>Enlace vigente hasta (hora de Lima)</span>
                     <strong>{{ expiresAtLabel }}</strong>
                 </div>
             </aside>
@@ -54,12 +54,23 @@
 
 <script>
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
-import * as Alerts from "../../Helpers/Alerts.js";
+import CodeScanner from "../../Components/CodeScanner.vue";
 import * as Constants from "../../Helpers/Constants.js";
 import * as Requests from "../../Helpers/Requests.js";
 import * as Utils from "../../Helpers/Utils.js";
 
+const limaExpiryFormatter = new Intl.DateTimeFormat("es-PE", {
+    timeZone: "America/Lima",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+});
+
 export default {
+    components: {CodeScanner},
     mixins: [InitialPageMixin],
     data() {
         return {
@@ -165,12 +176,12 @@ export default {
                 : Utils.getAsset(this.config.essential.ownerApp?.assets?.img?.logomark, {type: "none", back: 1});
         },
         expiresAtLabel() {
-            if(!this.access.expires_at) return "";
+            const expiresAt = this.access.expires_at;
+            if(!Number.isSafeInteger(expiresAt) || expiresAt <= 0) return "";
 
-            return Utils.legibleFormatDate({
-                dateString: new Date(this.access.expires_at * 1000).toISOString().slice(0, 16).replace("T", " "),
-                type: "datetime"
-            });
+            const expiry = new Date(expiresAt * 1000);
+
+            return Number.isFinite(expiry.getTime()) ? limaExpiryFormatter.format(expiry) : "";
         },
         scannerStateClass() {
             return `is-${this.scannerState}`;

@@ -33,11 +33,15 @@ Las fechas se convierten a límites UTC: inicio inclusivo del día Desde y comie
 
 El UUID se transforma a sus 16 bytes para comparar el índice único, sin búsqueda parcial ni `HEX(error_uuid)` sobre la columna. Los filtros se intersectan: UUID correcto con código o fecha incompatibles devuelve cero coincidencias. En los listados y opciones, los parámetros ajenos al contrato se rechazan después de la autenticación.
 
+El listado y la exportación comparten la normalización y validación de UUID, código, fechas y orden. La paginación sólo pertenece al listado. Sus límites se obtienen del servicio de consulta y del códec del cursor.
+
 ## Paginación y consistencia
 
 El orden predeterminado es `occurred_at DESC, id DESC`. Con `sort_direction=asc`, ambas columnas se ordenan de forma ascendente. Se leen como máximo `per_page + 1` filas, sin COUNT total ni OFFSET. Anterior invierte los comparadores y el orden SQL y devuelve la página en el sentido elegido.
 
 La primera consulta obtiene un techo de PK mediante el índice primario. Los cursores conservan ese techo, la tupla de fecha con seis microsegundos/ID, sentido y vencimiento. Esto excluye nuevas inserciones durante la navegación, incluso reentregas antiguas cuya fecha preceda a la página actual. La retención puede retirar filas entre peticiones; una nueva búsqueda obtiene una vista actualizada.
+
+El listado y los lotes de exportación comparten la lectura del último ID y la consulta de la ventana ordenada por fecha e ID. Cada operación elige la proyección y el tamaño que necesita.
 
 El token usa el cifrado autenticado de Laravel y vincula administrador, versión de sesión, origen, filtros canónicos, orden y tamaño de página. Cambiar cualquiera de ellos invalida el token con 422 y pide volver a buscar. Los BIGINT viajan internamente como strings, sin convertirlos a números JavaScript. El cursor de opciones tenant tiene un propósito distinto y no sirve para leer incidentes.
 

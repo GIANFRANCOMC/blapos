@@ -1,4 +1,4 @@
-import {limitTextEdit, writeTextInputValue} from "../Shared/TextInputLength.js";
+import {bindTextLength} from "../Shared/TextInputLength.js";
 import {formatValidationDetail} from "../Shared/ValidationFeedback.js";
 import {platformLabels, platformProjection, platformValidation, platformValidationDialog} from "./formValidation.js";
 
@@ -13,18 +13,7 @@ export function initializePlatformLoginValidation(form) {
     for(const name of fields) {
         const input = form.elements.namedItem(name);
         const {maxlength, lengthUnit} = projection.fields[name].attrs;
-        let before;
-        const enforceLimit = event => {
-            if(event.isComposing) return;
-            const {value, caret} = limitTextEdit(input.value, maxlength, lengthUnit, before);
-            writeTextInputValue(input, value, caret);
-            before = null;
-        };
-        input.addEventListener("beforeinput", event => {
-            if(!event.isComposing) before = {value: input.value, start: input.selectionStart, end: input.selectionEnd, inputType: event.inputType};
-        });
-        input.addEventListener("input", enforceLimit);
-        input.addEventListener("compositionend", enforceLimit);
+        bindTextLength(input, maxlength, lengthUnit);
     }
 
     form.addEventListener("submit", event => {

@@ -57,3 +57,18 @@ Consulta [Generalidades](../desarrollo/GENERALIDADES.md) para caché, migracione
 - Mantener el catálogo de módulos en las tablas de navegación. `SystemNavigationSeeder` inicializa bases vacías. La aplicación explícita del diseño conserva los IDs de los submódulos en instalaciones existentes.
 - Cada modulo documenta tablas, rutas, reglas y comportamiento backend vigente.
 - Mantener las decisiones visuales transversales en los [estándares de interfaz](../../frontend/fundamentos/ESTANDARES_UI.md). Cada módulo registra sus decisiones de implementación.
+
+## Revisión de mantenimiento del 8 de diciembre de 2026
+
+La revisión aplicó el [checklist de módulos](../proyecto/CHECKLIST_MODULOS.md) a los flujos vigentes de System. Las fichas enlazadas registran las reglas y componentes compartidos.
+
+| Área revisada | Resultado |
+| --- | --- |
+| Organización, configuración, activos, biométricos y clientes | Sucursales, Colaboradores, Reclamos, Activos y Biométricos comparten la carga de sus listados. Sucursales, Activos y Biométricos comparten, por entidad, las reglas de alta y edición. Notificaciones de Clientes reutiliza el cursor de recursos relacionados y el registro de huellas toma sus límites de una fuente común. Se revisaron también Perfiles, Maestros, Empresa, Asistencia y Seguimiento. [Cursores de System](../desarrollo/SYSTEM_LIST_CURSORS.md) · [Clientes](modules/05_customers.md). |
+| Catálogo comercial | Productos, Servicios, Planes de membresía, Recetas y platillos, Categorías y Marcas reutilizan el control de las consultas por cursor. Servicios y Planes comparten la preparación y las reglas comunes de precios y cupos. [Catálogo comercial](../../frontend/patrones/CATALOGO_COMERCIAL.md). |
+| Ventas, compras e inventario | Nueva venta, POS venta y Nueva compra comparten el selector y las reglas de variantes y referencias de pago. Inventario reutiliza los tipos de movimiento en las solicitudes simples y por lote. Se revisaron también Cotizaciones, Entregas, Reembolsos, Proveedores, Recepciones, Traslados, Guías y Kardex. [Ventas](modules/04_sales_create.md) · [Compras](modules/24_purchases.md) · [Inventario](modules/16_stock_management.md). |
+| Caja, cuentas y analítica | Caja comparte sus reglas de fechas y toma los tipos de movimiento del mismo catálogo que ofrece a la interfaz. Cuentas por cobrar y por pagar comparten el estado de consulta. Rendimiento comercial y Rotación y reposición comparten los campos de periodo. También se revisaron Inicio, Favoritos, Mi cuenta, Resumen del negocio, Reportes, Servicios en curso y POS restaurante. [Caja](modules/25_cash_registers.md) · [Rendimiento comercial](modules/28_commercial_performance.md) · [Rotación y reposición](modules/29_stock_turnover.md). |
+
+Pasaron **113 pruebas PHP** con **7.387 aserciones**, **1.076 pruebas de frontend** y la compilación de Vite. La verificación funcional incluyó autorización, aislamiento por tenant, validación y navegación mediante cursor. Tres pruebas del paginador operativo se completaron con PDO SQLite en una base en memoria.
+
+En la demo autenticada se comprobaron 12 pantallas en vistas de 1280 y 390 px. En Servicios se conservó el estado y el orden al avanzar y volver por cursor. En Analítica, Reportes y Sucursales se comprobaron límites, mensajes y retorno del foco. Se verificaron fechas y tipos de Caja, filtros de ambas cuentas, medios de pago en Nueva venta, POS venta y Nueva compra, y la carga del tablero de POS restaurante. Los recorridos de edición y pago se hicieron con borradores que se descartaron al terminar.

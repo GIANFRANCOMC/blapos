@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\System\Catalogs\Services;
 
-use App\Services\System\Catalogs\{CatalogCursorPagination, CatalogCursorPaginator};
+use App\Services\System\Catalogs\{CatalogCursorPagination, CatalogCursorPaginator, OfferingAttributes};
 
-use App\Helpers\System\{Numbers, TranslationHelper, Utilities};
+use App\Helpers\System\{TranslationHelper, Utilities};
 use App\Models\System\Catalogs\{Item};
 use App\Services\System\Catalogs\Categories\{CategoryItemService};
 use Illuminate\Contracts\Pagination\{LengthAwarePaginator};
@@ -72,165 +72,6 @@ class ServiceService {
 
     }
 
-    /**
-     * Prepare data for creation
-     *
-     * @param  array  $data Input data
-     * @param  int  $userId User
-     */
-    private static function prepareServiceDataForCreate(array $data, int $userId): array {
-
-        $itemData = [
-            "type" => "service",
-            "brand_id" => null,
-            "barcode" => null,
-            "capacity_used" => 0,
-            "status" => $data["status"] ?? "active",
-            "created_at" => now(),
-            "created_by" => $userId,
-        ];
-
-        foreach(self::ALLOWED_FIELDS as $field) {
-
-            if(array_key_exists($field, $data)) {
-
-                if(in_array($field, ["min_price", "max_price"])) {
-
-                    $itemData[$field] = Numbers::compare($data[$field], 0) <= 0 ? null : $data[$field];
-
-                }elseif($field === "see_my_web_price") {
-
-                    $itemData[$field] = ($data["see_my_web"] ?? false) ? ($data[$field] ?? false) : false;
-
-                }else {
-
-                    $itemData[$field] = $data[$field];
-
-                }
-
-            }
-
-        }
-
-        if((bool) ($itemData["igv_exempt"] ?? false)) {
-
-            $itemData["price_includes_tax"] = false;
-
-        }
-
-        return self::syncLegacyCommissionRate(self::normalizeCapacity($itemData));
-
-    }
-
-    /**
-     * Prepare data for update (only changed fields)
-     *
-     * @param  Item  $item Record instance
-     * @param  array  $data Input data
-     */
-    private static function prepareServiceDataForUpdate(Item $item, array $data): array {
-
-        $updateData = [];
-
-        foreach(self::ALLOWED_FIELDS as $field) {
-
-            if(array_key_exists($field, $data)) {
-
-                if(in_array($field, ["min_price", "max_price"])) {
-
-                    $value = Numbers::compare($data[$field], 0) <= 0 ? null : $data[$field];
-
-                    if($value !== $item->$field) {
-
-                        $updateData[$field] = $value;
-
-                    }
-
-                }elseif($field === "see_my_web_price") {
-
-                    $value = ($data["see_my_web"] ?? $item->see_my_web) ? ($data[$field] ?? false) : false;
-
-                    if($value !== $item->$field) {
-
-                        $updateData[$field] = $value;
-
-                    }
-
-                }elseif($data[$field] !== $item->$field) {
-
-                    $updateData[$field] = $data[$field];
-
-                }
-
-            }
-
-        }
-
-        if($item->brand_id !== null) {
-
-            $updateData["brand_id"] = null;
-
-        }
-
-        if($item->barcode !== null) {
-
-            $updateData["barcode"] = null;
-
-        }
-
-        if((bool) ($updateData["igv_exempt"] ?? $item->igv_exempt ?? false)) {
-
-            $updateData["price_includes_tax"] = false;
-
-        }
-
-        $updateData = self::normalizeCapacity($updateData);
-
-        $capacityEnabled = array_key_exists("capacity_control_enabled", $updateData)
-            ? (bool) $updateData["capacity_control_enabled"]
-            : (bool) $item->capacity_control_enabled;
-
-        $capacityLimit = array_key_exists("capacity_limit", $updateData)
-            ? (int) ($updateData["capacity_limit"] ?? 0)
-            : (int) ($item->capacity_limit ?? 0);
-
-        if($capacityEnabled && $capacityLimit < (int) $item->capacity_used) {
-
-            throw new \InvalidArgumentException("El límite de cupos no puede ser menor que los cupos ya vendidos.");
-
-        }
-
-        return self::syncLegacyCommissionRate($updateData);
-
-    }
-
-    private static function normalizeCapacity(array $itemData): array {
-
-        if(!array_key_exists("capacity_control_enabled", $itemData)) {
-
-            return $itemData;
-
-        }
-
-        $enabled = (bool) $itemData["capacity_control_enabled"];
-
-        $itemData["capacity_control_enabled"] = $enabled;
-
-        if(!$enabled) {
-
-            $itemData["capacity_limit"] = null;
-            $itemData["capacity_used"] = 0;
-
-            return $itemData;
-
-        }
-
-        $itemData["capacity_limit"] = max(1, (int) ($itemData["capacity_limit"] ?? 1));
-
-        return $itemData;
-
-    }
-
     private static function syncLegacyCommissionRate(array $itemData): array {
 
         if(($itemData["commission_type"] ?? null) === "percentage") {
@@ -263,7 +104,7 @@ class ServiceService {
         DB::transaction(function() use ($data, $userId, &$item) {
 
             // Prepare data with only allowed fields
-            $itemData = self::prepareServiceDataForCreate($data, $userId);
+            $itemData = self::syncLegacyCommissionRate(OfferingAttributes::forCreate("service", $data, $userId, self::ALLOWED_FIELDS));
 
             // Create the record
 
@@ -296,7 +137,7 @@ class ServiceService {
         DB::transaction(function() use ($item, $data, $userId) {
 
             // Prepare update data with only changed fields
-            $updateData = self::prepareServiceDataForUpdate($item, $data);
+            $updateData = self::syncLegacyCommissionRate(OfferingAttributes::forUpdate($item, $data, self::ALLOWED_FIELDS));
 
             // Only update if there are changes
 

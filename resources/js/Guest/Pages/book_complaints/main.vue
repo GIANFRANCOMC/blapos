@@ -41,49 +41,49 @@
                     </div>
 
                     <div class="fg-guest-field">
-                        <label>Tipo de documento <span>*</span></label>
-                        <v-select v-model="form.identity_document_type" :options="identityDocumentTypes" :clearable="false" :searchable="false"/>
+                        <label for="guest-complaint-document-type">Tipo de documento <span>*</span></label>
+                        <VueSelect input-id="guest-complaint-document-type" v-model="form.identity_document_type" :options="identityDocumentTypes" :clearable="false" :searchable="false"/>
                         <small class="fg-guest-error">{{ firstError("identity_document_type_id") || firstError("identity_document_type") }}</small>
                     </div>
                     <div class="fg-guest-field">
-                        <label>Sucursal <span>*</span></label>
-                        <v-select v-model="form.branch" :options="branches" :clearable="false" :searchable="branches.length > 6"/>
+                        <label for="guest-complaint-branch">Sucursal <span>*</span></label>
+                        <VueSelect input-id="guest-complaint-branch" v-model="form.branch" :options="branches" :clearable="false" :searchable="branches.length > 6"/>
                         <small class="fg-guest-error">{{ firstError("branch_id") || firstError("branch") }}</small>
                     </div>
                     <div class="fg-guest-field">
-                        <label>Número de documento <span>*</span></label>
-                        <input v-model.trim="form.document_number" class="form-control" type="text" maxlength="30" placeholder="Ej. 12345678">
+                        <label for="guest-complaint-document">Número de documento <span>*</span></label>
+                        <input id="guest-complaint-document" v-model.trim="form.document_number" class="form-control" type="text" :maxlength="formLimits.text.document_number" placeholder="Ej. 12345678">
                         <small class="fg-guest-error">{{ firstError("document_number") }}</small>
                     </div>
                     <div class="fg-guest-field">
-                        <label>Nombre completo <span>*</span></label>
-                        <input v-model.trim="form.name" class="form-control" type="text" maxlength="255" placeholder="Nombre y apellido">
+                        <label for="guest-complaint-name">Nombre completo <span>*</span></label>
+                        <input id="guest-complaint-name" v-model.trim="form.name" class="form-control" type="text" :maxlength="formLimits.text.name" placeholder="Nombre y apellido">
                         <small class="fg-guest-error">{{ firstError("name") }}</small>
                     </div>
                     <div class="fg-guest-field">
-                        <label>Correo electrónico</label>
-                        <input v-model.trim="form.email" class="form-control" type="email" maxlength="255" placeholder="correo@ejemplo.com">
+                        <label for="guest-complaint-email">Correo electrónico</label>
+                        <input id="guest-complaint-email" v-model.trim="form.email" class="form-control" type="email" :maxlength="formLimits.text.email" placeholder="correo@ejemplo.com">
                         <small class="fg-guest-error">{{ firstError("email") }}</small>
                     </div>
                     <div class="fg-guest-field">
-                        <label>Celular</label>
-                        <input v-model.trim="form.phone_number" class="form-control" type="text" maxlength="30" placeholder="987654321">
+                        <label for="guest-complaint-phone">Celular</label>
+                        <input id="guest-complaint-phone" v-model.trim="form.phone_number" class="form-control" type="text" :maxlength="formLimits.text.phone_number" placeholder="987654321">
                         <small class="fg-guest-error">{{ firstError("phone_number") }}</small>
                     </div>
                     <div class="fg-guest-field fg-guest-field--full">
-                        <label>Descripción <span>*</span></label>
-                        <textarea v-model.trim="form.description" class="form-control" rows="4" maxlength="5000" placeholder="Cuéntanos qué ocurrió, cuándo ocurrió y qué necesitas que revisemos."></textarea>
+                        <label for="guest-complaint-description">Descripción <span>*</span></label>
+                        <textarea id="guest-complaint-description" v-model.trim="form.description" class="form-control" rows="4" :maxlength="formLimits.text.description" placeholder="Cuéntanos qué ocurrió, cuándo ocurrió y qué necesitas que revisemos."></textarea>
                         <small class="fg-guest-error">{{ firstError("description") }}</small>
                     </div>
                     <div class="fg-guest-field fg-guest-field--full">
-                        <label>Pedido o solución esperada</label>
-                        <textarea v-model.trim="form.request" class="form-control" rows="3" maxlength="5000" placeholder="Ej. Solicito revisión, cambio, respuesta o devolución."></textarea>
+                        <label for="guest-complaint-request">Pedido o solución esperada</label>
+                        <textarea id="guest-complaint-request" v-model.trim="form.request" class="form-control" rows="3" :maxlength="formLimits.text.request" placeholder="Ej. Solicito revisión, cambio, respuesta o devolución."></textarea>
                         <small class="fg-guest-error">{{ firstError("request") }}</small>
                     </div>
                     <div class="fg-guest-field fg-guest-field--full">
-                        <label>Adjuntos</label>
-                        <input ref="attachmentsInput" class="form-control" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" @change="setAttachments">
-                        <small class="fg-guest-help">Puedes adjuntar hasta 5 archivos PDF, JPG o PNG de máximo 5 MB cada uno.</small>
+                        <label for="guest-complaint-attachments">Adjuntos</label>
+                        <input id="guest-complaint-attachments" ref="attachmentsInput" class="form-control" type="file" multiple :accept="attachmentAccept" aria-describedby="guest-complaint-attachments-help" @change="setAttachments">
+                        <small id="guest-complaint-attachments-help" class="fg-guest-help">{{ attachmentHelp }}</small>
                         <div class="fg-guest-files" v-if="attachments.length">
                             <span v-for="file in attachments" :key="file.name">{{ file.name }}</span>
                         </div>
@@ -113,8 +113,8 @@
             <section v-if="mode === 'status'" class="fg-guest-card">
                 <div class="fg-guest-status-search">
                     <div class="fg-guest-field">
-                        <label>Código de seguimiento</label>
-                        <input v-model.trim="trackingCode" class="form-control" type="text" maxlength="20" placeholder="Ej. ABC123XYZ789" @keyup.enter="consultStatus">
+                        <label for="guest-complaint-tracking">Código de seguimiento</label>
+                        <input id="guest-complaint-tracking" v-model.trim="trackingCode" class="form-control" type="text" maxlength="20" placeholder="Ej. ABC123XYZ789" @keyup.enter="consultStatus">
                     </div>
                     <SearchButton button-class="fg-guest-btn fg-guest-btn-secondary" :disabled="consulting || !normalizedTrackingCode" @click="consultStatus" :aria-busy="consulting"/>
                 </div>
@@ -134,6 +134,7 @@
 </template>
 
 <script>
+import VueSelect from "vue-select";
 import SearchButton from "@/Shared/SearchButton.vue";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts from "../../Helpers/Alerts.js";
@@ -156,8 +157,9 @@ const emptyBookComplaintForm = () => ({
 });
 
 export default {
-    components: {SearchButton},
+    components: {SearchButton, VueSelect},
     mixins: [InitialPageMixin],
+    props: {formLimits: {type: Object, required: true}},
     data() {
         return {
             mode: "form",
@@ -221,7 +223,7 @@ export default {
             });
         },
         setAttachments(event) {
-            this.attachments = Array.from(event.target.files || []).slice(0, 5);
+            this.attachments = Array.from(event.target.files || []).slice(0, this.formLimits.attachments.count);
         },
         async submit() {
             this.errors = {};
@@ -273,7 +275,7 @@ export default {
                 this.errors = result.errors || {};
                 Alerts.generateAlert({
                     type: "error",
-                    msgContent: result.data?.msg || "Revisa los datos ingresados."
+                    msgContent: Object.keys(this.errors).length ? "Revisa los campos marcados e intenta nuevamente." : (result.data?.msg || "Revisa los datos ingresados.")
                 });
             }
         },
@@ -318,6 +320,16 @@ export default {
         }
     },
     computed: {
+        attachmentAccept() {
+            return this.formLimits.attachments.extensions.map(extension => `.${extension}`).join(",");
+        },
+        attachmentHelp() {
+            const {count, extensions, sizeKb} = this.formLimits.attachments;
+            const uniqueLabels = new Set(extensions.map(extension => extension === "jpeg" ? "JPG" : extension.toUpperCase()));
+            const formats = new Intl.ListFormat("es-PE", {type: "disjunction"}).format([...uniqueLabels]);
+            const limit = sizeKb % 1024 === 0 ? `${sizeKb / 1024} MB` : `${sizeKb} KB`;
+            return `Puedes adjuntar hasta ${count} archivos ${formats} de máximo ${limit} cada uno.`;
+        },
         captchaSiteKey() {
             return this.config.essential.captchaSiteKey;
         },

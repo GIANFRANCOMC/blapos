@@ -24,6 +24,8 @@ Las listas exponen `pagination_type`, `data`, `per_page`, `count`, `next_cursor`
 
 El token cifrado se vincula durante una hora con la ruta y sus parámetros, el tenant, el usuario, la sesión, los filtros y el orden. Un token fuera de ese contexto responde `422` bajo `errors.cursor`. El frontend usa su propia ruta y extrae del enlace únicamente el token y, cuando corresponde, el tamaño. Al quedarse sin filas en una página avanzada, puede volver al inicio con los filtros aplicados. **Volver a intentar** conserva la consulta fallida.
 
+Sucursales, Colaboradores, Reclamaciones, Activos y Dispositivos biométricos reutilizan el mismo ciclo de consulta de directorios. El helper toma los filtros aplicados, vacía el listado durante la carga y acepta solo el resultado vigente. Cada pantalla conserva la decisión de mostrar avisos de consulta y los historiales conservan su propio estado. `ListLoadingState.test.mjs` comprueba la navegación, el fallo de consulta y las respuestas que llegan fuera de orden.
+
 ## Verificación
 
 La validación funcional incluye empates, fechas nulas, límites entre páginas, ida y regreso, permisos y rechazo de cursores fuera de contexto en bases aisladas. En la demo se revisaron 27 vistas a 390 px y en anchos de escritorio. Los recorridos con datos confirmaron filtros y orden en Colaboradores y Stock, avance y regreso en Maestros, Kardex y Rotación, y descarga filtrada de Colaboradores en ambos tamaños. Los listados sin volumen suficiente se probaron con registros en bases de prueba. Las consultas por cursor eliminan el conteo global y el desplazamiento de la paginación. Las mediciones de planes y carga a escala quedan pendientes. [Registro de rendimiento](../proyecto/PENDIENTES_RENDIMIENTO.md)

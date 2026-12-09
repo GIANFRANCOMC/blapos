@@ -15,6 +15,12 @@ use Throwable;
 
 final class TenantAdministrationService {
 
+    public const LIST_MIN_PER_PAGE = 10;
+
+    public const LIST_MAX_PER_PAGE = 50;
+
+    public const LIST_DEFAULT_PER_PAGE = 20;
+
     public function __construct(private readonly TenantConnectionManager $connectionManager) {
     }
 
@@ -28,7 +34,7 @@ final class TenantAdministrationService {
 
     }
 
-    public function paginate(string $search = "", ?string $status = null, int $perPage = 20, string $sortDirection = "asc"): LengthAwarePaginator {
+    public function paginate(string $search = "", ?string $status = null, int $perPage = self::LIST_DEFAULT_PER_PAGE, string $sortDirection = "asc"): LengthAwarePaginator {
 
         return TenantDatabase::query()
             ->select([
@@ -54,7 +60,7 @@ final class TenantAdministrationService {
             })
             ->orderBy("slug", $sortDirection === "desc" ? "desc" : "asc")
             ->orderBy("id")
-            ->paginate(min(50, max(10, $perPage)))
+            ->paginate(min(self::LIST_MAX_PER_PAGE, max(self::LIST_MIN_PER_PAGE, $perPage)))
             ->withQueryString();
 
     }

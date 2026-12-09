@@ -4,20 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Platform;
 
+use App\Services\Platform\HttpErrors\{HttpErrorCursor, HttpErrorQueryService};
+
 final class HttpErrorTenantOptionsRequest extends HttpErrorReadRequest {
 
-    protected function prepareForValidation(): void {
-
-        if(is_string($this->input("q"))) $this->merge(["q" => trim($this->input("q"))]);
-
-    }
+    protected const TRIMMED_INPUTS = ["q"];
 
     public function rules(): array {
 
         return [
             ...PlatformFormFields::rules(PlatformFormFields::TENANT_OPTIONS),
-            "per_page" => ["nullable", "integer", "between:1,25"],
-            "cursor" => ["nullable", "string", "max:4096"],
+            "per_page" => ["nullable", "integer", "between:1,".HttpErrorQueryService::TENANT_OPTIONS_MAX_PER_PAGE],
+            "cursor" => ["nullable", "string", "max:".HttpErrorCursor::MAX_LENGTH],
         ];
 
     }

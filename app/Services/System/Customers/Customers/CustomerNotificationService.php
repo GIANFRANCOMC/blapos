@@ -23,8 +23,8 @@ final class CustomerNotificationService {
         $filters = ["status" => $input["status"] ?? "all", "type" => $input["type"] ?? "all", "start_date" => $input["start_date"] ?? null, "end_date" => $input["end_date"] ?? null]
             + (($input["sort_direction"] ?? null) === "asc" ? ["sort_direction" => "asc"] : []);
         $branches = AccessScopeService::allowedIds($actor, AccessScopeService::BRANCH);
-        $context = CustomerNotificationCursor::context($customerId, (int) $actor->id, (int) $actor->session_version, $filters, $branches);
-        $cursor = CustomerNotificationCursor::decode($input["cursor"] ?? null, $context);
+        $context = CustomerRelatedCursor::context("notifications", $customerId, (int) $actor->id, (int) $actor->session_version, $filters, $branches);
+        $cursor = CustomerRelatedCursor::decode($input["cursor"] ?? null, $context);
         $query = $this->owned($customerId, $branches)->select(self::COLUMNS);
         if($filters["status"] !== "all") $query->where("status", $filters["status"]);
         if($filters["type"] !== "all") $query->where("type", $filters["type"]);
@@ -39,8 +39,8 @@ final class CustomerNotificationService {
         if($cursor["previous"]) $records = $records->reverse()->values();
         $hasNext = $cursor["previous"] ? $records->isNotEmpty() : $more;
         $hasPrevious = $cursor["previous"] ? $more : $cursor["id"] !== null && $records->isNotEmpty();
-        $next = $hasNext ? CustomerNotificationCursor::encode($records->last(), $context, $cursor["expires"], false) : null;
-        $previous = $hasPrevious ? CustomerNotificationCursor::encode($records->first(), $context, $cursor["expires"], true) : null;
+        $next = $hasNext ? CustomerRelatedCursor::encode($records->last(), $context, $cursor["expires"], false) : null;
+        $previous = $hasPrevious ? CustomerRelatedCursor::encode($records->first(), $context, $cursor["expires"], true) : null;
         $url = fn(?string $value) => $value === null ? null : route("customers.notifications", ["id" => $customerId])."?".http_build_query(array_filter($filters, static fn($filter) => $filter !== null) + ["per_page" => 10, "cursor" => $value], "", "&", PHP_QUERY_RFC3986);
         $retry = RolePermissionService::canAccessRoute($actor, "customers.retryNotification", "PATCH");
 

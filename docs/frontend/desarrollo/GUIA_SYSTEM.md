@@ -1,5 +1,7 @@
 # Guía frontend de System
 
+Para crear o modificar un apartado o submódulo, aplica el [flujo y la lista de verificación de módulos](../../backend/proyecto/CHECKLIST_MODULOS.md) y usa [Clientes](../modulos/clientes/README.md) como referencia de listados y formularios de System.
+
 ## Montaje y estado inicial de módulos
 
 - Los entries Vue reutilizan el montaje y los componentes compartidos existentes sin registrar dependencias que la pantalla no usa. `mountEntityApp(App)` conserva contratos heredados; `Breadcrumb` ya no produce DOM y no debe añadirse a módulos nuevos. Los CRUD con pocos datos siguen el [patrón de CRUD sencillos](../patrones/CRUD_SIMPLE.md): sin breadcrumb, diez filas, Acciones secundarias agrupadas y formularios compactos. Los controles de copia son optativos por función, no registros automáticos de cada dato.

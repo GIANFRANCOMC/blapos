@@ -6,6 +6,12 @@ El subdominio `app` administra el registro landlord, los estados de los clientes
 
 La sección [Errores HTTP](../seguridad/PLATFORM_HTTP_ERRORS.md) permite a esos mismos administradores consultar UUID, código y fecha del origen central o de un tenant explícito. Usa conexiones de lectura independientes, proyección acotada y paginación por cursor; no cambia los permisos ni el contexto activo de la aplicación.
 
+## Revisión de mantenimiento del 8 de diciembre de 2026
+
+Se aplicó el [checklist de módulos](../proyecto/CHECKLIST_MODULOS.md) a acceso y perfil, directorio, aprovisionamiento, detalle de clientes tenant, módulos, avisos y Errores HTTP. El directorio comparte sus límites de paginación. El listado y la exportación de errores comparten los filtros y los límites de la consulta. La interfaz reutiliza las etiquetas de estado y el control de solicitudes pendientes.
+
+Pasaron 85 pruebas dirigidas de backend. En la sesión real de Platform, a 1280 y 390 px se comprobó el formulario de alta con un borrador inválido, el detalle del cliente, la selección del origen, la validación de UUID y la disponibilidad del CSV. El botón de descarga entregó el archivo en la prueba móvil. [Guía de presentación de Platform](../../frontend/desarrollo/PLATFORM_PRESENTACION.md).
+
 ## Arquitectura
 
 Consulta la [interfaz de administración SaaS](../../frontend/desarrollo/PLATFORM_PRESENTACION.md) para el shell Vue y sus entradas de Blade y Vite.
@@ -31,6 +37,8 @@ Estas rutas pertenecen al grupo `web` del dominio de plataforma. Conservan sesi�
 ## Backend y rendimiento
 
 El listado selecciona únicamente las columnas visibles, pagina desde SQL y limita `per_page` a 50. La búsqueda por prefijo cubre slug, base de datos y dominio para poder aprovechar índices; los caracteres comodín se escapan. Los conteos se calculan con una agregación por estado.
+
+Los tamaños mínimo, máximo y predeterminado del listado se definen en `TenantAdministrationService`. La validación y los metadatos del formulario consumen los mismos límites que la consulta.
 
 El detalle devuelve módulos y como máximo los 50 avisos más recientes. La conexión dinámica al tenant se abre solo mientras se consultan o actualizan sus módulos y siempre se libera en `finally`.
 

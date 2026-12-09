@@ -5,6 +5,7 @@ import {parse} from "@vue/compiler-sfc";
 import {compile} from "@vue/compiler-dom";
 import * as Vue from "vue";
 import {renderToString} from "@vue/server-renderer";
+import {paymentAssetUrl, paymentRequiresReference, paymentVariantOptions, syncPaymentVariant} from "../../resources/js/System/Helpers/CommercialPayments.js";
 
 globalThis.window = {
     location: {origin: "http://blapos.test"},
@@ -25,7 +26,7 @@ function environment({search = "?service_session_id=7", get = async () => succes
     const fakeWindow = {location: {search}, Swal: {close() {}}};
     const dependencies = {
         document: {querySelector: () => null, getElementById: () => null}, presentFormErrors: async value => formErrors.push(value),
-        systemFieldAttrs, systemFormLimitErrors,
+        systemFieldAttrs, systemFormLimitErrors, paymentRequiresReference, paymentVariantOptions, syncPaymentVariant,
         window: fakeWindow, navbarItem() {}, InitialPageMixin: {}, createOptionSearch: () => ({}), requestCustomerValidation() {},
         Requests: {config: () => ({routes: {sessions: "/service_operations/sessions", store: "/sales", initParams: "/sales/initParams"}}),
             get: async request => {reads.push(request); return get(request);},
@@ -34,7 +35,7 @@ function environment({search = "?service_session_id=7", get = async () => succes
         Alerts: {toastrs: value => notifications.push(value), loading() {}, close() {}, modals: value => modals.push(value), tooltips() {}},
         Utils: {sum: values => values.reduce((sum, value) => sum + Number(value || 0), 0), subtract: (a, b) => Number(a) - Number(b), roundNumber: value => Number(value), lineTotal: (quantity, price) => Number(quantity) * Number(price), separatorNumber: value => Number(value).toFixed(2)}
     };
-    for(const name of ["PosProductCard", "ProductIdentity", "SearchInput", "SearchButton", "AddCustomer", "Breadcrumb", "InputNumber", "InputText", "Loader", "WithoutData", "CatalogImageGallery"]) dependencies[name] = {};
+    for(const name of ["PosProductCard", "ProductIdentity", "SearchInput", "SearchButton", "AddCustomer", "Breadcrumb", "InputNumber", "InputText", "Loader", "WithoutData", "CatalogImageGallery", "PaymentSelectOption"]) dependencies[name] = {};
     const component = new Function(...Object.keys(dependencies), script)(...Object.values(dependencies));
     const vm = {...component.data(), $refs: {}, $nextTick: async callback => callback?.()};
     for(const [key, method] of Object.entries(component.methods)) vm[key] = method.bind(vm);
@@ -319,6 +320,35 @@ test("payment references survive method and variant changes and ordinary cash re
     assert.equal(vm.paymentRequiresReference(vm.payments[0]), true);
     vm.resetPayments();
     assert.equal(vm.payments[0].reference, "");
+});
+
+test("shared payment options keep an active selection and its presentation", async () => {
+    const previous = {id: 7, name: "Débito", status: "active", image_path: "payments/debit.svg", requires_reference: false};
+    const preferred = {id: 8, name: "Crédito", is_default: true};
+    const inactive = {id: 9, name: "Archivado", status: "inactive", is_default: true};
+    const data = {supports_variants: true, requires_reference: true, variants: [inactive, previous, preferred]};
+    const payment = {method: {data}, variant: {code: "7"}, reference: "Borrador"};
+
+    assert.deepEqual(paymentVariantOptions(payment).map(option => option.code), [7, 8]);
+    syncPaymentVariant(payment);
+    assert.equal(payment.variant.code, 7);
+    assert.equal(paymentRequiresReference(payment), false);
+    payment.variant = {code: 9};
+    syncPaymentVariant(payment);
+    assert.equal(payment.variant.code, 8);
+    assert.equal(paymentRequiresReference(payment), true);
+    payment.method = {data: {supports_variants: false}};
+    syncPaymentVariant(payment);
+    assert.equal(payment.variant, null);
+    assert.equal(payment.reference, "Borrador");
+
+    const option = readFileSync(new URL("../../resources/js/System/Components/Generics/PaymentSelectOption.vue", import.meta.url), "utf8");
+    const {script, template} = parse(option).descriptor;
+    const settings = new Function("paymentAssetUrl", script.content.replace(/^import .*;\s*$/gm, "").replace("export default", "return"))(paymentAssetUrl);
+    const render = new Function("Vue", compile(template.content, {mode: "function", prefixIdentifiers: true}).code)(Vue);
+    const renderOption = props => renderToString(Vue.createSSRApp({...settings, render}, props));
+    assert.match(await renderOption({label: previous.name, record: previous}), /<span class="fg-payment-select-option"><img src="\/payments\/debit.svg" alt(?:="")? class="fg-payment-select-option__image"><span>Débito<\/span><\/span>/);
+    assert.doesNotMatch(await renderOption({label: preferred.name, record: preferred}), /<img/);
 });
 
 test("the payment editor renders a required FG reference only for the applicable row and preserves it in the summary", async () => {

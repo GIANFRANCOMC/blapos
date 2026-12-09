@@ -45,7 +45,13 @@ El listado, resumen y exportación respetan las sucursales efectivas del colabor
 
 ## UI/UX Implementado
 
-- El listado muestra horas trabajadas, ordinarias, extra, tardanzas, pausas acumuladas, pausa en curso y correcciones pendientes.
-- Desde cada jornada se puede iniciar/finalizar pausa, solicitar corrección y aprobar o rechazar solicitudes pendientes.
-- La exportación de nómina usa el mismo filtro visible para evitar reportes distintos a lo consultado.
-- Los mensajes de corrección obligan a justificar rechazos y mantienen al usuario dentro del flujo sin salir de la pantalla.
+- Los filtros FG aplican sucursal, colaborador y fecha Desde al pulsar **Buscar**. La jornada muestra el colaborador y la sede de la consulta aplicada. El resumen de horas finalizadas cubre la semana que contiene la fecha elegida.
+- **Jornadas registradas** presenta una tabla en escritorio y tarjetas en móvil. Agrupa ingreso y salida, horas ordinarias y extra, tardanza, pausas y correcciones pendientes. **Ordenado por**, el cursor y **Exportar nómina** usan la consulta aplicada. El aviso de CSV aparece al recibir el archivo.
+- `initParams` expone las capacidades vigentes `operate`, `update` y `export` fuera de la caché de configuración. El servidor valida los permisos y el alcance de sucursal al consultar o registrar.
+- El menú de cada jornada permite iniciar o finalizar una pausa y solicitar, aprobar o rechazar correcciones según sus permisos. Los diálogos FG conservan lo escrito ante errores de validación, toman los límites de los FormRequest y muestran los horarios de corrección en hora de Lima.
+
+## Diseño y verificación
+
+- [Listado de escritorio](https://www.figma.com/design/kBWJk9b3ol4ijoF4ZLWkIh?node-id=5-1118) y [listado móvil](https://www.figma.com/design/kBWJk9b3ol4ijoF4ZLWkIh?node-id=5-1340).
+- [Solicitud de corrección](https://www.figma.com/design/kBWJk9b3ol4ijoF4ZLWkIh?node-id=5-1491), [inicio de pausa](https://www.figma.com/design/kBWJk9b3ol4ijoF4ZLWkIh?node-id=8-728) y [revisión de corrección](https://www.figma.com/design/kBWJk9b3ol4ijoF4ZLWkIh?node-id=8-744).
+- En la demo se comprobaron escritorio (1280 px) y móvil (390 px), el orden de ingreso, el estado vacío al buscar, el diálogo de corrección, el retorno del foco y la descarga con confirmación del CSV. La validación del campo Motivo se probó con el límite de 500 caracteres. Las mutaciones y los permisos se comprobaron en la base de pruebas aislada.

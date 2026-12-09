@@ -18,7 +18,7 @@ final class StoreInventoryMovementRequest extends CompanyFormRequest {
         return [
             "warehouse_id" => ["required", "integer"],
             "item_id" => ["required", "integer"],
-            "movement_type" => ["required", "in:entry,exit,correction"],
+            "movement_type" => ["required", Rule::in(InventoryMovementService::MOVEMENT_TYPES)],
             "origin_type" => ["required", Rule::in(InventoryMovementService::manualOperationOrigins((string) $this->input("movement_type")))],
             "quantity" => ["nullable", "numeric", "gt:0", "max:{$maxValue}", $decimalRule],
             "resulting_balance" => ["nullable", "numeric", "min:0", "max:{$maxValue}", $decimalRule],
@@ -31,7 +31,7 @@ final class StoreInventoryMovementRequest extends CompanyFormRequest {
 
         return [function(Validator $validator): void {
 
-            $requiredField = $this->input("movement_type") === "correction"
+            $requiredField = $this->input("movement_type") === InventoryMovementService::TYPE_CORRECTION
                 ? "resulting_balance"
                 : "quantity";
 

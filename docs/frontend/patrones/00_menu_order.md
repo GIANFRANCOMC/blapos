@@ -46,9 +46,8 @@ La distribución base tiene nueve destinos, con Inicio en el isotipo del navbar 
 | Catálogo comercial | Cocina | Recetas y platillos |
 | | Oferta comercial | Productos, Servicios, Planes de membresía |
 | | Clasificación | Categorías, Marcas |
-| Equipo y activos | Personal | Colaboradores, Asistencia del personal |
-| | Activos | Activos, Gestión de activos |
-| | Control de acceso | Dispositivos biométricos |
+| Equipo y activos | Personal | Asistencia del personal, Colaboradores |
+| | Activos y dispositivos | Gestión de activos, Activos, Dispositivos biométricos |
 | Analítica | Indicadores | Resumen del negocio, Rendimiento comercial, Rotación y reposición, Reportes |
 | Configuración | Preferencias | Mi cuenta, Favoritos |
 | | Empresa y sedes | Mi empresa, Sucursales |
@@ -59,6 +58,10 @@ La distribución base tiene nueve destinos, con Inicio en el isotipo del navbar 
 En **Gestión de clientes**, la migración `2026_12_05_000003_move_customers_to_end_of_management_group` coloca **Clientes** al final del grupo y conserva el orden relativo de las otras páginas. Actualiza su proyección de orden para la empresa y conserva las rutas, los permisos y las preferencias.
 
 **Configuración → Configuración del negocio** reúne **Perfiles de acceso** y **Maestros internos** en ese orden. La migración `2026_12_05_000002_group_roles_and_master_data_navigation` conserva las páginas 72 y 73 y actualiza su orden en el grupo 21. El grupo 32 queda inactivo si está vacío. La operación conserva las habilitaciones, los permisos y las preferencias asociados a cada página.
+
+La migración `2026_12_08_000001_reorganize_people_navigation` reordena los accesos de **Personal (30)** y **Activos y dispositivos (19)** en **Equipo y activos (11)**. Conserva las páginas **104/71** y **62/61/63** con sus rutas, permisos, habilitaciones y preferencias. El grupo anterior **Control de acceso (33)** se desactiva si queda vacío. Las bases nuevas reciben el orden vigente desde el seeder.
+
+La demo local se verificó a 1280 y 390 px. Los grupos muestran el mismo orden en ambos tamaños. Gestión de activos y Dispositivos biométricos conservaron su ruta y estado activo, y el buscador encontró los accesos de Equipo y activos.
 
 El 2026-12-02 se retiró el antiguo ID **41** (`sc_customers-history`) y se mantuvo Clientes en el **40**. El ID retirado queda reservado en `removed_items`; no se recicla ni se crea otra opción con la misma ruta. Una migración normal traslada el permiso efectivo a `customers.history`, fusiona favoritos/visibilidad con OR y suma métricas antes de borrar las proyecciones anteriores. Un perfil de historial sólo conserva acceso al directorio mínimo y al historial, sin heredar CRUD. [Contrato del historial integrado](../../backend/system/modules/06_customers_history.md).
 

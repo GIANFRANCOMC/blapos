@@ -5,7 +5,8 @@ import {compileTemplate,parse} from '@vue/compiler-sfc';
 import {ALL_CATALOG_STATUSES} from '../../resources/js/System/Components/Catalogs/catalogFilterOptions.js';
 import {currentQueryRoute} from '../../resources/js/System/Helpers/ListState.js';
 import {emptyCursorPagination} from '../../resources/js/System/Helpers/CursorPagination.js';
-import {fetchCatalogPage, catalogQueryError, hasCatalogCursor} from '../../resources/js/System/Components/Catalogs/catalogDirectory.js';
+import {fetchCatalogPage, catalogQueryError, hasCatalogCursor, loadCatalogEntityPage} from '../../resources/js/System/Components/Catalogs/catalogDirectory.js';
+import {LatestListRequestMixin} from '../../resources/js/System/Helpers/LatestRequest.js';
 
 const statuses=[{code:'active',label:'Activo'},{code:'inactive',label:'Inactivo'}];
 const file=entity=>`resources/js/System/Pages/Catalogs/${entity}/main.vue`;
@@ -21,9 +22,11 @@ function scenario(entity){
     const requests=[],exports=[];
     const list={filters:{filter_by:null,word:''},appliedFilters:null,extras:{loading:false,route:`/${entity}/list`},records:{data:[],links:[],total:0}};
     const empty=()=>({total:0,data:[],links:[]});
+    const requestPage=(options,signal)=>fetchCatalogPage(options,signal,{get:async(route,{params})=>{requests.push({route,data:params});return{data:{...emptyCursorPagination(),per_page:10}};}});
     Object.assign(dependencies,{
         ALL_CATALOG_STATUSES, emptyCursorPagination, catalogQueryError, hasCatalogCursor,
-        fetchCatalogPage:(options,signal)=>fetchCatalogPage(options,signal,{get:async(route,{params})=>{requests.push({route,data:params});return{data:{...emptyCursorPagination(),per_page:10}};}}),
+        fetchCatalogPage:requestPage,
+        loadCatalogEntityPage:(view,options)=>loadCatalogEntityPage(view,{...options,requestPage}),
         window:{location:{origin:'http://catalog.test'}},
         Forms:{initFormData:structuredClone},
         Utils:{cloneJson:structuredClone,isDefined:({value})=>value!=null},
@@ -33,7 +36,8 @@ function scenario(entity){
         initCrudModule:()=>({lists:{[entity]:list},forms:{[entity]:{createUpdate:{data:{},errors:{}}}},options:{statuses,actions:{export:true}},config:{entity:{routes:{export:`/${entity}/export`}}}})
     });
     const component=new Function(...Object.keys(dependencies),descriptor.script.content.replace(/^import .*;\s*$/gm,'').replace('export default','return'))(...Object.values(dependencies));
-    const vm={...component.data(),initialLoading:false,$refs:{},$nextTick:callback=>callback?.(),entityListRequest:{finish(){}},beginEntityListRequest:()=>({signal:new AbortController().signal,current:()=>true})};
+    const vm={...component.data(),initialLoading:false,$refs:{},$nextTick:callback=>callback?.(),entityListRequest:{finish(){}},beginEntityListRequest:()=>({signal:new AbortController().signal,current:()=>true}),
+        runLatestEntityListRequest:LatestListRequestMixin.methods.runLatestEntityListRequest};
     if(entity==='recipes')vm.statuses=statuses;
     for(const[name,getter]of Object.entries(component.computed))Object.defineProperty(vm,name,typeof getter==='function'?{get:()=>getter.call(vm)}:{get:()=>getter.get.call(vm),set:value=>getter.set.call(vm,value)});
     for(const[name,method]of Object.entries(component.methods))if(typeof method==='function')vm[name]=method.bind(vm);

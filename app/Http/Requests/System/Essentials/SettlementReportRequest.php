@@ -17,7 +17,7 @@ final class SettlementReportRequest extends FormRequest {
             "type" => ["required", "in:".implode(",", $fields["type"]["allowedValues"])],
             "scope" => ["nullable", "in:".implode(",", $fields["scope"]["allowedValues"])],
             "date_from" => ["nullable", "date"],
-            "date_to" => ["nullable", "date", "after_or_equal:date_from"],
+            "date_to" => ["nullable", "date", SystemFormLimits::rule("settlementReport", "date_to", "afterOrEqual")],
             "sort_direction" => ["nullable", "in:asc,desc"],
         ];
 
@@ -30,9 +30,6 @@ final class SettlementReportRequest extends FormRequest {
         return SystemFormLimits::messages("settlementReport") + [
             "type.in" => $fields["type"]["messages"]["allowedValues"],
             "scope.in" => $fields["scope"]["messages"]["allowedValues"],
-            "date_from.date" => "Ingresa una fecha válida.",
-            "date_to.date" => "Ingresa una fecha válida.",
-            "date_to.after_or_equal" => $fields["date_to"]["messages"]["afterOrEqual"],
         ];
 
     }

@@ -2,6 +2,19 @@
 
 Consulta [la documentación del proyecto](docs/backend/proyecto/README.md) y la guía del módulo afectado. Conserva los límites entre System, Guest y Platform, así como el contexto de tenant y los contratos vigentes.
 
+## Crear o modificar un apartado o submódulo
+
+Aplica estos pasos a cada alta o modificación. Antes de entregar, recorre la [lista de verificación de módulos](docs/backend/proyecto/CHECKLIST_MODULOS.md) y registra las comprobaciones pendientes que afecten al cambio.
+
+1. **Define el flujo.** Identifica quién opera, qué resultado necesita, qué permisos y estados intervienen y cómo se resuelven los errores. Delimita el área y el alcance del cambio.
+2. **Revisa qué se puede reutilizar.** Lee la ficha del módulo y sigue sus rutas, consultas y componentes. Para formularios y listados de System, toma Clientes como referencia y consulta los patrones del área.
+3. **Implementa el backend.** Valida con el `FormRequest`, coordina desde el controlador y reutiliza el servicio dueño de la regla. Aplica permisos y aislamiento desde la consulta. Usa transacciones cuando varias escrituras deban completarse juntas.
+4. **Conecta el formulario a la validación.** Define los límites en PHP y proyecta las restricciones permitidas a la interfaz. Usa esas reglas en campos, contadores y mensajes. Conserva el borrador y lleva el foco al control que requiere corrección.
+5. **Compón la interfaz con el estándar FG.** Reutiliza títulos, tablas, botones, filtros, modales y estados. Usa la lupa y el texto en **Buscar**. Añade pestañas y animaciones cuando ayuden a la tarea.
+6. **Mantén coherente el listado.** Aplica filtros y orden estable sobre la consulta completa. Usa el cursor compartido donde corresponda y conserva filtros y orden al navegar o exportar. Confirma la generación del Excel cuando el archivo esté listo.
+7. **Prueba el flujo.** Ejecuta las comprobaciones de backend y frontend pertinentes. Revisa permisos, aislamiento, límites, errores y recuperación. Para cambios de interfaz, prueba escritorio y móvil.
+8. **Revisa y documenta.** Verifica responsabilidades, reglas duplicadas y código sin uso. Actualiza la ficha o el contrato que haya cambiado y registra la evidencia de las pruebas.
+
 ## Prioridad de trabajo
 
 - Primero completa el funcionamiento del flujo y las pruebas funcionales pertinentes, incluidos permisos y aislamiento de tenant.

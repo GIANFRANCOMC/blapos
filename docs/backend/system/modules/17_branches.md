@@ -62,7 +62,7 @@ El formulario compartido de alta y edición organiza los campos en tres pestaña
 
 - El código interno usa `company_settings.internal_code_prefixes.branch`; `SUC` es el valor inicial.
 - El editor envía el código completo. Un valor configurado nulo o vacío oculta el prefijo y deja de exigirlo al validar.
-- Store y Update extienden `CompanyFormRequest` y comprueban el código recibido con `ValidatesInternalCodePrefix`.
+- `StoreBranchRequest` y `UpdateBranchRequest` comparten `BranchRequest`, que normaliza los campos y comprueba el prefijo del código con `ValidatesInternalCodePrefix`. La actualización excluye de la comprobación de unicidad solo la sucursal de la ruta.
 - Los resúmenes de validación recuperan el nombre del campo; los mensajes bajo el control permanecen compactos.
 
 ## Pendientes sugeridos

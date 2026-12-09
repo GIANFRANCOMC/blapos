@@ -6,6 +6,8 @@ En **Analítica → Indicadores → Rendimiento comercial** se pueden consultar 
 
 El periodo admite hasta 366 días inclusive. El máximo de **Hasta** y el mensaje del editor se calculan con el mismo límite de `AnalyticsPeriodRequest`.
 
+`AnalyticsPeriodFields` reúne los campos **Desde** y **Hasta** que comparten Rendimiento comercial y Rotación y reposición. Ambos informes conservan sus filtros, orden y consulta propios.
+
 - **Periodo.** Desde y Hasta incluyen ambos días. La primera consulta toma los últimos 30 días, incluido el día actual en la zona horaria de la empresa. Se admiten periodos de hasta 366 días.
 - **Sucursal.** «Todas las sucursales permitidas» reúne el ámbito de la cuenta. Las sucursales inactivas autorizadas se identifican en el selector para permitir consultas históricas.
 - **Tipo de ítem.** Se pueden consultar todos los tipos o filtrar por producto, servicio o plan de membresía.

@@ -7,7 +7,7 @@ namespace Tests\Unit;
 use App\Http\Requests\System\Purchases\{ReceivePurchaseRequest, StorePurchaseRequest, StoreSupplierRequest};
 use App\Http\Requests\System\Sales\{StoreQuotationRequest, StoreSaleDeliveryRequest, StoreSaleRefundRequest, StoreSaleRequest};
 use App\Http\Requests\System\Validation\{SystemFormLimits};
-use App\Http\Requests\System\Warehouses\{StoreInventoryOperationRequest, StoreInventoryTransferRequest, StoreTransferOperationRequest, UpdateStockLevelsRequest};
+use App\Http\Requests\System\Warehouses\{StoreInventoryMovementRequest, StoreInventoryOperationRequest, StoreInventoryTransferRequest, StoreTransferOperationRequest, UpdateStockLevelsRequest};
 use Illuminate\Support\Facades\{Schema, Validator};
 use Tests\{TestCase};
 
@@ -64,6 +64,34 @@ final class TransactionFormLimitsTest extends TestCase {
         $items[] = [];
         $errors = Validator::make(['items' => $items], $rules, $request->messages())->errors();
         self::assertSame(str_replace(':max', (string) $definition['maxItems'], $definition['messages']['maxItems']), $errors->first('items'));
+
+    }
+
+    public function test_manual_inventory_validates_the_same_types_in_single_and_batch_operations(): void {
+
+        Schema::shouldReceive('hasTable')->with('company_settings')->andReturn(false);
+
+        foreach([StoreInventoryMovementRequest::class, StoreInventoryOperationRequest::class] as $class) {
+            $batch = $class === StoreInventoryOperationRequest::class;
+            $validate = function(string $type, string $origin, array $amounts) use ($class, $batch) {
+                $item = ['item_id' => 42] + $amounts;
+                $request = new $class;
+                $request->merge([
+                    'warehouse_id' => 7, 'movement_type' => $type, 'origin_type' => $origin, 'reason' => 'Auditoría',
+                ] + ($batch ? ['items' => [$item]] : $item));
+
+                return Validator::make($request->all(), $request->rules(), $request->messages())->after($request->after());
+            };
+            $prefix = $batch ? 'items.0.' : '';
+
+            self::assertTrue($validate('entry', 'customer_return', ['quantity' => 1])->passes());
+            self::assertTrue($validate('exit', 'supplier_return', ['quantity' => 1])->passes());
+            self::assertTrue($validate('correction', 'physical_count', ['resulting_balance' => 0])->passes());
+            self::assertTrue($validate('transfer', 'manual', ['quantity' => 1])->errors()->has('movement_type'));
+            self::assertTrue($validate('entry', 'physical_count', ['quantity' => 1])->errors()->has('origin_type'));
+            self::assertSame('Campo obligatorio.', $validate('entry', 'manual', [])->errors()->first($prefix.'quantity'));
+            self::assertSame('Campo obligatorio.', $validate('correction', 'physical_count', [])->errors()->first($prefix.'resulting_balance'));
+        }
 
     }
 }

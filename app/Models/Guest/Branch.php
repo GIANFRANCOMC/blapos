@@ -3,9 +3,13 @@
 namespace App\Models\Guest;
 
 use App\Helpers\System\{Utilities};
-use Illuminate\Database\Eloquent\{Model};
+use Illuminate\Database\Eloquent\{Builder, Model};
+use Illuminate\Validation\{Rule};
+use Illuminate\Validation\Rules\{Exists};
 
 class Branch extends Model {
+
+    private const STATUS_ACTIVE = "active";
 
     protected $table = "branches";
 
@@ -43,11 +47,23 @@ class Branch extends Model {
     public static function getStatuses($type = "all", $code = "") {
 
         $statuses = [
-            ["code" => "active", "label" => "Activo"],
+            ["code" => self::STATUS_ACTIVE, "label" => "Activo"],
             ["code" => "inactive", "label" => "Inactivo"],
         ];
 
         return Utilities::getValues($statuses, $type, $code);
+
+    }
+
+    public function scopeActive(Builder $query): Builder {
+
+        return $query->where("status", self::STATUS_ACTIVE);
+
+    }
+
+    public static function activeIdRule(): Exists {
+
+        return Rule::exists(self::class, "id")->where("status", self::STATUS_ACTIVE);
 
     }
 

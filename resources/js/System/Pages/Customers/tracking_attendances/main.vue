@@ -5,7 +5,8 @@
             <FgButton icon="fa-solid fa-check" :disabled="initialLoading || !parametersReady" @click="selectModeEntity('manual', true)">
                 Registrar asistencia
             </FgButton>
-            <FgButton tone="secondary" icon="fa-solid fa-globe" :disabled="initialLoading || !parametersReady" @click="modalAutomaticEntity({type: 'generate'})">
+            <FgButton v-if="publicAttendanceUrl" tone="secondary" icon="fa-solid fa-globe"
+                :disabled="initialLoading || !parametersReady" @click="openPublicAttendanceModal">
                 Modo público
             </FgButton>
         </template>
@@ -270,17 +271,21 @@
         </template>
     </FormModal>
 
-    <FormModal
-        :modal-id="forms.entity.automatic.extras.modals.default.id" title="Modo público"
+    <FormModal v-if="publicAttendanceUrl"
+        :modal-id="publicAttendanceModalId" title="Modo público"
         :show-submit="false" dialog-class="fg-attendance-modal" body-class="fg-attendance-modal__body">
-        <p class="fg-help">Elige la sucursal para abrir el registro público de asistencias.</p>
-        <ul v-if="forms.entity.automatic.extras.modals.default.config.branches.length" class="fg-attendance-branches">
-            <li v-for="record in forms.entity.automatic.extras.modals.default.config.branches" :key="record.code">
+        <p class="fg-help">Elige la sucursal para abrir el escáner en otra pestaña.</p>
+        <ul v-if="branches.length" class="fg-attendance-branches">
+            <li v-for="record in branches" :key="record.code">
                 <div class="fg-attendance-client">
                     <strong>{{ record.label }}</strong>
                     <small v-if="record.data?.address" class="fg-help">{{ record.data.address }}</small>
                 </div>
-                <FgButton tone="secondary" icon="fa-solid fa-camera" @click="openAutomaticEntity({record})">Iniciar escaneo</FgButton>
+                <a class="fg-button fg-button--secondary" :href="publicAttendanceUrl.replace('__branch__', record.code)"
+                    :aria-label="`Iniciar escaneo en ${record.label}`" target="_blank" rel="noopener noreferrer">
+                    <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                    <span>Iniciar escaneo</span>
+                </a>
             </li>
         </ul>
         <FgEmptyState v-else title="No hay sucursales disponibles"/>
@@ -313,6 +318,7 @@ import {submitTrackingForm, trackingReasonError} from "../trackingFormValidation
 export default {
     mixins: [InitialPageMixin],
     components: {ListOrderSelect, ActionsDropdown, AttendanceModeTabs, FgButton, FgEmptyState, FgField, FgFilterActions, FgListLoading, FgPageHeader, FgSelect, FormModal, ResponsiveTable},
+    props: {publicAttendanceUrl: {type: String, default: ""}},
     mounted() {
         navbarItem("menu-parent-operations", {addClass: "open"});
         navbarItem(this.config.entity.page.menu.id, {});
@@ -331,6 +337,7 @@ export default {
     data() {
         return {
             parametersReady: false,
+            publicAttendanceModalId: Utils.uuid(),
             exportingAttendance: false,
             sortDirection: "desc",
             sortOptions: [{code: "desc", label: "Ingreso más reciente"}, {code: "asc", label: "Ingreso más antiguo"}],
@@ -504,24 +511,6 @@ export default {
                             currentMode: "",
                             isProcessing: true
                         },
-                        errors: {}
-                    },
-                    automatic: {
-                        extras: {
-                            modals: {
-                                default: {
-                                    id: Utils.uuid(),
-                                    type: "",
-                                    titles: {
-                                        generate: "Sucursales"
-                                    },
-                                    config: {
-                                        branches: []
-                                    }
-                                }
-                            }
-                        },
-                        data: {},
                         errors: {}
                     }
                 }
@@ -1410,33 +1399,8 @@ export default {
             }
             Alerts.toastrs({type: "error", subtitle: Object.values(response?.errors || {}).flat()[0] || response?.data?.msg});
         },
-        // Automatic: URL by Branch
-        modalAutomaticEntity({type = "store"}) {
-
-            const functionName = "modalAutomaticEntity";
-
-            this.forms.entity.automatic.extras.modals.default.type = type;
-
-            // Alerts.swals({});
-            this.clearForm({functionName});
-            this.formErrors({functionName, type: "clear"});
-
-            this.forms.entity.automatic.extras.modals.default.config.branches = this.branches;
-
-            // Alerts.swals({show: false});
-            Alerts.modals({type: "show", id: this.forms.entity.automatic.extras.modals.default.id});
-
-        },
-        openAutomaticEntity({record = null}) {
-
-            if(this.isDefined({value: record})) {
-
-                const url = generateMyUrl(window.company, false, "my_web", {section: "tracking_attendances", branch: {id: record?.code}});
-
-                window.open(url, "_blank");
-
-            }
-
+        openPublicAttendanceModal() {
+            Alerts.modals({type: "show", id: this.publicAttendanceModalId});
         },
         // Forms utils
         clearForm({functionName}) {

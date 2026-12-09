@@ -39,19 +39,6 @@ class HomeController extends Controller {
             $config->categories = new stdClass();
             $config->categories->records = GuestCatalogService::publicCategories();
 
-            foreach($config->items->records as $record) {
-
-                if(!$record->see_my_web_price) {
-
-                    unset($record->price);
-                    unset($record->min_price);
-                    unset($record->max_price);
-                    unset($record->currency);
-
-                }
-
-            }
-
             $config->company = new stdClass();
 
             $config->company->records = [$company];
@@ -75,7 +62,6 @@ class HomeController extends Controller {
             "meta" => [
                 "title" => "{$company->commercial_name} | Catálogo y atención",
                 "description" => $company->description ?: "Conoce productos, servicios, membresías y canales de atención de {$company->commercial_name}.",
-                "image" => $company->combinationmark ?: $company->logotype ?: $company->logomark,
             ],
         ]);
 

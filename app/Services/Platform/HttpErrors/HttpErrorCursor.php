@@ -13,6 +13,8 @@ use Throwable;
 /** Authenticated cursor values are data, never SQL identifiers or a database destination. */
 final class HttpErrorCursor {
 
+    public const MAX_LENGTH = 4096;
+
     public function fingerprint(array $scope): string {
 
         return hash("sha256", json_encode($scope, JSON_THROW_ON_ERROR));
@@ -34,7 +36,7 @@ final class HttpErrorCursor {
 
         try {
 
-            if(strlen($token) > 4096) throw new \RuntimeException("invalid_cursor");
+            if(strlen($token) > self::MAX_LENGTH) throw new \RuntimeException("invalid_cursor");
 
             $payload = json_decode(Crypt::decryptString($token), true, 8, JSON_THROW_ON_ERROR);
 

@@ -17,6 +17,7 @@ Permite crear una venta con productos, servicios o membresias. Una venta puede g
 ## Reglas
 
 - Venta, POS venta, entregas, reembolsos y cotizaciones reflejan los límites de sus FormRequest con `TransactionFormLimits`. Los campos de texto cuentan puntos de código Unicode y el diálogo de validación conserva el borrador. La precisión de importes y cantidades sigue la configuración de la empresa.
+- Venta y POS venta reutilizan con Compras la resolución de variantes y referencias y la presentación del selector de medios de pago. Una variante disponible conserva la selección. Si deja de estar disponible, se aplica la predeterminada disponible o la primera opción.
 - Debe existir almacen para la sucursal.
 - El correlativo se genera por serie.
 - El total se calcula desde detalles.

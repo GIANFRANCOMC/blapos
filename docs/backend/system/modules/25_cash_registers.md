@@ -65,6 +65,8 @@ Las rutas scoped equivalentes parten de `/cashRegisters/{id}/movements`; los gas
 
 GET `/{id}/summary` e initParams mantiene103:view y filter.search/status/user_id/payment_method_id/date_from/date_to, sin cursor/page/per_page: agrega todos los turnos coincidentes mediante CashSummaryService. GET `/{id}/sessions` e initParams mantiene100:history y los filtros originales. Resumen devuelve `{bool:true,data:{session_count,totals,payments}}`; cada listado global/scoped devuelve `{bool:true,data:CursorPage}`, con diez filas y hasta once leídas para obtener la página, sin COUNT/OFFSET.
 
+Los `FormRequest` de ficha, espacio de trabajo, historial y resumen comparten las reglas de fechas. Los filtros de movimientos validan los mismos tipos que ofrece el selector. Cada ruta declara las claves admitidas, su alcance y su modalidad de paginación.
+
 Las entidades `workspaceMovements/workspaceExpenses/registerSessions/registerMovements/registerExpenses` ligan tenant, actor, fuente, alcance vigente, filtros y tamaño; las scoped añaden caja/sucursal derivada. Los datos privados no aparecen en los enlaces. Cambiar contexto o alterar el token produce422. La búsqueda de Gastos adapta search al word interno y conserva las coincidencias LIKE existentes.
 
 El ledger incluye `origin_type/origin_id`. Cuando origin_type=misc_expense, el detalle se abre por el origin_id exacto y sólo con109:view; no se busca una referencia ambigua. Registrar un gasto ligado crea **un** movimiento negativo; Sin caja crea **cero** movimientos. Anular conserva gasto, actor/fecha y movimiento anulado. Un turno cerrado conserva su arqueo y rechaza nuevas escrituras/anulaciones bajo el bloqueo transaccional.

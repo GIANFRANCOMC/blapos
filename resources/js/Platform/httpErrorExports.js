@@ -1,6 +1,6 @@
-import {ensurePlatformJsonResponse, isExpiredPlatformSession, errorReferenceFrom, normalizeErrorFilters} from "./httpErrors.js";
+import {createLatestRequest} from "../System/Helpers/LatestRequest.js";
+import {ensurePlatformJsonResponse, isErrorUuid, matchesErrorContext, isExpiredPlatformSession, errorReferenceFrom, normalizeErrorFilters} from "./httpErrors.js";
 
-const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const activeStatuses = new Set(["queued", "processing"]);
 const statuses = new Set([...activeStatuses, "ready", "failed", "cancelled", "expired"]);
 const storageKey = "platform.httpErrorExport";
@@ -41,21 +41,16 @@ function invalidExportResponse() {
     return error;
 }
 
-function sameContext(first, second) {
-    return first.type === second.type && first.id === second.id;
-}
-
 export function ensureErrorExportResponse(response, {baseUrl, origin, expectedId = null, snapshot = null} = {}) {
     const job = ensurePlatformJsonResponse(response).data;
     const context = job?.context;
     const validCount = value => (Number.isSafeInteger(value) && value >= 0) || (typeof value === "string" && /^\d{1,20}$/.test(value));
-    if(!job || !uuidPattern.test(job.id) || (expectedId && job.id !== expectedId) || !statuses.has(job.status)
-        || !validCount(job.rows) || !validCount(job.bytes) || !context || typeof context.label !== "string"
-        || !["central", "tenant"].includes(context.type) || (context.type === "tenant" ? !uuidPattern.test(context.id) : context.id !== null)
+    if(!job || !isErrorUuid(job.id) || (expectedId && job.id !== expectedId) || !statuses.has(job.status)
+        || !validCount(job.rows) || !validCount(job.bytes) || !matchesErrorContext(context, snapshot?.context)
         || !job.filters || typeof job.filters !== "object" || Array.isArray(job.filters)
         || typeof job.expires_at !== "string" || !/Z$/.test(job.expires_at) || Number.isNaN(Date.parse(job.expires_at))) throw invalidExportResponse();
     const filters = errorExportFilters(job.filters);
-    if(snapshot && (!sameContext(context, snapshot.context) || JSON.stringify(filters) !== JSON.stringify(snapshot.filters))) throw invalidExportResponse();
+    if(snapshot && (!snapshot.context || JSON.stringify(filters) !== JSON.stringify(snapshot.filters))) throw invalidExportResponse();
     let downloadUrl = null;
     if(job.status === "ready") {
         if(Number(job.bytes) === 0 || Date.parse(job.expires_at) <= Date.now()) throw invalidExportResponse();
@@ -70,7 +65,7 @@ export function ensureErrorExportResponse(response, {baseUrl, origin, expectedId
         id: job.id, status: job.status, rows: String(job.rows), bytes: String(job.bytes), expires_at: job.expires_at,
         context: {...context}, filters, download_url: downloadUrl,
         failure_code: typeof job.failure_code === "string" ? job.failure_code : null,
-        error_id: typeof job.error_id === "string" && uuidPattern.test(job.error_id) ? job.error_id : null
+        error_id: isErrorUuid(job.error_id) ? job.error_id : null
     };
 }
 
@@ -98,7 +93,7 @@ export function errorExportFailure(job) {
 export function readErrorExportId(storage) {
     try {
         const id = storage?.getItem(storageKey);
-        if(typeof id === "string" && uuidPattern.test(id)) return id.toLowerCase();
+        if(isErrorUuid(id)) return id.toLowerCase();
         storage?.removeItem(storageKey);
     } catch { /* La exportación sigue disponible durante esta visita si el almacenamiento está deshabilitado. */ }
     return null;
@@ -111,18 +106,17 @@ function rememberExport(storage, id) {
 /** Controla sólo metadatos pequeños: el navegador descarga el CSV mediante un enlace nativo. */
 export function createErrorExportWorkflow({client, baseUrl, tenantApi, origin, storage, onChange = () => {}, onReady = () => {}, onSessionExpired = () => {}, setTimer = setTimeout, clearTimer = clearTimeout}) {
     let state = {job: null, snapshot: null, pending: "", error: "", errorReference: null, conflict: false, sessionExpired: false, recoverable: false};
-    let sequence = 0;
-    let controller;
+    const requestTracker = createLatestRequest();
     let timer;
     let disposed = false;
     const readyJobs = new Set();
     const publish = patch => { state = {...state, ...patch}; if(!disposed) onChange(state); };
     const clearSchedule = () => { if(timer) clearTimer(timer); timer = null; };
     const begin = pending => {
-        clearSchedule(); controller?.abort(); controller = new AbortController();
-        const current = ++sequence;
+        clearSchedule();
+        const request = requestTracker.start();
         publish({pending, error: "", errorReference: null});
-        return {signal: controller.signal, current: () => !disposed && current === sequence && !controller.signal.aborted};
+        return request;
     };
     const snapshotFor = job => errorExportSnapshot(job.context, job.filters,
         job.context.type === "tenant" ? `${tenantApi.replace(/\/$/, "")}/${encodeURIComponent(job.context.id)}/httpErrors` : baseUrl.replace(/\/exports\/?$/, ""));
@@ -208,7 +202,7 @@ export function createErrorExportWorkflow({client, baseUrl, tenantApi, origin, s
         state: () => state, start, refresh, advance, cancel,
         restore: () => refresh(readErrorExportId(storage), true),
         retry: () => state.job && (isErrorExportActive(state.job) || state.error) ? refresh() : state.snapshot ? start(state.snapshot) : refresh(),
-        dispose() { disposed = true; sequence++; controller?.abort(); clearSchedule(); },
-        expireSession() { if(state.sessionExpired) return; sequence++; controller?.abort(); clearSchedule(); failure({code: "PLATFORM_SESSION_EXPIRED"}); }
+        dispose() { disposed = true; requestTracker.cancel(); clearSchedule(); },
+        expireSession() { if(state.sessionExpired) return; requestTracker.cancel(); clearSchedule(); failure({code: "PLATFORM_SESSION_EXPIRED"}); }
     };
 }

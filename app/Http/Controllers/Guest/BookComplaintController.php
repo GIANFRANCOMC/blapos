@@ -37,7 +37,7 @@ final class BookComplaintController extends Controller {
 
             $config->branches = (object) [
                 "records" => Branch::query()
-                    ->where("status", "active")
+                    ->active()
                     ->orderBy("name")
                     ->get(["id", "name", "address"]),
             ];
@@ -58,10 +58,10 @@ final class BookComplaintController extends Controller {
 
         return view("Guest/general/book_complaints/main", [
             "company" => $company,
+            "formLimits" => StoreBookComplaintRequest::publicFormLimits(),
             "meta" => [
                 "title" => "Libro de reclamaciones | {$company->commercial_name}",
                 "description" => "Registra o consulta una queja, reclamo o sugerencia enviada a {$company->commercial_name}.",
-                "image" => $company->combinationmark ?: $company->logotype ?: $company->logomark,
             ],
         ]);
 
@@ -160,11 +160,10 @@ final class BookComplaintController extends Controller {
 
     }
 
-    public function status(Request $request, string $trackingCode) {
+    public function status(Request $request) {
 
-        $company = $request->get("company");
         $complaint = BookComplaint::query()
-            ->where("tracking_code", Str::upper($trackingCode))
+            ->where("tracking_code", Str::upper((string) $request->route("trackingCode")))
             ->first();
 
         if(!$complaint) {

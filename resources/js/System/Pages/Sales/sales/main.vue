@@ -957,24 +957,10 @@
                                 :searchable="true"
                                 @update:modelValue="syncSalePaymentVariant(payment)">
                                 <template #selected-option="{ label, data }">
-                                    <span class="fg-payment-select-option">
-                                        <img
-                                            v-if="paymentAssetUrl(data)"
-                                            :src="paymentAssetUrl(data)"
-                                            alt=""
-                                            class="fg-payment-select-option__image">
-                                        <span>{{ label }}</span>
-                                    </span>
+                                    <PaymentSelectOption :label="label" :record="data"/>
                                 </template>
                                 <template #option="{ label, data }">
-                                    <span class="fg-payment-select-option">
-                                        <img
-                                            v-if="paymentAssetUrl(data)"
-                                            :src="paymentAssetUrl(data)"
-                                            alt=""
-                                            class="fg-payment-select-option__image">
-                                        <span>{{ label }}</span>
-                                    </span>
+                                    <PaymentSelectOption :label="label" :record="data"/>
                                 </template>
                             </FgSelect>
                             <FgSelect
@@ -985,24 +971,10 @@
                                 :searchable="true"
                                 placeholder="Variante">
                                 <template #selected-option="{ label, data }">
-                                    <span class="fg-payment-select-option">
-                                        <img
-                                            v-if="paymentAssetUrl(data)"
-                                            :src="paymentAssetUrl(data)"
-                                            alt=""
-                                            class="fg-payment-select-option__image">
-                                        <span>{{ label }}</span>
-                                    </span>
+                                    <PaymentSelectOption :label="label" :record="data"/>
                                 </template>
                                 <template #option="{ label, data }">
-                                    <span class="fg-payment-select-option">
-                                        <img
-                                            v-if="paymentAssetUrl(data)"
-                                            :src="paymentAssetUrl(data)"
-                                            alt=""
-                                            class="fg-payment-select-option__image">
-                                        <span>{{ label }}</span>
-                                    </span>
+                                    <PaymentSelectOption :label="label" :record="data"/>
                                 </template>
                             </FgSelect>
                             <InputNumber
@@ -1557,6 +1529,8 @@
 
 <script>
 import {systemFieldAttrs, systemFormBound, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
+import {paymentAssetUrl, paymentVariantOptions, syncPaymentVariant, paymentRequiresReference} from "@System/Helpers/CommercialPayments.js";
+import PaymentSelectOption from "@System/Components/Generics/PaymentSelectOption.vue";
 import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import CustomerHistoryModal from "@System/Pages/Customers/customers/CustomerHistoryModal.vue";
@@ -1650,7 +1624,7 @@ const MODULE = {
 
 export default {
     mixins: [InitialPageMixin, createOptionSearch("customers", "items")],
-    components: {FgEmptyState, TableActionsDropdown, CustomerHistoryModal},
+    components: {FgEmptyState, TableActionsDropdown, CustomerHistoryModal, PaymentSelectOption},
     name: "SalesMain",
     data() {
 
@@ -2471,51 +2445,9 @@ export default {
             return payment;
 
         },
-        paymentAssetUrl(record) {
-
-            const path = record?.image_path || record?.data?.image_path;
-
-            if(!path) return "";
-
-            if(/^https?:\/\//i.test(path) || path.startsWith("/")) return path;
-
-            return `/${path}`;
-
-        },
-        salePaymentVariantOptions(payment) {
-
-            const method = payment?.method?.data || {};
-            const variants = method.supports_variants ? (method.variants || []) : [];
-
-            return variants
-                .filter(variant => variant.status !== "inactive")
-                .map(variant => ({
-                    code: variant.id,
-                    label: variant.name,
-                    data: variant
-                }));
-
-        },
-        syncSalePaymentVariant(payment) {
-
-            if(!payment) return;
-
-            const options = this.salePaymentVariantOptions(payment);
-
-            if(options.length === 0) {
-                payment.variant = null;
-                return;
-            }
-
-            const current = options.find(option => Number(option.code) === Number(payment.variant?.code));
-            payment.variant = current || options.find(option => option.data?.is_default) || options[0];
-
-        },
-        paymentRequiresReference(payment) {
-
-            return Boolean(payment?.variant?.data?.requires_reference ?? payment?.method?.data?.requires_reference);
-
-        },
+        salePaymentVariantOptions: paymentVariantOptions,
+        syncSalePaymentVariant: syncPaymentVariant,
+        paymentRequiresReference,
         addSalePayment() {
 
             const pending = !this.saleUsesInstallments && this.salePaymentDifference > 0 ? this.salePaymentDifference : "";
@@ -3865,8 +3797,7 @@ export default {
                 .map(payment => {
 
                     const label = payment.variant?.label || payment.method?.label || "Método de pago";
-                    const imageUrl = this.paymentAssetUrl(payment.variant?.data)
-                        || this.paymentAssetUrl(payment.method?.data);
+                    const imageUrl = paymentAssetUrl(payment.variant?.data) || paymentAssetUrl(payment.method?.data);
 
                     return {
                         key: payment.key,

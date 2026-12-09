@@ -1,5 +1,5 @@
 import axios from "axios";
-import {cursorRequest} from "../../Helpers/CursorPagination.js";
+import {cursorRequest, emptyCursorPagination} from "../../Helpers/CursorPagination.js";
 
 export function hasCatalogCursor(link) {
     return Boolean(cursorRequest("", link).data.cursor);
@@ -29,4 +29,27 @@ export async function fetchCatalogPage({route, link, filters, perPage = 10}, sig
         throw Object.assign(new Error("Invalid catalog page"), {code: expired ? "SESSION_EXPIRED" : "INVALID_RESPONSE"});
     }
     return page;
+}
+
+export function loadCatalogEntityPage(view, {link, perPage, onFinish, requestPage = fetchCatalogPage}) {
+    const list = view.entityList;
+    list.appliedFilters ??= {...list.filters};
+    view.listRequestLink = typeof link === "object" ? link?.url || null : link || null;
+    list.extras.loading = true;
+    list.records = emptyCursorPagination();
+    view.listFailed = false;
+    view.listError = "";
+
+    return view.runLatestEntityListRequest({
+        request: signal => requestPage({route: list.extras.route, link: view.listRequestLink, filters: view.getListFilters(), perPage}, signal),
+        onResult: page => {list.records = page;},
+        onError: error => {
+            view.listFailed = true;
+            view.listError = catalogQueryError(error);
+        },
+        onFinish: () => {
+            list.extras.loading = false;
+            onFinish?.();
+        }
+    });
 }

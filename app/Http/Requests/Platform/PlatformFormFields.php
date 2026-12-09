@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Platform;
 
 use App\Enums\System\Tenancy\TenantStatus;
+use App\Services\System\Tenancy\TenantAdministrationService;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -91,7 +92,7 @@ final class PlatformFormFields {
                 "search" => self::text(self::SEARCH_MAX, false),
                 "status" => self::options(TenantStatus::values(), false),
                 "page" => self::field("integer", false, ["min" => 1]),
-                "per_page" => self::field("integer", false, ["min" => 10, "max" => 50]),
+                "per_page" => self::field("integer", false, ["min" => TenantAdministrationService::LIST_MIN_PER_PAGE, "max" => TenantAdministrationService::LIST_MAX_PER_PAGE]),
                 "sort_direction" => self::options(["asc", "desc"], false),
             ],
             self::TENANT_STATUS => [

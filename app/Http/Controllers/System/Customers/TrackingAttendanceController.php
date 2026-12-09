@@ -8,11 +8,12 @@ use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Customers\TrackingAttendances\{CancelTrackingAttendanceRequest, CheckoutTrackingAttendanceRequest, ProcessTrackingAttendanceBatchRequest, ReviewAttendanceCorrectionRequest, StoreAttendanceCorrectionRequest, StoreTrackingAttendanceRequest};
 use App\Models\System\Customers\{Attendance, AttendanceCorrection};
-use App\Services\System\Customers\Tracking\{TrackingAttendanceBusinessService, TrackingAttendanceConfigService, TrackingAttendanceService};
+use App\Services\System\Customers\Tracking\{PublicAttendanceLinkService, TrackingAttendanceBusinessService, TrackingAttendanceConfigService, TrackingAttendanceService};
+use App\Services\System\Organizations\Roles\{RolePermissionService};
 use App\Services\System\Organizations\{AccessScopeService};
 use Carbon\{Carbon};
 use DomainException;
-use Illuminate\Http\{JsonResponse, Request, Response};
+use Illuminate\Http\{JsonResponse, RedirectResponse, Request, Response};
 
 class TrackingAttendanceController extends BaseController {
 
@@ -115,8 +116,18 @@ class TrackingAttendanceController extends BaseController {
      */
     public function index() {
 
-        return view("System/general/Customers/tracking_attendances/main");
+        return view("System/general/Customers/tracking_attendances/main", [
+            "canOpenPublicAttendance" => RolePermissionService::canAccessRoute($this->getAuthUser(), "tracking_attendances.public-access"),
+        ]);
 
+    }
+
+    public function publicAccess(int $branchId): RedirectResponse {
+
+        $link = PublicAttendanceLinkService::create($this->getAuthUser(), $branchId);
+        abort_if($link === null, 404, "La sucursal no está disponible.");
+
+        return redirect()->away($link["url"], 302, ["Cache-Control" => "no-store, private"]);
     }
 
     public function store(StoreTrackingAttendanceRequest $request, TrackingAttendanceBusinessService $businessService): JsonResponse {

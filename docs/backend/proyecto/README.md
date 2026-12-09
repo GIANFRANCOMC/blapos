@@ -16,6 +16,7 @@
 - [Generalidades](../desarrollo/GENERALIDADES.md) para contratos que comparten frontend y backend, como precisión numérica.
 - [Instalación y operación](../despliegue/INSTALACION.md) para levantar el entorno, desplegar y operar tenants.
 - [Guía para solicitar cambios](REQUEST_GUIDE.md) para especificar alcance y verificaciones.
+- [Flujo y lista de verificación de módulos](CHECKLIST_MODULOS.md) para implementar y comprobar altas y modificaciones de apartados o submódulos.
 - [Validación de rendimiento por módulo](../desarrollo/PERFORMANCE_VALIDATION.md): protocolo de escala con millones de registros, operaciones, archivos, métricas y optimización, aplicable cuando el usuario pida retomar esa etapa.
 - [Registro de rendimiento](PENDIENTES_RENDIMIENTO.md): estado de campañas, evidencia histórica y mediciones pendientes. La prioridad vigente es completar el flujo y sus pruebas funcionales; benchmarking y escala no son un requisito automático de cada entrega.
 

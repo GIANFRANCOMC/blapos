@@ -2,6 +2,8 @@
 
 Este archivo concentra reglas backend aplicables a controladores, requests y servicios de `System`. Los [estándares de interfaz](../../frontend/fundamentos/ESTANDARES_UI.md) reúnen las reglas visuales transversales.
 
+Para crear o modificar un apartado o submódulo, aplica el [flujo y la lista de verificación de módulos](../proyecto/CHECKLIST_MODULOS.md) junto con las convenciones de este documento.
+
 ## Flujo Base
 
 - Mantener el flujo `Route -> Controller -> FormRequest -> Service -> Model`.

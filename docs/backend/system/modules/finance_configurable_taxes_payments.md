@@ -116,6 +116,8 @@ Guardan los pagos aplicados contra una cuenta por cobrar o por pagar, incluidos 
 
 En una venta contraentrega con pago inicial, el cronograma conserva el saldo restante y muestra el pago aplicado con método, fecha, referencia cuando existe e importe. Cuentas por cobrar acepta la serie y el correlativo completos tal como aparecen en el listado.
 
+Cuentas por cobrar y Cuentas por pagar comparten el estado del listado, la consulta por cursor y el resumen de moneda. Cada página conserva su ruta y la presentación de su propio detalle.
+
 ## Reglas de negocio
 
 - Los tributos obligatorios no se seleccionan desde el documento: siempre se aplican.
