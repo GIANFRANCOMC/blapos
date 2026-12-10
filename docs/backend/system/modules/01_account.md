@@ -1,24 +1,11 @@
-# 01 - Mi cuenta
+# 01 - Pantalla de Mi cuenta de System (retirada)
 
-## Objetivo
+System retiró la pantalla de autoservicio y sus rutas `GET /account`, `GET /account/data` y `PATCH /account`. La navegación del tenant y el menú del avatar dejan de ofrecer ese acceso. Al aplicar el diseño del menú a un tenant existente, el catálogo marca como inactivo el registro anterior si coincide con el ID **12** y el slug `sc_account`.
 
-`Mi cuenta` permite que cada usuario autenticado actualice sus propios datos personales sin ingresar al mantenimiento administrativo de Colaboradores.
+En la navegación actual, **Mi cuenta** es el grupo de Configuración que contiene únicamente **Mis favoritos**. El directorio abre en `/favorites`. [Mapa del menú de System](../../../frontend/patrones/00_menu_order.md#mi-cuenta-y-configuración-del-negocio)
 
-## Ubicación
+Los responsables autorizados administran el correo, teléfono, género y fecha de nacimiento de otros colaboradores en **Equipo y activos → Personal → Colaboradores**. Los perfiles con permiso de edición deben solicitar a otro responsable autorizado que actualice sus propios datos. [Reglas y alcance de Colaboradores](22_users.md#edición-de-datos-personales)
 
-Mi cuenta se encuentra en **Configuración → Preferencias** y en el menú del avatar. Su ruta principal es `account.index`.
+El menú del avatar conserva la identificación del usuario, el enlace a [Mis favoritos](01_home.md) cuando corresponde y **Cerrar sesión**. La salida conserva la confirmación y el formulario `POST` protegido con CSRF. La retirada se limita a System. Platform y Guest conservan sus propios flujos.
 
-## Datos editables
-
-- correo electrónico, único dentro de la organización;
-- teléfono;
-- género;
-- fecha de nacimiento.
-
-El formulario no acepta cambios de empresa, perfil de acceso, estado, sucursales, almacenes ni cajas. El backend toma siempre el usuario autenticado y filtra explícitamente los campos admitidos.
-
-`UpdateAccountRequest` comparte con el editor el límite de 100 caracteres para correo y 15 para celular, la lista de géneros y la fecha máxima de nacimiento del servidor. Al guardar, el diálogo muestra las mismas correcciones que la respuesta 422 y mantiene el borrador disponible. [Contrato de validación](../../../frontend/patrones/FORM_VALIDATION_CONTRACT.md)
-
-## Cierre de sesión
-
-El riel principal no utiliza un avatar desplegable en su parte inferior. Muestra un botón de cierre de sesión con icono de encendido, contraste destructivo moderado y tooltip propio. La acción conserva el formulario `POST` con protección CSRF.
+El diseño anterior registró el formulario de datos personales y su estado de credenciales en la [revisión histórica de Figma](../../../frontend/figma/REVISION_53_APARTADOS.md).

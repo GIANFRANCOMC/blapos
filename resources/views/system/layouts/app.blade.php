@@ -53,6 +53,8 @@
     $worldNavigationSections = $navigationSections->filter(fn($section) => $section->slug !== "sc_workspace"
         || $section->subSections->contains(fn($page) => $page->dom_route !== "home.index"));
     $navigationWorldLabel = fn($section) => $section->slug === "sc_workspace" ? "Espacio de trabajo" : $section->dom_label;
+    $isWorkspaceHome = request()->routeIs("home.index");
+    $initialHomeWorld = $isWorkspaceHome ? $worldNavigationSections->first() : null;
 
     $activeNavigationSubSection = $allowedNavigationPages->firstWhere("dom_route", request()->route()?->getName());
     if(!$activeNavigationSubSection) {
@@ -67,12 +69,17 @@
         $activeNavigationSubSection = $allowedNavigationPages->firstWhere("id", $matchedPageId);
     }
 
-    $activeNavigationSection = $activeNavigationSubSection
-        ? $sections->firstWhere("id", $activeNavigationSubSection->section_id)
-        : (request()->routeIs("home.index") ? null : $navigationSections->first());
-    $hasNavigationContext = fn($section) => $section && ($section->has_sub_menu || $section->slug === "sc_workspace")
-        && $section->subSections->count() > 1;
-    $showNavigationContext = !request()->routeIs("sales.pos") && $hasNavigationContext($navigationSections->firstWhere("id", $activeNavigationSection?->id));
+    $activeNavigationSection = $isWorkspaceHome
+        ? $initialHomeWorld
+        : ($activeNavigationSubSection
+            ? $sections->firstWhere("id", $activeNavigationSubSection->section_id)
+            : $navigationSections->first());
+    $hasNavigationContext = fn($section) => $section && (
+        $section->id === $initialHomeWorld?->id
+        || (($section->has_sub_menu || $section->slug === "sc_workspace") && $section->subSections->count() > 1)
+    );
+    $hasActiveNavigationContext = $hasNavigationContext($navigationSections->firstWhere("id", $activeNavigationSection?->id));
+    $showNavigationContext = $hasActiveNavigationContext && !request()->routeIs("sales.pos", "restaurant_pos.index");
     $favoritesEnabled = \App\Services\System\General\AutomaticMasterDataService::enabled(
         \App\Services\System\General\AutomaticMasterDataService::MENU_FAVORITES
     ) && $allowedNavigationPages->contains("dom_route", "favorites.index");

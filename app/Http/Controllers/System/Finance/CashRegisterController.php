@@ -40,6 +40,14 @@ final class CashRegisterController extends BaseController {
         $params->config->movementSources = CashPageActions::movementSourcesForActor($this->getAuthUser());
         $params->config->movementActions = CashPageActions::movementActionsForActor($this->getAuthUser());
         $params->config->statuses = CashRegisterOptionsService::statuses();
+        if($actions["operate"]) {
+            $routeParameters = ["id" => "__SESSION__"];
+            $params->config->inventoryCountRoutes = [
+                "page" => route("cash_sessions.inventory-count.page", $routeParameters, false),
+                "save" => route("cash_sessions.inventory-count.save", $routeParameters, false),
+                "fill" => route("cash_sessions.inventory-count.fill", $routeParameters, false),
+            ];
+        }
 
         return response()->json($params);
 

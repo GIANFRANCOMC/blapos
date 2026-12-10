@@ -7,8 +7,13 @@ const panel=read("resources/views/system/components/navbar-panel.blade.php");
 const css=read("resources/css/System/fg/navigation.css");
 const behavior=read("resources/js/System/Layout/Menu.js");
 
-test("el navbar conserva favoritos, avisos, cuenta, empresa y cierre de sesión",()=>{
- for(const marker of ['@if($favoritesEnabled)', 'id="brFabFavoritesToggle"', 'fa-regular fa-star', 'fa-regular fa-bell', '$tenantAnnouncements', '$navbarAnnouncementCount', '$navbarLogomarkUrl', '$user->name', '$navbarCompanyName', "route('account.index')", 'fg-user-logout']) assert.ok(navbar.includes(marker),marker);
+test("el navbar conserva Mis favoritos, avisos, avatar, empresa y cierre de sesión",()=>{
+ for(const marker of ['@if($favoritesEnabled)', 'id="brFabFavoritesToggle"', 'fa-regular fa-star', 'fa-regular fa-bell', '$tenantAnnouncements', '$navbarAnnouncementCount', '$navbarLogomarkUrl', '$user->name', '$navbarCompanyName', 'fg-user__avatar', 'fg-user-logout']) assert.ok(navbar.includes(marker),marker);
+ assert.doesNotMatch(navbar,/account\.index|>Mi cuenta</);
+ assert.match(navbar,/aria-label="Abrir mis favoritos"/);
+ assert.match(navbar,/id="brFabFavoritesPanel-title">Mis favoritos<\/h2>/);
+ assert.match(navbar,/route\('favorites\.index'\)[^\n]*>Mis favoritos<\/a>/);
+ assert.match(navbar,/data-fg-favorites-settings>[\s\S]*?Configurar mis favoritos\s*<\/a>/);
  assert.match(navbar,/fg-topbar__user-summary[\s\S]*?\$user->name[\s\S]*?\$navbarCompanyName[\s\S]*?\$user->email[\s\S]*?\$role->name/);
  assert.doesNotMatch(navbar,/fg-user__identity/);
  assert.match(navbar,/fg-user-logout[\s\S]*?<form method="POST" action="\{\{ route\('logout'\) \}\}" id="logout" hidden>@csrf/);

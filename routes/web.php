@@ -67,7 +67,6 @@ Route::middleware(["auth", "verified", "module.permission", "resource.scope", "n
     Route::prefix("/biometric-devices")->group($systemRoute."/Devices/BiometricDevice.php");
 
     // Essentials
-    Route::prefix("/account")->group($systemRoute."/Essentials/Account.php");
     Route::prefix("/home")->group($systemRoute."/Essentials/Workspace.php");
     Route::get("/workspace", fn() => redirect()->route("home.index"))->name("workspace.index");
     Route::get("/workspace/data", [WorkspaceController::class, "data"])->name("workspace.data");

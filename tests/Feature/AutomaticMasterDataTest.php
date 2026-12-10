@@ -135,7 +135,7 @@ final class AutomaticMasterDataTest extends TestCase {
         $this->get(route("favorites.index"))
             ->assertOk()
             ->assertSee('data-navigation-world="Configuración"', false)
-            ->assertSee('data-navigation-group="Preferencias"', false);
+            ->assertSee('data-navigation-group="Mi cuenta"', false);
 
         $this->setModuleStatus($moduleId, "inactive");
 

@@ -2,6 +2,8 @@
 
 Se cotejó el [mapa de Blapos](https://www.figma.com/design/uAC4aZ5e5a8M9YKLt8mg4U?node-id=4-83) con las 52 rutas habilitadas de System y el acceso de cada empresa. Los 53 archivos de Figma tienen una vista de escritorio y una de móvil. La matriz enlaza cada diseño con su implementación, incluida la rama correspondiente cuando varias rutas comparten vista.
 
+La matriz conserva la evidencia de la entrega original. System retiró después [Mi cuenta](../../backend/system/modules/01_account.md) y adoptó el nombre [Mis favoritos](../../backend/system/modules/01_home.md) para el directorio. Los marcos de Figma reflejan los nombres usados en la revisión.
+
 ## Ajustes aplicados
 
 - **Inicio.** El saludo, los accesos frecuentes y la ayuda conservan la misma separación durante y después de la carga. La bienvenida usa un degradado con azul pizarra y azul de acción. Los accesos se redistribuyen según el ancho disponible. [Bienvenida en Figma](https://www.figma.com/design/ELAhZWYweVgpjlYk9pA6dl?node-id=1-328).
@@ -135,8 +137,8 @@ La revisión de cursor actualiza Aperturas y cierres, Movimientos y Gastos vario
 
 | Diseño en Figma | Ruta | Vista raíz | Aspecto revisado |
 | --- | --- | --- | --- |
-| [Mi cuenta](https://www.figma.com/design/BwAQxSi06Yh0SJ8n4IJMUF?node-id=1-432) | `account.index` | [main.vue](../../../resources/js/System/Pages/Essentials/account/main.vue) | Ficha de cuenta, campos de lectura/edición y estados de credenciales |
-| [Favoritos](https://www.figma.com/design/SXv7IVAJCaewNLzpH1wehK?node-id=1-375) | `favorites.index` | [main.vue](../../../resources/js/System/Pages/Essentials/home/main.vue) | Seleccionar, ordenar o quitar accesos según el permiso |
+| [Mi cuenta](https://www.figma.com/design/BwAQxSi06Yh0SJ8n4IJMUF?node-id=1-432) | `account.index` (retirada) | [Historial de Mi cuenta](../../backend/system/modules/01_account.md) | Ficha de cuenta, campos de lectura/edición y estados de credenciales |
+| [Diseño anterior de Mis favoritos](https://www.figma.com/design/SXv7IVAJCaewNLzpH1wehK?node-id=1-375) | `favorites.index` | [main.vue](../../../resources/js/System/Pages/Essentials/home/main.vue) | Seleccionar, ordenar o quitar accesos según el permiso |
 | [Mi empresa](https://www.figma.com/design/NP4pz3VujYJbNs35oUd8A2?node-id=2-430) | `companies.index` | [main.vue](../../../resources/js/System/Pages/Organizations/companies/main.vue) | Secciones, datos, sedes e imagen de marca, sin activar pestañas ocultas |
 | [Sucursales](https://www.figma.com/design/QCMiWKsZ1RgbenoWBII8fA?node-id=1-489) | `branches.index` | [main.vue](../../../resources/js/System/Pages/Organizations/branches/main.vue) | Sedes, alcance y formularios de contacto |
 | [Perfiles de acceso](https://www.figma.com/design/IHTIGpBWJmOo2gyuUDcfcS?node-id=1-489) | `roles.index` | [main.vue](../../../resources/js/System/Pages/Organizations/roles/main.vue) | Permisos, grupos y controles accesibles |

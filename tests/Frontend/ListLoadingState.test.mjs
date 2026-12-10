@@ -13,6 +13,48 @@ const root = "resources/js/System/Pages/";
 const read = file => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
 const noop = () => {};
 
+test("Sucursales conserva el estado aplicado al ordenar y recorrer el cursor y devuelve el foco al reiniciar", async () => {
+    const path = root + "Organizations/branches/main.vue";
+    const requests = [];
+    const Requests = {get: async ({data}) => {
+        requests.push(data);
+        return {bool: true, data: emptyCursorPagination()};
+    }};
+    let focused = false;
+    const context = {
+        ...LatestListRequestMixin.methods,
+        listEntity: method(path, "listEntity", {Requests}),
+        sortDirection: "asc",
+        entityList: {filters: {filter_by: {code: "name"}, word: "  Lima ", status: {code: "active"}}, extras: {route: "/branches/list"}},
+        $nextTick: async () => {},
+        $refs: {directorySearch: {focus() {focused = true;}}}
+    };
+
+    await method(path, "handleSearch", {}).call(context);
+    context.entityList.filters.status = {code: "inactive"};
+    await context.listEntity("/branches/list?cursor=next&status=inactive");
+    await method(path, "changeSort", {}).call(context, "desc");
+    await method(path, "resetListCursor", {}).call(context);
+    assert.deepEqual(requests.map(({word, status, sort_direction, cursor}) => [word, status, sort_direction, cursor ?? null]), [
+        ["Lima", "active", "asc", null],
+        ["Lima", "active", "asc", "next"],
+        ["Lima", "active", "desc", null],
+        ["Lima", "active", "desc", null]
+    ]);
+    assert.equal(focused, true);
+
+    focused = false;
+    let notified = false;
+    context.filterByOptions = [{code: "all"}];
+    context.handleSearch = method(path, "handleSearch", {});
+    await method(path, "clearBranchFilters", {ALL_STATUSES: {code: ""}, Alerts: {showFiltersCleared() {notified = true;}}}).call(context);
+    assert.deepEqual(context.entityList.appliedFilters, {filter_by: {code: "all"}, word: "", status: {code: ""}});
+    assert.equal(requests.at(-1).sort_direction, "desc");
+    assert.ok(!Object.hasOwn(requests.at(-1), "status"));
+    assert.equal(focused, true);
+    assert.equal(notified, true);
+});
+
 function method(file, name, dependencies) {
     const source = read(file);
     const script = file.endsWith(".vue") ? source.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1] : source;
@@ -46,7 +88,6 @@ const lists = [
     ["Finance/cash_registers/main.vue", "getRegisters", "registers", "loading.registers", "array"],
     ["Operations/service_operations/main.vue", "getSessions", "sessions", "loading"],
     ["Essentials/reports/main.vue", "consultSettlements", "settlements.records", "settlements.loading", "array"],
-    ["Organizations/branches/main.vue", "loadSeriesAudit", "seriesAudit.records", "seriesAudit.loading", "object"],
     ["Organizations/roles/main.vue", "listRoles", "records", "loading", "object"],
     ["Organizations/users/main.vue", "listAuthenticationEvents", "authenticationEvents.records", "authenticationEvents.loading", "object"],
     ["Organizations/user_attendances/main.vue", "getRecords", "records", "loading"],
@@ -111,10 +152,10 @@ function contextFor(loadingPath, argType) {
         entityListRequest: createLatestRequest(),
         ...LatestListRequestMixin.methods,
         MODULE: {config: {perPage: 10}}, config: {routes, entity: {routes}}, routes,
-        sessionConfig: {routes}, movementConfig: {routes}, summaryConfig: {routes}, summary: {}, routeActions: {store: "/list", consult: "/list", seriesAudit: "/list"},
+        sessionConfig: {routes}, movementConfig: {routes}, summaryConfig: {routes}, summary: {}, routeActions: {store: "/list", consult: "/list"},
         filters: {word: "producto", warehouse: {code: 1}, productSearch: "producto"},
         appliedFilters: {word: "producto", warehouse: {code: 1}, productSearch: "producto"},
-        eventsModal: {device: {id: 1}}, authenticationEvents: {user: {id: 1}, filters: {}}, seriesAudit: {gaps: [{id: 1}]},
+        eventsModal: {device: {id: 1}}, authenticationEvents: {user: {id: 1}, filters: {}},
         selectedBranch: {id: 1}, selectedFloor: {id: 1}, selectedStatus: {code: ""}, sessionsRequestSequence: 0, requestVersion: 0, settlements: {},
         loadingStock: false, loadingAlerts: false, listSequence: 0, sortDirection: "asc",
         listRequest: createLatestRequest(), detailRequest: createLatestRequest(),

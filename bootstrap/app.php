@@ -1,5 +1,12 @@
 <?php
 
+use Illuminate\Support\{Env};
+
+if (PHP_SAPI === "apache2handler" && PHP_ZTS) {
+    // En mod_php con hilos, el entorno de putenv() se comparte entre peticiones.
+    Env::disablePutenv();
+}
+
 /*
 |--------------------------------------------------------------------------
 | Create The Application

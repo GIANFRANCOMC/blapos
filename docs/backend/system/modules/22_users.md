@@ -14,6 +14,12 @@ El directorio y el Excel usan la misma búsqueda aplicada, el filtro **Estado** 
 
 El historial de acceso ordena por fecha antes de paginar y conserva los filtros de evento, resultado y periodo de la última búsqueda.
 
+## Edición de datos personales
+
+Para actualizar el correo electrónico, el teléfono, el género o la fecha de nacimiento de otro colaborador, abre **Equipo y activos → Personal → Colaboradores** y usa **Editar**. El guardado pasa por `PATCH /users/{id}` (`users.update`), exige el permiso **Editar** de Colaboradores y aplica el alcance operativo y el tenant de la sesión.
+
+Si el registro corresponde al propio usuario, `UpdateUserRequest` rechaza el cambio con un **403**, incluso con permiso para editar a otros colaboradores. El mensaje pide solicitar el cambio a otro usuario autorizado. [Retirada de Mi cuenta en System](01_account.md)
+
 ## Archivos
 
 - Ruta: `routes/System/Organizations/User.php`

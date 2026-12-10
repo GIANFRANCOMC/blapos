@@ -14,16 +14,18 @@ test("buscar historial descubre Clientes desde la descripción real del catálog
     assert.equal(seed.split("\n").some(line => /\["id" => 41,/.test(line)), false);
 });
 
-test("el buscador prioriza nombres y reconoce acentos, mundos y descripciones", () => {
+test("el buscador prioriza nombres y reconoce acentos, mundos, grupos y descripciones", () => {
     const items = [
         {label: "Control de stock", world: "Inventario", description: "Consultar existencias"},
         {label: "Clientes", world: "Gestión", description: "Datos y estado"},
         {label: "Gestión de servicios", world: "Servicios", description: "Atención al cliente"},
+        {label: "Resumen del negocio", world: "Configuración", group: "Analítica"},
     ];
 
     assert.deepEqual(rankNavigationItems(items, "gestion"), [items[2], items[1]]);
     assert.deepEqual(rankNavigationItems(items, "atencion cliente"), [items[2]]);
     assert.deepEqual(rankNavigationItems(items, "EXISTENCIAS"), [items[0]]);
+    assert.deepEqual(rankNavigationItems(items, "analitica configuracion"), [items[3]]);
     assert.deepEqual(rankNavigationItems(items, "sin coincidencias"), []);
     assert.deepEqual(rankNavigationItems(items, "", 2), items.slice(0, 2));
 });

@@ -9,7 +9,7 @@ La definición vigente se encuentra en `menu_categories`, `sections`, `menu_grou
 - grupos visuales dentro de una sección;
 - opciones, rutas, etiquetas y descripciones.
 
-`SystemNavigationSeeder` carga el diseño inicial y `SystemCatalogSyncService` completa las proyecciones de la empresa y los perfiles con acceso total. El sidebar, el buscador y Favoritos consumen las rutas y etiquetas de la base de datos.
+`SystemNavigationSeeder` carga el diseño inicial y `SystemCatalogSyncService` completa las proyecciones de la empresa y los perfiles con acceso total. El sidebar, el buscador y Mis favoritos consumen las rutas y etiquetas de la base de datos.
 
 Para una instalación ya poblada, `php artisan tenant:navigation-sync demo --apply-layout` aplica el diseño al tenant indicado. La operación recalcula el orden empresarial de los accesos reorganizados y conserva los IDs, los permisos, la habilitación, los favoritos y las métricas. [Navegación tenant](TENANT_NAVIGATION.md).
 
@@ -25,14 +25,13 @@ Para una instalación ya poblada, `php artisan tenant:navigation-sync demo --app
 
 ## Mapa de mundos
 
-La distribución base tiene ocho destinos, con Inicio en el isotipo del navbar y siete mundos en el riel lateral. **Operaciones y clientes** es el primer mundo; empieza por **Punto de venta**, con POS venta y POS restaurante, e incorpora únicamente Gestión de cajas en el grupo **Caja y gastos**. El isotipo lleva a `/home`, donde se muestran los accesos frecuentes y la ficha de la empresa. Los mundos agrupan las tareas por propósito. [Ubicación de Inicio y controles del panel](TENANT_NAVIGATION.md#modelo-visual).
+La distribución base tiene seis mundos en el riel lateral e Inicio en el isotipo del navbar. **Operaciones y clientes** es el primer mundo. Empieza por **PUNTOS DE VENTA**, que reúne POS venta, POS restaurante y Gestión de cajas. El isotipo lleva a `/home`, donde se muestran los accesos frecuentes y la ficha de la empresa. Los mundos agrupan las tareas por propósito. [Ubicación de Inicio y controles del panel](TENANT_NAVIGATION.md#modelo-visual).
 
 | Mundo | Grupo | Páginas |
 | --- | --- | --- |
 | Inicio | — | Inicio |
-| Operaciones y clientes | Punto de venta | POS venta, POS restaurante |
+| Operaciones y clientes | PUNTOS DE VENTA | POS venta, POS restaurante, Gestión de cajas |
 | | Servicios y asistencias | Servicios en curso, Asistencias de clientes |
-| | Caja y gastos | Gestión de cajas |
 | | Gestión de clientes | Membresías de clientes, Libro de reclamaciones, Clientes |
 | Ventas | Registro de ventas | Nueva venta, Listado de ventas |
 | | Cotizaciones | Nueva cotización, Listado de cotizaciones |
@@ -40,21 +39,20 @@ La distribución base tiene ocho destinos, con Inicio en el isotipo del navbar y
 | Compras | Registro de compras | Nueva compra, Compras registradas |
 | | Recepción y pagos | Ingresos pendientes, Cuentas por pagar |
 | | Proveedores | Proveedores |
-| Inventario y catálogo | Existencias | Control de stock |
-| | Traslados y guías | Traslados, Guías |
-| | Movimientos y costos | Kardex, Kardex valorizado |
+| Inventario y catálogo | Gestión de inventario | Control de stock, Traslados, Guías, Kardex, Kardex valorizado |
 | | Oferta comercial | Recetas y platillos, Productos, Servicios, Planes de membresía |
 | | Clasificación | Categorías, Marcas |
 | Equipo y activos | Personal | Asistencia del personal, Colaboradores |
 | | Activos y dispositivos | Gestión de activos, Activos, Dispositivos biométricos |
-| Analítica | Indicadores | Resumen del negocio, Rendimiento comercial, Rotación y reposición, Reportes |
-| Configuración | Preferencias | Mi cuenta, Favoritos |
-| | Empresa y sedes | Mi empresa, Sucursales |
-| | Configuración del negocio | Perfiles de acceso, Maestros internos |
+| Configuración | Analítica | Resumen del negocio, Rendimiento comercial, Rotación y reposición, Reportes |
+| | Mi cuenta | Mis favoritos |
+| | Configuración del negocio | Mi empresa, Sucursales, Perfiles de acceso, Maestros internos |
 
-**Operaciones y clientes** prioriza **Punto de venta**, con POS venta y POS restaurante, seguido por las tareas del día en **Servicios y asistencias**. Después, **Caja y gastos** contiene únicamente Gestión de cajas, por encima de **Gestión de clientes**. Gestión de cajas ofrece Cajas y Movimientos; la ficha de una caja reúne Resumen, Aperturas y cierres y Movimientos. Dentro de Movimientos se elige Movimientos de caja o Gastos, según permisos. **Gestión de clientes** reúne Clientes, Membresías de clientes y Libro de reclamaciones. Dentro de **Clientes → Ver ficha**, Actividad y Notificaciones conservan sus permisos propios, sin accesos independientes en el menú, buscador o favoritos. Caja deja de ser un mundo independiente. **Equipo y activos** agrupa el trabajo con personal, bienes y dispositivos biométricos.
+**Operaciones y clientes** empieza con **PUNTOS DE VENTA**, seguido de **Servicios y asistencias** y **Gestión de clientes**. Gestión de cajas ofrece Cajas y Movimientos; la ficha de una caja reúne Resumen, Aperturas y cierres y Movimientos. Dentro de Movimientos se elige Movimientos de caja o Gastos, según permisos. **Gestión de clientes** reúne Clientes, Membresías de clientes y Libro de reclamaciones. Dentro de **Clientes → Ver ficha**, Actividad y Notificaciones conservan sus permisos propios, sin accesos independientes en el menú, buscador o favoritos. Caja deja de ser un mundo independiente. **Equipo y activos** agrupa el trabajo con personal, bienes y dispositivos biométricos.
 
-El seeder crea directamente los grupos y opciones de la tabla. **Inventario y catálogo (6)** incluye **Oferta comercial (13)** y **Clasificación (28)** después de existencias y movimientos. **Recetas y platillos (59)** abre Oferta comercial. El mundo **Catálogo comercial (5)** y el grupo **Cocina (29)** quedan reservados para reconocer catálogos anteriores.
+El seeder crea directamente los grupos y opciones de la tabla. **Inventario y catálogo (6)** empieza por **Gestión de inventario (15)**, seguido de **Oferta comercial (13)** y **Clasificación (28)**. **Recetas y platillos (59)** abre Oferta comercial. Al aplicar el diseño a un tenant existente, se retiran los antiguos grupos **Traslados y guías (26)** y **Movimientos y costos (27)** si quedan vacíos. El mundo **Catálogo comercial (5)** y el grupo **Cocina (29)** quedan reservados para reconocer catálogos anteriores.
+
+En Demo se comprobó la agrupación de inventario, la conservación de rutas, permisos y favoritos y la proyección del orden. La vista del menú se verificó en Chrome a 1440 y 390 px con los datos del tenant y Control de stock como acceso activo.
 
 En un tenant de prueba, el menú mostró los 11 accesos del mundo en Chrome a 1440 y 390 px. Las 11 rutas respondieron correctamente y Recetas y platillos quedó resaltado al abrirlo. La cuenta limitada solo vio Control de stock y Recetas y platillos en el menú y Favoritos. El buscador mostró el mundo nuevo y ocultó los resultados sin permiso.
 
@@ -64,13 +62,35 @@ El 2026-12-02 se retiró el antiguo ID **41** (`sc_customers-history`) y se mant
 
 Se aplicó el cambio de grupos de Operaciones y clientes en la demo local. Se comprobó el orden del menú en escritorio y a 320 px y se abrieron Asistencias de clientes y Membresías de clientes. La comparación del catálogo y su proyección confirmó que los IDs, rutas, permisos y estados de habilitación de estas opciones se conservaron.
 
-Ambos POS se encuentran en **Operaciones y clientes → Punto de venta**. **Ventas** conserva el registro de ventas, las cotizaciones, las entregas y los cobros. **Inventario y catálogo** reúne existencias, traslados, costos y la definición de la oferta. Las vigencias asignadas se consultan en **Operaciones y clientes → Gestión de clientes → Membresías de clientes**. **Analítica** reúne indicadores y reportes del negocio.
+Ambos POS y Gestión de cajas se encuentran en **Operaciones y clientes → PUNTOS DE VENTA**. **Ventas** conserva el registro de ventas, las cotizaciones, las entregas y los cobros. **Inventario y catálogo** reúne existencias, traslados, costos y la definición de la oferta. Las vigencias asignadas se consultan en **Operaciones y clientes → Gestión de clientes → Membresías de clientes**.
 
 El riel utiliza iconos y etiquetas de la base de datos. El panel contextual muestra grupos compactos y resalta la página actual. Mundo, grupo y página permanecen en la navegación; ningún apartado añade un breadcrumb al contenido. Los submódulos sin grupo aparecen primero. El riel se centra cuando cabe y usa desplazamiento vertical cuando debe mostrar más mundos.
 
-## Indicadores de Analítica
+## Analítica en Configuración
 
-El grupo **Indicadores** ubica **Rendimiento comercial** en el orden 2 y **Rotación y reposición** en el 3. La visibilidad y el acceso dependen de la habilitación de la empresa y del permiso del perfil para cada informe. [Rendimiento comercial](../../backend/system/modules/28_commercial_performance.md) · [Rotación y reposición](../../backend/system/modules/29_stock_turnover.md).
+**Analítica (24)** es el primer grupo de **Configuración (7)**. El catálogo retira del riel el antiguo mundo Analítica (8). Resumen del negocio (20), Rendimiento comercial (110), Rotación y reposición (111) y Reportes (80) conservan sus rutas y su orden dentro del grupo. Con los mismos IDs, la sincronización preserva habilitación, permisos, favoritos y métricas de visitas. [Rendimiento comercial](../../backend/system/modules/28_commercial_performance.md) · [Rotación y reposición](../../backend/system/modules/29_stock_turnover.md).
+
+## Mi cuenta y Configuración del negocio
+
+**Mi cuenta (23)** sigue a Analítica y reúne un solo acceso, **Mis favoritos (10)**. Mis favoritos conserva su ruta `/favorites`, sus permisos y las preferencias guardadas. La antigua pantalla de autoservicio (12) sigue retirada. La edición de datos personales se gestiona en **Equipo y activos → Personal → Colaboradores**, con el permiso correspondiente. [Pantalla retirada de Mi cuenta](../../backend/system/modules/01_account.md) · [Mis favoritos](../../backend/system/modules/01_home.md)
+
+**Configuración del negocio (21)** cierra el panel de Configuración. Sus accesos, en orden, son **Mi empresa (70)**, **Sucursales (60)**, **Perfiles de acceso (72)** y **Maestros internos (73)**. Cada acceso conserva sus permisos y su ruta.
+
+En tenants existentes, la sincronización retira el antiguo grupo **Empresa y sedes (20)** cuando queda vacío.
+
+### Verificación de la distribución actual
+
+En la demo local se comprobó el orden de ambos grupos y se abrieron los cinco accesos a 1600 y 390 px. Cada página mostró su grupo como activo. Mis favoritos abrió desde el panel de la estrella en escritorio y desde el buscador de módulos en móvil. La conciliación del catálogo conservó la habilitación de los accesos, los permisos, las preferencias y las métricas de navegación.
+
+### Verificación histórica del retiro de la pantalla de Mi cuenta
+
+Con el grupo anterior **Cuenta y empresa**, se verificó en la demo local el orden de sus tres accesos y la apertura de Mis favoritos por el menú de Configuración y el menú del avatar. A 1600 y 390 px se comprobó que la pantalla de Mi cuenta desapareció y que la fila propia de Colaboradores omite la acción Editar. El buscador encontró Mis favoritos y el panel de la estrella mostró el mismo nombre. La actualización del catálogo conservó los permisos, las preferencias y el historial de navegación.
+
+### Verificación histórica de la agrupación
+
+El 10 de diciembre de 2026, antes de retirar Mi cuenta y renombrar el directorio de favoritos, se verificó el orden de los cuatro accesos en la demo, en escritorio y móvil emulado a 390 px. Las cuatro páginas abrieron desde el menú o el buscador y mostraron el grupo activo. La aplicación al catálogo de la demo conservó los permisos y las preferencias de favoritos.
+
+El 10 de diciembre de 2026 se aplicó el traslado únicamente en el tenant de la demo local. El menú mostró las cuatro páginas en escritorio y móvil emulado a 390 px. Se abrieron las cuatro páginas entre ambos tamaños y se probó la búsqueda por «Analítica». La comparación antes y después de aplicar el catálogo confirmó que las preferencias, permisos e historial de visitas se conservaron durante el traslado.
 
 ## Orden por organización
 
@@ -90,13 +110,15 @@ El grupo **Indicadores** ubica **Rendimiento comercial** en el orden 2 y **Rotac
 
 Las notificaciones de membresías se consultan desde **Clientes → Ver ficha → Notificaciones**. El apartado independiente y su ruta `tracking_notifications` se retiraron. La consolidación histórica trasladó sus permisos efectivos, favoritos y métricas a Clientes. Libro de reclamaciones conserva el ID45, sus rutas y permisos al cambiar al grupo Gestión de clientes. El seeder aplica esta composición en las instalaciones nuevas.
 
-El seeder define los grupos de **Operaciones y clientes (2)** en el orden **Punto de venta (2)**, **Servicios y asistencias (9)**, **Caja y gastos (7)** y **Gestión de clientes (11)**. **Caja y gastos** muestra **Gestión de cajas (100)** en `/cash-registers`. Los gastos (109) siguen disponibles desde el flujo de Cajas con el permiso correspondiente. Los POS conservan las identidades **32** y **105**. [Pruebas del traslado de POS](../calidad/POINT_OF_SALE_NAVIGATION_REVIEW.md).
+El seeder coloca **POS venta (32)**, **POS restaurante (105)** y **Gestión de cajas (100)** en **PUNTOS DE VENTA (2)**, en ese orden. El grupo **Caja y gastos (7)** conserva los módulos internos **102**, **103** y **109** en el catálogo de permisos. Los gastos siguen disponibles desde Gestión de cajas con el permiso correspondiente. [Pruebas del traslado de POS](../calidad/POINT_OF_SALE_NAVIGATION_REVIEW.md).
+
+En Demo se verificaron los 18 accesos de **PUNTOS DE VENTA**. Los tres módulos abrieron desde el menú, el buscador y Favoritos en escritorio y a 390 px. En las seis entradas a POS venta, el submenú quedó colapsado. Se retiraron las marcas temporales que se usaron para probar Favoritos. La primera apertura de Gestión de cajas desde Favoritos en escritorio devolvió un error de conexión a MySQL y el mismo enlace funcionó al reintentar.
 
 **Cajas → Ver ficha** reúne **Resumen → Aperturas y cierres → Movimientos**. Se abre la primera pestaña autorizada y cada sección consulta sólo la caja elegida, bajo demanda. Movimientos permite consultar los movimientos de caja y sus gastos con fuentes, filtros y cursores independientes. Los gastos sin caja permanecen en **Cajas → Movimientos → Gastos**, con el filtro de afectación. El ID101 queda reservado como retirado en el catálogo; su migración anterior preservó los permisos efectivos del historial.
 
 El alta y la edición manual de cajas se realizan exclusivamente en **Sucursales → Gestionar cajas**, fijadas a la sucursal elegida. Requieren el acceso a Sucursales y el permiso propio `100:create` o `100:update`; operar o consultar una caja no concede su configuración. **Gestión de cajas** conserva apertura, arqueo, cierre y consulta. Registrar movimiento y Registrar gasto abren modales sobre el listado o la ficha, sin reemplazar su contenido ni descartar filtros o cursor. [Revisión de los formularios y configuración](../calidad/CASH_TRANSACTION_MODAL_REVIEW.md).
 
-Los IDs **102, 103 y 109** permanecen como identidades internas de permisos de Movimientos, Resumen y Gastos, sin páginas independientes ni accesos en sidebar, buscador, Inicio o Favoritos. No se convierten en grants de Cajas. Un perfil con sólo `109:view` entra directamente a Movimientos → Gastos, sin cargar el directorio, el ledger ni saldos. Registrar gasto requiere `109:create`; anularlo requiere `109:operate`. Las operaciones financieras de apertura, previsualización del arqueo y cierre conservan sus APIs. No se eliminan cajas, turnos, movimientos, gastos ni sus tablas. [Revisión de la integración](../calidad/CASH_EXPENSE_INTEGRATION_REVIEW.md).
+Los IDs **102, 103 y 109** permanecen como identidades internas de permisos de Movimientos, Resumen y Gastos, sin páginas independientes ni accesos en sidebar, buscador, Inicio o Mis favoritos. No se convierten en grants de Cajas. Un perfil con sólo `109:view` entra directamente a Movimientos → Gastos, sin cargar el directorio, el ledger ni saldos. Registrar gasto requiere `109:create`; anularlo requiere `109:operate`. Las operaciones financieras de apertura, previsualización del arqueo y cierre conservan sus APIs. No se eliminan cajas, turnos, movimientos, gastos ni sus tablas. [Revisión de la integración](../calidad/CASH_EXPENSE_INTEGRATION_REVIEW.md).
 
 No existen archivos `.sql` de Caja en el repositorio ni en sus archivos ignorados. La retirada solicitada corresponde al antiguo mundo de navegación persistido; no elimina el respaldo y restauración genéricos de tenants ni las migraciones y consultas financieras.
 

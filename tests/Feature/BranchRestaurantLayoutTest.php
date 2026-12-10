@@ -42,9 +42,15 @@ final class BranchRestaurantLayoutTest extends TestCase {
             $before = $this->operationalSnapshot();
             $layout = $this->getJson($this->url($source, $path))->assertOk()->assertJsonPath('bool', true)->assertJsonPath('data.branch.name', $refs['branch_name']);
             $layout->assertJsonPath('data.actions.create', true)->assertJsonPath('data.actions.update', true);
+            $layout->assertJsonPath('data.options.stationMaterials.1', ['code' => 'glass', 'label' => 'Vidrio'])
+                ->assertJsonPath('data.options.stationColorOptions.0', ['value' => '#815436', 'label' => 'Marrón nogal']);
+            $this->assertContains('#2899e5', $layout->json('data.options.stationColors'));
             $this->assertSame(['Salón '.strtoupper($source), 'Terraza existente '.strtoupper($source)], array_column($layout->json('data.floors'), 'name'));
             foreach($layout->json('data.tables') as $row) foreach(['active_session', 'sessions', 'customer', 'items', 'created_at', 'created_by', 'updated_at', 'updated_by'] as $key) $this->assertArrayNotHasKey($key, $row);
-            $this->assertTrue((bool) collect($layout->json('data.tables'))->firstWhere('id', $refs['table_id'])['has_active_session']);
+            $existing = collect($layout->json('data.tables'))->firstWhere('id', $refs['table_id']);
+            $this->assertTrue((bool) $existing['has_active_session']);
+            $this->assertNull($existing['material']);
+            $this->assertSame('#2899e5', $existing['color']);
             $role = $refs['users']['configManager']['role_id'];
             $this->assertTrue(CompanySectionService::getSections($role)->flatMap->subSections->contains('id', 105));
             $this->assertFalse(CompanySectionService::getNavigationSections($role)->flatMap->subSections->contains('id', 105));
@@ -55,16 +61,22 @@ final class BranchRestaurantLayoutTest extends TestCase {
             $floor = (int) $this->postJson($this->url($source, $path.'/floors'), $floorPayload)->assertCreated()->assertJsonPath('bool', true)->json('data.id');
             $this->assertGreaterThan(0, $floor);
             $tablePayload = $this->table($floor, 'NEW-T-'.$source, 'Mesa nueva '.strtoupper($source)) + ['description' => 'Descripción inicial de la mesa'];
-            $table = (int) $this->postJson($this->url($source, $path.'/tables'), $tablePayload)->assertCreated()->assertJsonPath('bool', true)->json('data.id');
+            $table = (int) $this->postJson($this->url($source, $path.'/tables'), array_replace($tablePayload, ['color' => '#815436', 'material' => 'wood']))
+                ->assertCreated()->assertJsonPath('bool', true)->assertJsonPath('data.material', 'wood')->assertJsonPath('data.color', '#815436')->json('data.id');
             $this->assertGreaterThan(0, $table);
             $this->patchJson($this->url($source, $path.'/floors/'.$floor), array_replace($floorPayload, ['name' => 'Piso editado '.strtoupper($source), 'description' => null]))->assertOk();
-            $this->patchJson($this->url($source, $path.'/tables/'.$table), array_replace($tablePayload, ['name' => 'Mesa editada '.strtoupper($source), 'capacity' => 6, 'description' => null]))->assertOk();
-            $this->patchJson($this->url($source, $path.'/tables/'.$table.'/layout'), ['service_floor_id' => $floor, 'position_x' => 37.25, 'position_y' => 62.5, 'color' => '#10b981', 'shape' => 'square'])->assertOk();
+            $this->patchJson($this->url($source, $path.'/tables/'.$table), array_replace($tablePayload, ['material' => 'stone']))
+                ->assertUnprocessable()->assertJsonValidationErrors('material');
+            $this->patchJson($this->url($source, $path.'/tables/'.$table), array_replace($tablePayload, ['name' => 'Mesa editada '.strtoupper($source), 'capacity' => 6, 'description' => null]))
+                ->assertOk()->assertJsonPath('data.material', 'wood')->assertJsonPath('data.capacity', 6);
+            $this->patchJson($this->url($source, $path.'/tables/'.$table.'/layout'), ['service_floor_id' => $floor, 'position_x' => 37.25, 'position_y' => 62.5, 'color' => '#d2b48c', 'shape' => 'square', 'material' => 'plastic'])
+                ->assertOk()->assertJsonPath('data.material', 'wood')->assertJsonPath('data.color', '#d2b48c');
             $this->assertNull(DB::table('service_floors')->where('id', $floor)->value('description'));
             $stored = DB::table('service_stations')->where('id', $table)->sole();
             $this->assertNull($stored->description);
             $this->assertSame($refs['branch_id'], (int) $stored->branch_id);
             $this->assertSame($floor, (int) $stored->service_floor_id);
+            $this->assertSame('wood', $stored->material);
             $this->assertSame('37.250', number_format((float) $stored->position_x, 3, '.', ''));
             $this->assertSame('62.500', number_format((float) $stored->position_y, 3, '.', ''));
             $this->assertSame($refs['users']['configManager']['id'], (int) $stored->created_by);
@@ -91,6 +103,7 @@ final class BranchRestaurantLayoutTest extends TestCase {
             $board = $this->getJson($this->url($source, '/service-operations/board').'?'.http_build_query(['branch_id' => $refs['branch_id'], 'service_floor_id' => $floor]))->assertOk();
             $this->assertSame('Piso editado '.strtoupper($source), collect($board->json('data.floors'))->firstWhere('id', $floor)['name']);
             $this->assertSame('Mesa editada '.strtoupper($source), $board->json('data.stations.0.name'));
+            $board->assertJsonPath('data.stations.0.material', 'wood')->assertJsonPath('data.stations.0.capacity', 6);
             $this->getJson($this->url($source, $path))->assertForbidden();
             foreach(['/service-operations/floors', '/service-operations/stations'] as $legacy) $this->postJson($this->url($source, $legacy), [])->assertStatus(405);
             foreach(['/service-operations/floors/'.$floor, '/service-operations/stations/'.$table, '/service-operations/stations/'.$table.'/layout'] as $legacy) $this->patchJson($this->url($source, $legacy), [])->assertNotFound();
@@ -131,6 +144,72 @@ final class BranchRestaurantLayoutTest extends TestCase {
             $this->postJson($this->url($source, '/service-operations/sessions'), ['branch_id' => $refs['branch_id'], 'service_station_id' => $refs['second_table_id'], 'session_type' => 'restaurant'])->assertUnprocessable();
             $this->assertSame($before, $this->operationalSnapshot());
         }
+    }
+
+    public function test_floor_areas_keep_branch_scope_and_update_the_restaurant_board_without_moving_an_attention(): void {
+        $this->login('a', 'configManager');
+        $refs = $this->refs['a'];
+        $path = '/branches/'.$refs['branch_id'].'/restaurant-layout';
+        $floor = $refs['floor_id'];
+        $secondFloor = $refs['second_floor_id'];
+        $before = $this->operationalSnapshot();
+        $principal = ['service_floor_id' => $floor, 'code' => 'A01', 'name' => 'Área principal', 'sort_order' => 4, 'description' => 'Mesas familiares'];
+        $bar = array_replace($principal, ['code' => 'A02', 'name' => 'Bar', 'sort_order' => 2]);
+
+        $this->postJson($this->url('a', $path.'/areas'), array_replace($principal, [
+            'code' => str_repeat('A', 51), 'name' => str_repeat('A', 151), 'sort_order' => 1000, 'description' => str_repeat('A', 501),
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['code', 'name', 'sort_order', 'description']);
+        $this->postJson($this->url('a', $path.'/areas'), array_replace($principal, ['service_floor_id' => $refs['outside_floor_id']]))->assertNotFound();
+        $principalId = (int) $this->postJson($this->url('a', $path.'/areas'), $principal)->assertCreated()->assertJsonPath('data.status', 'active')->json('data.id');
+        $barId = (int) $this->postJson($this->url('a', $path.'/areas'), $bar)->assertCreated()->json('data.id');
+        $otherId = (int) $this->postJson($this->url('a', $path.'/areas'), array_replace($principal, ['service_floor_id' => $secondFloor]))->assertCreated()->json('data.id');
+        $foreignArea = DB::table('service_floor_areas')->insertGetId(['service_floor_id' => $refs['outside_floor_id'], 'code' => 'A01', 'name' => 'Zona ajena']);
+        $this->postJson($this->url('a', $path.'/areas'), $principal)->assertUnprocessable();
+        $this->patchJson($this->url('a', $path.'/areas/'.$foreignArea), $principal)->assertNotFound();
+        $this->patchJson($this->url('a', $path.'/areas/'.$principalId), array_replace($principal, ['service_floor_id' => $secondFloor]))->assertUnprocessable();
+        $layout = $this->getJson($this->url('a', $path))->assertOk();
+        $this->assertSame([$barId, $principalId, $otherId], array_column($layout->json('data.areas'), 'id'));
+        $this->assertArrayNotHasKey('created_by', $layout->json('data.areas.0'));
+
+        $busyPath = $path.'/tables/'.$refs['table_id'];
+        $busy = $this->table($floor, 'SEED-T-'.$refs['table_id'].'-A', 'Mesa existente A');
+        $this->patchJson($this->url('a', $busyPath), $busy + ['service_floor_area_id' => $principalId])
+            ->assertOk()->assertJsonPath('data.has_active_session', true)->assertJsonPath('data.service_floor_area_id', $principalId);
+        $this->patchJson($this->url('a', $busyPath), $busy)->assertOk()->assertJsonPath('data.service_floor_area_id', $principalId);
+        $this->patchJson($this->url('a', $busyPath.'/layout'), ['position_x' => 45, 'service_floor_area_id' => $barId])
+            ->assertOk()->assertJsonPath('data.service_floor_area_id', $principalId);
+        $this->patchJson($this->url('a', $busyPath), $busy + ['service_floor_area_id' => $otherId])->assertUnprocessable();
+        $this->patchJson($this->url('a', $busyPath), $busy + ['service_floor_area_id' => $foreignArea])->assertUnprocessable();
+        $this->patchJson($this->url('a', $path.'/areas/'.$principalId), $principal + ['status' => 'inactive'])->assertUnprocessable();
+        $this->patchJson($this->url('a', $busyPath), $busy + ['service_floor_area_id' => $barId])->assertOk()->assertJsonPath('data.service_floor_area_id', $barId);
+        $this->patchJson($this->url('a', $path.'/areas/'.$principalId), array_replace($principal, ['status' => 'inactive', 'description' => null]))
+            ->assertOk()->assertJsonPath('data.status', 'inactive')->assertJsonPath('data.description', null);
+        $this->patchJson($this->url('a', $busyPath), $busy + ['service_floor_area_id' => $principalId])->assertUnprocessable();
+
+        $movable = $this->table($floor, 'AREA-MOVABLE', 'Mesa trasladable');
+        $movableId = (int) $this->postJson($this->url('a', $path.'/tables'), $movable + ['service_floor_area_id' => $barId])
+            ->assertCreated()->assertJsonPath('data.service_floor_area_id', $barId)->json('data.id');
+        $movePath = $path.'/tables/'.$movableId;
+        $this->patchJson($this->url('a', $movePath.'/layout'), ['service_floor_id' => $secondFloor])->assertUnprocessable();
+        $this->patchJson($this->url('a', $movePath), array_replace($movable, ['service_floor_id' => $secondFloor]))
+            ->assertOk()->assertJsonPath('data.service_floor_area_id', null);
+
+        $this->login('a', 'reader');
+        $this->getJson($this->url('a', $path))->assertOk()->assertJsonPath('data.areas.1.status', 'inactive');
+        $this->postJson($this->url('a', $path.'/areas'), $principal)->assertForbidden();
+        $this->patchJson($this->url('a', $path.'/areas/'.$principalId), $principal)->assertForbidden();
+        $this->login('a', 'operator');
+        $boardPath = '/service-operations/board?'.http_build_query(['branch_id' => $refs['branch_id'], 'service_floor_id' => $floor]);
+        $this->getJson($this->url('a', $boardPath))->assertOk()->assertJsonCount(1, 'data.areas')
+            ->assertJsonPath('data.areas.0.id', $barId)->assertJsonPath('data.stations.0.service_floor_area_id', $barId);
+        $this->getJson($this->url('a', '/service-operations/sessions/'.$refs['busy_session_id']))
+            ->assertOk()->assertJsonPath('data.station.service_floor_area_id', $barId);
+        $this->assertSame($before, $this->operationalSnapshot());
+
+        $this->login('b', 'configManager');
+        $otherPath = '/branches/'.$this->refs['b']['branch_id'].'/restaurant-layout';
+        $this->getJson($this->url('b', $otherPath))->assertOk()->assertJsonCount(0, 'data.areas');
+        $this->patchJson($this->url('b', $otherPath.'/areas/'.$barId), $bar)->assertNotFound();
     }
 
     private function floor(string $code, string $name): array {

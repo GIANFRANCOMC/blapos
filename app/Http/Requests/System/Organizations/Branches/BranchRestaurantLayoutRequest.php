@@ -17,6 +17,7 @@ class BranchRestaurantLayoutRequest extends CompanyFormRequest {
         $branchId = (int) $this->route("branchId");
         BranchRestaurantLayoutService::branch((int) $this->user()->id, $branchId);
         if($this->route("floorId") !== null) BranchRestaurantLayoutService::floor($branchId, (int) $this->route("floorId"));
+        if($this->route("areaId") !== null) BranchRestaurantLayoutService::area($branchId, (int) $this->route("areaId"));
         if($this->route("tableId") !== null) BranchRestaurantLayoutService::table($branchId, (int) $this->route("tableId"));
 
         return true;
@@ -25,8 +26,8 @@ class BranchRestaurantLayoutRequest extends CompanyFormRequest {
     public function rules(): array {
         return [
             "company_id" => ["prohibited"], "tenant_id" => ["prohibited"], "branch_id" => ["prohibited"],
-            "id" => ["prohibited"], "floor_id" => ["prohibited"], "table_id" => ["prohibited"], "service_station_id" => ["prohibited"],
-            "companyId" => ["prohibited"], "tenantId" => ["prohibited"], "branchId" => ["prohibited"], "floorId" => ["prohibited"], "tableId" => ["prohibited"],
+            "id" => ["prohibited"], "floor_id" => ["prohibited"], "area_id" => ["prohibited"], "table_id" => ["prohibited"], "service_station_id" => ["prohibited"],
+            "companyId" => ["prohibited"], "tenantId" => ["prohibited"], "branchId" => ["prohibited"], "floorId" => ["prohibited"], "areaId" => ["prohibited"], "tableId" => ["prohibited"],
         ];
     }
 }

@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\{Model};
 
 class Branch extends Model {
 
+    public const STATUS_ACTIVE = "active";
+    public const STATUS_INACTIVE = "inactive";
+    public const STATUSES = [self::STATUS_ACTIVE, self::STATUS_INACTIVE];
+
     protected $table = "branches";
 
     protected $primaryKey = "id";
@@ -52,8 +56,8 @@ class Branch extends Model {
     public static function getStatuses($type = "all", $code = "") {
 
         $statuses = [
-            ["code" => "active", "label" => "Activo"],
-            ["code" => "inactive", "label" => "Inactivo"],
+            ["code" => self::STATUS_ACTIVE, "label" => "Activo"],
+            ["code" => self::STATUS_INACTIVE, "label" => "Inactivo"],
         ];
 
         return Utilities::getValues($statuses, $type, $code);

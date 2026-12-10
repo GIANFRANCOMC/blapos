@@ -1,5 +1,5 @@
 <template>
-    <FgPageHeader v-if="isRestaurant" title="POS restaurante" description="Consulta las mesas y gestiona el servicio por piso."/>
+    <FgPageHeader v-if="isRestaurant" title="POS restaurante" description="Consulta las mesas y gestiona el servicio por piso y área."/>
     <FgPageHeader v-if="!isRestaurant" title="Servicios en curso" description="Consulta y gestiona las atenciones por sucursal." :inert="Boolean(selectedSession)">
         <template #actions>
             <button v-if="actions.openSession" ref="sessionStartTrigger" type="button" class="fg-button" :disabled="initialLoading || loading || !selectedBranch" @click="openSessionModal()">
@@ -42,7 +42,7 @@
 
                 <template v-if="isRestaurant && !loading">
                     <template v-if="floors.length">
-                        <div class="fg-service-floor-nav">
+                        <div ref="floorNav" class="fg-service-floor-nav" role="group" aria-label="Pisos de la sucursal">
                             <div
                                 v-for="floor in floors"
                                 :key="floor.id"
@@ -51,11 +51,28 @@
                                     type="button"
                                     class="fg-service-floor-nav__item"
                                     :class="{'is-active': selectedFloor?.id === floor.id}"
+                                    :aria-pressed="selectedFloor?.id === floor.id"
                                     @click="selectFloor(floor)">
                                     <span>{{ floor.name }}</span>
                                     <small>{{ floor.stations_count || 0 }}</small>
                                 </button>
                             </div>
+                        </div>
+
+                        <div v-if="(selectedFloor && !boardError) || areas.length || stations.length" class="fg-service-floor-scope">
+                            <FgField v-if="areas.length" label="Área" class="fg-service-floor-scope__field" v-slot="{id}">
+                                <div class="fg-field__control">
+                                    <select :id="id" ref="areaFilter" v-model="selectedArea" class="fg-input">
+                                        <option value="">Todo el piso</option>
+                                        <option v-for="area in areas" :key="area.id" :value="String(area.id)">{{ area.name }}</option>
+                                        <option v-if="unassignedStations.length" value="unassigned">Sin área</option>
+                                    </select>
+                                </div>
+                            </FgField>
+                            <p class="fg-service-floor-scope__summary fg-help" role="status">
+                                <strong>{{ visibleStations.length === 1 ? '1 mesa' : `${visibleStations.length} mesas` }}</strong>
+                                <span>Capacidad total {{ restaurantCapacityLabel(visibleCapacity) || '0 personas' }}</span>
+                            </p>
                         </div>
 
                         <div class="fg-service-floor-meta" :class="{'fg-service-floor-meta--plan': showMobileFloorPlan}">
@@ -64,16 +81,19 @@
                                 <span><i class="is-pending" aria-hidden="true"></i> Pendientes {{ stationCounts.pending }}</span>
                                 <span><i class="is-progress" aria-hidden="true"></i> En atención {{ stationCounts.progress }}</span>
                             </div>
-                            <button type="button" class="fg-button fg-button--secondary fg-service-floor-toggle" :aria-pressed="showMobileFloorPlan" @click="showMobileFloorPlan = !showMobileFloorPlan">
+                            <button v-if="visibleStations.length" type="button" class="fg-button fg-button--secondary fg-service-floor-toggle" :aria-pressed="showMobileFloorPlan" @click="showMobileFloorPlan = !showMobileFloorPlan">
                                 {{ showMobileFloorPlan ? "Ver lista" : "Ver plano" }}
                             </button>
                         </div>
 
-                        <RestaurantFloorPlan :tables="stations" :floor="selectedFloor" :show-plan="showMobileFloorPlan" :table-class="stationClass">
+                        <FgEmptyState v-if="areas.length && selectedArea && !visibleStations.length" illustration="locations"
+                            title="Esta área aún no tiene mesas" description="Asigna mesas al área desde Sucursales."/>
+                        <RestaurantFloorPlan v-else :tables="visibleStations" :floor="selectedFloor" :show-plan="showMobileFloorPlan" :table-class="stationClass"
+                            :label="selectedArea ? 'Mesas del área seleccionada' : 'Mesas del piso'">
                             <template #table="{table: station}">
                                 <button type="button" class="fg-service-map-station__body" :disabled="!station.active_session && !actions.openSession" @click="station.active_session ? selectSession(station.active_session, $event) : openSessionModal(station)">
                                     <strong>{{ station.name }}</strong>
-                                    <small>{{ station.capacity }} personas</small>
+                                    <small class="fg-service-map-station__capacity">{{ restaurantCapacityLabel(station.capacity) }}</small>
                                     <span class="fg-badge" :class="station.active_session ? (station.active_session.status === 'in_progress' ? 'fg-service-badge--progress' : 'fg-badge--warning') : 'fg-badge--success'">
                                         {{ station.active_session ? (station.active_session.status === "in_progress" ? "En atención" : "Pendiente") : "Disponible" }}
                                     </span>
@@ -364,7 +384,11 @@
                         <div v-if="sessionForm.station" class="col-12">
                             <div class="fg-service-selected-station">
                                 <i class="fa-solid fa-utensils" aria-hidden="true"></i>
-                                <span><small>Mesa</small><strong>{{ sessionForm.station.name }}</strong></span>
+                                <span>
+                                    <small>Mesa</small>
+                                    <strong>{{ sessionForm.station.name }}</strong>
+                                    <small v-if="sessionForm.station.capacity">{{ restaurantCapacityLabel(sessionForm.station.capacity) }}</small>
+                                </span>
                             </div>
                             <p v-if="sessionStationUnavailable" class="fg-help" role="alert">Esta mesa ya no está disponible. Cierra el formulario y selecciona otra mesa.</p>
                         </div>
@@ -441,6 +465,7 @@ import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
 import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
 import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
+import {restaurantCapacityLabel} from "@/Shared/restaurantLayout.js";
 import AppTabs from "@/Shared/AppTabs.vue";
 import CopyButton from "@System/Components/CopyButton.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
@@ -491,6 +516,8 @@ export default {
             ],
             floors: [],
             selectedFloor: null,
+            areas: [],
+            selectedArea: "",
             stations: [],
             sessions: emptyCursorPagination(),
             reports: null,
@@ -538,7 +565,8 @@ export default {
                 this.$nextTick(() => this.$refs.closeSessionDetail?.focus());
             } else if(!current && previous) {
                 this.$nextTick(() => {
-                    const trigger = this.detailTrigger?.isConnected ? this.detailTrigger : this.$refs.sessionStartTrigger;
+                    const trigger = this.detailTrigger?.isConnected ? this.detailTrigger
+                        : this.$refs.sessionStartTrigger || this.$refs.areaFilter || this.$refs.floorNav?.querySelector('[aria-pressed="true"]');
                     trigger?.focus();
                 });
             }
@@ -555,9 +583,20 @@ export default {
         canCheckoutSession() {
             return this.actions.checkout && this.selectedSession?.items?.length > 0 && ["pending", "in_progress"].includes(this.selectedSession?.status);
         },
+        unassignedStations() {
+            return this.stations.filter(station => station.service_floor_area_id == null);
+        },
+        visibleStations() {
+            if(!this.selectedArea) return this.stations;
+            if(this.selectedArea === "unassigned") return this.unassignedStations;
+            return this.stations.filter(station => String(station.service_floor_area_id) === this.selectedArea);
+        },
+        visibleCapacity() {
+            return this.visibleStations.reduce((capacity, station) => capacity + (Number(station.capacity) || 0), 0);
+        },
         stationCounts() {
             const counts = {available: 0, pending: 0, progress: 0};
-            this.stations.forEach(station => counts[this.stationClass(station).slice(3)]++);
+            this.visibleStations.forEach(station => counts[this.stationClass(station).slice(3)]++);
             return counts;
         },
         quantityStep() {
@@ -623,6 +662,7 @@ export default {
     },
     methods: {
         systemFieldAttrs,
+        restaurantCapacityLabel,
         handleDetailKeydown(event) {
             if(event.defaultPrevented) return;
 
@@ -661,7 +701,11 @@ export default {
             const requestedBranch = this.branchOptions.find(branch => branch.id === Number(returnContext.get("branch_id")));
             this.selectedBranch = requestedBranch || this.branchOptions[0] || null;
             const requestedFloorId = Number(returnContext.get("service_floor_id"));
-            if(this.isRestaurant && requestedBranch && Number.isSafeInteger(requestedFloorId) && requestedFloorId > 0) this.selectedFloor = {id: requestedFloorId};
+            if(this.isRestaurant && requestedBranch && Number.isSafeInteger(requestedFloorId) && requestedFloorId > 0) {
+                this.selectedFloor = {id: requestedFloorId};
+                const requestedAreaId = Number(returnContext.get("service_floor_area_id"));
+                if(Number.isSafeInteger(requestedAreaId) && requestedAreaId > 0) this.selectedArea = String(requestedAreaId);
+            }
             this.selectedStatus = this.statusOptions[0] || null;
             return true;
         },
@@ -682,6 +726,8 @@ export default {
             this.selectedSession = null;
             this.selectedFloor = null;
             this.floors = [];
+            this.areas = [];
+            this.selectedArea = "";
             this.stations = [];
             this.sessionForm.station = null;
             this.sessionStationUnavailable = false;
@@ -717,6 +763,8 @@ export default {
                         this.boardSync?.stop();
                         this.floors = [];
                         this.selectedFloor = null;
+                        this.areas = [];
+                        this.selectedArea = "";
                         this.stations = [];
                         this.selectedSession = null;
                         this.detailRequestSequence++;
@@ -735,7 +783,11 @@ export default {
                 this.boardError = "";
                 this.floors = data.floors || [];
                 this.selectedFloor = this.floors.find(floor => floor.id === data.selected_floor_id) || null;
+                this.areas = (data.areas || []).filter(area => area.status === "active" && area.service_floor_id === this.selectedFloor?.id);
                 this.stations = data.stations || [];
+                if(this.selectedArea && (floorId !== this.selectedFloor?.id || !this.areas.length || (
+                    this.selectedArea === "unassigned" ? !this.unassignedStations.length : !this.areas.some(area => String(area.id) === this.selectedArea)
+                ))) this.selectedArea = "";
                 this.boardRevision++;
                 this.syncStationMetadata();
             } catch(error) {
@@ -770,7 +822,9 @@ export default {
             }
         },
         async selectFloor(floor) {
+            if(floor.id !== this.selectedFloor?.id) this.selectedArea = "";
             this.selectedFloor = floor;
+            this.areas = [];
             this.stations = [];
             this.detailRequestSequence++;
             this.selectedSession = null;

@@ -26,6 +26,7 @@
             </div>
             <div v-if="showSearchInput" class="col-12 col-sm">
                 <SearchInput
+                    ref="search"
                     :model-value="filterWordValue"
                     @update:model-value="$emit('update:filterWordValue', $event)"
                     :title="searchTitle"
@@ -275,6 +276,9 @@ export default {
         }
     },
     methods: {
+        focusSearch() {
+            this.$refs.search?.focus();
+        },
         clearFilters() {
             this.$emit("update:filterByValue", this.filterByOptions[0] ?? null);
             this.$emit("update:filterWordValue", "");

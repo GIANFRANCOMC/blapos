@@ -9,7 +9,7 @@ Los listados de registros de System comparten la navegación **Anterior** y **Si
 | Ventas y compras | Ventas, entregas, cotizaciones, compras, recepciones pendientes y proveedores. |
 | Finanzas y operaciones | Cuentas por cobrar, cuentas por pagar y atenciones de servicios. |
 | Inventario | Existencias, alertas, trazabilidad, traslados, guías, kardex y kardex valorizado. La consulta de mermas de recetas también acepta cursor. |
-| Organización | Colaboradores e historial de accesos, sucursales y auditoría de series, perfiles de acceso, asistencia del personal y reclamaciones. |
+| Organización | Colaboradores e historial de accesos, sucursales, perfiles de acceso, asistencia del personal y reclamaciones. |
 | Activos y dispositivos | Activos, gestión de activos, dispositivos biométricos e historial de eventos. |
 | Seguimiento y analítica | Asistencias y membresías de clientes, rendimiento comercial y rotación y reposición. |
 | Configuración | Maestros internos editables. |

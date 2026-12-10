@@ -9,7 +9,7 @@ function isResult(options) {
         && !options.input && !options.preConfirm;
 }
 
-function closeModal(element, instance) {
+export function closeModal(element, instance) {
     return new Promise(resolve => {
         const finish = () => {
             element.removeEventListener("hidden.bs.modal", finish);

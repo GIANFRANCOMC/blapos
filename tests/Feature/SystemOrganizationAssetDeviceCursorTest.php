@@ -8,7 +8,7 @@ use App\Http\Middleware\{EnsureAuthenticatedSession, EnsureOperationalScope, Ens
 use App\Models\System\Organizations\{User};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
 use Illuminate\Foundation\Testing\{RefreshDatabase};
-use Illuminate\Support\Facades\{DB};
+use Illuminate\Support\Facades\{DB, Route};
 use PhpOffice\PhpSpreadsheet\{IOFactory};
 use Tests\Concerns\{ProvisionsSystemDatabase};
 use Tests\{TestCase};
@@ -39,8 +39,6 @@ final class SystemOrganizationAssetDeviceCursorTest extends TestCase {
         $branch = DB::table('branches')->first();
         $currency = DB::table('currencies')->value('id');
         $identity = DB::table('identity_document_types')->value('id');
-        $serie = DB::table('series')->first();
-        $customer = DB::table('customers')->value('id');
         $brand = DB::table('biometric_device_brands')->insertGetId(['slug' => 'cursor-brand', 'name' => 'Cursor brand']);
         $model = DB::table('biometric_device_models')->insertGetId(['biometric_device_brand_id' => $brand, 'slug' => 'cursor-model', 'name' => 'Cursor model']);
         $fixtures = [];
@@ -81,14 +79,6 @@ final class SystemOrganizationAssetDeviceCursorTest extends TestCase {
                 'biometric_device_id' => $fixtures['biometric_devices'][0], 'event_uuid' => "cursor-event-{$index}",
                 'event_type' => 'attendance', 'processing_status' => 'failed', 'occurred_at' => '2026-12-01 08:00:00',
             ]);
-            $sale = DB::table('sales_header')->insertGetId([
-                'serie_id' => $serie->id, 'sequential' => $index, 'holder_id' => $customer, 'seller_id' => $this->actor->id,
-                'currency_id' => $currency, 'issue_date' => '2026-12-01', 'total' => 1,
-            ]);
-            $fixtures['series_audit'][] = DB::table('series_correlative_movements')->insertGetId([
-                'serie_id' => $serie->id, 'sale_header_id' => $sale, 'user_id' => $this->actor->id,
-                'sequential' => $index, 'action' => 'issued', 'source' => 'sale', 'occurred_at' => '2026-12-01 08:00:00',
-            ]);
         }
         foreach(['users', 'branches', 'roles', 'assets', 'biometric_devices', 'book_complaints'] as $resource) {
             $this->directories[$resource] = ['route' => "{$resource}.list", 'params' => [], 'filters' => ['filter_by' => 'name', 'word' => 'Cursor alcance'], 'prefix' => '', 'ids' => $fixtures[$resource]];
@@ -97,10 +87,9 @@ final class SystemOrganizationAssetDeviceCursorTest extends TestCase {
         $this->directories['user_attendances'] = ['route' => 'user_attendances.list', 'params' => [], 'filters' => ['branch_id' => $branch->id, 'user_id' => $this->actor->id, 'date_from' => '2026-12-01', 'status' => 'finalized'], 'prefix' => 'data.', 'ids' => $fixtures['user_attendances']];
         $this->directories['authentication'] = ['route' => 'users.authentication-events', 'params' => ['id' => $this->actor->id], 'filters' => ['event_type' => 'login', 'result' => 'success'], 'prefix' => 'data.', 'ids' => $fixtures['authentication']];
         $this->directories['device_events'] = ['route' => 'biometric_devices.events', 'params' => ['id' => $fixtures['biometric_devices'][0]], 'filters' => ['event_type' => 'attendance', 'processing_status' => 'failed'], 'prefix' => 'data.', 'ids' => $fixtures['device_events']];
-        $this->directories['series_audit'] = ['route' => 'branches.series.audit', 'params' => [], 'filters' => ['branch_id' => $branch->id, 'serie_id' => $serie->id, 'source' => 'sale', 'action' => 'issued'], 'prefix' => 'data.', 'ids' => $fixtures['series_audit']];
     }
 
-    public function test_all_eleven_routes_walk_forward_and_back_with_ties_and_preserve_legacy_pages(): void {
+    public function test_active_directories_walk_forward_and_back_with_ties_and_preserve_legacy_pages(): void {
         DB::enableQueryLog();
         try {
             foreach($this->directories as $resource => $directory) foreach(['asc', 'desc'] as $direction) {
@@ -164,7 +153,7 @@ final class SystemOrganizationAssetDeviceCursorTest extends TestCase {
     }
 
     public function test_directory_status_filters_bind_pagination_sort_and_the_user_export(): void {
-        foreach(['users', 'assets', 'biometric_devices'] as $resource) {
+        foreach(['users', 'branches', 'assets', 'biometric_devices'] as $resource) {
             ['route' => $route, 'ids' => $ids, 'filters' => $search] = $this->directories[$resource];
             $inactive = array_slice($ids, 0, 12);
             DB::table($resource)->whereIn('id', $ids)->update(['status' => 'active']);
@@ -187,6 +176,11 @@ final class SystemOrganizationAssetDeviceCursorTest extends TestCase {
                 ->assertOk()->assertJsonPath('total', 12)->assertJsonPath('data.0.id', $inactive[0]);
             $this->getJson(route($route, $search + ['status' => 'unknown']))->assertUnprocessable()->assertJsonValidationErrors('status');
         }
+
+        $this->assertFalse(Route::has('branches.series.audit'));
+        $this->assertFalse(Route::has('branches.series.audit.export'));
+        $this->getJson('/branches/series/audit')->assertNotFound();
+        $this->getJson('/branches/series/audit/export')->assertNotFound();
 
         $users = $this->directories['users'];
         $this->getJson(route('users.list', $users['filters'] + ['status' => 'blocked']))->assertOk()

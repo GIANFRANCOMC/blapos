@@ -14,6 +14,7 @@ final class ServiceStation extends Model {
     protected $fillable = [
         "branch_id",
         "service_floor_id",
+        "service_floor_area_id",
         "code",
         "name",
         "station_type",
@@ -21,6 +22,7 @@ final class ServiceStation extends Model {
         "position_x",
         "position_y",
         "color",
+        "material",
         "shape",
         "description",
         "status",
@@ -31,6 +33,7 @@ final class ServiceStation extends Model {
     ];
 
     protected $casts = [
+        "service_floor_area_id" => "integer",
         "capacity" => "integer",
         "position_x" => "App\\Casts\\System\\ConfigurableDecimal",
         "position_y" => "App\\Casts\\System\\ConfigurableDecimal",

@@ -19,6 +19,9 @@ test("colaboradores reutiliza tabla, menú y modal con pestañas sin perder acce
     assert.match(source, /changePassword: "Cambiar contraseña"/);
     assert.match(source, /accessHistory: "Historial de acceso"/);
     assert.match(source, /<TableActionsDropdown/);
+    assert.match(source, /<li v-if="canEditCollaborator\(record.id\)">\s*<button[^>]+@click="openModal\(record\)"/);
+    assert.match(source, /<li>\s*<button[^>]+@click="openPasswordModal\(record\)"/);
+    assert.match(source, /<li>\s*<button[^>]+@click="openAuthenticationEvents\(record\)"/);
     assert.match(source, /@click="openPasswordModal\(record\)"/);
     assert.match(source, /@click="openAuthenticationEvents\(record\)"/);
     assert.match(source, /<FormModal/);
@@ -40,4 +43,17 @@ test("colaboradores reutiliza tabla, menú y modal con pestañas sin perder acce
     assert.match(source, /:textBottomInfo="forms\[entity\]\.createUpdate\.errors\?\.warehouse_ids"/);
     assert.doesNotMatch(source, /branchesHint|cashRegistersHint|warehousesHint/);
 
+});
+
+test("el editor de colaboradores requiere un actor conocido y permite editar únicamente otras cuentas", () => {
+    const source = readFileSync(new URL("../../resources/js/System/Pages/Organizations/users/main.vue", import.meta.url), "utf8");
+    const canEdit = source.match(/canEditCollaborator\(id\) \{([\s\S]*?)\n        \}/);
+    assert.ok(canEdit);
+    const check = new Function("id", canEdit[1]);
+    assert.equal(check.call({options: {currentUserId: 12}}, "12"), false);
+    assert.equal(check.call({options: {currentUserId: "12"}}, 13), true);
+    assert.equal(check.call({options: {}}, 13), false);
+    assert.match(source, /this\.options\.currentUserId\s*= response\.data\.config\.currentUserId/);
+    assert.match(source, /openModal\(record = null\) \{\s*if\(this\.isDefined\(record\) && !this\.canEditCollaborator\(record\.id\)\) return/);
+    assert.match(source, /async saveEntity\(\)[\s\S]*?if\(this\.isUpdate && !this\.canEditCollaborator\(entityForms\.data\.id\)\) return;\s*this\.isSaving = true/);
 });

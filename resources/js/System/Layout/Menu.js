@@ -54,15 +54,17 @@ export function updateMenuPreferences(preferences) {
 function initializeWorldNavigation(createTooltip) {
 
     const navigation = document.getElementById("fg-layout-menu");
-    const trigger = document.querySelector("[data-fg-menu-toggle]");
-    const layout = trigger?.closest(".fg-layout");
+    const layout = navigation?.closest(".fg-layout");
 
-    if(!navigation || !layout) {
+    if(!layout) {
 
         return;
 
     }
 
+    const desktopTrigger = navigation.querySelector('[data-fg-menu-toggle="desktop"]');
+    const mobileTrigger = layout.querySelector('[data-fg-menu-toggle="mobile"]');
+    const mobileFocusTarget = mobileTrigger || layout.querySelector("#brNavbarSearchInput");
     const modules = Array.from(navigation.querySelectorAll(".fg-world[data-navigation-section]"));
     const context = navigation.querySelector(".fg-context");
     const panels = Array.from(navigation.querySelectorAll("[data-navigation-panel]"));
@@ -75,11 +77,12 @@ function initializeWorldNavigation(createTooltip) {
     let lastPanel = initialPanel || currentPanel;
     let panelOpener = null;
 
+    const triggers = [desktopTrigger, mobileTrigger];
     const desktopTooltips = layout.querySelectorAll("[data-fg-desktop-tooltip]");
     const syncRailTooltips = () => desktopTooltips.forEach(element => createTooltip(element));
     syncRailTooltips();
 
-    function setVisiblePanel(selectedPanel, {animate = true, returnFocus = false, drawerOpen = mobile.matches && Boolean(selectedPanel)} = {}) {
+    function setVisiblePanel(selectedPanel, {animate = true, returnFocus = false, drawerOpen = mobile.matches && Boolean(mobileTrigger && selectedPanel)} = {}) {
         const previousPanel = lastPanel;
         const hasSubmenu = Boolean(selectedPanel);
         const renderedPanel = selectedPanel || previousPanel;
@@ -88,11 +91,10 @@ function initializeWorldNavigation(createTooltip) {
         if(hasSubmenu) lastPanel = selectedPanel;
         document.documentElement.classList.toggle("fg-menu-motion", animate);
         if(content) content.inert = drawerOpen;
-        trigger.disabled = !lastPanel && (!mobile.matches || modules.length === 0);
-
-        const closingFocusedDrawer = mobile.matches && !drawerOpen && navigation.contains(document.activeElement);
-        if(!hasSubmenu && (returnFocus || closingFocusedDrawer || context.contains(document.activeElement))) {
-            (mobile.matches ? trigger : panelOpener || trigger).focus({preventScroll: true});
+        const closingFocusedNavigation = mobile.matches && !drawerOpen && navigation.contains(document.activeElement);
+        if(!hasSubmenu && (returnFocus || closingFocusedNavigation || context.contains(document.activeElement))) {
+            const focusTarget = mobile.matches ? mobileFocusTarget : panelOpener || desktopTrigger;
+            focusTarget?.focus({preventScroll: true});
         }
 
         modules.forEach(function (moduleButton) {
@@ -117,11 +119,18 @@ function initializeWorldNavigation(createTooltip) {
         navigation.classList.toggle("has-context", hasSubmenu);
         navigation.classList.toggle("fg-navigation--open", drawerOpen);
         navigation.inert = mobile.matches && !drawerOpen;
-        const expanded = mobile.matches ? drawerOpen : hasSubmenu;
-        const target = mobile.matches ? "menú lateral" : "submódulos";
-        trigger.setAttribute("aria-controls", mobile.matches ? navigation.id : context.id);
-        trigger.setAttribute("aria-expanded", String(expanded));
-        trigger.setAttribute("aria-label", `${expanded ? "Ocultar" : "Mostrar"} ${target}`);
+        if(desktopTrigger) {
+            const label = `${hasSubmenu ? "Ocultar" : "Mostrar"} submódulos`;
+            desktopTrigger.disabled = !lastPanel;
+            desktopTrigger.setAttribute("aria-expanded", String(hasSubmenu));
+            desktopTrigger.setAttribute("aria-label", label);
+            desktopTrigger.title = label;
+        }
+        if(mobileTrigger) {
+            mobileTrigger.disabled = modules.length === 0;
+            mobileTrigger.setAttribute("aria-expanded", String(drawerOpen));
+            mobileTrigger.setAttribute("aria-label", `${drawerOpen ? "Ocultar" : "Mostrar"} menú lateral`);
+        }
         if(backdrop) backdrop.inert = !drawerOpen;
     }
 
@@ -138,21 +147,29 @@ function initializeWorldNavigation(createTooltip) {
     }
 
     function closePanel(returnFocus = true) {
-        if(isNavigationOpen()) {
-            setVisiblePanel(null, {returnFocus});
-            desktopTooltips.forEach(element => {
-                window.bootstrap?.Tooltip?.getInstance(element)?.hide();
-            });
-        }
+        if(!isNavigationOpen()) return;
+
+        setVisiblePanel(null, {returnFocus});
+        desktopTooltips.forEach(element => {
+            window.bootstrap?.Tooltip?.getInstance(element)?.hide();
+        });
     }
 
     setVisiblePanel(mobile.matches ? null : initialPanel, {animate: false});
     mobile.addEventListener("change", () => {
         syncRailTooltips();
-        setVisiblePanel(mobile.matches || context.inert ? null : lastPanel, {animate: false});
+        const previousTrigger = mobile.matches ? desktopTrigger : mobileTrigger;
+        const focusedElement = document.activeElement;
+        const hadTriggerFocus = previousTrigger && focusedElement === previousTrigger;
+        const nextPanel = mobile.matches || context.inert ? null : lastPanel;
+        setVisiblePanel(nextPanel, {animate: false});
+        if(hadTriggerFocus && document.activeElement === previousTrigger) {
+            const nextTrigger = mobile.matches ? mobileFocusTarget : desktopTrigger;
+            (nextTrigger?.disabled ? modules[0] : nextTrigger)?.focus({preventScroll: true});
+        }
     });
 
-    trigger.addEventListener("click", () => {
+    function togglePanel() {
         if(isNavigationOpen()) {
             closePanel(false);
         } else if(mobile.matches) {
@@ -160,9 +177,11 @@ function initializeWorldNavigation(createTooltip) {
             (modules.find(button => button.classList.contains("is-active")) || lastPanel?.querySelector(".fg-context__page") || modules[0])
                 ?.focus({preventScroll: true});
         } else if(lastPanel) {
-            openPanel(lastPanel, trigger, true);
+            openPanel(lastPanel, desktopTrigger, true);
         }
-    });
+    }
+
+    triggers.forEach(trigger => trigger?.addEventListener("click", togglePanel));
 
     modules.forEach(function (moduleButton) {
 
@@ -181,14 +200,15 @@ function initializeWorldNavigation(createTooltip) {
     });
 
     document.addEventListener("click", event => {
-        if(!isNavigationOpen() || navigation.contains(event.target) || trigger.contains(event.target)) return;
+        if(!isNavigationOpen() || navigation.contains(event.target) || mobileTrigger?.contains(event.target)) return;
         if(mobile.matches || !currentPanel) closePanel(false);
         else if(lastPanel !== currentPanel) openPanel(currentPanel, null, false);
     });
 
     document.addEventListener("keydown", event => {
         if(event.defaultPrevented || !isNavigationOpen()) return;
-        if(event.key === "Escape" && (mobile.matches || navigation.contains(event.target) || trigger.contains(event.target))) {
+        const fromMenu = navigation.contains(event.target) || mobileTrigger?.contains(event.target);
+        if(event.key === "Escape" && (fromMenu || mobile.matches)) {
             event.preventDefault();
             closePanel();
         }
@@ -295,8 +315,9 @@ export function rankNavigationItems(items, query, limit = items.length) {
 
             const label = normalizeSearchText(item.label);
             const world = normalizeSearchText(item.world);
+            const group = normalizeSearchText(item.group);
             const description = normalizeSearchText(item.description);
-            const combined = `${label} ${world} ${description}`;
+            const combined = `${label} ${world} ${group} ${description}`;
 
             if(!terms.every(term => combined.includes(term))) return null;
 
@@ -304,6 +325,7 @@ export function rankNavigationItems(items, query, limit = items.length) {
                 : label.startsWith(search) ? 80
                 : label.includes(search) ? 60
                 : world.includes(search) ? 30
+                : group.includes(search) ? 20
                 : 10;
 
             return {item, index, score};
@@ -340,6 +362,7 @@ function initializeNavbarSearch(closeMobilePanel) {
             element,
             label: element.dataset.searchLabel,
             world: element.dataset.searchWorld,
+            group: element.dataset.searchGroup,
             description: element.dataset.searchDescription,
             isCurrent: element.getAttribute("aria-current") === "page",
         }));

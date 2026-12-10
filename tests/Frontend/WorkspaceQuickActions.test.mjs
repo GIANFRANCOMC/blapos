@@ -34,7 +34,7 @@ test("Inicio y navbar comparten la selección de favoritos del catálogo autoriz
     const sections = [{
         dom_label: "Ventas",
         sub_sections: [
-            {id: 10, dom_route: "favorites.index", dom_label: "Favoritos", dom_route_url: "/favorites"},
+            {id: 10, dom_route: "favorites.index", dom_label: "Mis favoritos", dom_route_url: "/favorites"},
             {id: 11, dom_route: "home.index", dom_label: "Inicio", dom_route_url: "/home"},
             {id: 12, dom_route: "sales.create", dom_label: "Nueva venta", dom_route_url: "/sales/create"},
             {id: 13, dom_route: "sales.index", dom_label: "Ventas registradas", dom_route_url: "/sales"}
@@ -51,7 +51,7 @@ test("Inicio y navbar comparten la selección de favoritos del catálogo autoriz
     assert.deepEqual(getFavoriteGroups(sections, {}), []);
     assert.match(navbar, /@if\(\$favoritesEnabled\)[\s\S]*?data-fg-favorites-settings/);
     assert.match(view, /querySelector\("\[data-fg-favorites-settings\]"\)/);
-    assert.match(view, /v-if="favoritesSettingsUrl" class="fg-workspace__favorites"[\s\S]*?workspace-favorites-title[\s\S]*?fg-workspace__favorites-list[\s\S]*?aria-label="Configurar favoritos"/);
+    assert.match(view, /v-if="favoritesSettingsUrl" class="fg-workspace__favorites"[\s\S]*?workspace-favorites-title[^>]*>Mis favoritos<\/h2>[\s\S]*?fg-workspace__favorites-list[\s\S]*?aria-label="Configurar mis favoritos"/);
     assert.match(view, /getFavoriteGroups\(window\.sections, window\.preferences\)[\s\S]*?\.slice\(0, 3\)/);
 });
 

@@ -43,7 +43,7 @@ export function createRestaurantBoardSync({refresh, canRefresh, windowTarget = w
     };
 }
 
-const STATION_FIELDS = ["id", "service_floor_id", "code", "name", "station_type", "capacity", "position_x", "position_y", "color", "shape", "description", "status"];
+const STATION_FIELDS = ["id", "service_floor_id", "service_floor_area_id", "code", "name", "station_type", "capacity", "position_x", "position_y", "color", "material", "shape", "description", "status"];
 
 /** An automatic layout read must never replace a pending order or editable form. */
 export function restaurantStationMetadata(station) {

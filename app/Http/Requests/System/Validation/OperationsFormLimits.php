@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Validation;
 
+use App\Helpers\System\{Numbers};
+
 final class OperationsFormLimits {
 
     private const REFERENCE = ["maxLength" => 100];
@@ -11,6 +13,14 @@ final class OperationsFormLimits {
     private const NOTE = ["maxLength" => 500];
     private const EXPENSE_NOTE = ["maxLength" => 2000];
     private const NON_NEGATIVE = ["type" => "number", "min" => 0];
+    private const INVENTORY_QUANTITY = self::NON_NEGATIVE + ["required" => true];
+    private const INVENTORY_SYSTEM_QUANTITY = [
+        "type" => "number",
+        "min" => "-".Numbers::DEFAULTS["default_max_value"],
+        "max" => Numbers::DEFAULTS["default_max_value"],
+        "decimal" => "0,".Numbers::MAX_PRECISION,
+        "messages" => ["decimal" => "El stock de referencia admite hasta ".Numbers::MAX_PRECISION." decimales."],
+    ];
     private const DATE_ORDER = "La fecha hasta debe ser igual o posterior a la fecha desde.";
 
     public const FORMS = [
@@ -32,9 +42,16 @@ final class OperationsFormLimits {
             "payments" => ["type" => "array", "maxItems" => 50],
             "payments.*.counted_amount" => self::NON_NEGATIVE,
             "inventory_counts" => ["type" => "array", "maxItems" => 500],
-            "inventory_counts.*.counted_quantity" => self::NON_NEGATIVE + ["required" => true],
+            "inventory_counts.*.counted_quantity" => self::INVENTORY_QUANTITY,
+            "inventory_counts.*.system_quantity" => self::INVENTORY_SYSTEM_QUANTITY,
             "inventory_counts.*.observation" => self::NOTE,
             "observation" => self::SHORT_NOTE,
+        ],
+        "cashInventoryCountBatch" => [
+            "inventory_counts" => ["type" => "array", "minItems" => 1, "maxItems" => 50, "required" => true],
+            "inventory_counts.*.counted_quantity" => self::INVENTORY_QUANTITY,
+            "inventory_counts.*.system_quantity" => self::INVENTORY_SYSTEM_QUANTITY + ["required" => true],
+            "inventory_counts.*.observation" => self::NOTE,
         ],
         "serviceOpen" => [
             "session_type" => ["maxLength" => 30, "required" => true],

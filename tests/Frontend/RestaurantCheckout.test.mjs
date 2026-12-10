@@ -5,6 +5,7 @@ import {parse} from "@vue/compiler-sfc";
 import {compile} from "@vue/compiler-dom";
 import * as Vue from "vue";
 import {renderToString} from "@vue/server-renderer";
+import {closeModal} from "../../resources/js/Shared/modal-results.js";
 import {paymentAssetUrl, paymentRequiresReference, paymentVariantOptions, syncPaymentVariant} from "../../resources/js/System/Helpers/CommercialPayments.js";
 
 globalThis.window = {
@@ -25,7 +26,7 @@ function environment({search = "?service_session_id=7", get = async () => succes
     const notifications = [], writes = [], reads = [], modals = [], formErrors = [];
     const fakeWindow = {location: {search}, Swal: {close() {}}};
     const dependencies = {
-        document: {querySelector: () => null, getElementById: () => null}, presentFormErrors: async value => formErrors.push(value),
+        document: {querySelector: () => null, getElementById: () => null}, closeModal, presentFormErrors: async value => formErrors.push(value),
         systemFieldAttrs, systemFormLimitErrors, paymentRequiresReference, paymentVariantOptions, syncPaymentVariant,
         window: fakeWindow, navbarItem() {}, InitialPageMixin: {}, createOptionSearch: () => ({}), requestCustomerValidation() {},
         Requests: {config: () => ({routes: {sessions: "/service-operations/sessions", store: "/sales", initParams: "/sales/init-params"}}),
@@ -119,6 +120,17 @@ test("valid checkout hydrates stored quantity, unit price, customer and scoped c
     assert.equal(vm.serviceReturnUrl, "/service-operations/restaurant?branch_id=2&service_floor_id=3");
 });
 
+test("restaurant checkout carries the station area back to its floor", async () => {
+    const station = {id: 4, name: "Mesa 4", service_floor_id: 3, service_floor_area_id: 9};
+    const restaurant = environment({get: async () => success(session({station}))});
+    await restaurant.vm.preloadServiceSession();
+    assert.equal(restaurant.vm.serviceReturnUrl, "/service-operations/restaurant?branch_id=2&service_floor_id=3&service_floor_area_id=9");
+
+    const service = environment({get: async () => success(session({session_type: "catalog_service", station}))});
+    await service.vm.preloadServiceSession();
+    assert.equal(service.vm.serviceReturnUrl, "/service-operations/services?branch_id=2");
+});
+
 test("invalid checkout links cannot silently become normal POS sales", async () => {
     for(const search of ["?service_session_id=", "?service_session_id=-1", "?service_session_id=1.5", "?service_session_id=oops", "?service_session_id=9007199254740992"]) {
         const {vm, reads} = environment({search});
@@ -202,8 +214,23 @@ test("successful retry clears the persistent error and restores the correct cont
     assert.equal(vm.cart.length, 1);
 });
 
-test("double confirmation sends one sale and success retains a return to the restaurant", async () => {
-    const pending = deferred(); const {vm, writes} = environment({post: () => pending.promise});
+test("double confirmation sends one sale and the return waits until the checkout modal is hidden", async () => {
+    const pending = deferred();
+    const {vm, writes, dependencies, notifications} = environment({post: () => pending.promise});
+    const closing = deferred();
+    const modal = new EventTarget();
+    const instance = {
+        _isShown: true,
+        _isTransitioning: false,
+        hide() {
+            this._isShown = false;
+            this._isTransitioning = true;
+            closing.resolve();
+        }
+    };
+    modal.classList = {contains: name => name === "show" && instance._isShown};
+    dependencies.document.getElementById = id => id === "fgPosSaleConfirmationModal" ? modal : null;
+    dependencies.window.bootstrap = {Modal: {getInstance: () => instance}};
     let returnedFocus = 0;
     vm.$refs.serviceReturnLink = {focus: () => returnedFocus++};
     await vm.preloadServiceSession();
@@ -217,7 +244,18 @@ test("double confirmation sends one sale and success retains a return to the res
     assert.equal(vm.saving, true);
     assert.equal(vm.canSubmit, false);
     assert.equal(returnedFocus, 0);
-    pending.resolve({bool: true, data: {bool: true}}); await first;
+    pending.resolve({bool: true, data: {bool: true}});
+    await closing.promise;
+    assert.equal(vm.serviceSessionCheckoutComplete, false);
+    assert.equal(vm.serviceSessionUnavailable, true);
+    assert.equal(vm.canSubmit, false);
+    assert.equal(returnedFocus, 0);
+    await vm.confirmSale();
+    assert.equal(writes.length, 1);
+
+    instance._isTransitioning = false;
+    modal.dispatchEvent(new Event("hidden.bs.modal"));
+    await first;
     assert.equal(vm.serviceSessionCheckoutComplete, true);
     assert.equal(vm.serviceSessionUnavailable, true);
     assert.equal(vm.serviceSessionId, null);
@@ -225,6 +263,7 @@ test("double confirmation sends one sale and success retains a return to the res
     assert.equal(vm.cart.length, 0);
     assert.match(vm.serviceReturnUrl, /branch_id=2&service_floor_id=3/);
     assert.equal(returnedFocus, 1);
+    assert.equal(notifications.some(notification => notification.type === "success"), false);
 });
 
 test("failed sale preserves the bound order and ordinary POS remains an ordinary sale", async () => {
@@ -245,7 +284,10 @@ test("failed sale preserves the bound order and ordinary POS remains an ordinary
 });
 
 test("contextual success and failure render clear actions without a second checkout", async () => {
-    const completed = await renderPage({hasServiceSessionContext: true, serviceSessionCheckoutComplete: true, serviceSession: session(), serviceSessionUnavailable: true});
+    const context = {hasServiceSessionContext: true, serviceSession: session(), serviceSessionUnavailable: true};
+    const closing = await renderPage(context);
+    assert.doesNotMatch(closing, /Volver a POS restaurante|Cobro registrado/);
+    const completed = await renderPage({...context, serviceSessionCheckoutComplete: true});
     assert.match(completed, /Cobro registrado\. La atención quedó finalizada/);
     assert.match(completed, /Volver a POS restaurante/);
     assert.match(completed, /Mesa 4.*MESA-7/);

@@ -393,10 +393,6 @@ const ENTITY_SPECIAL_ROUTES = {
         open: "open",
         close: "close"
     },
-    branches: {
-        seriesAudit: "series/audit",
-        seriesAuditExport: "series/audit/export"
-    },
     user_attendances: {
         export: "export",
         weekly: "weekly-summary",

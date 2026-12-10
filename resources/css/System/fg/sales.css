@@ -156,6 +156,10 @@
     .fg-service-list__table { min-inline-size: 0; }
 }
 .fg-service-floor-meta { justify-content: space-between; color: var(--fg-muted); }
+.fg-service-floor-scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fg-space-2) var(--fg-space-4); }
+.fg-service-floor-scope__field { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; inline-size: min(100%, 17rem); }
+.fg-service-floor-scope__summary { display: flex; flex-wrap: wrap; gap: var(--fg-space-1) var(--fg-space-3); margin: 0; }
+.fg-service-floor-scope__summary strong { color: var(--fg-heading); }
 .fg-service-legend i { display: inline-block; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--fg-success); }
 .fg-service-legend .is-pending { background: var(--fg-warning); }
 .fg-service-legend .is-progress { background: var(--fg-primary); }
@@ -163,18 +167,19 @@
 .fg-service-floor-plan { position: relative; min-inline-size: 35rem; min-block-size: clamp(28rem, 62dvh, 46rem); border: 1px solid var(--fg-border); border-radius: var(--fg-panel-radius); }
 .fg-service-floor-toggle { display: none; }
 .fg-service-floor-plan__empty { display: grid; place-content: center; gap: var(--fg-space-2); min-height: 28rem; text-align: center; color: var(--fg-muted); }
-.fg-service-map-station { position: absolute; left: var(--fg-station-x); top: var(--fg-station-y); z-index: 1; inline-size: 7.25rem; block-size: 6.75rem; transform: translate(-50%, -50%); border: 1px solid var(--fg-station-color, var(--fg-primary)); border-radius: var(--fg-panel-radius); background: var(--fg-surface); }
+.fg-service-map-station { --fg-station-visual-height: 2.75rem; position: absolute; left: var(--fg-station-x); top: var(--fg-station-y); z-index: 1; inline-size: 7.5rem; block-size: 8.125rem; transform: translate(-50%, -50%); border: 1px solid var(--fg-border); border-radius: var(--fg-panel-radius); background: var(--fg-surface); }
 .fg-service-map-station:is(:hover, :focus-within) { z-index: 2; box-shadow: var(--fg-shadow); }
-.fg-service-map-station.is-round { inline-size: 7rem; block-size: 7rem; border-radius: 34%; }
 .fg-service-map-station.is-rectangle { inline-size: 9rem; }
-.fg-service-map-station__body { display: flex; flex-direction: column; align-items: center; justify-content: end; gap: var(--fg-space-1); inline-size: 100%; block-size: 100%; padding: var(--fg-space-4) var(--fg-space-1) var(--fg-space-3); border: 0; border-radius: inherit; background: transparent; color: var(--fg-text); }
+.fg-service-map-station__visual { position: absolute; inset-block-start: var(--fg-space-1); inset-inline: 0; display: grid; place-items: center; block-size: var(--fg-station-visual-height); pointer-events: none; }
+.fg-service-map-station__visual svg { inline-size: 4rem; block-size: 100%; }
+.fg-service-map-station__body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--fg-space-1); inline-size: 100%; block-size: 100%; padding: calc(var(--fg-station-visual-height) + var(--fg-space-1)) var(--fg-space-2) var(--fg-space-1); border: 0; border-radius: inherit; background: transparent; color: var(--fg-text); line-height: 1.2; }
 .fg-service-map-station__body strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-inline-size: 100%; }
 .fg-service-map-station__body small { color: var(--fg-muted); font-size: var(--fg-help-size); }
+.fg-service-map-station__body .fg-badge { min-block-size: 19px; padding: 0 var(--fg-space-2); }
 .fg-service-badge--progress { background: var(--fg-primary-soft); }
 .fg-service-map-station :is(.fg-service-map-station__drag, .fg-service-map-station__color) { position: absolute; inset-block-start: 6px; padding: 0; inline-size: 22px; block-size: 22px; border: 0; border-radius: 50%; background: var(--fg-surface); color: var(--fg-muted); }
 .fg-service-map-station__drag { inset-inline-start: 10px; touch-action: none; cursor: grab; }
 .fg-service-map-station__color { inset-inline-end: 10px; }
-.fg-service-floor-plan-scroll:not(.fg-service-floor-plan-scroll--editor) .fg-service-map-station__body {justify-content: center; padding: var(--fg-space-2);}
 .fg-service-detail-backdrop { position: fixed; inset: 0; z-index: 1040; background: var(--fg-overlay); }
 .fg-service-detail { position: fixed; inset-block: 0; inset-inline-end: 0; z-index: 1045; display: flex; flex-direction: column; inline-size: min(100%, 34rem); background: var(--fg-surface); box-shadow: var(--fg-shadow); }
 .fg-service-detail__header, .fg-service-detail__content, .fg-service-detail__footer { padding: var(--fg-space-5); }
@@ -282,7 +287,7 @@
         inset: auto;
         inline-size: auto;
         block-size: auto;
-        min-block-size: 7rem;
+        min-block-size: 8.125rem;
         transform: none;
         border-radius: var(--fg-panel-radius);
     }

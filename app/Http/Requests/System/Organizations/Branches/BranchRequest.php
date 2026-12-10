@@ -7,7 +7,9 @@ namespace App\Http\Requests\System\Organizations\Branches;
 use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 use App\Http\Requests\System\Concerns\{ValidatesInternalCodePrefix};
+use App\Models\System\Organizations\{Branch};
 use App\Rules\System\Defaults\{UniqueInTenant};
+use Illuminate\Validation\{Rule};
 
 abstract class BranchRequest extends CompanyFormRequest {
 
@@ -46,9 +48,9 @@ abstract class BranchRequest extends CompanyFormRequest {
             "reference" => ["nullable", "string", SystemFormLimits::rule("branches", "reference")],
             "telephone" => ["nullable", "string", SystemFormLimits::rule("branches", "telephone")],
             "email" => ["nullable", "email", SystemFormLimits::rule("branches", "email")],
-            "capacity" => ["nullable", "integer", SystemFormLimits::rule("branches", "capacity", "min")],
+            "capacity" => ["nullable", "integer", SystemFormLimits::rule("branches", "capacity", "min"), SystemFormLimits::rule("branches", "capacity", "max")],
             "map_url" => ["nullable", "url", SystemFormLimits::rule("branches", "map_url")],
-            "status" => "required|in:active,inactive",
+            "status" => ["required", Rule::in(Branch::STATUSES)],
         ];
 
     }

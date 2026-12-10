@@ -1,6 +1,6 @@
 # Rotación y reposición
 
-En **Analítica → Indicadores → Rotación y reposición** se puede revisar el inventario disponible y priorizar la reposición por producto y almacén. La tabla presenta la ubicación, el saldo actual, el mínimo configurado, las salidas comerciales netas y el estado de stock.
+En **Configuración → Analítica → Rotación y reposición** se puede revisar el inventario disponible y priorizar la reposición por producto y almacén. La tabla presenta la ubicación, el saldo actual, el mínimo configurado, las salidas comerciales netas y el estado de stock.
 
 ## Consulta
 

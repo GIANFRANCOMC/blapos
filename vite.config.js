@@ -51,7 +51,6 @@ export default defineConfig({
                 'resources/js/System/Pages/Essentials/dashboard/main.js',
                 'resources/js/System/Pages/Essentials/commercial_performance/main.js',
                 'resources/js/System/Pages/Essentials/stock_turnover/main.js',
-                'resources/js/System/Pages/Essentials/account/main.js',
                 'resources/js/System/Pages/Essentials/workspace/main.js',
                 'resources/js/System/Pages/Essentials/home/main.js',
                 'resources/js/System/Pages/Essentials/reports/main.js',

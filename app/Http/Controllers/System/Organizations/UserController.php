@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\System\Organizations;
 
-use App\Services\System\Pagination\{SystemListPagination};
-
 use App\Exports\System\Organizations\{UserImportTemplateExport, UserListExport};
+
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Catalogs\{CatalogImportValidation};
@@ -17,6 +16,7 @@ use App\Services\System\Auth\{AuthenticationAuditService};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
 use App\Services\System\Devices\BiometricDevices\{BiometricDeviceService};
 use App\Services\System\Organizations\Users\{UserConfigService, UserService};
+use App\Services\System\Pagination\{SystemListPagination};
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Validation\{ValidationException};
 use Maatwebsite\Excel\Facades\{Excel};
@@ -40,6 +40,7 @@ class UserController extends BaseController {
 
         $params = clone UserConfigService::getInitParams($page, $this->getUserId());
         $params->config = clone $params->config;
+        $params->config->currentUserId = $this->getUserId();
         $params->config->importValidation = CatalogImportValidation::forClient() + ["maxRows" => UserImport::MAX_ROWS];
 
         return $params;

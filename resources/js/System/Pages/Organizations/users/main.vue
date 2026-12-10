@@ -129,7 +129,7 @@
                                 </td>
                                 <td class="text-center fg-record-table__actions" role="cell">
                                     <TableActionsDropdown :label="`Acciones de ${record.name}`">
-                                        <li>
+                                        <li v-if="canEditCollaborator(record.id)">
                                             <button type="button" class="dropdown-item" @click="openModal(record)">
                                                 <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                                 <span v-text="MODULE.texts.actions.edit"></span>
@@ -868,6 +868,7 @@ export default {
                 this.options.warehouses             = response.data.config.warehouses;
                 this.options.statuses              = response.data.config.statuses;
                 this.options.importValidation      = response.data.config.importValidation;
+                this.options.currentUserId          = response.data.config.currentUserId;
 
             }
 
@@ -964,7 +965,11 @@ export default {
 
         },
         // Forms
+        canEditCollaborator(id) {
+            return Boolean(id && this.options.currentUserId && String(id) !== String(this.options.currentUserId));
+        },
         openModal(record = null) {
+            if(this.isDefined(record) && !this.canEditCollaborator(record.id)) return;
 
             const entityForms = this.forms[this.entity].createUpdate;
 
@@ -1098,6 +1103,7 @@ export default {
             if(this.isSaving) return;
 
             const entityForms = this.forms[this.entity].createUpdate;
+            if(this.isUpdate && !this.canEditCollaborator(entityForms.data.id)) return;
 
             this.isSaving = true;
             let feedback;

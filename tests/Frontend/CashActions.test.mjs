@@ -10,6 +10,7 @@ import * as Numbers from "../../resources/js/Shared/Numbers.js";
 import {emptyCursorPagination, cursorRequest} from "../../resources/js/System/Helpers/CursorPagination.js";
 import {cashRegisterTabs} from "../../resources/js/System/Pages/Finance/cash_registers/cashRegisterWorkspace.js";
 import * as CashForms from "../../resources/js/System/Pages/Finance/cash_shared/cashForms.js";
+import * as CashInventoryCount from "../../resources/js/System/Pages/Finance/cash_registers/cashInventoryCount.js";
 import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
 import {newCashExpenseForm} from "../../resources/js/System/Pages/Finance/cash_shared/cashForms.js";
 import {cashFormValidation} from "./support/cashFormValidation.mjs";
@@ -56,7 +57,7 @@ function page(kind, overrides = {}) {
     const RecordListStateRow = component(base + "Components/Generics/RecordListStateRow.vue", {FgButton, FgEmptyState, FgListLoading});
     const RecordListSection = component(base + "Components/Generics/RecordListSection.vue", {separatorNumber: Numbers.separatorNumber});
     const dependencies = {Requests, Alerts, Utils: Numbers, FgButton, FgPageHeader, FgEmptyState, FgListLoading, RecordListStateRow, RecordListSection,
-        CashActionsMixin, InitialPageMixin: {data: () => ({initialLoading: false})}, emptyCursorPagination, cursorRequest, cashRegisterTabs, newCashExpenseForm,
+        ...CashInventoryCount, CashActionsMixin, InitialPageMixin: {data: () => ({initialLoading: false})}, emptyCursorPagination, cursorRequest, cashRegisterTabs, newCashExpenseForm,
         showModalWithFocusReturn: element => calls.push(["modal", element.id]), clearModalFocusReturn() {}, navbarItem() {}, bootstrap: globalThis.window.bootstrap};
     dependencies.CashPageMixin = component(base + "Pages/Finance/cash_shared/CashPageMixin.js", dependencies);
     const Main = component(base + `Pages/Finance/${kind}/main.vue`, dependencies);
@@ -203,6 +204,92 @@ test("las acciones autorizadas conservan payloads y rutas existentes", async () 
     assert.equal(expenses.calls[0][0], "post"); assert.deepEqual(expenses.calls[0][1].payload, expectedPayload);
     assert.equal(expenses.calls[0][1].id, null); assert.equal(expenses.calls[0][1].resource, "miscExpenses");
     const record = {id: 5, status: "active"}; expense.page.data = [record]; await expense.cancelExpense(record); assert.deepEqual(expenses.calls.slice(1).map(call => call[0]), ["confirm", "patch"]);
+});
+
+test("el cierre por lotes espera los conteos y tras un rechazo de inventario conserva el arqueo", async () => {
+    const sent = [], reviewed = [];
+    const error = ["Las existencias cambiaron."];
+    const env = page("cash_registers", {Requests: {post: async request => {
+        sent.push(request.data);
+        return {bool: false, code: 422, errors: {inventory_counts: error}};
+    }}});
+    const vm = env.context({operate: true});
+    const payments = [{payment_method_id: 1, counted_amount: 48}];
+    vm.forms.close = {cash_session_id: 21, payments, requires_inventory_count: true, inventory_count_batched: {total: 501, counted: 501}, inventory_counts: [], observation: "Arqueo"};
+    vm.$refs = {inventoryCountBatch: {reviewPending: async errors => reviewed.push(errors)}};
+    await vm.submitClose();
+    assert.deepEqual(sent, []);
+
+    vm.closeBatchReady = true;
+    await vm.submitClose();
+    assert.deepEqual(sent, [{cash_session_id: 21, payments, inventory_count_batched: true, inventory_counts: [], observation: "Arqueo"}]);
+    assert.deepEqual(reviewed, [error]);
+    assert.equal(vm.closeBatchReady, false);
+    assert.equal(vm.forms.close.payments, payments);
+    assert.equal(vm.forms.close.observation, "Arqueo");
+});
+
+test("el conteo por lotes usa el cursor opaco y guarda el saldo técnico exacto", async () => {
+    const routes = {page: "/cash-registers/sessions/__SESSION__/inventory-count", save: "/cash-registers/sessions/__SESSION__/inventory-count"};
+    const calls = [];
+    const transport = async request => {
+        calls.push(request);
+        return {data: {bool: true, data: {total: 501, counted: 1, data: []}}};
+    };
+    const row = CashInventoryCount.inventoryCountEntry({warehouse_id: 1, item_id: 4, counted_quantity: 0, system_quantity: "0.005"});
+    await CashInventoryCount.requestInventoryCount({routes, action: "page", sessionId: 21, cursor: "opaque+/==", pendingOnly: true}, transport);
+    await CashInventoryCount.requestInventoryCount({routes, action: "save", sessionId: 21, data: {inventory_counts: [row]}}, transport);
+    assert.equal(calls[0].url, "/cash-registers/sessions/21/inventory-count");
+    assert.deepEqual(calls[0].params, {pending_only: 1, cursor: "opaque+/=="});
+    assert.equal(calls[1].method, "PUT");
+    assert.deepEqual(calls[1].data, {inventory_counts: [{warehouse_id: 1, item_id: 4, system_quantity: "0.005", counted_quantity: 0, observation: null}]});
+});
+
+test("el editor por lotes conserva el borrador vigente al reabrir y solicita confirmación para completar", async () => {
+    const calls = [], drafts = [];
+    const rows = [{warehouse_id: 1, item_id: 4, system_quantity: "0.005", counted_quantity: null},
+        {warehouse_id: 1, item_id: 5, system_quantity: "4.005", counted_quantity: null}];
+    let saved = false, filled = false, confirmed = false;
+    const Batch = component(base + "Pages/Finance/cash_registers/CashInventoryCountBatch.vue", {
+        ...CashInventoryCount, ...Numbers, createLatestRequest,
+        confirmAction: async () => confirmed,
+        requestInventoryCount: async request => {
+            calls.push(request);
+            if(request.action === "save") saved = true;
+            if(request.action === "fill") filled = true;
+            return {data: filled ? [] : saved ? rows.slice(1) : rows, next_cursor: filled ? null : "next", total: 501, counted: filled ? 501 : saved ? 500 : 499};
+        },
+        requestErrorMessage: (_error, fallback) => fallback
+    });
+    const vm = {sessionId: 21, progress: {total: 501, counted: 499}, draft: {
+        pendingOnly: true, cursor: "resumed", entries: {
+            "1:4": {...rows[0], counted_quantity: 0, observation: "Contado"},
+            "1:5": {...rows[1], system_quantity: "4.000", counted_quantity: 2}
+        }
+    }, $emit(event, value) { if(event === "update:draft") drafts.push(value); }};
+    Object.assign(vm, Batch.data.call(vm));
+    for(const [name, method] of Object.entries(Batch.methods)) vm[name] = method.bind(vm);
+    for(const [name, getter] of Object.entries(Batch.computed)) Object.defineProperty(vm, name, {get: getter.bind(vm)});
+
+    await vm.loadPage();
+    assert.equal(calls[0].cursor, "resumed");
+    assert.equal(vm.entry(rows[0]).counted_quantity, 0);
+    assert.equal(vm.entry(rows[1]).counted_quantity, null);
+    assert.deepEqual(Object.keys(drafts.at(-1).entries), ["1:4"]);
+    assert.equal(vm.pagination.next_page_url, false);
+    assert.equal(vm.ready, false);
+
+    await vm.savePage();
+    assert.deepEqual(calls[1].data, {inventory_counts: [{warehouse_id: 1, item_id: 4, system_quantity: "0.005", counted_quantity: "0.00", observation: "Contado"}]});
+    assert.equal(vm.dirty, false);
+    assert.equal(vm.pendingCount, 1);
+
+    await vm.fillPending();
+    assert.deepEqual(calls.map(call => call.action), ["page", "save", "page"]);
+    confirmed = true;
+    await vm.fillPending();
+    assert.deepEqual(calls.map(call => call.action), ["page", "save", "page", "fill", "page"]);
+    assert.equal(vm.ready, true);
 });
 
 test("anular revalida el permiso y el cierre del turno después de confirmar", async () => {

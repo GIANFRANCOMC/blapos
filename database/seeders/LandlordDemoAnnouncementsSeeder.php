@@ -20,7 +20,7 @@ final class LandlordDemoAnnouncementsSeeder extends Seeder {
             ["title" => "Bienvenido a Blapos", "message" => "Explora los módulos disponibles desde el menú lateral.", "severity" => "success"],
             ["title" => "Accesos rápidos", "message" => "Encuentra tus funciones habituales en la pantalla de inicio.", "severity" => "info"],
             ["title" => "Búsqueda de módulos", "message" => "Usa el buscador superior para encontrar opciones de navegación.", "severity" => "info"],
-            ["title" => "Mi cuenta", "message" => "Revisa tus datos personales desde el menú de usuario.", "severity" => "info"],
+            ["title" => "Datos del personal", "message" => "El personal autorizado puede actualizar tus datos desde Colaboradores.", "severity" => "info"],
             ["title" => "Datos de la empresa", "message" => "Consulta la información de tu empresa en la pantalla de inicio.", "severity" => "info"],
             ["title" => "Centro de ayuda", "message" => "Los datos de contacto de soporte están disponibles al final del inicio.", "severity" => "success"],
             ["title" => "Menú de mundos", "message" => "Cambia entre las áreas disponibles desde la barra lateral.", "severity" => "info"],

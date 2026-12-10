@@ -1,6 +1,19 @@
 <aside id="fg-layout-menu" class="fg-navigation {{ $showNavigationContext ? 'has-context' : 'without-context' }}" aria-label="Navegación principal">
     <div class="fg-rail">
         <nav id="brNavigationWorlds" class="fg-worlds" aria-label="Módulos disponibles">
+            @php
+                $panelToggleLabel = $showNavigationContext ? 'Ocultar submódulos' : 'Mostrar submódulos';
+            @endphp
+            <button type="button" class="fg-world fg-rail__toggle" data-fg-menu-toggle="desktop" aria-controls="fg-navigation-context"
+                    aria-expanded="{{ $showNavigationContext ? 'true' : 'false' }}" aria-label="{{ $panelToggleLabel }}"
+                    title="{{ $panelToggleLabel }}" @disabled(!$hasActiveNavigationContext)>
+                <svg class="fg-rail__toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <rect x="2.75" y="4.5" width="18.5" height="15" rx="2.75"/>
+                    <path d="M8.5 4.5v15"/>
+                    <path class="fg-rail__toggle-arrow" d="M12 12h5.5m-2.25-2.25 2.25 2.25-2.25 2.25"/>
+                </svg>
+            </button>
             <div class="fg-worlds__list">
                 @foreach($worldNavigationSections as $section)
                     @include("system.layouts.partials.navigation-world")

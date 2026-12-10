@@ -207,7 +207,7 @@
                         type="button"
                         class="fg-modal-close"
                         data-bs-dismiss="modal"
-                        :disabled="saving"
+                        :disabled="saving || closeBatchBusy"
                         aria-label="Cerrar">
                         <i class="fa-solid fa-xmark" aria-hidden="true"/>
                     </button>
@@ -219,7 +219,7 @@
                         v-else-if="closePreviewError"
                         title="No se pudo preparar el cierre"
                         :description="closePreviewError">
-                        <FgButton tone="secondary" @click="prepareClose">Volver a intentar</FgButton>
+                        <FgButton tone="secondary" @click="prepareClose({preserveDraft: true})">Volver a intentar</FgButton>
                     </FgEmptyState>
                     <template v-else>
                         <div class="fg-cash-close-summary">
@@ -251,7 +251,19 @@
                                 {{ separatorNumber(closeDifference) }}
                             </strong>
                         </div>
-                        <section v-if="forms.close.requires_inventory_count" class="fg-cash-inventory-count mt-3">
+                        <CashInventoryCountBatch
+                            v-if="closePreviewOpen && forms.close.inventory_count_batched"
+                            ref="inventoryCountBatch"
+                            :key="forms.close.cash_session_id"
+                            :session-id="forms.close.cash_session_id"
+                            :progress="forms.close.inventory_count_batched"
+                            :routes="options.inventoryCountRoutes"
+                            :draft="closeBatchDrafts[forms.close.cash_session_id]?.inventory"
+                            :closing="saving"
+                            @update:draft="rememberInventoryDraft"
+                            @update:ready="closeBatchReady = $event"
+                            @update:busy="closeBatchBusy = $event"/>
+                        <section v-else-if="forms.close.requires_inventory_count" class="fg-cash-inventory-count mt-3">
                             <header class="fg-cash-inventory-count__header">
                                 <div>
                                     <strong>Conteo físico de inventario</strong>
@@ -343,9 +355,9 @@
                     </template>
                 </div>
                 <div class="modal-footer fg-modal__footer">
-                    <FgButton tone="secondary" data-bs-dismiss="modal" :disabled="saving">Cerrar</FgButton>
+                    <FgButton tone="secondary" data-bs-dismiss="modal" :disabled="saving || closeBatchBusy">Cerrar</FgButton>
                     <FgButton
-                        :disabled="saving || preparingClose || Boolean(closePreviewError)"
+                        :disabled="saving || preparingClose || Boolean(closePreviewError) || (Boolean(forms.close.inventory_count_batched) && !closeBatchReady)"
                         :loading="saving"
                         @click="submitClose">
                         {{ saving ? "Cerrando caja…" : "Confirmar cierre" }}
@@ -367,6 +379,8 @@ import * as Alerts from "@System/Helpers/Alerts.js";
 import CashOverview from "./CashOverview.vue";
 import CashOverviewSkeleton from "../cash_shared/CashOverviewSkeleton.vue";
 import CashRegisterDetailModal from "./CashRegisterDetailModal.vue";
+import CashInventoryCountBatch from "./CashInventoryCountBatch.vue";
+import {inventoryCountEntry, inventoryCountKey} from "./cashInventoryCount.js";
 import {cashRegisterTabs} from "./cashRegisterWorkspace.js";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
@@ -377,7 +391,7 @@ import AppTabs from "@/Shared/AppTabs.vue";
 import LazySection from "@System/Components/Generics/LazySection.vue";
 const MOVEMENTS_LOADER = () => import('./CashMovementsWorkspace.vue');
 export default {
-    components: {ListOrderSelect, CashOverview, CashOverviewSkeleton, CashRegisterDetailModal, FgListLoading, FgField, FgSelect, InputNumber, InputText, AppTabs, LazySection},
+    components: {ListOrderSelect, CashOverview, CashOverviewSkeleton, CashRegisterDetailModal, CashInventoryCountBatch, FgListLoading, FgField, FgSelect, InputNumber, InputText, AppTabs, LazySection},
     mixins: [CashPageMixin],
     cashView: "registers",
     cashMenu: "menu-cash-registers",
@@ -393,7 +407,8 @@ export default {
                 close: {cash_session_id: null, expected_amount: 0, payments: [], inventory_counts: [], requires_inventory_count: false, observation: ""}
             },
             errors: {}, saving: false,
-            preparingClose: false, closePreviewError: "", closePreviewSequence: 0
+            preparingClose: false, closePreviewError: "", closePreviewSequence: 0, closePreviewOpen: false,
+            closeBatchReady: false, closeBatchBusy: false, closeBatchDrafts: {}
         };
     },
     computed: {
@@ -424,7 +439,12 @@ export default {
         }
     },
     mounted() { document.getElementById("cashCloseModal")?.addEventListener("hidden.bs.modal", this.resetClosePreview); },
-    watch: {"cashActions.operate"(allowed) {if(allowed !== true) this.resetClosePreview();}, workspaceTabs: {deep: true, handler() {this.reconcileWorkspace();}}},
+    watch: {"cashActions.operate"(allowed) {
+        if(allowed !== true) {
+            this.resetClosePreview();
+            this.closeBatchDrafts = {};
+        }
+    }, workspaceTabs: {deep: true, handler() {this.reconcileWorkspace();}}},
     beforeUnmount() {
         this.resetClosePreview();
         document.getElementById("cashCloseModal")?.removeEventListener("hidden.bs.modal", this.resetClosePreview);
@@ -493,7 +513,7 @@ export default {
         },
         async openModal(type, register = null) {
             const action = ["open", "close"].includes(type) ? "operate" : null;
-            if(!this.hasCashAction(action) || this.saving || this.preparingClose) return;
+            if(!this.hasCashAction(action) || this.saving || this.preparingClose || this.closeBatchBusy) return;
             if(register) {
                 this.selectedRegisterId = register.id;
                 this.registerFilterId = register.id;
@@ -506,24 +526,38 @@ export default {
             }
             const session = register?.open_session || this.currentSession;
             const closeRegister = register || this.selectedRegister || {};
+            const draft = this.closeBatchDrafts[session?.id];
             this.forms.close = {
                 cash_session_id: session?.id,
                 expected_amount: session?.expected_amount || 0,
-                observation: "",
+                observation: draft?.observation || "",
                 payments: this.closePaymentRows(),
                 requires_inventory_count: Boolean(closeRegister?.is_main),
                 inventory_counts: []
             };
+            this.closePreviewOpen = true;
             this.showModal("cashCloseModal");
             await this.prepareClose();
         },
         resetClosePreview() {
+            const {cash_session_id: id, payments, observation, inventory_count_batched: batch} = this.forms.close;
+            if(batch && id && this.closePreviewOpen) {
+                this.closeBatchDrafts[id] = {...this.closeBatchDrafts[id], payments, observation};
+            }
             this.closePreviewSequence++;
             this.preparingClose = false;
+            this.closePreviewOpen = false;
+            this.closeBatchReady = false;
+            this.closeBatchBusy = false;
         },
-        async prepareClose() {
+        rememberInventoryDraft(draft) {
+            const id = this.forms.close.cash_session_id;
+            this.closeBatchDrafts[id] = {...this.closeBatchDrafts[id], inventory: draft};
+        },
+        async prepareClose({preserveDraft = false} = {}) {
             if(!this.hasCashAction("operate")) return;
             const sequence = ++this.closePreviewSequence;
+            const previousRows = preserveDraft ? new Map(this.forms.close.inventory_counts.map(row => [inventoryCountKey(row), row])) : new Map();
             this.preparingClose = true;
             this.closePreviewError = "";
             try {
@@ -535,14 +569,23 @@ export default {
                 }
                 const preview = result.data.data;
                 this.forms.close.expected_amount = preview.expected_amount;
+                const payments = preserveDraft ? this.forms.close.payments : this.closeBatchDrafts[this.forms.close.cash_session_id]?.payments || [];
                 const rows = this.closePaymentRows();
                 for(const payment of preview.payments) {
                     const row = rows.find(row => row.payment_method_id === payment.payment_method_id);
                     if(row) Object.assign(row, {expected_amount: payment.expected_amount});
                     else rows.push({...payment, counted_amount: ""});
                 }
-                this.forms.close.payments = rows;
-                this.forms.close.inventory_counts = preview.inventory_counts.map(row => ({...row, counted_quantity: "", observation: ""}));
+                this.forms.close.payments = rows.map(row => ({
+                    ...row,
+                    counted_amount: payments.find(saved => saved.payment_method_id === row.payment_method_id)?.counted_amount ?? ""
+                }));
+                this.forms.close.inventory_count_batched = preview.inventory_count_batched || false;
+                this.forms.close.inventory_counts = preview.inventory_counts.map(row => {
+                    const previous = previousRows.get(inventoryCountKey(row));
+                    const draft = previous && previous.system_quantity === row.system_quantity ? previous : null;
+                    return {...row, counted_quantity: draft?.counted_quantity ?? "", observation: draft?.observation ?? ""};
+                });
             } finally {
                 if(sequence === this.closePreviewSequence) this.preparingClose = false;
             }
@@ -551,7 +594,7 @@ export default {
             if(!this.hasCashAction("operate")) return;
             this.forms.close.inventory_counts = this.forms.close.inventory_counts.map(row => ({
                 ...row,
-                counted_quantity: Number(row.system_quantity || 0)
+                counted_quantity: Utils.compareNumbers(row.system_quantity, 0) < 0 ? row.counted_quantity : Utils.roundNumber(row.system_quantity)
             }));
         },
         inventoryRowDifference(row) {
@@ -559,6 +602,7 @@ export default {
             return Utils.subtract(row.counted_quantity, row.system_quantity);
         },
         inventoryCountsAreComplete() {
+            if(this.forms.close.inventory_count_batched) return this.closeBatchReady;
             if(!this.forms.close.requires_inventory_count) return true;
             return this.forms.close.inventory_counts.every(row => row.counted_quantity !== "" && row.counted_quantity !== null);
         },
@@ -595,18 +639,14 @@ export default {
                 });
                 return;
             }
+            const {requires_inventory_count: requiresCount, inventory_count_batched: batch, ...form} = this.forms.close;
             const payload = {
-                ...this.forms.close,
-                inventory_counts: this.forms.close.requires_inventory_count
-                    ? this.forms.close.inventory_counts.map(row => ({
-                        warehouse_id: row.warehouse_id,
-                        item_id: row.item_id,
-                        counted_quantity: Number(row.counted_quantity || 0),
-                        observation: row.observation || null
-                    }))
+                ...form,
+                ...(batch ? {inventory_count_batched: true} : {}),
+                inventory_counts: requiresCount && !batch
+                    ? form.inventory_counts.map(row => inventoryCountEntry({...row, counted_quantity: Number(row.counted_quantity || 0)}))
                     : []
             };
-            delete payload.requires_inventory_count;
             this.errors = systemFormLimitErrors("cashClose", payload);
             if(Object.keys(this.errors).length) return this.presentCashErrors("cashCloseModal");
             this.saving = true;
@@ -615,7 +655,19 @@ export default {
                 data: payload
             });
             this.saving = false;
-            if(!Requests.valid({result})) return this.handleError(result, "cashCloseModal");
+            if(!Requests.valid({result})) {
+                if(requiresCount && result.errors?.inventory_counts) {
+                    if(batch) {
+                        this.closeBatchReady = false;
+                        await this.$refs?.inventoryCountBatch?.reviewPending(result.errors.inventory_counts);
+                    } else {
+                        await this.prepareClose({preserveDraft: true});
+                    }
+                }
+                return this.handleError(result, "cashCloseModal");
+            }
+            delete this.closeBatchDrafts[form.cash_session_id];
+            this.forms.close.inventory_count_batched = false;
             this.hideModal("cashCloseModal");
             Alerts.toastrs({type: "success", subtitle: result.data.msg});
             await this.refreshAll();

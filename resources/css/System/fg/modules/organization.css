@@ -49,6 +49,8 @@
     font-size: var(--fg-body-size);
     font-weight: var(--fg-regular-weight);
 }
+.fg-branches-list .fg-record-table__value { overflow-wrap: anywhere; }
+.fg-branches-list .fg-entity-table__meta { display: block; }
 .fg-users-list__stack .fg-entity-table__meta {
     margin-top: 0;
     overflow-wrap: anywhere;

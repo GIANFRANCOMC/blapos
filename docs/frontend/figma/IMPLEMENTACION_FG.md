@@ -21,7 +21,7 @@ La portada definitiva del repositorio también está aplicada en los tres estado
 
 ## Inicio de System
 
-Inicio se diseñó primero en Figma. Conserva la barra y el riel de Componentes. La bienvenida compacta conserva el degradado azul de Blapos, el saludo y el acceso al buscador global. Las tarjetas frecuentes muestran su icono, nombre y una descripción breve. Favoritos ocupa una franja que se adapta cuando los enlaces necesitan más espacio. En móvil, los accesos pasan a una columna y mantienen toda la tarjeta como área pulsable.
+Inicio se diseñó primero en Figma. Conserva la barra y el riel de Componentes. La bienvenida compacta conserva el degradado azul de Blapos, el saludo y el acceso al buscador global. Las tarjetas frecuentes muestran su icono, nombre y una descripción breve. En System, Mis favoritos ocupa una franja que se adapta cuando los enlaces necesitan más espacio. En móvil, los accesos pasan a una columna y mantienen toda la tarjeta como área pulsable.
 
 La ficha «Tu empresa» reúne la identificación y un desplegable para los datos de empresa y la ayuda disponible. El RUC y los datos de empresa se muestran como texto. El skeleton conserva la distribución compacta y anuncia «Cargando Inicio». Si la consulta falla, se muestra el error y la opción de reintentar. El módulo reutiliza la respuesta de `/home/data` y los permisos y preferencias del navbar.
 
@@ -138,7 +138,7 @@ La fuente común es `resources/css/Shared/viewport.css`, que carga `Shared/ui.cs
 
 `resources/views/system/layouts/app.blade.php` incluye los parciales `navigation`, `navbar`, `head` y `scripts`. Los mundos usan las secciones autorizadas, sus grupos y rutas. Los favoritos se actualizan al cambiar preferencias.
 
-El riel azul pizarra permanece visible en escritorio, centra los mundos y marca el activo con un indicador claro a la izquierda. El panel contextual conserva los iconos de los submódulos. En móvil el control del navbar abre el riel y el panel juntos. Inicio se abre desde el isotipo de Blapos cuando está permitido. Cerrar sesión se encuentra en el menú de cuenta. [Navegación tenant](../patrones/TENANT_NAVIGATION.md).
+El riel azul pizarra permanece visible en escritorio, centra los mundos y marca el activo con un indicador claro a la izquierda. El botón sobre los mundos alterna el panel contextual, que conserva los iconos de los submódulos. En móvil el control del navbar abre el riel y el panel juntos. Inicio se abre desde el isotipo de Blapos cuando está permitido. Cerrar sesión se encuentra en el menú de cuenta. [Navegación tenant](../patrones/TENANT_NAVIGATION.md).
 
 System autenticado dejó de cargar core/theme/demo/branding y el inicializador de menú de Vuexy, además de Waves, Hammer, PerfectScrollbar y el personalizador de plantilla. Bootstrap 5.3.2 local aporta modales, dropdowns y tooltips; vue-select, Select2, jQuery y Font Awesome conservan las funciones que ya dependen de ellos. No se instaló una nueva biblioteca de componentes o iconos.
 

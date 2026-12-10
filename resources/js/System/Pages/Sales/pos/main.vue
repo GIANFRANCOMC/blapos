@@ -17,7 +17,7 @@
                     </div>
                     <div class="d-flex flex-wrap gap-2">
                         <button v-if="serviceSessionError" type="button" class="fg-button fg-button--secondary" :disabled="initialLoading || saving" @click="initializePage">Reintentar</button>
-                        <a ref="serviceReturnLink" class="fg-button fg-button--secondary" :href="serviceReturnUrl">{{ serviceReturnLabel }}</a>
+                        <a v-if="!saving && (!serviceSessionUnavailable || serviceSessionError || serviceSessionCheckoutComplete)" ref="serviceReturnLink" class="fg-button fg-button--secondary" :href="serviceReturnUrl">{{ serviceReturnLabel }}</a>
                     </div>
                 </div>
             </section>
@@ -500,6 +500,7 @@ import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
 import {createOptionSearch} from "@/Shared/Options.js";
+import {closeModal} from "@/Shared/modal-results.js";
 import AddCustomer from "@System/Components/Customers/AddCustomer.vue";
 import {requestCustomerValidation} from "@System/Components/Customers/customerValidation.js";
 import InputNumber from "@System/Components/InputNumber.vue";
@@ -752,7 +753,11 @@ export default {
             const params = new URLSearchParams();
             if(this.serviceSession?.branch_id) params.set("branch_id", this.serviceSession.branch_id);
             const page = this.serviceSession?.session_type === "catalog_service" ? "services" : "restaurant";
-            if(page === "restaurant" && this.serviceSession?.station?.service_floor_id) params.set("service_floor_id", this.serviceSession.station.service_floor_id);
+            const station = this.serviceSession?.station;
+            if(page === "restaurant" && station?.service_floor_id) {
+                params.set("service_floor_id", station.service_floor_id);
+                if(station.service_floor_area_id) params.set("service_floor_area_id", station.service_floor_area_id);
+            }
             return `/service-operations/${page}${params.size ? `?${params}` : ""}`;
         }
     },
@@ -1315,7 +1320,6 @@ export default {
             } finally {
                 this.saving = false;
                 Alerts.close?.();
-                window.Swal?.close?.();
             }
             if(this.posDisposed) return;
             if(!Requests.valid({result})) {
@@ -1328,16 +1332,22 @@ export default {
                 } else Alerts.toastrs({type: "error", subtitle: this.saleError});
                 return;
             }
-            Alerts.modals({type: "hide", id: "fgPosSaleConfirmationModal"});
-            this.mobileView = "catalog";
-            Alerts.toastrs({type: "success", subtitle: result.data?.msg || "Venta generada correctamente."});
             if(this.serviceSessionId) {
-                this.serviceSessionCheckoutComplete = true;
                 this.serviceSessionUnavailable = true;
+                const modal = document.getElementById("fgPosSaleConfirmationModal");
+                const instance = modal && window.bootstrap?.Modal.getInstance(modal);
+                if(instance) await closeModal(modal, instance);
+                if(this.posDisposed) return;
+
+                this.serviceSessionCheckoutComplete = true;
                 this.$nextTick(() => {
                     if(!this.posDisposed) this.$refs.serviceReturnLink?.focus();
                 });
+            } else {
+                Alerts.modals({type: "hide", id: "fgPosSaleConfirmationModal"});
+                Alerts.toastrs({type: "success", subtitle: result.data?.msg || "Venta generada correctamente."});
             }
+            this.mobileView = "catalog";
             this.clearCart();
             this.serviceSessionId = null;
         }

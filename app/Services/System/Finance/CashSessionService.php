@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Services\System\Finance;
 
 use App\Helpers\System\{Numbers, Utilities};
-use App\Models\System\Finance\{CashMovement, CashRegister, CashSession, CashSessionInventoryCount, CashSessionPayment, PaymentMethod};
+use App\Models\System\Finance\{CashMovement, CashRegister, CashSession, CashSessionPayment, PaymentMethod};
 use App\Models\System\Organizations\{User};
-use App\Models\System\Warehouses\{WarehouseItem};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
-use App\Services\System\Warehouses\Inventory\{InventoryMovementService};
 use Carbon\{Carbon};
 use Illuminate\Database\Eloquent\{Builder};
 use Illuminate\Support\Facades\{DB};
@@ -17,6 +15,9 @@ use Illuminate\Validation\{ValidationException};
 use RuntimeException;
 
 final class CashSessionService {
+
+    public function __construct(private readonly CashCloseInventoryService $inventory = new CashCloseInventoryService) {
+    }
 
     public function listRegisterSessions(int $registerId, array $filters, int $userId, ?string $cursor = null): CashCursorPaginator {
 
@@ -133,58 +134,58 @@ final class CashSessionService {
 
     public function prepareClose(int $userId, int $sessionId): array {
 
-        $session = CashSession::query()->with("register:id,is_main")
-            ->where("status", "open")->findOrFail($sessionId);
-        CashRegisterAccess::assertAccess($userId, (int) $session->cash_register_id);
+        $allowed = CashRegisterAccess::allowedIds($userId);
 
-        $payments = CashMovement::query()
-            ->select("payment_method_id")->selectRaw("SUM(amount) as amount")
-            ->with("paymentMethod:id,name")->where("cash_session_id", $sessionId)
-            ->where("status", "active")->groupBy("payment_method_id")->get();
+        return DB::transaction(function() use ($sessionId, $allowed) {
+            $session = $this->openSessionFor($sessionId, $allowed);
+            $payments = CashMovement::query()
+                ->select("payment_method_id")->selectRaw("SUM(amount) as amount")
+                ->with("paymentMethod:id,name")->where("cash_session_id", $sessionId)
+                ->where("status", "active")->groupBy("payment_method_id")->get();
 
-        $inventory = collect();
+            return [
+                "expected_amount" => Numbers::sumText($payments->map(fn($payment) => $payment->getRawOriginal("amount"))),
+                "payments" => $payments->map(fn($payment) => [
+                    "payment_method_id" => $payment->payment_method_id,
+                    "label" => $payment->paymentMethod?->name ?? "Efectivo / fondo",
+                    "expected_amount" => Numbers::storage($payment->getRawOriginal("amount")),
+                ]),
+            ] + $this->inventory->preview($session);
+        });
 
-        if($session->register?->is_main) {
+    }
 
-            $inventory = DB::table("warehouse_items as stock")
-                ->join("warehouses as warehouse", "warehouse.id", "=", "stock.warehouse_id")
-                ->join("items as item", "item.id", "=", "stock.item_id")
-                ->leftJoin("brands as brand", "brand.id", "=", "item.brand_id")
-                ->where("warehouse.branch_id", $session->branch_id)
-                ->where("warehouse.status", "active")->where("stock.status", "active")
-                ->where("item.status", "active")->where("item.type", "product")
-                ->orderBy("stock.warehouse_id")->orderBy("stock.item_id")
-                ->limit(501)->get([
-                    "stock.warehouse_id", "stock.item_id", "stock.quantity as system_quantity",
-                    "warehouse.name as warehouse_name", "item.name as item_name",
-                    "item.internal_code as item_internal_code", "brand.name as brand_name",
-                ])->map(function($row) {
+    public function inventoryCountPage(int $userId, int $sessionId, ?string $cursor = null, bool $pendingOnly = false): array {
+        $allowed = CashRegisterAccess::allowedIds($userId);
 
-                    $row->system_quantity = Numbers::storage($row->system_quantity);
+        return DB::transaction(fn() => $this->inventory->page($this->inventorySession($sessionId, $allowed), $userId, $cursor, $pendingOnly));
+    }
 
-                    return $row;
+    public function saveInventoryCountBatch(int $userId, int $sessionId, array $counts): array {
+        $allowed = CashRegisterAccess::allowedIds($userId);
 
-                });
+        return DB::transaction(fn() => $this->inventory->save($this->inventorySession($sessionId, $allowed, true), $userId, $counts), 3);
+    }
 
+    public function fillPendingInventoryCounts(int $userId, int $sessionId): array {
+        $allowed = CashRegisterAccess::allowedIds($userId);
+
+        return DB::transaction(fn() => $this->inventory->fill($this->inventorySession($sessionId, $allowed, true), $userId), 3);
+    }
+
+    private function openSessionFor(int $sessionId, ?array $allowed, bool $lock = false): CashSession {
+        return CashSession::query()->with("register:id,is_main")->where("status", "open")
+            ->when($allowed !== null, fn(Builder $query) => $query->whereIn("cash_register_id", $allowed))
+            ->when($lock, fn(Builder $query) => $query->lockForUpdate())->findOrFail($sessionId);
+    }
+
+    private function inventorySession(int $sessionId, ?array $allowed, bool $lock = false): CashSession {
+        $session = $this->openSessionFor($sessionId, $allowed, $lock);
+        if(!$session->register?->is_main) {
+            throw ValidationException::withMessages(["inventory_counts" => "El conteo físico corresponde a la caja principal de la sucursal."]);
         }
 
-        if($inventory->count() > 500) {
-
-            throw ValidationException::withMessages([
-                "inventory_counts" => "Esta sucursal supera las 500 posiciones admitidas por el cierre actual. Se necesita el flujo de conteo por lotes para cerrar la caja principal.",
-            ]);
-
-        }
-
-        return [
-            "expected_amount" => Numbers::sumText($payments->map(fn($payment) => $payment->getRawOriginal("amount"))),
-            "payments" => $payments->map(fn($payment) => [
-                "payment_method_id" => $payment->payment_method_id,
-                "label" => $payment->paymentMethod?->name ?? "Efectivo / fondo",
-                "expected_amount" => Numbers::storage($payment->getRawOriginal("amount")),
-            ]),
-            "inventory_counts" => $inventory,
-        ];
+        return $session;
 
     }
 
@@ -251,17 +252,11 @@ final class CashSessionService {
 
     public function closeSession(int $userId, array $data): CashSession {
 
-        return DB::transaction(function() use ($userId, $data) {
+        $allowed = CashRegisterAccess::allowedIds($userId);
 
-            $session = CashSession::query()
-                ->with("register:id,is_main")
-                ->where("status", "open")
-                ->lockForUpdate()
-                ->findOrFail((int) $data["cash_session_id"]);
+        return DB::transaction(function() use ($userId, $data, $allowed) {
 
-            CashRegisterAccess::assertAccess($userId, (int) $session->cash_register_id);
-
-            $inventoryCounts = is_array($data["inventory_counts"] ?? null) ? $data["inventory_counts"] : [];
+            $session = $this->openSessionFor((int) $data["cash_session_id"], $allowed, true);
 
             if($session->register?->is_main) {
 
@@ -278,13 +273,13 @@ final class CashSessionService {
 
                 }
 
-                if(empty($inventoryCounts) && $this->branchHasCountableInventory((int) $session->branch_id)) {
-
-                    throw new RuntimeException("Completa el conteo físico de inventario antes de cerrar la caja principal.");
-
-                }
-
             }
+
+            $this->inventory->finalize(
+                $session, $userId,
+                is_array($data["inventory_counts"] ?? null) ? $data["inventory_counts"] : [],
+                (bool) ($data["inventory_count_batched"] ?? false)
+            );
 
             $expectedByMethod = CashMovement::query()
                 ->select("payment_method_id")->selectRaw("SUM(amount) as amount")
@@ -341,12 +336,6 @@ final class CashSessionService {
 
             }
 
-            $this->syncInventoryCounts(
-                $userId,
-                $session,
-                $inventoryCounts
-            );
-
             CashMovement::create([
                 "branch_id" => $session->branch_id,
                 "cash_session_id" => $session->id,
@@ -366,104 +355,7 @@ final class CashSessionService {
 
             return $session;
 
-        });
-
-    }
-
-    private function syncInventoryCounts(int $userId, CashSession $session, array $counts): void {
-
-        if(!$session->register?->is_main || empty($counts)) {
-
-            return;
-
-        }
-
-        CashSessionInventoryCount::query()
-            ->where("cash_session_id", $session->id)
-            ->delete();
-
-        foreach($counts as $count) {
-
-            $warehouseId = (int) ($count["warehouse_id"] ?? 0);
-            $itemId = (int) ($count["item_id"] ?? 0);
-
-            if($warehouseId <= 0 || $itemId <= 0) {
-
-                continue;
-
-            }
-
-            $warehouseItem = WarehouseItem::query()
-                ->whereHas("warehouse", function($query) use ($session) {
-
-                    $query->where("branch_id", $session->branch_id);
-
-                })
-                ->where("warehouse_id", $warehouseId)
-                ->where("item_id", $itemId)
-                ->first();
-
-            $systemQuantity = Numbers::round(($warehouseItem?->quantity ?? 0));
-            $countedQuantity = Numbers::round(($count["counted_quantity"] ?? $systemQuantity));
-            $difference = Numbers::subtract($countedQuantity, $systemQuantity);
-            $movement = null;
-
-            if($difference !== 0.0) {
-
-                $movement = InventoryMovementService::apply([
-                    "warehouse_id" => $warehouseId,
-                    "item_id" => $itemId,
-                    "user_id" => $userId,
-                    "movement_type" => InventoryMovementService::TYPE_CORRECTION,
-                    "origin_type" => InventoryMovementService::ORIGIN_PHYSICAL_COUNT,
-                    "origin_id" => $session->id,
-                    "resulting_balance" => $countedQuantity,
-                    "reason" => "Ajuste por conteo físico en cierre de caja principal.",
-                    "metadata" => [
-                        "cash_session_id" => $session->id,
-                        "cash_register_id" => $session->cash_register_id,
-                        "observation" => $count["observation"] ?? null,
-                    ],
-                    "allow_negative" => false,
-                ]);
-
-            }
-
-            CashSessionInventoryCount::create([
-                "branch_id" => $session->branch_id,
-                "cash_session_id" => $session->id,
-                "warehouse_id" => $warehouseId,
-                "item_id" => $itemId,
-                "inventory_movement_id" => $movement?->id,
-                "system_quantity" => $systemQuantity,
-                "counted_quantity" => $countedQuantity,
-                "difference_quantity" => $difference,
-                "observation" => $count["observation"] ?? null,
-                "status" => $movement ? "adjusted" : "ignored",
-                "created_by" => $userId,
-            ]);
-
-        }
-
-    }
-
-    private function branchHasCountableInventory(int $branchId): bool {
-
-        return WarehouseItem::query()
-            ->where("status", "active")
-            ->whereHas("warehouse", function($query) use ($branchId) {
-
-                $query->where("branch_id", $branchId)
-                    ->where("status", "active");
-
-            })
-            ->whereHas("item", function($query) {
-
-                $query->where("type", "product")
-                    ->where("status", "active");
-
-            })
-            ->exists();
+        }, 3);
 
     }
 

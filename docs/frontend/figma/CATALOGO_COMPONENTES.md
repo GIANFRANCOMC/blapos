@@ -304,13 +304,13 @@ Correspondencia de implementación: marca e iconografía compartida. Esta entrad
 
 ## Barra superior
 
-Barra blanca de 44 px en escritorio y 48 px en móvil. El extremo izquierdo agrupa el isotipo de Inicio y el control del panel. El buscador centrado usa una cápsula sin borde con texto de 12 px y lupa de 11 px. Mide hasta 340 × 28 px en escritorio y se adapta al espacio disponible en móvil. El control del panel, favoritos y avisos usan iconos neutros sobre la barra. Favoritos y avisos miden 12 px y acompañan al avatar de 24 px en el extremo derecho. Implementada en la navegación compartida de System.
+Barra blanca de 44 px en escritorio y 48 px en móvil. El extremo izquierdo agrupa el isotipo de Inicio y el control del panel. El buscador centrado usa una cápsula sin borde con texto de 12 px y lupa de 11 px. Mide hasta 340 × 28 px en escritorio y se adapta al espacio disponible en móvil. El control del panel, Mis favoritos y avisos usan iconos neutros sobre la barra. Mis favoritos y avisos miden 12 px y acompañan al avatar de 24 px en el extremo derecho. Implementada en la navegación compartida de System.
 
 [Maestro de escritorio](https://www.figma.com/design/1Iq6LBNSmds7kztfOdiDSD/Componentes?node-id=1-121) · [Maestro móvil](https://www.figma.com/design/1Iq6LBNSmds7kztfOdiDSD/Componentes?node-id=168-382).
 
 ## Navegación / Panel del navbar
 
-Panel de 264 px con cabecera, contenido y pie opcional, alineado a la derecha de la barra superior. Tiene variantes de escritorio y móvil para Favoritos y Notificaciones con contenido y vacíos, y para Cuenta. Favoritos muestra el icono del módulo, Notificaciones identifica el nivel de cada aviso y Cuenta usa una tarjeta con degradado. Reutiliza las filas de 32 px en escritorio y 44 px en móvil. Implementado con el [componente compartido de System](../../../resources/views/system/components/navbar-panel.blade.php).
+Panel de 264 px con cabecera, contenido y pie opcional, alineado a la derecha de la barra superior. Tiene variantes de escritorio y móvil para Mis favoritos y Notificaciones con contenido y vacíos, y para Cuenta. Mis favoritos muestra el icono del módulo, Notificaciones identifica el nivel de cada aviso y Cuenta usa una tarjeta con degradado. Reutiliza las filas de 32 px en escritorio y 44 px en móvil. Implementado con el [componente compartido de System](../../../resources/views/system/components/navbar-panel.blade.php).
 
 [Maestro de variantes](https://www.figma.com/design/1Iq6LBNSmds7kztfOdiDSD/Componentes?node-id=203-401) · [Ejemplos de escritorio y móvil](https://www.figma.com/design/1Iq6LBNSmds7kztfOdiDSD/Componentes?node-id=204-402).
 

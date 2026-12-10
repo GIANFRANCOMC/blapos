@@ -125,6 +125,44 @@ final class BranchCashRegisterTest extends TestCase {
         $this->assertDatabaseMissing("role_cash_registers", ["role_id" => $role, "cash_register_id" => $created->json("data.id")]);
     }
 
+    public function test_branch_edit_scopes_the_target_and_validates_nullable_fields_and_status(): void {
+        $outside = (int) DB::table("branches")->insertGetId([
+            "company_id" => 1, "internal_code" => "SUC-FUERA", "name" => "Sucursal fuera de alcance", "status" => "active",
+        ]);
+        $role = $this->role([60 => ["view", "update"]]);
+        DB::table("roles")->where("id", $role)->update(["branch_scope_mode" => "restricted"]);
+        DB::table("role_branches")->insert(["role_id" => $role, "branch_id" => $this->branch, "status" => "active"]);
+        AccessScopeService::clearUserCache((int) $this->actor->id);
+        DB::table("branches")->where("id", $this->branch)->update([
+            "email" => "sede@example.test", "address" => "Dirección inicial", "capacity" => 20,
+        ]);
+        $request = [
+            "internal_code" => DB::table("branches")->where("id", $this->branch)->value("internal_code"),
+            "name" => "Sucursal autorizada", "status" => "active",
+        ];
+        $route = route("branches.update", ["id" => $this->branch]);
+
+        $this->patchJson(route("branches.update", ["id" => $outside]), [])->assertNotFound();
+        $this->assertDatabaseHas("branches", ["id" => $outside, "name" => "Sucursal fuera de alcance"]);
+        $this->patchJson($route, $request + ["capacity" => 2_147_483_648])
+            ->assertUnprocessable()->assertJsonValidationErrors("capacity");
+        $this->patchJson($route, $request + ["email" => null, "company_id" => 999])
+            ->assertOk()->assertJsonPath("bool", true);
+        $this->assertDatabaseHas("branches", [
+            "id" => $this->branch, "company_id" => 1, "name" => "Sucursal autorizada", "email" => null,
+            "address" => "Dirección inicial", "capacity" => 20, "updated_by" => $this->actor->id,
+        ]);
+
+        $asset = DB::table("assets")->insertGetId(["internal_code" => "TST-BA-SCOPE", "name" => "Activo de prueba"]);
+        DB::table("asset_assignments")->insert([
+            "branch_id" => $this->branch, "asset_id" => $asset, "user_id" => $this->actor->id,
+            "currency_id" => DB::table("currencies")->value("id"), "status" => "active",
+        ]);
+        $this->patchJson($route, array_replace($request, ["status" => "inactive"]))
+            ->assertUnprocessable()->assertJsonValidationErrors("status");
+        $this->assertDatabaseHas("branches", ["id" => $this->branch, "status" => "active"]);
+    }
+
     private function role(array $grants): int {
         $role = (int) DB::table("roles")->insertGetId(["slug" => "branch-cash-".bin2hex(random_bytes(3)), "name" => "Branch cash test", "status" => "active", "is_full_access" => false]);
         foreach($grants as $module => $actions) DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "actions" => json_encode($actions), "status" => "active"]);

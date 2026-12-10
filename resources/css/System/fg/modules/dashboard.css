@@ -225,19 +225,3 @@
     position: relative;
     z-index: 1;
 }
-.fg-navbar-user__avatar {
-    display: inline-flex;
-    flex: 0 0 1.9rem;
-    align-items: center;
-    justify-content: center;
-    width: 1.9rem;
-    height: 1.9rem;
-    border-radius: 999px;
-    color: var(--fg-surface);
-    background: color-mix(in srgb, var(--fg-heading) 76%, var(--fg-primary));
-    font-size: var(--fg-body-size);
-    font-weight: var(--fg-label-weight);
-}
-body.fg-theme .fg-navbar-user__avatar {
-    line-height: 1 !important;
-}

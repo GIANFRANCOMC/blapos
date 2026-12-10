@@ -8,7 +8,7 @@ use App\Services\System\Pagination\{SystemListPagination};
 use App\Helpers\System\{Numbers, Utilities};
 use App\Models\System\Catalogs\{Item};
 use App\Models\System\Customers\{Customer};
-use App\Models\System\Operations\{ServiceFloor, ServiceSession, ServiceSessionItem, ServiceStation};
+use App\Models\System\Operations\{ServiceFloor, ServiceFloorArea, ServiceSession, ServiceSessionItem, ServiceStation};
 use App\Models\System\Organizations\{Branch, User};
 use App\Services\System\Base\{CompanyReferenceDataService};
 use App\Services\System\Organizations\{AccessScopeService};
@@ -68,7 +68,40 @@ final class ServiceOperationService {
 
     public static function stationColors(): array {
 
-        return ["#2899e5", "#1a1a35", "#10b981", "#d97706", "#dc2626", "#7c3aed"];
+        return array_column(self::stationColorOptions(), "value");
+
+    }
+
+    public static function stationColorOptions(): array {
+
+        return [
+            ["value" => "#815436", "label" => "Marrón nogal"],
+            ["value" => "#d2b48c", "label" => "Beige arena"],
+            ["value" => "#ba8651", "label" => "Madera miel"],
+            ["value" => "#f4ebdc", "label" => "Blanco marfil"],
+            ["value" => "#a1b1ae", "label" => "Gris humo"],
+            ["value" => "#a0c7cd", "label" => "Azul vidrio"],
+            ["value" => "#383c3e", "label" => "Negro grafito"],
+            ["value" => "#727d53", "label" => "Verde oliva"],
+            ["value" => "#b7654a", "label" => "Terracota"],
+            ["value" => "#2899e5", "label" => "Azul"],
+            ["value" => "#1a1a35", "label" => "Azul noche"],
+            ["value" => "#10b981", "label" => "Verde esmeralda"],
+            ["value" => "#d97706", "label" => "Ámbar"],
+            ["value" => "#dc2626", "label" => "Rojo"],
+            ["value" => "#7c3aed", "label" => "Violeta"],
+        ];
+
+    }
+
+    public static function stationMaterials(): array {
+
+        return [
+            ["code" => "wood", "label" => "Madera"],
+            ["code" => "glass", "label" => "Vidrio"],
+            ["code" => "plastic", "label" => "Plástico"],
+            ["code" => "solid", "label" => "Liso"],
+        ];
 
     }
 
@@ -202,6 +235,7 @@ final class ServiceOperationService {
             (int) $data["branch_id"],
             $data["service_floor_id"] ?? null
         );
+        $areaId = self::requireOptionalAreaId($floor, isset($data["service_floor_area_id"]) ? (int) $data["service_floor_area_id"] : null);
 
         $duplicate = ServiceStation::query()
             ->where("branch_id", (int) $data["branch_id"])
@@ -222,6 +256,7 @@ final class ServiceOperationService {
         return ServiceStation::create([
             "branch_id" => (int) $data["branch_id"],
             "service_floor_id" => $floor?->id,
+            "service_floor_area_id" => $areaId,
             "code" => trim((string) $data["code"]),
             "name" => trim((string) $data["name"]),
             "station_type" => (string) ($data["station_type"] ?? "table"),
@@ -229,6 +264,7 @@ final class ServiceOperationService {
             "position_x" => (float) ($data["position_x"] ?? $position["x"]),
             "position_y" => (float) ($data["position_y"] ?? $position["y"]),
             "color" => (string) ($data["color"] ?? "#2899e5"),
+            "material" => $data["material"] ?? null,
             "shape" => (string) ($data["shape"] ?? "round"),
             "description" => $data["description"] ?? null,
             "status" => (string) ($data["status"] ?? "active"),
@@ -271,6 +307,9 @@ final class ServiceOperationService {
             "actions" => ServiceOperationActions::forActor($actorId),
             "floors" => $floors,
             "selected_floor_id" => $selectedFloor?->id,
+            "areas" => $selectedFloor
+                ? $selectedFloor->areas()->where("status", "active")->inDisplayOrder()->get(ServiceFloorArea::DISPLAY_FIELDS)
+                : collect(),
             "stations" => $selectedFloor
                 ? self::stationQuery($branchId, (int) $selectedFloor->id)->get()
                 : collect(),
@@ -383,6 +422,13 @@ final class ServiceOperationService {
             }
 
             $floor = self::requireOptionalFloor($branchId, $data["service_floor_id"] ?? null);
+            $sameFloor = (int) $station->service_floor_id === (int) $floor?->id;
+            $areaId = array_key_exists("service_floor_area_id", $data)
+                ? (isset($data["service_floor_area_id"]) ? (int) $data["service_floor_area_id"] : null)
+                : ($sameFloor ? $station->service_floor_area_id : null);
+            $status = $data["status"] ?? $station->status;
+            $keepsInactiveAssignment = $sameFloor && $areaId === $station->service_floor_area_id && $status === "inactive";
+            if(!$keepsInactiveAssignment) $areaId = self::requireOptionalAreaId($floor, $areaId);
 
             $duplicate = ServiceStation::query()
                 ->where("branch_id", $branchId)
@@ -399,6 +445,7 @@ final class ServiceOperationService {
             $station->fill([
                 "branch_id" => $branchId,
                 "service_floor_id" => $floor?->id,
+                "service_floor_area_id" => $areaId,
                 "code" => trim((string) $data["code"]),
                 "name" => trim((string) $data["name"]),
                 "station_type" => (string) ($data["station_type"] ?? $station->station_type),
@@ -406,9 +453,10 @@ final class ServiceOperationService {
                 "position_x" => self::percentage($data["position_x"] ?? $station->position_x),
                 "position_y" => self::percentage($data["position_y"] ?? $station->position_y),
                 "color" => (string) ($data["color"] ?? $station->color),
+                "material" => array_key_exists("material", $data) ? $data["material"] : $station->material,
                 "shape" => (string) ($data["shape"] ?? $station->shape),
                 "description" => array_key_exists("description", $data) ? $data["description"] : $station->description,
-                "status" => (string) ($data["status"] ?? $station->status),
+                "status" => $status,
                 "updated_at" => now(),
                 "updated_by" => $actorId,
             ]);
@@ -1313,6 +1361,15 @@ final class ServiceOperationService {
 
         return $floor;
 
+    }
+
+    private static function requireOptionalAreaId(?ServiceFloor $floor, ?int $areaId): ?int {
+        if($areaId === null) return null;
+        if(!$floor?->areas()->whereKey($areaId)->where("status", "active")->exists()) {
+            throw new DomainException("Selecciona un área activa del piso de la mesa.");
+        }
+
+        return $areaId;
     }
 
     private static function nextStationPosition(int $branchId, ?int $floorId): array {

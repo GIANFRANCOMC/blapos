@@ -26,9 +26,9 @@ final class CashNavigationMigrationTest extends TestCase {
     public function test_fresh_catalog_places_cash_groups_in_operations_without_a_separate_world(): void {
         $this->assertDatabaseMissing("sections", ["id" => 10]);
         $this->assertSame("sc_cash", SystemNavigationSeeder::layout()["removed_sections"][10]);
-        $this->assertSame(["Punto de venta", "Servicios y asistencias", "Caja y gastos", "Gestión de clientes"], DB::table("menu_groups")->where("section_id", 2)->orderBy("order")->pluck("name")->all());
+        $this->assertSame(["PUNTOS DE VENTA", "Servicios y asistencias", "Caja y gastos", "Gestión de clientes"], DB::table("menu_groups")->where("section_id", 2)->orderBy("order")->pluck("name")->all());
         $this->assertSame([100, 102, 103, 109], DB::table("sub_sections")->whereIn("id", self::CASH_IDS)->where("section_id", 2)->orderBy("id")->pluck("id")->all());
-        $this->assertSame(8, DB::table("sections")->count());
+        $this->assertSame(7, DB::table("sections")->count());
     }
 
     public function test_explicit_layout_removes_the_empty_reserved_world_and_keeps_module_grants(): void {
@@ -38,7 +38,10 @@ final class CashNavigationMigrationTest extends TestCase {
         $layout = SystemNavigationSeeder::layout();
         $layout["groups"][] = ["id" => 8, "section_id" => 2, "code" => "financial_control", "label" => "Resumen y gastos", "dom_icon" => "fa-solid fa-chart-pie", "order" => 4];
         foreach($layout["items"] as &$item) {
-            if(in_array($item["id"], [103, 109], true)) {
+            if($item["id"] === 100) {
+                $item["menu_group_id"] = 7;
+                $item["order"] = 1;
+            }elseif(in_array($item["id"], [103, 109], true)) {
                 $item["menu_group_id"] = 8;
                 $item["order"] = $item["id"] === 103 ? 1 : 2;
             }
@@ -52,6 +55,7 @@ final class CashNavigationMigrationTest extends TestCase {
 
     private function legacy(): void {
         DB::table("menu_groups")->insert(["id" => 8, "section_id" => 2, "slug" => "financial_control", "name" => "Resumen y gastos", "order" => 4, "status" => "active"]);
+        DB::table("sub_sections")->where("id", 100)->update(["menu_group_id" => 7, "order" => 1]);
         DB::table("sub_sections")->where("id", 103)->update(["menu_group_id" => 8, "order" => 1]);
         DB::table("sub_sections")->where("id", 109)->update(["menu_group_id" => 8, "order" => 2]);
         DB::table("sub_sections")->insert(["id" => 101, "section_id" => 2, "menu_group_id" => 7, "order" => 2, "slug" => "sc_cash-sessions", "name" => "cash-sessions", "dom_route" => "cash_sessions.index", "status" => "active"]);

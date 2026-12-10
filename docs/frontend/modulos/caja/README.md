@@ -43,6 +43,10 @@ En ficha se usa `Alerts.showStackedModal`: el padre permanece visible e inerte, 
 
 La confirmación de Anular gasto sobre ficha conserva la ficha visible e inerte y da el foco exclusivamente al SweetAlert. El lease compartido restaura sus atributos, trampa y activador disponible al cerrar; no añade lógica financiera al módulo. Es también el estándar de confirmaciones de Clientes y otros consumidores de `Alerts.confirmAction`/`confirmActionWithReason`. La regresión final pasó **780/780**, sin omitidas, en `storage/app/cash-confirmation-focus-qa/frontend-complete-final.log`; las **143/143** dirigidas de foco/apilado/Clientes/Export/Caja están incluidas en ese total (`frontend-directed.log`). Las cifras de la sección de validación posterior conservan la etapa previa de modales de registro y gestión desde Sucursales.
 
+## Arqueo con conteo por lotes
+
+Desde **Cajas → Arqueo y cierre**, los inventarios de más de 500 posiciones se cuentan por páginas. El diálogo muestra el avance del turno, permite ver sólo los pendientes y guarda cada lote para continuar el conteo más tarde. **Usar saldo del sistema en pendientes** pide confirmación antes de completar esas posiciones. El arqueo comprueba los conteos guardados al confirmar el cierre. [Reglas de inventario por lotes](../../../backend/system/modules/25_cash_registers.md#conteo-de-inventario-por-lotes).
+
 ## Ver ficha de cada caja
 
 La acción **Ver ficha** abre `CashRegisterDetailModal.vue`, con identidad fija y navegación vertical **Resumen → Aperturas y cierres → Movimientos**, sin iconos. `config.tabs.summary/history/movements` conserva las capacidades independientes. Sólo abre la primera autorizada; no inicializa las demás. Movimientos contiene el mismo selector de fuentes y permite consultar exclusivamente los gastos asociados a la caja del path. Un gasto Sin caja nunca entra en esa ficha.

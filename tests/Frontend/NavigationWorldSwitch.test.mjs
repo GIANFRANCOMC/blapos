@@ -33,19 +33,31 @@ test("al cambiar de mundo se anima el contenido y el marco permanece estable", (
  assert.match(css, /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.fg-context__panel\.is-entering\s*\{\s*animation: fg-world-panel-in/);
  assert.doesNotMatch(css, /\.fg-(?:navigation|rail|layout-page)\s*\{[^}]*\banimation:/);
 });
-test("el control de panel abre los submódulos en escritorio y todo el menú en móvil", () => {
+test("el menú móvil arranca cerrado también en Inicio y se abre como cajón", () => {
  assert.match(nav, /class="fg-context" id="fg-navigation-context" @if\(!\$showNavigationContext\) inert aria-hidden="true"/);
+ assert.match(layout, /\$isWorkspaceHome\s*=\s*request\(\)->routeIs\(["']home\.index["']\)/);
+ assert.match(nav, /<nav id="brNavigationWorlds"[^>]*>[\s\S]*?<button\b[^>]*data-fg-menu-toggle="desktop"[^>]*aria-controls="fg-navigation-context"[\s\S]*?<svg\b[^>]*class="fg-rail__toggle-icon"[\s\S]*?class="fg-rail__toggle-arrow"[\s\S]*?<\/svg>\s*<\/button>\s*<div class="fg-worlds__list">/);
+ assert.match(navbar, /<button\b[^>]*data-fg-menu-toggle="mobile"[^>]*aria-controls="fg-layout-menu"[\s\S]*?<svg\b[^>]*class="fg-topbar__toggle-icon"[\s\S]*?class="fg-topbar__toggle-open"[\s\S]*?class="fg-topbar__toggle-close"[\s\S]*?<\/svg>\s*<\/button>/);
+ assert.doesNotMatch(nav + navbar, /@if\(!\$isWorkspaceHome\)/);
+ assert.match(navbar, /data-fg-menu-toggle="mobile"[^>]*aria-expanded="false"\s+aria-label="Mostrar menú lateral"/);
  assert.match(behavior, /matchMedia\("\(max-width: 767px\)"\)/);
+ assert.match(behavior, /let lastPanel = initialPanel \|\| currentPanel/);
+ assert.match(behavior, /setVisiblePanel\(mobile\.matches \? null : initialPanel, \{animate: false\}\)/);
  assert.match(behavior, /navigation\.inert = mobile\.matches && !drawerOpen/);
- assert.match(behavior, /trigger\.disabled = !lastPanel && \(!mobile\.matches \|\| modules.length === 0\)/);
- assert.match(behavior, /trigger\.setAttribute\("aria-controls", mobile\.matches \? navigation\.id : context\.id\)/);
+ assert.match(behavior, /content\.inert = drawerOpen/);
+ assert.match(behavior, /mobileTrigger\.setAttribute\("aria-expanded", String\(drawerOpen\)\)/);
  assert.match(behavior, /setVisiblePanel\(lastPanel, \{drawerOpen: true\}\)/);
- assert.match(css, /@media \(max-width: 767px\) \{\s*\.fg-layout-page,[^\n]*margin-left: 0/);
+ assert.match(css, /\.fg-topbar[^{}]*\.fg-topbar__toggle\s*\{[^}]*display: none/);
+ assert.match(css, /\.fg-rail__toggle\[aria-expanded="true"\] \.fg-rail__toggle-arrow\s*\{[^}]*scaleX\(-1\)/);
+ assert.match(css, /\.fg-topbar__toggle\[aria-expanded="false"\] \.fg-topbar__toggle-close,\s*\.fg-topbar__toggle\[aria-expanded="true"\] \.fg-topbar__toggle-open\s*\{[^}]*display: none/);
+ assert.match(css, /@media \(max-width: 767px\) \{[\s\S]*?\.fg-rail__toggle\s*\{[^}]*display: none/);
+ assert.match(css, /@media \(max-width: 767px\) \{[\s\S]*?\.fg-topbar[^{}]*\.fg-topbar__toggle\s*\{[^}]*display: (?:inline-)?(?:flex|grid)/);
+ assert.match(css, /@media \(max-width: 767px\) \{[\s\S]*?\.fg-layout-page,[^\n]*margin-left: 0/);
+ assert.match(css, /@media \(max-width: 767px\) \{[\s\S]*?\.fg-navigation\s*\{[^}]*transform: translateX\(-100%\);[^}]*visibility: hidden/);
  assert.match(css, /\.fg-navigation--open \{ transform: none; visibility: visible; \}/);
+ assert.match(css, /\.fg-navigation--open \+ \.fg-nav-backdrop \{[^}]*visibility: visible; pointer-events: auto/);
  assert.match(css, /\.fg-menu-motion \.fg-layout-page \{ transition: margin-left var\(--fg-load-duration\)/);
  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.fg-menu-motion [^{}]+\{ transition: none; \}/);
- assert.match(navbar, /data-fg-menu-toggle[^>]*>[\s\S]*?<span class="fg-topbar__menu-icon" aria-hidden="true"><\/span>/);
- assert.match(css, /\[data-fg-menu-toggle\]\[aria-expanded="true"\] \.fg-topbar__menu-icon::after/);
 });
 test("la barra centra el buscador y el isotipo enlaza a Inicio cuando está autorizado", () => {
  assert.match(navbar, /fg-topbar__start[\s\S]*?@if\(\$workspaceHome\)\s*<a href="\{\{ \$workspaceHome->dom_route_url \}\}"[\s\S]*?class="fg-topbar__brand"[\s\S]*?aria-label="Inicio">[\s\S]*?data-fg-menu-toggle[\s\S]*?fg-global-search/);
@@ -86,16 +98,19 @@ test("los tooltips del riel se retiran en móvil y conservan los nombres accesib
  assert.match(behavior, /mobile.addEventListener\("change", \(\) => \{\s*syncRailTooltips\(\)/);
  assert.match(alerts, /existing\?\.dispose\(\);[\s\S]*?desktopOnly && window\.matchMedia\("\(max-width: 767px\)"\)\.matches\) \{\s*element.removeAttribute\("title"\);\s*return null/);
 });
-test("Mi cuenta y Favoritos se abren en Configuración con sus rutas independientes",()=>{
+test("Mi cuenta agrupa Mis favoritos en Configuración y conserva el acceso autorizado a su ruta",()=>{
  const catalog=read("database/seeders/SystemNavigationSeeder.php");
- assert.match(catalog,/"section_id" => 7[^\n]*"dom_route" => "account.index"/);
+ assert.match(catalog,/"id" => 23, "section_id" => 7[^\n]*"label" => "Mi cuenta"/);
+ assert.match(catalog,/"id" => 10, "section_id" => 7, "menu_group_id" => 23[^\n]*"dom_label" => "Mis favoritos", "dom_route" => "favorites\.index"/);
+ assert.doesNotMatch(catalog,/"dom_route" => "account\.index"/);
+ assert.doesNotMatch(read("vite.config.js"),/Pages\/Essentials\/account\/main\.js/);
  assert.match(layout,/\$favoritesEnabled =/);
  assert.match(nav,/NavigationMenuGroups::ordered/);
  assert.match(navbar,/@if\(\$favoritesEnabled\)/);
  assert.match(navbar,/route\('favorites\.index'\)/);
  assert.match(behavior,/if \(!root\) return;/);
 });
-test("Inicio y Favoritos no se pueden añadir como favoritos y Analítica sigue disponible",()=>{
+test("Inicio y Mis favoritos se excluyen de los accesos que se pueden guardar",()=>{
  assert.equal(canFavoritePage({dom_route: "home.index"}), false);
  assert.equal(canFavoritePage({dom_route: "favorites.index"}), false);
  assert.equal(canFavoritePage({dom_route: "dashboard.index"}), true);

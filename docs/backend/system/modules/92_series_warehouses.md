@@ -76,9 +76,3 @@ Cada movimiento conserva empresa, almacén, producto, usuario, tipo, origen, mot
 - Protección transaccional y unicidad del correlativo.
 - Historial de emisión y anulación mediante `series_correlative_movements`.
 - Historial de movimientos físicos mediante `inventory_movements`.
-
-## Estado de mejoras
-
-- `GET /branches/series/audit` filtra por sucursal, serie, responsable, origen, acción y fecha.
-- La respuesta incluye detección de correlativos faltantes entre el primero y el último emitido.
-- `GET /branches/series/audit/export` descarga la bitácora sin modificarla.

@@ -4,11 +4,11 @@ Actualizado el 4 de diciembre de 2026.
 
 ## Propósito y navegación
 
-Gestiona cajas físicas, turnos, arqueos, resumen, movimientos y gastos dentro de System. La conexión tenant y el alcance de sucursal/caja delimitan los datos. La única entrada del grupo **Operaciones y clientes → Caja y gastos** es **Gestión de cajas**. El espacio de trabajo reúne **Cajas** y **Movimientos**; dentro de Movimientos se alternan **Movimientos de caja** y **Gastos**, con consultas, filtros y cursores independientes. No se mezclan tablas mediante UNION ni se crean movimientos por mostrar otra vista.
+Gestiona cajas físicas, turnos, arqueos, resumen, movimientos y gastos dentro de System. La conexión tenant y el alcance de sucursal/caja delimitan los datos. **Gestión de cajas** aparece junto a ambos POS en **Operaciones y clientes → PUNTOS DE VENTA**. El espacio de trabajo reúne **Cajas** y **Movimientos**. Dentro de Movimientos se alternan **Movimientos de caja** y **Gastos**, con consultas, filtros y cursores independientes. No se mezclan tablas mediante UNION ni se crean movimientos por mostrar otra vista.
 
 ID100 es el destino navegable. IDs102 Movimientos,103 Resumen y109 Gastos permanecen activos como identidades internas de permisos en `permissions.internal_modules`. Se conservan sus grants, habilitación, favoritos y métricas almacenados; no se convierten en permisos100. ID101 permanece retirado. `getNavigationSections()` excluye módulos internos/rutas inexistentes del sidebar, buscador, Inicio y favoritos; `getSections()` mantiene el catálogo administrativo sin añadir entradas virtuales como grants. Los favoritos antiguos no generan enlaces `#`. Cachés de catálogo y navegación son independientes bajo `company_sections:v9`, con revisión y contexto tenant.
 
-El [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php) define el catálogo inicial, incluidos el orden de Caja y gastos y las descripciones buscables de Gestión de cajas (100) y Gastos (109).
+El [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php) define el catálogo inicial, incluidos el grupo PUNTOS DE VENTA y las descripciones buscables de Gestión de cajas (100) y Gastos (109).
 
 La invalidación usa `NavigationCacheRevision` por identidad física de conexión (sin credenciales), de modo que CLI y HTTP invalidan el mismo tenant sin cruzar bases ni consultar landlord desde System. El namespace UUID sigue separando datos y una revisión ausente crea un nonce nuevo. La revisión se rota tras el commit.
 
@@ -125,7 +125,7 @@ Sólo Cajas conserva Blade y entrada Vue/JS. El espacio de trabajo y sus paneles
 | --- | --- | --- |
 | `/cash-registers` | GET /init-params, GET /list, GET /{id}/sessions, GET /{id}/sessions/init-params | Sin alta/edición; POST base (405) |
 | `/branches/{branchId}/cash-registers` | GET base, configuración mínima de esa sucursal | POST base, PATCH /{registerId}, permisos100 y branches:view |
-| `/cash-registers/sessions` | GET /{id}/close-preview (ID de sesión) | POST /open, POST /close |
+| `/cash-registers/sessions` | GET /{id}/close-preview, GET /{id}/inventory-count (ID de sesión) | POST /open, POST /close, PUT /{id}/inventory-count, POST /{id}/inventory-count/use-system-stock |
 | `/cash-registers/{id}/movements` | GET base, GET /init-params, GET /export | POST base |
 | `/cash-registers/{id}/summary` | GET base, GET /init-params | Sólo lectura; sin paginación |
 | `/cash-registers/movements` | GET base, GET /init-params, GET /export | POST base |
@@ -184,8 +184,18 @@ No hay instalador adicional de índices, comprobaciones de existencia, detecció
 - Apertura bloquea la caja; cierre y movimiento manual bloquean la sesión. Gastos usa ese bloqueo al registrar o anular un gasto asociado. Falta completar la auditoría integral de escritores de Ventas y cobros.
 - La caja principal exige cerrar primero las secundarias de la sucursal y completar el conteo físico cuando corresponde.
 - El conteo usa la sucursal de la sesión autorizada. Las diferencias pasan por InventoryMovementService y dejan foto en cash_session_inventory_counts.
-- La previsualización consulta hasta 501 posiciones para detectar el máximo vigente de 500. Si se supera, informa el límite, sin truncar ni permitir un cierre parcial. El conteo por lotes sigue pendiente.
+- La previsualización muestra el formulario en línea para hasta 500 posiciones. En sucursales con más posiciones, carga el [conteo por lotes](#conteo-de-inventario-por-lotes).
 - Tenant y alcance se validan en servidor; no se acepta company_id desde frontend.
+
+### Conteo de inventario por lotes
+
+El conteo por lotes requiere operar la caja principal y se vincula al turno abierto autorizado. La lectura ofrece páginas de 25 posiciones ordenadas por almacén y producto. El cursor mantiene el turno y el filtro de pendientes. Cada guardado valida el lote y deja el avance disponible al reabrir el arqueo. Las filas `pending` de `cash_session_inventory_counts` forman el borrador y conservan la cantidad de sistema que el operador revisó, su conteo, la observación y el actor.
+
+**Usar saldo del sistema en pendientes** toma las cantidades vigentes para las posiciones pendientes de revisar y conserva las cantidades de los conteos válidos ya guardados. Si cambia una existencia al contar, esa posición vuelve a requerir revisión. Los guardados y el cierre se coordinan con el bloqueo del turno y la confirmación comprueba que todos los pares producto/almacén vigentes estén cubiertos.
+
+Al confirmar, las diferencias de inventario se aplican con `InventoryMovementService` y las filas conciliadas conservan la foto del conteo. El arqueo guarda los importes esperados y contados en la misma transacción. El libro de caja conserva los cobros y reembolsos previos; el cierre se registra con importe cero.
+
+El 10 de diciembre de 2026 se probó el turno #1 de Caja principal en Sede Principal. En escritorio se recorrió el cursor y se guardó un lote. En móvil emulado a 390 px se retomó ese avance, se completaron las 10 001 posiciones con un conteo simulado y se cerró el turno con S/ 4.00 en efectivo y S/ 0.00 de diferencia. Ambos tamaños conservaron los reembolsos BV1-00000003 y BV1-00000004 en Movimientos. La comprobación de base confirmó un único movimiento de cierre, el historial previo intacto y cero ajustes de inventario. Se aprobaron 195 pruebas unitarias de backend, 4 de integración de caja y 116 de frontend de caja, además de la compilación de Vite.
 
 ## Gastos: alcance y anulación
 
@@ -344,4 +354,4 @@ La búsqueda de un texto raro en Movimientos sin límite de fechas no terminó: 
 
 Se retiraron todos los fg-operational-scope de las cinco páginas y sus modales. La caja destino se identifica mediante campos. Cada sección presenta cabecera, filtros, panel y mensajes propios. [Diseño y verificación de Caja](../../../frontend/modulos/caja/README.md).
 
-La [ruta hacia alto volumen](../new_requirements/06_cash_experience_and_scale.md) distingue el cursor, la búsqueda exacta y sus mediciones secuenciales completadas de los pendientes de opciones remotas, concurrencia, generalidad de términos/distribuciones, coste de escritura de índices, conteo por lotes y reportes asíncronos.
+La [ruta hacia alto volumen](../new_requirements/06_cash_experience_and_scale.md) registra el conteo por lotes y distingue las mediciones secuenciales de cursores y búsqueda exacta de los pendientes de opciones remotas, concurrencia, generalidad de términos y distribuciones, coste de escritura de índices y reportes asíncronos.

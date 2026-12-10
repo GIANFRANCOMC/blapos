@@ -6,17 +6,27 @@ import {compile} from '@vue/compiler-dom';
 import {parse, compileTemplate} from '@vue/compiler-sfc';
 import {renderToString} from '@vue/server-renderer';
 import {createLatestRequest} from '../../resources/js/System/Helpers/LatestRequest.js';
-import {FLOOR_BACKGROUND_COLORS, TABLE_COLORS, tablePositionStyle, tableDragPosition} from '../../resources/js/Shared/restaurantLayout.js';
-import {branchRestaurantLayoutRoute, newRestaurantFloor, newRestaurantTable, restaurantLayoutPayload, fetchBranchRestaurantLayout, saveBranchRestaurantLayout} from '../../resources/js/System/Pages/Organizations/branches/branchRestaurantLayout.js';
+import {DEFAULT_TABLE_COLOR, FLOOR_BACKGROUND_COLORS, TABLE_COLORS, restaurantCapacityLabel, tablePositionStyle, tableDragPosition} from '../../resources/js/Shared/restaurantLayout.js';
+import {branchRestaurantLayoutRoute, newRestaurantFloor, newRestaurantArea, newRestaurantTable, restaurantLayoutPayload, fetchBranchRestaurantLayout, saveBranchRestaurantLayout} from '../../resources/js/System/Pages/Organizations/branches/branchRestaurantLayout.js';
 
 globalThis.window = {location: {origin: 'http://blapos.test'}};
 const {systemFieldAttrs, systemFormLimitErrors} = await import('../../resources/js/System/Helpers/SystemFormLimits.js');
 
 const modalSource = readFileSync(new URL('../../resources/js/System/Pages/Organizations/branches/BranchRestaurantLayoutModal.vue', import.meta.url), 'utf8');
 const boardSource = readFileSync(new URL('../../resources/js/System/Components/RestaurantFloorPlan.vue', import.meta.url), 'utf8');
+const pickerSource = readFileSync(new URL('../../resources/js/System/Components/RestaurantColorPicker.vue', import.meta.url), 'utf8');
 const floor = {id: 3, name: 'Salón', code: 'P01', status: 'active', background_color: '#ffffff'};
-const table = {id: 8, service_floor_id: 3, name: 'Mesa principal', code: 'M01', station_type: 'table', capacity: 4, position_x: 25, position_y: 30, shape: 'round', color: TABLE_COLORS[0], status: 'active', has_active_session: false};
-const response = (branchId = 1, overrides = {}) => ({branch: {id: branchId, name: `Sucursal ${branchId}`, status: 'active'}, actions: {view: true, create: true, update: true}, floors: [{...floor}], tables: [{...table}], options: {stationTypes: [{code: 'table', label: 'Mesa'}], stationShapes: [{code: 'round', label: 'Redonda'}], statuses: [{code: 'active', label: 'Activo'}, {code: 'inactive', label: 'Inactivo'}], stationColors: TABLE_COLORS}, ...overrides});
+const area = {id: 5, service_floor_id: 3, name: 'Zona de juegos', code: 'A01', sort_order: 1, description: '', status: 'active'};
+const table = {id: 8, service_floor_id: 3, service_floor_area_id: null, name: 'Mesa principal', code: 'M01', station_type: 'table', capacity: 4, position_x: 25, position_y: 30, shape: 'round', color: TABLE_COLORS[0], status: 'active', has_active_session: false};
+const stationColorOptions = [{value: DEFAULT_TABLE_COLOR, label: 'Marrón nogal'}, {value: '#d2b48c', label: 'Beige arena'}];
+const boardRoute = '/branches/{branchId}/restaurant-layout';
+const routes = {
+    list: boardRoute,
+    floors: `${boardRoute}/floors`, updateFloor: `${boardRoute}/floors/{floorId}`,
+    areas: `${boardRoute}/areas`, updateArea: `${boardRoute}/areas/{areaId}`,
+    tables: `${boardRoute}/tables`, updateTable: `${boardRoute}/tables/{tableId}`, tableLayout: `${boardRoute}/tables/{tableId}/layout`
+};
+const response = (branchId = 1, overrides = {}) => ({branch: {id: branchId, name: `Sucursal ${branchId}`, status: 'active'}, actions: {view: true, create: true, update: true}, floors: [{...floor}], areas: [{...area}], tables: [{...table}], options: {stationTypes: [{code: 'table', label: 'Mesa'}], stationShapes: [{code: 'round', label: 'Redonda'}, {code: 'square', label: 'Cuadrada'}], stationMaterials: [{code: 'solid', label: 'Liso'}, {code: 'wood', label: 'Madera'}, {code: 'glass', label: 'Vidrio'}, {code: 'plastic', label: 'Plástico'}], statuses: [{code: 'active', label: 'Activo'}, {code: 'inactive', label: 'Inactivo'}], stationColors: TABLE_COLORS, stationColorOptions}, ...overrides});
 const deferred = () => {let resolve, reject; const promise = new Promise((yes, no) => {resolve = yes; reject = no;}); return {promise, resolve, reject};};
 const descriptionDefinition = {type: 'string', required: false, nullable: true, lengthUnit: 'codePoint', maxLength: 500};
 const positionDefinition = {type: 'number', required: false, nullable: true, min: 0, max: 100};
@@ -24,6 +34,12 @@ function withRestaurantLimits(action) {
     const previous = globalThis.window;
     globalThis.window = {systemFormLimits: {
         branchRestaurantFloors: {version: 1, fields: {description: descriptionDefinition}},
+        branchRestaurantAreas: {version: 1, fields: {
+            name: {...descriptionDefinition, required: true, nullable: false, maxLength: 150, messages: {required: 'Ingresa el nombre del área.'}},
+            code: {...descriptionDefinition, required: true, nullable: false, maxLength: 50},
+            sort_order: {type: 'integer', required: false, nullable: true, min: 1, max: 999},
+            description: descriptionDefinition
+        }},
         branchRestaurantTables: {version: 1, fields: {description: descriptionDefinition, position_x: positionDefinition, position_y: positionDefinition}}
     }};
     try {return action();} finally {globalThis.window = previous;}
@@ -38,14 +54,18 @@ function component(source, dependencies) {
 }
 const wrapper = (name, tag = 'div') => Vue.defineComponent({name, inheritAttrs: false, setup(_, {attrs, slots}) {return () => Vue.h(tag, attrs, [slots.body?.(), slots.default?.({id: 'test-field', describedBy: undefined}), slots.footer?.()]);}});
 const FormModal = wrapper('FormModal');
+const CopyButton = Vue.defineComponent({props: ['value', 'label', 'type'], render() {return Vue.h('button', {type: this.type, 'aria-label': `Copiar ${this.label.toLowerCase()} ${this.value}`});}});
 const InputText = Vue.defineComponent({inheritAttrs: false, props: ['title', 'modelValue', 'disabled'], render() {return Vue.h('label', [this.title, Vue.h('input', {...this.$attrs, value: this.modelValue, disabled: this.disabled})]);}});
 const FgSelect = Vue.defineComponent({inheritAttrs: false, props: ['modelValue', 'disabled'], render() {return Vue.h('select', {...this.$attrs, disabled: this.disabled});}});
 function environment(overrides = {}) {
     const events = new Map(), modalCalls = [], notifications = [], focus = [], document = {activeElement: null, getElementById: () => ({querySelector: () => ({focus: options => focus.push(options)})})};
     const window = {addEventListener: (type, callback) => events.set(type, callback), removeEventListener: (type, callback) => {if(events.get(type) === callback) events.delete(type);}};
     const FgEmptyState = wrapper('FgEmptyState');
-    const RestaurantFloorPlan = component(boardSource, {tablePositionStyle, tableDragPosition, window, FgEmptyState});
-    const dependencies = {FormModal, FgButton: wrapper('FgButton', 'button'), FgField: wrapper('FgField'), FgSelect, ListOrderSelect: wrapper('ListOrderSelect'), InputText, InputTextArea: InputText, InputNumber: InputText, FgListLoading: wrapper('FgListLoading'), FgEmptyState: wrapper('FgEmptyState'), ResponsiveTable: wrapper('ResponsiveTable'), RecordListStateRow: wrapper('RecordListStateRow', 'tr'), RestaurantFloorPlan, RestaurantColorPicker: wrapper('RestaurantColorPicker'), createLatestRequest, beginFormValidation: async () => ({close: async () => {}, showErrors: async () => ({})}), focusValidationField: (_, field) => focus.push(field), FLOOR_BACKGROUND_COLORS, TABLE_COLORS, Alerts: {modals: value => modalCalls.push(value), toastrs: value => notifications.push(value)}, newRestaurantFloor, newRestaurantTable, fetchBranchRestaurantLayout: async id => response(id), saveBranchRestaurantLayout: async (_, __, form) => ({bool: true, msg: 'Guardado', data: {id: form.id ?? 12}}), document, ...overrides};
+    const FgField = wrapper('FgField');
+    const RestaurantTableVisual = Vue.defineComponent({props: ['table'], render() {return Vue.h('svg', {'data-table-visual': '', 'data-material': this.table.material, 'data-shape': this.table.shape, 'data-capacity': this.table.capacity, 'data-color': this.table.color});}});
+    const RestaurantFloorPlan = component(boardSource, {restaurantCapacityLabel, tablePositionStyle, tableDragPosition, window, FgEmptyState, RestaurantTableVisual});
+    const RestaurantColorPicker = component(pickerSource, {FgField});
+    const dependencies = {FormModal, CopyButton, FgButton: wrapper('FgButton', 'button'), FgField, FgSelect, ListOrderSelect: wrapper('ListOrderSelect'), InputText, InputTextArea: InputText, InputNumber: InputText, FgListLoading: wrapper('FgListLoading'), FgEmptyState: wrapper('FgEmptyState'), ResponsiveTable: wrapper('ResponsiveTable'), RecordListStateRow: wrapper('RecordListStateRow', 'tr'), RestaurantFloorPlan, RestaurantColorPicker, RestaurantTableVisual, createLatestRequest, beginFormValidation: async () => ({close: async () => {}, showErrors: async () => ({})}), focusValidationField: (_, field) => focus.push(field), FLOOR_BACKGROUND_COLORS, TABLE_COLORS, restaurantCapacityLabel, Alerts: {modals: value => modalCalls.push(value), toastrs: value => notifications.push(value)}, newRestaurantFloor, newRestaurantArea, newRestaurantTable, fetchBranchRestaurantLayout: async id => response(id), saveBranchRestaurantLayout: async (_, __, form) => ({bool: true, msg: 'Guardado', data: {id: form.id ?? 12}}), document, ...overrides};
     dependencies.systemFieldAttrs = (...args) => withRestaurantLimits(() => systemFieldAttrs(...args));
     dependencies.systemFormLimitErrors = (...args) => withRestaurantLimits(() => systemFormLimitErrors(...args));
     return {Modal: component(modalSource, dependencies), Board: RestaurantFloorPlan, dependencies, events, modalCalls, notifications, focus, document};
@@ -65,20 +85,30 @@ function mount(Component, props = {}) {
 
 test('the branch transport fixes branch/entity IDs in the URL and discards ownership and operational payloads', async () => {
     const calls = [], transport = {post: async (...args) => {calls.push(['POST', ...args]); return {data: {bool: true, data: {id: 8}}};}, patch: async (...args) => {calls.push(['PATCH', ...args]); return {data: {bool: true, data: {id: 8}}};}};
-    const form = {...newRestaurantTable(floor), branch_id: 900, company_id: 700, tenant_id: 600, service_station_id: 500, active_session: {id: 1}, position_x: 0, position_y: 0};
-    await saveBranchRestaurantLayout(1, 'tables', form, undefined, false, transport);
-    await saveBranchRestaurantLayout(1, 'tables', {...form, id: 8}, undefined, true, transport);
+    const form = {...newRestaurantTable(floor, 1, DEFAULT_TABLE_COLOR, area), branch_id: 900, company_id: 700, tenant_id: 600, service_station_id: 500, active_session: {id: 1}, position_x: 0, position_y: 0};
+    await saveBranchRestaurantLayout(1, 'tables', form, undefined, false, routes, transport);
+    await saveBranchRestaurantLayout(1, 'tables', {...form, id: 8}, undefined, true, routes, transport);
     assert.equal(calls[0][1], '/branches/1/restaurant-layout/tables'); assert.equal(calls[1][1], '/branches/1/restaurant-layout/tables/8/layout');
-    assert.deepEqual(calls[1][2], {service_floor_id: 3, position_x: 0, position_y: 0, color: TABLE_COLORS[0], shape: 'round'});
+    assert.deepEqual(calls[1][2], {service_floor_id: 3, position_x: 0, position_y: 0, color: DEFAULT_TABLE_COLOR, shape: 'round'});
+    assert.equal(calls[0][2].service_floor_area_id, 5);
+    assert.equal(calls[0][2].material, 'wood'); assert.equal(calls[0][2].capacity, 2);
     assert.equal(calls[0][2].branch_id, undefined); assert.equal(calls[0][2].active_session, undefined);
     assert.deepEqual(Object.keys(restaurantLayoutPayload('floors', newRestaurantFloor())), ['name', 'code', 'level_number', 'sort_order', 'background_color', 'description', 'status']);
-    for(const id of [0, -1, '../2', '1/2', '', null]) assert.throws(() => branchRestaurantLayoutRoute(id), TypeError);
-    assert.throws(() => branchRestaurantLayoutRoute(1, 'stations'), TypeError); assert.throws(() => branchRestaurantLayoutRoute(1, 'floors', 8, true), TypeError);
+    for(const id of [0, -1, '../2', '1/2', '', null]) assert.throws(() => branchRestaurantLayoutRoute(routes, id), TypeError);
+    assert.throws(() => branchRestaurantLayoutRoute(routes, 1, 'stations'), TypeError); assert.throws(() => branchRestaurantLayoutRoute(routes, 1, 'floors', 8, true), TypeError);
+    const areaForm = {...newRestaurantArea(floor), name: '  Zona de juegos  ', description: ' ', branch_id: 900, company_id: 700};
+    await saveBranchRestaurantLayout(1, 'areas', areaForm, undefined, false, routes, transport);
+    await saveBranchRestaurantLayout(1, 'areas', {...areaForm, id: 8}, undefined, false, routes, transport);
+    assert.deepEqual(calls[2].slice(0, 3), ['POST', '/branches/1/restaurant-layout/areas', {service_floor_id: 3, name: 'Zona de juegos', code: 'A01', sort_order: 1, description: null, status: 'active'}]);
+    assert.equal(calls[3][1], '/branches/1/restaurant-layout/areas/8');
+    assert.throws(() => branchRestaurantLayoutRoute(routes, 1, 'areas', 8, true), TypeError);
+    assert.equal(branchRestaurantLayoutRoute({list: '/system/branches/{branchId}/restaurant-layout'}, 1), '/system/branches/1/restaurant-layout');
+    assert.throws(() => branchRestaurantLayoutRoute({list: '//external.example/{branchId}'}, 1), TypeError);
 });
 
 test('responses with another branch or another saved ID are rejected before rendering', async () => {
-    await assert.rejects(fetchBranchRestaurantLayout(1, undefined, {get: async () => ({data: {bool: true, data: response(2)}})}));
-    await assert.rejects(saveBranchRestaurantLayout(1, 'tables', table, undefined, false, {patch: async () => ({data: {bool: true, data: {id: 90}}})}));
+    await assert.rejects(fetchBranchRestaurantLayout(1, undefined, routes, {get: async () => ({data: {bool: true, data: response(2)}})}));
+    await assert.rejects(saveBranchRestaurantLayout(1, 'tables', table, undefined, false, routes, {patch: async () => ({data: {bool: true, data: {id: 90}}})}));
 });
 
 test('shared presentation preserves valid zero coordinates and bounded percentage drag without changing table records', () => {
@@ -121,11 +151,49 @@ test('read-only and inactive branch capabilities block editors, dragging, colors
 
 test('the mounted branch modal preserves all metadata, fixes context and sends only one request while saving', async () => {
     const pending = deferred(), writes = [], env = environment({saveBranchRestaurantLayout: async (...args) => {writes.push(args); return pending.promise;}}), mounted = mount(env.Modal, {allowed: true}), vm = mounted.vm;
-    await vm.open({id: 1}); vm.editTable(table); vm.form.capacity = 7; vm.form.shape = 'square'; vm.form.position_x = 0; vm.form.position_y = 55; vm.form.description = 'Cerca de ventana';
+    await vm.open({id: 1}); vm.editTable(table); vm.form.capacity = 7; vm.form.shape = 'square'; vm.form.material = 'glass'; vm.form.position_x = 0; vm.form.position_y = 55; vm.form.description = 'Cerca de ventana';
     const write = vm.save(); await Vue.nextTick(); await vm.save();
     let prevented = false; vm.closing({preventDefault() {prevented = true;}}); vm.selectFloor(999); vm.open({id: 2});
-    assert.equal(prevented, true); assert.equal(vm.branch.id, 1); assert.equal(vm.selectedFloorId, 3); assert.equal(writes.length, 1); assert.equal(writes[0][0], 1); assert.equal(writes[0][1], 'tables'); assert.equal(writes[0][2].capacity, 7); assert.equal(writes[0][2].position_x, 0); assert.equal(writes[0][2].description, 'Cerca de ventana');
+    assert.equal(prevented, true); assert.equal(vm.branch.id, 1); assert.equal(vm.selectedFloorId, 3); assert.equal(writes.length, 1); assert.equal(writes[0][0], 1); assert.equal(writes[0][1], 'tables'); assert.equal(writes[0][2].capacity, 7); assert.equal(writes[0][2].material, 'glass'); assert.equal(writes[0][2].position_x, 0); assert.equal(writes[0][2].description, 'Cerca de ventana');
     pending.resolve({bool: true, data: {id: 8}}); await write; await Vue.nextTick(); assert.equal(vm.editor, null); assert.equal(vm.saving, false); assert.equal(vm.visible, true); mounted.app.unmount();
+});
+
+test('the editor previews live shape, material, color and capacity and keeps legacy colors', async () => {
+    const env = environment(), {vm, root, app} = mount(env.Modal, {allowed: true});
+    const descendants = node => [node, ...node.children.flatMap(descendants)];
+    const visual = () => descendants(root).find(node => node.type === 'svg' && 'data-table-visual' in node.props);
+    await vm.open({id: 1});
+    vm.editTable();
+    await Vue.nextTick();
+    assert.equal(visual().props['data-material'], 'wood');
+    assert.equal(visual().props['data-color'], DEFAULT_TABLE_COLOR);
+
+    Object.assign(vm.form, {shape: 'square', material: 'glass', capacity: 1, color: '#d2b48c'});
+    await Vue.nextTick();
+    assert.equal(visual().props['data-material'], 'glass');
+    assert.equal(visual().props['data-shape'], 'square');
+    assert.equal(visual().props['data-color'], '#d2b48c');
+    assert.equal(visual().props['data-capacity'], 1);
+    assert.ok(descendants(root).some(node => node.text === '1 persona'));
+    assert.ok(descendants(root).some(node => node.text === 'Mesa · Cuadrada · Vidrio'));
+
+    vm.editTable({...table, material: null});
+    await Vue.nextTick();
+    assert.equal(visual().props['data-color'], table.color);
+    assert.equal(vm.form.material, null);
+    assert.ok(descendants(root).some(node => node.text === 'Mesa · Redonda · Liso'));
+    app.unmount();
+});
+
+test('the palette names natural colors and accommodates a saved custom color', async () => {
+    const picker = environment().dependencies.RestaurantColorPicker;
+    const props = {label: 'Color de mesa', modelValue: '#D2B48C', colors: stationColorOptions, showSelection: true};
+    const named = await renderToString(Vue.createSSRApp(picker, props));
+    assert.match(named, /aria-label="Beige arena" aria-pressed="true"/);
+    assert.match(named, />Beige arena<\/p>/);
+
+    const custom = await renderToString(Vue.createSSRApp(picker, {...props, modelValue: '#A0522D'}));
+    assert.match(custom, /aria-label="Color personalizado #a0522d" aria-pressed="true"/);
 });
 
 test('validation stays above the open modal, preserves data and returns focus to the specific invalid field', async () => {
@@ -183,6 +251,7 @@ test('active table fields remain readable but floor/type/status are disabled, wi
 test('the branch action uses fresh capabilities while POS keeps only floor selection and operational attention actions', () => {
     const branches = readFileSync(new URL('../../resources/js/System/Pages/Organizations/branches/main.vue', import.meta.url), 'utf8'), pos = readFileSync(new URL('../../resources/js/System/Pages/Operations/service_operations/main.vue', import.meta.url), 'utf8');
     assert.match(branches, /v-if="restaurantLayoutActions\.view"/); assert.match(branches, /:allowed="restaurantLayoutActions\.view"/); assert.match(branches, /restaurantLayoutActions\?\.view === true/);
+    assert.match(branches, /:routes="restaurantLayoutRoutes"/); assert.match(branches, /config\.restaurantLayoutRoutes/);
     assert.match(pos, /@click="selectFloor\(floor\)"/); assert.match(pos, /<RestaurantFloorPlan[^>]*:table-class="stationClass"/); assert.match(pos, /station\.active_session \? selectSession\(station\.active_session, \$event\) : openSessionModal\(station\)/);
     assert.match(pos, /goToPos\(\)/); assert.match(pos, /changePreparationStatus/);
     assert.doesNotMatch(pos, /Agregar piso|Agregar mesa|Editar piso|Editar mesa|fgServiceFloorModal|fgServiceStationModal|openFloorModal|openStationModal|saveFloor|saveStation|stationForm|floorForm|startStationDrag|cycleStationColor|Arrastra|Breadcrumb/);
@@ -190,10 +259,10 @@ test('the branch action uses fresh capabilities while POS keeps only floor selec
     for(const [file, source] of [['branch', modalSource], ['plan', boardSource]]) {const parsed = parse(source); assert.equal(parsed.errors.length, 0); assert.equal(compileTemplate({source: parsed.descriptor.template.content, filename: file + '.vue', id: file}).errors.length, 0);}
 });
 
-test('floor and table descriptions use the shared bordered multiline field with the same server length and error contract', async () => {
-    assert.match(modalSource, /<InputTextArea\b[^>]*v-model="form\.description" title="Descripción" :rows="2" v-bind="systemFieldAttrs\(editor === 'floors' \? 'branchRestaurantFloors' : 'branchRestaurantTables', 'description'\)" has-text-bottom :text-bottom-info="errors\.description" :disabled="saving"[^>]*\/>/);
+test('floor, area and table descriptions use the shared multiline field and server length and error contract', async () => {
+    assert.match(modalSource, /<InputTextArea\b[^>]*v-model="form\.description" title="Descripción" :rows="2" v-bind="systemFieldAttrs\(editorConfig\.contract, 'description'\)" has-text-bottom :text-bottom-info="errors\.description" :disabled="saving"[^>]*\/>/);
     const env = environment(), vm = instance(env); await vm.open({id: 1});
-    for(const [kind, edit] of [['branchRestaurantFloors', vm.editFloor], ['branchRestaurantTables', vm.editTable]]) {
+    for(const [kind, edit] of [['branchRestaurantFloors', vm.editFloor], ['branchRestaurantAreas', vm.editArea], ['branchRestaurantTables', vm.editTable]]) {
         edit();
         assert.equal(vm.systemFieldAttrs(kind, 'description').maxlength, 500);
         vm.cancelEdit();
@@ -208,7 +277,91 @@ test('the table gives code, capacity and active attention their own visual line 
     const env = environment(), vm = instance(env); await vm.open({id: 1}); vm.view = 'list'; vm.tables[0].has_active_session = true;
     const snapshot = Object.fromEntries(Object.keys(env.Modal.data()).map(key => [key, vm[key]]));
     const html = await renderToString(Vue.createSSRApp({...env.Modal, data: () => snapshot}, {allowed: true}));
-    assert.match(html, /Mesa principal<\/span><small class="d-block fg-help">M01<\/small>/);
-    assert.match(html, /Mesa<small class="d-block fg-help">4 personas<\/small>/);
+    assert.match(html, /Mesa principal<\/span><small class="fg-entity-table__meta fg-copy-value"><span>M01<\/span><button type="button" aria-label="Copiar código de mesa M01"/);
+    assert.match(html, /Mesa · Liso<small class="d-block fg-help">4 personas<\/small>/);
+    assert.match(html, /Sin área<small class="d-block fg-help">25 % · 30 %<\/small>/);
     assert.match(html, /<small class="d-block fg-help">En atención<\/small>/);
+});
+
+test('the area filter keeps unassigned tables visible and resets only when switching floors', async () => {
+    const upperFloor = {...floor, id: 4, name: 'Segundo piso'};
+    const upperArea = {...area, id: 6, service_floor_id: 4, name: 'Bar'};
+    const assigned = {...table, id: 9, service_floor_area_id: area.id};
+    const env = environment({fetchBranchRestaurantLayout: async id => response(id, {
+        floors: [floor, upperFloor], areas: [area, upperArea], tables: [table, assigned, {...table, id: 10, service_floor_id: null}]
+    })});
+    const {vm, app} = mount(env.Modal, {allowed: true});
+    await vm.open({id: 1});
+    assert.deepEqual(vm.areaFilterOptions.map(option => option.label), ['Todas las áreas', 'Zona de juegos', 'Sin área']);
+    assert.deepEqual(vm.visibleTables.map(row => row.id), [8, 9]);
+    vm.selectArea('unassigned');
+    assert.deepEqual(vm.visibleTables.map(row => row.id), [8]);
+    vm.selectArea(String(area.id));
+    await vm.load();
+    assert.deepEqual(vm.visibleTables.map(row => row.id), [9]);
+    vm.selectFloor(upperFloor.id);
+    assert.equal(vm.areaFilter, 'all');
+    assert.equal(vm.selectedFloor.id, upperFloor.id);
+    vm.selectArea(String(area.id));
+    assert.equal(vm.areaFilter, 'all');
+    vm.selectFloor(null);
+    assert.deepEqual(vm.visibleTables.map(row => row.id), [10]);
+    app.unmount();
+});
+
+test('an area is saved in its floor, keeps the filter and is assignable to regular and occupied tables', async () => {
+    const inactive = {...area, id: 6, status: 'inactive', name: 'Bar', code: 'A02'};
+    const upperFloor = {...floor, id: 4};
+    const writes = [];
+    const env = environment({fetchBranchRestaurantLayout: async id => response(id, {floors: [floor, upperFloor], areas: [area, inactive]}),
+        saveBranchRestaurantLayout: async (_, kind, form) => {writes.push([kind, form]); return {bool: true, data: {id: form.id ?? 12}};}
+    });
+    const {vm, app} = mount(env.Modal, {allowed: true});
+    await vm.open({id: 1});
+    vm.selectArea(String(area.id));
+    vm.editArea();
+    assert.equal(vm.form.service_floor_id, floor.id);
+    assert.equal(vm.form.code, 'A03');
+    vm.form.name = 'Terraza';
+    await vm.save();
+    assert.equal(vm.areaFilter, String(area.id));
+    assert.equal(writes[0][0], 'areas');
+    assert.equal(writes[0][1].name, 'Terraza');
+
+    vm.editTable();
+    assert.equal(vm.form.service_floor_area_id, String(area.id));
+    assert.deepEqual(vm.tableAreaOptions.map(option => option.id), [String(area.id)]);
+    vm.changeTableFloor(upperFloor.id);
+    assert.equal(vm.form.service_floor_area_id, null);
+    assert.deepEqual(vm.tableAreaOptions, []);
+    vm.cancelEdit();
+
+    vm.editTable({...table, has_active_session: true});
+    vm.changeTableFloor(upperFloor.id);
+    assert.equal(vm.form.service_floor_id, floor.id);
+    vm.form.service_floor_area_id = String(area.id);
+    await vm.save();
+    assert.equal(writes[1][1].service_floor_area_id, String(area.id));
+    assert.equal(vm.areaFilter, String(area.id));
+    vm.editTable({...table, service_floor_area_id: inactive.id, status: 'inactive'});
+    assert.equal(vm.tableAreaOptions[1].label, 'Bar · Inactiva');
+    assert.equal(vm.form.service_floor_area_id, String(inactive.id));
+    app.unmount();
+});
+
+test('area editors enforce the projected field limits and return focus to the area field', async () => {
+    let writes = 0;
+    const env = environment({saveBranchRestaurantLayout: async () => {writes++;},
+        beginFormValidation: async () => ({close: async () => {}, showErrors: async () => ({field: 'name'})})
+    });
+    const vm = instance(env);
+    await vm.open({id: 1});
+    vm.editArea();
+    assert.equal(vm.systemFieldAttrs(vm.editorConfig.contract, 'name').maxlength, 150);
+    assert.equal(vm.systemFieldAttrs(vm.editorConfig.contract, 'code').maxlength, 50);
+    await vm.save();
+    assert.deepEqual(vm.errors.name, ['Ingresa el nombre del área.']);
+    assert.equal(vm.editor, 'areas');
+    assert.deepEqual(env.focus, ['name']);
+    assert.equal(writes, 0);
 });

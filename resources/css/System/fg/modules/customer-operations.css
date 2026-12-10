@@ -153,32 +153,6 @@
 
 
 
-.fg-branch-series-audit {
-    overflow: hidden;
-    margin-bottom: 1rem;
-}
-.fg-branch-series-audit__summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.7rem 0.85rem;
-    border: 1px solid var(--fg-border);
-    border-bottom: 0;
-    border-radius: var(--fg-radius) var(--fg-radius) 0 0;
-    background: color-mix(in srgb, var(--fg-primary-soft) 34%, var(--fg-surface));
-    color: var(--fg-muted);
-    font-size: var(--fg-body-size);
-    font-weight: var(--fg-title-weight);
-}
-.fg-branch-series-audit__summary span {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-}
-.fg-branch-series-audit__summary i {
-    color: var(--fg-primary);
-}
 .fg-book-complaint-attachment {
     display: inline-flex;
     align-items: center;

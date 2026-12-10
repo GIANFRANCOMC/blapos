@@ -7,12 +7,6 @@ namespace App\Http\Requests\System\Validation;
 final class EssentialsFormLimits {
 
     public const FORMS = [
-        "account" => [
-            "email" => ["required" => true, "format" => "email", "maxLength" => 100],
-            "phone_number" => ["maxLength" => 15],
-            "gender" => ["allowedValues" => ["male", "female", "other"], "messages" => ["allowedValues" => "Selecciona una opción válida."]],
-            "birthdate" => ["type" => "date", "messages" => ["maxDate" => "La fecha no puede ser futura."]],
-        ],
         "systemLogin" => [
             "email" => ["required" => true, "format" => "email"],
             "password" => ["required" => true, "trim" => false],

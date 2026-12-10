@@ -39,11 +39,15 @@ final class PointOfSaleNavigationTest extends TestCase {
         $keys = [];
         foreach(["a", "b"] as $source) {
             $this->fixture->connect($source);
-            $this->assertDatabaseHas("menu_groups", ["id" => 2, "section_id" => 2, "slug" => "point_of_sale", "order" => 1]);
+            $this->assertDatabaseHas("menu_groups", ["id" => 2, "section_id" => 2, "slug" => "point_of_sale", "name" => "PUNTOS DE VENTA", "order" => 1]);
             foreach([2 => 1, 9 => 2, 7 => 3, 11 => 4] as $group => $order) {
                 $this->assertDatabaseHas("menu_groups", ["id" => $group, "section_id" => 2, "order" => $order]);
             }
-            foreach([32 => ["sc_sales-pos", "sales.pos", 1], 105 => ["sc_restaurant-pos", "restaurant_pos.index", 2]] as $id => [$slug, $route, $order]) {
+            foreach([
+                32 => ["sc_sales-pos", "sales.pos", 1],
+                105 => ["sc_restaurant-pos", "restaurant_pos.index", 2],
+                100 => ["sc_cash-registers", "cash_registers.index", 3],
+            ] as $id => [$slug, $route, $order]) {
                 $this->assertDatabaseHas("sub_sections", ["id" => $id, "section_id" => 2, "menu_group_id" => 2, "slug" => $slug, "dom_route" => $route, "order" => $order]);
                 $this->assertSame(1, DB::table("sub_sections")->where("dom_route", $route)->count());
             }
@@ -73,6 +77,7 @@ final class PointOfSaleNavigationTest extends TestCase {
         $navigation = CompanySectionService::getNavigationSections($role);
         $this->assertTrue($navigation->firstWhere("id", 2)->subSections->contains("id", 32));
         $this->assertFalse($navigation->flatMap->subSections->contains("id", 105));
+        $this->assertFalse($navigation->flatMap->subSections->contains("id", 100));
         $this->assertSame("Operaciones y clientes", app(UserNavigationService::class)->getWorkspace($operator)["actions"]->firstWhere("id", 32)["world"]);
 
         $this->fixture->connect("b");

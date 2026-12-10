@@ -7,13 +7,13 @@ namespace App\Http\Controllers\System\Organizations;
 use App\Helpers\System\{Utilities};
 
 use App\Http\Controllers\System\Base\{BaseController};
-use App\Http\Requests\System\Organizations\Branches\{StoreBranchRequest, UpdateBranchRequest};
+use App\Http\Requests\System\Organizations\Branches\{ListBranchesRequest, StoreBranchRequest, UpdateBranchRequest};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
 use App\Services\System\Customers\Tracking\{PublicAttendanceLinkService};
-use App\Services\System\Organizations\Branches\{BranchCashRegisterService, BranchConfigService, BranchRestaurantLayoutService, BranchService, SerieService};
+use App\Services\System\Organizations\Branches\{BranchCashRegisterService, BranchConfigService, BranchRestaurantLayoutService, BranchService};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
-use App\Services\System\Pagination\{SystemListPagination};
 use Illuminate\Http\{JsonResponse, Request};
+use Illuminate\Validation\{ValidationException};
 
 class BranchController extends BaseController {
 
@@ -50,12 +50,12 @@ class BranchController extends BaseController {
      *
      * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
      */
-    public function list(Request $request) {
+    public function list(ListBranchesRequest $request) {
 
-        $filters = $this->getSortableFilters($request);
-        $perPage = $this->getPerPage($request, Utilities::$per_page_default);
+        $data = $request->validated();
+        $perPage = (int) ($data["per_page"] ?? Utilities::$per_page_default);
 
-        return BranchService::getPaginatedList($filters, $perPage, $this->getUserId());
+        return BranchService::getPaginatedList($data, $perPage, $this->getUserId());
 
     }
 
@@ -77,8 +77,7 @@ class BranchController extends BaseController {
 
         try {
 
-            $data = $this->prepareBranchData($request);
-            $branch = BranchService::create($data, $this->getUserId());
+            $branch = BranchService::create($request->validated(), $this->getUserId());
 
             if(!Utilities::isDefined($branch)) {
 
@@ -109,23 +108,8 @@ class BranchController extends BaseController {
 
         try {
 
-            $branch = BranchService::findByIdInTenant($id, null);
-
-            if(!Utilities::isDefined($branch)) {
-
-                return $this->notFoundResponse();
-
-            }
-
-            $data = $this->prepareBranchData($request);
-
-            $branch = BranchService::update($branch, $data, $this->getUserId());
-
-            if(!Utilities::isDefined($branch)) {
-
-                return $this->errorResponse("update_failed");
-
-            }
+            $branch = BranchService::update($id, $request->validated(), $this->getUserId());
+            if($branch === null) return $this->notFoundResponse();
 
             InitParamsCacheInvalidationService::invalidate(
                 InitParamsCacheInvalidationService::BRANCHES
@@ -133,58 +117,15 @@ class BranchController extends BaseController {
 
             return $this->updatedResponse($branch, "updated", "branch");
 
+        }catch(ValidationException $e) {
+
+            throw $e;
+
         }catch(\Exception $e) {
 
             return $this->handleException($e, "update");
 
         }
-
-    }
-
-    public function seriesAudit(Request $request): JsonResponse {
-
-        $filters = $this->seriesAuditFilters($request);
-
-        return response()->json([
-            "bool" => true,
-            "data" => SystemListPagination::paginate(SerieService::auditQuery($filters),
-                $this->getPerPage($request, Utilities::$per_page_default), ["*"], "page", "movement.id"),
-            "gaps" => SerieService::detectGaps(
-                $request->filled("branch_id") ? (int) $request->branch_id : null
-            ),
-        ]);
-
-    }
-
-    public function exportSeriesAudit(Request $request) {
-
-        $rows = SerieService::auditQuery($this->seriesAuditFilters($request))->cursor();
-
-        return response()->streamDownload(function() use ($rows) {
-
-            $output = fopen("php://output", "w");
-            fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, ["Fecha", "Sucursal", "Serie", "Correlativo", "Acción", "Origen", "Responsable"], ";");
-
-            foreach($rows as $row) {
-
-                fputcsv($output, [
-                    $row->occurred_at,
-                    $row->branch_name,
-                    "{$row->serie_code}{$row->serie_number}",
-                    $row->sequential,
-                    $row->action,
-                    $row->source,
-                    $row->user_name,
-                ], ";");
-
-            }
-
-            fclose($output);
-
-        }, "auditoria-correlativos-".now()->format("Ymd-His").".csv", [
-            "Content-Type" => "text/csv; charset=UTF-8",
-        ]);
 
     }
 
@@ -210,27 +151,6 @@ class BranchController extends BaseController {
     }
 
     /**
-     * Prepare record data from request
-     *
-     * @param  StoreBranchRequest|UpdateBranchRequest  $request
-     */
-    private function prepareBranchData($request): array {
-
-        return [
-            "internal_code" => $request->input("internal_code"),
-            "name" => $request->input("name"),
-            "address" => $request->input("address"),
-            "reference" => $request->input("reference"),
-            "telephone" => $request->input("telephone"),
-            "email" => $request->input("email"),
-            "capacity" => $request->input("capacity"),
-            "map_url" => $request->input("map_url"),
-            "status" => $request->input("status"),
-        ];
-
-    }
-
-    /**
      * Get translation namespace for module
      */
     protected function getTranslationNamespace(): string {
@@ -239,8 +159,4 @@ class BranchController extends BaseController {
 
     }
 
-    private function seriesAuditFilters(Request $request): array {
-        return $request->only(["branch_id", "serie_id", "user_id", "source", "action", "date_from", "date_to"])
-            + $this->getSortableFilters($request);
-    }
 }

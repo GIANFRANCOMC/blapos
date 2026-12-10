@@ -59,10 +59,11 @@ final class RestaurantLayoutSynchronizationTest extends TestCase {
 
             $this->login($source, 'configManager');
             $floor = ['code' => 'RENAMED-F-'.$label, 'name' => 'Salón renovado '.$label, 'level_number' => 2, 'sort_order' => 1, 'background_color' => '#e8f7f2', 'status' => 'active'];
-            $table = ['code' => 'RENAMED-T-'.$label, 'name' => 'Mesa renovada '.$label, 'service_floor_id' => $refs['floor_id'], 'station_type' => 'table', 'capacity' => 8, 'position_x' => 33.25, 'position_y' => 64.5, 'color' => '#10b981', 'shape' => 'square', 'status' => 'active'];
+            $material = $source === 'a' ? 'glass' : 'plastic';
+            $table = ['code' => 'RENAMED-T-'.$label, 'name' => 'Mesa renovada '.$label, 'service_floor_id' => $refs['floor_id'], 'station_type' => 'table', 'capacity' => 8, 'position_x' => 33.25, 'position_y' => 64.5, 'color' => '#10b981', 'material' => $material, 'shape' => 'square', 'status' => 'active'];
             $this->patchJson($this->url($source, $configPath.'/floors/'.$refs['floor_id']), $floor)->assertOk();
-            $this->patchJson($this->url($source, $configPath.'/tables/'.$refs['table_id']), $table)->assertOk();
-            $this->patchJson($this->url($source, $configPath.'/tables/'.$refs['table_id'].'/layout'), ['position_x' => 41.5, 'position_y' => 72.25, 'color' => '#8b5cf6', 'shape' => 'rectangle'])->assertOk();
+            $this->patchJson($this->url($source, $configPath.'/tables/'.$refs['table_id']), $table)->assertOk()->assertJsonPath('data.material', $material);
+            $this->patchJson($this->url($source, $configPath.'/tables/'.$refs['table_id'].'/layout'), ['position_x' => 41.5, 'position_y' => 72.25, 'color' => '#8b5cf6', 'shape' => 'rectangle'])->assertOk()->assertJsonPath('data.material', $material);
             $this->getJson($this->url($source, $boardPath))->assertForbidden();
             $this->assertSame($before, $this->operationalSnapshot());
 
@@ -72,9 +73,10 @@ final class RestaurantLayoutSynchronizationTest extends TestCase {
                 $board = $this->getJson($this->url($source, $boardPath))->assertOk()->assertJsonPath('data.selected_floor_id', $refs['floor_id']);
                 $this->assertSame('Salón renovado '.$label, collect($board->json('data.floors'))->firstWhere('id', $refs['floor_id'])['name']);
                 $board->assertJsonPath('data.stations.0.name', 'Mesa renovada '.$label)->assertJsonPath('data.stations.0.code', 'RENAMED-T-'.$label)->assertJsonPath('data.stations.0.capacity', 8)->assertJsonPath('data.stations.0.color', '#8b5cf6')->assertJsonPath('data.stations.0.shape', 'rectangle')->assertJsonPath('data.stations.0.floor.background_color', '#e8f7f2')->assertJsonPath('data.stations.0.active_session.id', $refs['busy_session_id'])->assertJsonPath('data.stations.0.active_session.status', 'in_progress')->assertJsonPath('data.stations.0.active_session.items.0.id', $refs['detail_id'])->assertJsonPath('data.stations.0.active_session.items.0.preparation_status', 'preparing');
+                $board->assertJsonPath('data.stations.0.material', $material);
                 $this->assertSame(41.5, (float) $board->json('data.stations.0.position_x'));
                 $this->assertSame(72.25, (float) $board->json('data.stations.0.position_y'));
-                $this->getJson($this->url($source, $detailPath))->assertOk()->assertJsonPath('data.station.name', 'Mesa renovada '.$label)->assertJsonPath('data.station.capacity', 8)->assertJsonPath('data.status', 'in_progress')->assertJsonPath('data.reference', 'BUSY-LAYOUT-'.$label)->assertJsonPath('data.items.0.name', 'Pedido '.$label)->assertJsonPath('data.items.0.preparation_status', 'preparing')->assertJsonPath('data.events.0.note', 'Pedido en preparación');
+                $this->getJson($this->url($source, $detailPath))->assertOk()->assertJsonPath('data.station.name', 'Mesa renovada '.$label)->assertJsonPath('data.station.capacity', 8)->assertJsonPath('data.station.material', $material)->assertJsonPath('data.status', 'in_progress')->assertJsonPath('data.reference', 'BUSY-LAYOUT-'.$label)->assertJsonPath('data.items.0.name', 'Pedido '.$label)->assertJsonPath('data.items.0.preparation_status', 'preparing')->assertJsonPath('data.events.0.note', 'Pedido en preparación');
             }
             $this->getJson($this->url($source, $configPath))->assertForbidden();
             $this->getJson($this->url($source, '/service-operations/board?branch_id='.$refs['outside_branch_id']))->assertForbidden();

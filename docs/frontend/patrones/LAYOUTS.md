@@ -2,7 +2,7 @@
 
 ## Marco de trabajo
 
-El navbar ocupa todo el ancho sobre el riel oscuro y el panel de submódulos. Agrupa el isotipo de Inicio con el control del panel a la izquierda, el buscador queda centrado y las acciones de cuenta van a la derecha. El riel permanece visible en escritorio y tablet. El control de panel abre o cierra los submódulos desde 768 px y toda la navegación lateral en móvil. No hay breadcrumb dentro del contenido: el mundo/submódulo activos y el título ya identifican la ubicación. [Navegación tenant](TENANT_NAVIGATION.md) · [Menu.js](../../../resources/js/System/Layout/Menu.js).
+El navbar ocupa todo el ancho sobre el riel oscuro y el panel de submódulos. El isotipo de Inicio queda a la izquierda, el buscador centrado y las acciones de cuenta a la derecha. Desde 768 px, el riel permanece visible y su botón superior abre o cierra el panel de submódulos. En Inicio, el panel del primer mundo disponible se abre al cargar según el orden de la empresa y los accesos visibles del usuario. En móvil, el cajón lateral empieza cerrado y el botón junto al isotipo permite abrirlo y cerrarlo. El mundo, el submódulo activo y el título identifican la ubicación. [Navegación tenant](TENANT_NAVIGATION.md) · [Menu.js](../../../resources/js/System/Layout/Menu.js).
 
 ## Composición según la tarea
 

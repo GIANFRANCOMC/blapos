@@ -68,7 +68,7 @@
                         </section>
 
                         <section v-if="favoritesSettingsUrl" class="fg-workspace__favorites" aria-labelledby="workspace-favorites-title">
-                            <h2 id="workspace-favorites-title" class="fg-workspace__favorites-heading">Favoritos</h2>
+                            <h2 id="workspace-favorites-title" class="fg-workspace__favorites-heading">Mis favoritos</h2>
                             <ul v-if="favoriteItems.length" class="fg-workspace__favorites-list">
                                 <li v-for="item in favoriteItems" :key="item.url">
                                     <a class="fg-workspace__favorite" :href="item.url">
@@ -78,8 +78,8 @@
                                 </li>
                             </ul>
                             <FgEmptyState v-else illustration="activity" title="Aún no tienes favoritos"/>
-                            <a :href="favoritesSettingsUrl" class="fg-link fg-workspace__favorites-config" aria-label="Configurar favoritos">
-                                {{ favoriteItems.length ? "Configurar" : "Configurar favoritos" }}
+                            <a :href="favoritesSettingsUrl" class="fg-link fg-workspace__favorites-config" aria-label="Configurar mis favoritos">
+                                {{ favoriteItems.length ? "Configurar" : "Configurar mis favoritos" }}
                             </a>
                         </section>
                     </div>

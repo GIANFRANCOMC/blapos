@@ -159,7 +159,7 @@ import * as Utils     from "@System/Helpers/Utils.js";
 
 const MODULE_CONFIG = {
     entity: "dashboard",
-    menuId: "menu-parent-analytics",
+    menuId: "menu-parent-configuration",
     pageTitle: "Resumen del negocio",
     breadcrumbParent: "Analítica"
 };

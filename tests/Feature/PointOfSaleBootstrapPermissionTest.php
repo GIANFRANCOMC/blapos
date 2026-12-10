@@ -97,15 +97,73 @@ final class PointOfSaleBootstrapPermissionTest extends TestCase {
         }
     }
 
-    public function test_pos_starts_with_collapsed_submodules_and_other_screens_keep_their_context(): void {
-        $this->grant([32 => ["operate"], 40 => ["view"]]);
-        $pos = $this->get(route("sales.pos"))->assertOk();
-        $pos->assertSee('class="fg-navigation without-context"', false)
-            ->assertSee('id="fg-navigation-context"  inert aria-hidden="true"', false)
-            ->assertSee('id="menu-sales-pos"', false)
-            ->assertSee('data-navigation-panel="2"  hidden', false);
-        $this->get(route("customers.index"))->assertOk()
+    public function test_both_pos_screens_start_with_collapsed_submodules_and_other_screens_keep_their_context(): void {
+        $this->grant([10 => ["view"], 11 => ["view"], 32 => ["operate"], 40 => ["view"], 100 => ["view"], 105 => ["view"]]);
+        $routes = [32 => "sales.pos", 105 => "restaurant_pos.index", 100 => "cash_registers.index"];
+        foreach(array_keys($routes) as $id) {
+            $this->patchJson(route("favorites.update", $id), [
+                "show_actions" => true,
+                "show_only_favorites" => false,
+                "show_descriptions" => true,
+                "is_favorite" => true,
+            ])->assertSuccessful();
+        }
+
+        $urls = array_values(array_map(fn($route) => route($route), $routes));
+        $menu = '//*[@data-navigation-panel="2"]//section[@aria-label="PUNTOS DE VENTA"]//a';
+        $search = '//*[@data-fg-search-item and (@data-search-label="POS venta" or @data-search-label="POS restaurante" or @data-search-label="Gestión de cajas")]';
+        $favorites = '//*[@id="brFabFavoritesBody"]//a';
+        foreach(["sales.pos" => "menu-sales-pos", "restaurant_pos.index" => "menu-restaurant-pos"] as $route => $menuId) {
+            $pos = $this->get(route($route))->assertOk()
+                ->assertSee('class="fg-navigation without-context"', false)
+                ->assertSee('data-navigation-group="PUNTOS DE VENTA"', false);
+
+            $document = new \DOMDocument("1.0", "UTF-8");
+            $document->loadHTML('<?xml encoding="UTF-8">'.$pos->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+            $xpath = new \DOMXPath($document);
+            foreach([
+                '//*[@id="fg-navigation-context" and @inert and @aria-hidden="true"]',
+                '//*[@data-navigation-panel="2" and @hidden]',
+                '//aside[@id="fg-layout-menu"]//button[@data-fg-menu-toggle="desktop" and @aria-controls="fg-navigation-context" and @aria-expanded="false" and @aria-label="Mostrar submódulos"]',
+                '//header[@id="layout-navbar"]//button[@data-fg-menu-toggle="mobile" and @aria-controls="fg-layout-menu" and @aria-expanded="false" and @aria-label="Mostrar menú lateral"]',
+                '//*[@id="'.$menuId.'" and @aria-current="page"]',
+            ] as $selector) {
+                $this->assertSame(1, $xpath->query($selector)->length, "$route $selector");
+            }
+            foreach([$menu, $search, $favorites] as $selector) {
+                $links = $xpath->query($selector);
+                $this->assertSame($urls, array_map(fn($link) => $link->getAttribute("href"), iterator_to_array($links)), "$route $selector");
+            }
+        }
+
+        $this->get(route("cash_registers.index"))->assertOk()
+            ->assertSee('data-navigation-group="PUNTOS DE VENTA"', false)
             ->assertSee('class="fg-navigation has-context"', false);
+        $this->get(route("customers.index"))->assertOk()
+            ->assertSee('class="fg-navigation has-context"', false)
+            ->assertSee('aria-label="Ocultar submódulos"', false)
+            ->assertSee('aria-label="Mostrar menú lateral"', false);
+        $home = $this->get(route("home.index"))->assertOk()
+            ->assertSee('data-navigation-world="Operaciones y clientes"', false)
+            ->assertSee('id="brNavbarSearchInput"', false)
+            ->assertSee('data-search-label="POS venta"', false);
+
+        $document = new \DOMDocument("1.0", "UTF-8");
+        $document->loadHTML('<?xml encoding="UTF-8">'.$home->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $this->assertSame(1, $xpath->query('//aside[@id="fg-layout-menu" and @class="fg-navigation has-context"]')->length);
+        $openContext = '//*[@id="fg-navigation-context" and not(@inert) and not(@aria-hidden="true")]';
+        $panel = $openContext.'//*[@data-navigation-panel="2" and not(@hidden)]';
+        $this->assertSame(1, $xpath->query($panel)->length);
+        $this->assertSame(1, $xpath->query('//nav[@id="brNavigationWorlds"]//button[@id="menu-parent-operations" and @aria-expanded="true"]')->length);
+        foreach([
+            '//aside[@id="fg-layout-menu"]//button[@data-fg-menu-toggle="desktop" and @aria-controls="fg-navigation-context" and @aria-expanded="true" and @aria-label="Ocultar submódulos" and not(@disabled)]',
+            '//header[@id="layout-navbar"]//button[@data-fg-menu-toggle="mobile" and @aria-controls="fg-layout-menu" and @aria-expanded="false" and @aria-label="Mostrar menú lateral" and not(@disabled)]',
+        ] as $selector) {
+            $this->assertSame(1, $xpath->query($selector)->length, $selector);
+        }
+        $homeLinks = $xpath->query($panel.'//section[@aria-label="PUNTOS DE VENTA"]//a');
+        $this->assertSame($urls, array_map(fn($link) => $link->getAttribute("href"), iterator_to_array($homeLinks)));
     }
 
     private function grant(array $modules): void {

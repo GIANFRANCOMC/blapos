@@ -217,7 +217,7 @@ El directorio usa el índice `customers_name_id_idx (name,id)` para recorrido al
 
 ## Operación de servicios y restaurante
 
-- `service_floors`, `service_stations`;
+- `service_floors`, `service_floor_areas`, `service_stations`;
 - `service_sessions`, `service_session_items`, `service_session_events`, `service_session_pauses`;
 - `recipe_dishes`, `recipe_dish_components`;
 - `recipe_dish_options`, `recipe_dish_option_components`;
@@ -225,6 +225,10 @@ El directorio usa el índice `customers_name_id_idx (name,id)` para recorrido al
 - `recipe_waste_records`.
 
 Las sesiones se acotan por sucursal/estación y sus detalles por cabecera. Las recetas enlazan componentes del catálogo sin repetir empresa.
+
+La sucursal de `service_floor_areas` se deriva de `service_floor_id`. El código es único por piso y `(service_floor_id,status,sort_order)` soporta el orden del plano. `service_stations.service_floor_area_id` admite `NULL` y usa una clave foránea con borrado restringido. La asignación exige que el piso del área coincida con el de la mesa.
+
+`service_stations.material` es un `VARCHAR(20)` nullable. Registra el acabado de la mesa de forma independiente de `color`, `shape` y `capacity`. El valor nulo conserva el acabado liso de las mesas anteriores. [Configuración de pisos y mesas](../../system/modules/17_branches.md#pisos-y-mesas-del-restaurante).
 
 ## Organización, asistencia y activos
 

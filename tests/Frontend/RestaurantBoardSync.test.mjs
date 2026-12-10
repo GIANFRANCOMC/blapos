@@ -8,6 +8,7 @@ import {renderToString} from "@vue/server-renderer";
 import {LatestListRequestMixin, createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
 import {cursorRequest, emptyCursorPagination} from "../../resources/js/System/Helpers/CursorPagination.js";
 import {createRestaurantBoardSync, restaurantStationMetadata} from "../../resources/js/System/Pages/Operations/service_operations/restaurantBoardSync.js";
+import {restaurantCapacityLabel} from "../../resources/js/Shared/restaurantLayout.js";
 
 const source = readFileSync(new URL("../../resources/js/System/Pages/Operations/service_operations/main.vue", import.meta.url), "utf8");
 const deferred = () => {let resolve; const promise = new Promise(yes => {resolve = yes;}); return {promise, resolve};};
@@ -37,7 +38,8 @@ function environment(get = async () => success(), patch = async () => ({bool: tr
         window: fakeWindow, document, LatestListRequestMixin, cursorRequest, emptyCursorPagination, InitialPageMixin: {}, createOptionSearch: () => ({}),
         Requests: {config: () => ({routes: {board: "/board", sessions: "/sessions"}}), get, patch: async options => {writes.push(options); return patch(options);}, valid: ({result}) => Boolean(result?.bool && result?.data?.bool)},
         Alerts: {modals: value => modals.push(value), toastrs: value => notifications.push(value), loading() {}, close() {}}, Utils: {separatorNumber: value => Number(value).toFixed(2)}, navbarItem() {},
-        createRestaurantBoardSync, restaurantStationMetadata, systemFieldAttrs: () => ({}), systemFormLimitErrors: () => ({}), presentFormErrors: async () => {}
+        createRestaurantBoardSync, restaurantStationMetadata, restaurantCapacityLabel,
+        systemFieldAttrs: () => ({}), systemFormLimitErrors: () => ({}), presentFormErrors: async () => {}
     };
     for(const name of ["AppTabs", "CopyButton", "FgButton", "FgField", "FormModal", "ListOrderSelect", "LocalizedDateField", "StatusBadge", "TableActionsDropdown", "RestaurantFloorPlan", "CatalogImage", "CatalogImageGallery", "RestaurantItemOption"]) dependencies[name] = {};
     const component = new Function(...Object.keys(dependencies), script)(...Object.values(dependencies));
@@ -46,7 +48,8 @@ function environment(get = async () => success(), patch = async () => ({bool: tr
     for(const [key, getter] of Object.entries(component.computed)) Object.defineProperty(vm, key, {get: () => getter.call(vm)});
     return {vm, component, modals, notifications, events, writes, document, window: fakeWindow};
 }
-const table = (overrides = {}) => ({id: 7, service_floor_id: 2, name: "Mesa nueva", capacity: 6, color: "#10b981", shape: "square", position_x: 35, position_y: 40, ...overrides});
+const table = (overrides = {}) => ({id: 7, service_floor_id: 2, name: "Mesa nueva", capacity: 6, color: "#815436", material: "wood", shape: "square", position_x: 35, position_y: 40, ...overrides});
+const area = (id, name, overrides = {}) => ({id, name, service_floor_id: 2, status: "active", ...overrides});
 const allowedActions = {openSession: true, operate: true, preparation: true, checkout: true};
 const success = (overrides = {}) => ({bool: true, data: {bool: true, data: {actions: {...allowedActions}, floors: [{id: 2, name: "Salón renovado"}], selected_floor_id: 2, stations: [table()], ...overrides}}});
 
@@ -169,26 +172,115 @@ test("silent layout refresh updates a busy table without replacing its attention
     vm.selectedSession = {id: 19, status: "in_progress", station: {id: 7, name: "Mesa anterior", extra: "retain"}, items, events: history};
     vm.operationForm = {note: "Borrador sin enviar", user: {id: 4}}; vm.detailForm = {item: {id: 30}, user: {id: 4}};
     const originalSession = vm.selectedSession, originalForms = [vm.operationForm, vm.detailForm];
-    vm.stations = [table({name: "Mesa anterior"})];
+    vm.areas = [area(8, "Salón principal"), area(9, "Bar")]; vm.selectedArea = "8";
+    vm.stations = [table({name: "Mesa anterior", service_floor_area_id: 8})];
     const request = vm.getBoard({silent: true});
     assert.equal(vm.loading, false); assert.equal(vm.boardRefreshing, true); assert.equal(vm.stations[0].name, "Mesa anterior");
-    pending.resolve(success({stations: [table({active_session: {id: 19, status: "in_progress"}})]})); await request;
+    pending.resolve(success({areas: vm.areas, stations: [table({service_floor_area_id: 9, active_session: {id: 19, status: "in_progress"}})]})); await request;
+    assert.equal(vm.selectedArea, "8"); assert.deepEqual(vm.visibleStations, []);
     assert.equal(vm.selectedSession, originalSession); assert.equal(vm.selectedSession.station.name, "Mesa nueva");
+    assert.equal(vm.selectedSession.station.service_floor_area_id, 9);
     assert.equal(vm.selectedSession.station.extra, "retain"); assert.equal(vm.selectedSession.items, items); assert.equal(vm.selectedSession.events, history);
     assert.equal(vm.operationForm, originalForms[0]); assert.equal(vm.detailForm, originalForms[1]); assert.equal(vm.operationForm.note, "Borrador sin enviar");
     assert.equal(vm.selectedFloor.name, "Salón renovado"); assert.equal(vm.loading, false); assert.equal(vm.boardRefreshing, false); assert.deepEqual(notifications, []);
 });
 
 test("metadata projection excludes operational session payloads and does not mutate the source", () => {
-    const station = table({active_session: {id: 9}, sessions: [], created_by: 1}); const projected = restaurantStationMetadata(station);
+    const station = table({service_floor_area_id: 10, active_session: {id: 9}, sessions: [], created_by: 1}); const projected = restaurantStationMetadata(station);
     assert.equal(projected.name, station.name); assert.equal(projected.active_session, undefined); assert.equal(projected.sessions, undefined); assert.equal(projected.created_by, undefined);
+    assert.equal(projected.material, "wood");
+    assert.equal(projected.service_floor_area_id, 10);
+    assert.equal(restaurantStationMetadata(table({material: null})).material, null);
+    assert.equal(restaurantStationMetadata(table({service_floor_area_id: null})).service_floor_area_id, null);
     projected.name = "Local"; assert.equal(station.name, "Mesa nueva");
 });
 
+test("the floor area's filter renders the same selection, count and capacity for the map and list", async () => {
+    const areas = [area(8, "Salón principal"), area(9, "Bar"), area(10, "Zona de juegos")];
+    const floors = [{id: 2, name: "Primer piso", stations_count: 3}];
+    const stations = [
+        table({name: "Mesa Central", service_floor_area_id: 8}),
+        table({id: 13, name: "Mesa Taburetes", service_floor_area_id: 9, capacity: 2, active_session: {id: 4, status: "in_progress"}}),
+        table({id: 14, name: "Mesa Histórica", service_floor_area_id: null, capacity: 3})
+    ];
+    const state = {areas, floors, stations, selectedFloor: floors[0], actions: allowedActions};
+    const wholeFloor = await renderPage(state);
+    assert.match(wholeFloor, /Todo el piso/);
+    assert.match(wholeFloor, /Sin área/);
+    assert.match(wholeFloor, /<strong>3 mesas<\/strong><span>Capacidad total 11 personas<\/span>/);
+    assert.match(wholeFloor, /Mesa Central.*Mesa Taburetes.*Mesa Histórica/);
+    for(const showMobileFloorPlan of [false, true]) {
+        const bar = await renderPage({...state, selectedArea: "9", showMobileFloorPlan});
+        assert.match(bar, /<strong>1 mesa<\/strong><span>Capacidad total 2 personas<\/span>/);
+        assert.match(bar, /Disponibles 0.*Pendientes 0.*En atención 1/);
+        assert.match(bar, /Mesa Taburetes/);
+        assert.doesNotMatch(bar, /Mesa Central|Mesa Histórica/);
+        assert.match(bar, showMobileFloorPlan ? /Ver lista/ : /Ver plano/);
+    }
+    const legacy = await renderPage({...state, selectedArea: "unassigned"});
+    assert.match(legacy, /Mesa Histórica/);
+    assert.doesNotMatch(legacy, /Mesa Central|Mesa Taburetes/);
+    const empty = await renderPage({...state, selectedArea: "10"});
+    assert.match(empty, /Esta área aún no tiene mesas/);
+    assert.match(empty, /<strong>0 mesas<\/strong><span>Capacidad total 0 personas<\/span>/);
+    assert.doesNotMatch(empty, /Ver plano/);
+    const services = await renderPage({...state, isRestaurant: false});
+    assert.doesNotMatch(services, /Todo el piso|Capacidad total/);
+});
+
+test("a refresh retains an available area and recovers when the active selection stops applying", async () => {
+    let response;
+    const {vm} = environment(async () => response);
+    vm.selectedArea = "8";
+    response = success({areas: [area(8, "Bar")], stations: [table({service_floor_area_id: 8}), table({id: 9})]});
+    await vm.getBoard({silent: true});
+    assert.equal(vm.selectedArea, "8"); assert.deepEqual(vm.visibleStations.map(station => station.id), [7]);
+
+    response = {bool: false, code: 500};
+    await vm.getBoard({silent: true});
+    assert.equal(vm.selectedArea, "8"); assert.deepEqual(vm.areas.map(area => area.id), [8]);
+
+    response = success({areas: [area(8, "Bar", {status: "inactive"}), area(9, "Otro piso", {service_floor_id: 99}), area(10, "Juegos")]});
+    await vm.getBoard({silent: true});
+    assert.equal(vm.selectedArea, ""); assert.deepEqual(vm.areas.map(area => area.id), [10]);
+    assert.equal(vm.visibleStations, vm.stations);
+
+    vm.selectedArea = "unassigned";
+    response = success({areas: [area(10, "Juegos")], stations: [table({service_floor_area_id: 10})]});
+    await vm.getBoard({silent: true});
+    assert.equal(vm.selectedArea, ""); assert.equal(vm.visibleStations, vm.stations);
+});
+
+test("the table drawing distinguishes materials and shapes while capacity remains exact", async () => {
+    const visual = readFileSync(new URL("../../resources/js/System/Components/RestaurantTableVisual.vue", import.meta.url), "utf8");
+    const {descriptor, errors} = parse(visual);
+    assert.deepEqual(errors, []);
+    const render = new Function("Vue", compile(descriptor.template.content, {mode: "function", prefixIdentifiers: true}).code)(Vue);
+    const TableVisual = {...new Function(descriptor.script.content.replace("export default", "return"))(), render};
+    const visualFor = (station) => renderToString(Vue.createSSRApp({render: () => Vue.h(TableVisual, {table: station})}));
+    const wood = await visualFor(table({capacity: 6, material: "wood", shape: "rectangle"}));
+    const glass = await visualFor(table({capacity: 2, material: "glass", shape: "round", color: "#abc1c4"}));
+    const plastic = await visualFor(table({capacity: 18, material: "plastic", shape: "square", color: "#d9c7ab"}));
+    const legacy = await visualFor(table({material: null, color: "#2899e5"}));
+
+    assert.match(wood, /data-material="wood" data-shape="rectangle"/);
+    assert.match(wood, /fg-restaurant-table-visual__grain/);
+    assert.equal((wood.match(/class="fg-restaurant-table-visual__seat"/g) || []).length, 6);
+    assert.match(glass, /data-material="glass" data-shape="round"/);
+    assert.match(glass, /--fg-restaurant-table-color:#abc1c4/);
+    assert.match(plastic, /data-material="plastic" data-shape="square"/);
+    assert.equal((plastic.match(/class="fg-restaurant-table-visual__seat"/g) || []).length, 12);
+    assert.match(legacy, /data-material="solid"/);
+    assert.match(legacy, /--fg-restaurant-table-color:#2899e5/);
+    assert.equal(restaurantCapacityLabel(18), "18 personas");
+    assert.equal(restaurantCapacityLabel(1), "1 persona");
+});
+
 test("an open table form keeps its entered customer and item while physical fields change", async () => {
-    const {vm} = environment(); vm.sessionForm = {...vm.sessionForm, station: table({name: "Anterior"}), customer: {id: 31}, item: {id: 12}, quantity: 3};
+    const {vm} = environment(); vm.sessionForm = {...vm.sessionForm, station: table({name: "Anterior", material: "glass"}), customer: {id: 31}, item: {id: 12}, quantity: 3};
     const original = vm.sessionForm; await vm.getBoard({silent: true});
     assert.equal(vm.sessionForm, original); assert.equal(vm.sessionForm.station.name, "Mesa nueva"); assert.equal(vm.sessionForm.customer.id, 31); assert.equal(vm.sessionForm.item.id, 12); assert.equal(vm.sessionForm.quantity, 3); assert.equal(vm.sessionStationUnavailable, false);
+    assert.equal(vm.sessionForm.station.material, "wood");
 });
 
 test("a detail read started before a board refresh cannot restore an old physical table label", async () => {
@@ -377,6 +469,34 @@ test("return hints select only an available branch and let the scoped board reso
     await services.vm.initParams();
     assert.equal(services.vm.selectedBranch.id, 9);
     assert.equal(services.vm.selectedFloor, null);
+});
+
+test("a sale return restores its area's selection only when confirmed on the requested branch and floor", async () => {
+    const config = {actions: {...allowedActions}, branches: [{id: 1, name: "Primera"}, {id: 9, name: "Autorizada"}], users: [], sessionStatuses: []};
+    const floors = [{id: 2, name: "Piso"}, {id: 3, name: "Respaldo"}];
+    const cases = [
+        ["branch_id=9&service_floor_id=2&service_floor_area_id=8", 2, area(8, "Bar"), "8"],
+        ["branch_id=999&service_floor_id=2&service_floor_area_id=8", 2, area(8, "Bar"), ""],
+        ["branch_id=9&service_floor_id=bad&service_floor_area_id=8", 2, area(8, "Bar"), ""],
+        ["branch_id=9&service_floor_id=2&service_floor_area_id=1.3", 2, area(8, "Bar"), ""],
+        ["branch_id=9&service_floor_id=2&service_floor_area_id=8", 2, area(8, "Bar", {status: "inactive"}), ""],
+        ["branch_id=9&service_floor_id=2&service_floor_area_id=8", 3, area(8, "Bar de otro piso", {service_floor_id: 3}), ""]
+    ];
+    for(const [query, selectedFloorId, returnedArea, expectedArea] of cases) {
+        const board = success({floors, selected_floor_id: selectedFloorId, areas: [returnedArea]});
+        const reads = [], env = environment(async ({route, data}) => {
+            if(route !== "/board") return {bool: true, data: {bool: true, config}};
+            reads.push(data);
+            return board;
+        });
+        env.vm.selectedFloor = null;
+        env.window.location.search = `?${query}`;
+        await env.vm.initParams();
+        await env.vm.getBoard();
+        assert.equal(env.vm.selectedArea, expectedArea, query);
+        assert.equal(env.vm.selectedFloor.id, selectedFloorId);
+        assert.deepEqual(Object.keys(reads[0]), ["branch_id", "service_floor_id"]);
+    }
 });
 
 test("canceling an attention requires a trimmed reason and never sends whitespace or unauthorized actions", async () => {

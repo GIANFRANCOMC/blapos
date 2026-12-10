@@ -20,6 +20,7 @@ final class SystemFormLimits {
         "min" => "min",
         "max" => "max",
         "between" => "between",
+        "decimal" => "decimal",
         "after" => "after",
         "afterOrEqual" => "after_or_equal",
     ];

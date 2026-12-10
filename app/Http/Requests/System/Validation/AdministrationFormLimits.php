@@ -4,18 +4,23 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\System\Validation;
 
+use App\Models\System\Organizations\{Branch};
+
 final class AdministrationFormLimits {
+
+    public const RESTAURANT_AREA_STATUSES = ["active", "inactive"];
 
     public const FORMS = [
         "branches" => [
-            "internal_code" => ["maxLength" => 50, "required" => true],
-            "name" => ["maxLength" => 50, "required" => true],
+            "internal_code" => ["maxLength" => 50, "required" => true, "messages" => ["required" => "Ingresa el código interno de la sucursal."]],
+            "name" => ["maxLength" => 50, "required" => true, "messages" => ["required" => "Ingresa el nombre de la sucursal."]],
             "address" => ["maxLength" => 100],
             "reference" => ["maxLength" => 100],
             "telephone" => ["maxLength" => 15],
-            "email" => ["maxLength" => 100],
-            "capacity" => ["type" => 'integer', "min" => 0],
-            "map_url" => ["maxLength" => 500],
+            "email" => ["maxLength" => 100, "format" => "email"],
+            "capacity" => ["type" => "integer", "min" => 0, "max" => 2_147_483_647],
+            "map_url" => ["maxLength" => 500, "format" => "url"],
+            "status" => ["allowedValues" => Branch::STATUSES, "required" => true, "messages" => ["required" => "Selecciona el estado de la sucursal."]],
         ],
         "branchCashRegisters" => [
             "code" => ["maxLength" => 30],
@@ -28,14 +33,24 @@ final class AdministrationFormLimits {
             "sort_order" => ["type" => 'integer', "min" => 1, "max" => 999],
             "description" => ["maxLength" => 500],
         ],
+        "branchRestaurantAreas" => [
+            "service_floor_id" => ["type" => "integer", "min" => 1, "required" => true, "messages" => ["required" => "Selecciona el piso del área."]],
+            "code" => ["maxLength" => 50, "required" => true, "messages" => ["required" => "Ingresa el código del área."]],
+            "name" => ["maxLength" => 150, "required" => true, "messages" => ["required" => "Ingresa el nombre del área."]],
+            "sort_order" => ["type" => "integer", "min" => 1, "max" => 999],
+            "description" => ["maxLength" => 500],
+            "status" => ["allowedValues" => self::RESTAURANT_AREA_STATUSES],
+        ],
         "branchRestaurantTables" => [
             "service_floor_id" => ["type" => 'integer', "min" => 1],
+            "service_floor_area_id" => ["type" => "integer", "min" => 1],
             "code" => ["maxLength" => 50, "required" => true],
             "name" => ["maxLength" => 150, "required" => true],
             "station_type" => ["maxLength" => 30, "required" => true],
             "capacity" => ["type" => 'integer', "min" => 1, "max" => 999, "required" => true],
             "position_x" => ["type" => 'number', "min" => 0, "max" => 100],
             "position_y" => ["type" => 'number', "min" => 0, "max" => 100],
+            "material" => ["maxLength" => 20],
             "description" => ["maxLength" => 500],
         ],
         "roles" => [

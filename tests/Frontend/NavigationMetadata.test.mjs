@@ -13,11 +13,12 @@ test("descripciones de mundos e iconos de grupos provienen del catálogo de nave
     assert.match(migration, /Schema::create\("menu_groups"[\s\S]*?\$table->string\("dom_icon", 255\)->default\(""\)/);
     const worlds = seeder.match(/"sections" => \[([\s\S]*?)\n            \],/)?.[1]?.split("\n").filter(line => line.includes('"menu_category_id" =>')) ?? [];
     const groups = seeder.match(/"groups" => \[([\s\S]*?)\n            \],/)?.[1]?.split("\n").filter(line => line.includes('"section_id" =>')) ?? [];
-    assert.equal(worlds.length, 8);
+    assert.equal(worlds.length, 7);
     assert.ok(worlds.every(line => !line.includes('"slug" => "sc_cash"') && !line.includes('"dom_id" => "menu-parent-cash"')));
     assert.ok(worlds.some(line => line.includes('"dom_label" => "Operaciones y clientes"')));
     assert.ok(worlds.some(line => line.includes('"dom_label" => "Equipo y activos"')));
-    assert.ok(worlds.some(line => line.includes('"dom_label" => "Analítica"')));
+    assert.ok(worlds.every(line => !line.includes('"dom_id" => "menu-parent-analytics"')));
+    assert.ok(groups.some(line => line.includes('"section_id" => 7') && line.includes('"label" => "Analítica"')));
     assert.ok(worlds.some(line => line.includes('"dom_id" => "menu-parent-inventory"') && line.includes('"dom_label" => "Inventario y catálogo"')));
     assert.ok(worlds.every(line => !line.includes('"dom_id" => "menu-parent-items"')));
     assert.ok(worlds.every(line => /"description" => "[^"]+"/.test(line)));

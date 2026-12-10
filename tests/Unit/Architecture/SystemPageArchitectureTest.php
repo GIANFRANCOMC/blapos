@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Architecture;
 
-use App\Http\Controllers\System\Essentials\AccountController;
+use App\Http\Controllers\System\Essentials\WorkspaceController;
 use Illuminate\Foundation\Vite;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\HtmlString;
@@ -30,16 +30,16 @@ final class SystemPageArchitectureTest extends TestCase {
 
     }
 
-    public function test_account_mounts_its_entry_with_the_named_data_endpoint(): void {
+    public function test_workspace_mounts_its_entry_with_the_named_data_endpoint(): void {
 
-        $entry = "resources/js/System/Pages/Essentials/account/main.js";
+        $entry = "resources/js/System/Pages/Essentials/workspace/main.js";
         $this->isolatePageLayout($entry);
 
-        $page = app(AccountController::class)->index();
+        $page = app(WorkspaceController::class)->index();
         $this->assertSame("system.page", $page->name());
         $html = $page->render();
 
-        $this->assertStringContainsString('<div id="app" data-endpoint="'.route("account.data").'"></div>', $html);
+        $this->assertStringContainsString('<div id="app" data-endpoint="'.route("home.data").'"></div>', $html);
         $this->assertStringContainsString('<script type="module" src="/'.$entry.'"></script>', $html);
         $this->assertStringNotContainsString("window[", $html);
 

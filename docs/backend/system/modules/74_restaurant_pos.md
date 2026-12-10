@@ -4,12 +4,15 @@
 
 Atiende las mesas configuradas en Sucursales y administra pedidos y tiempos antes del cobro. La atención operativa no reemplaza la venta: al cobrar se genera una venta normal con comprobante, tributos, pagos, caja e inventario.
 
-Se accede desde **Operaciones y clientes → Punto de venta → POS restaurante**, junto a POS venta y antes de Servicios y asistencias. Conserva el ID105, `restaurant_pos.index`, la URL y los permisos vigentes. El [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php) define el grupo y su orden al instalar el tenant. Favoritos, buscador y selección del mundo utilizan las mismas identidades.
+Se accede desde **Operaciones y clientes → PUNTOS DE VENTA → POS restaurante**, entre POS venta y Gestión de cajas. Conserva el ID105, `restaurant_pos.index`, la URL y los permisos vigentes. El [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php) define el grupo y su orden al instalar el tenant. Mis favoritos, el buscador y la selección del mundo utilizan las mismas identidades.
+
+POS restaurante abre con el panel de submódulos colapsado para dar espacio al plano de mesas. Para abrirlo, usa el botón superior del riel en escritorio y tablet o el de la barra superior en móvil. [Navegación en puntos de venta](../../../frontend/patrones/TENANT_NAVIGATION.md#espacio-de-trabajo-de-los-puntos-de-venta).
 
 ## Estructura
 
-- `service_floors`: pisos o zonas por sucursal, con nombre, código, orden y color de fondo del plano.
-- `service_stations`: mesas o estaciones con capacidad, posición porcentual, color, forma y tipo.
+- `service_floors`: pisos por sucursal, con nombre, código, orden y color de fondo del plano.
+- `service_floor_areas`: áreas opcionales de un piso, con nombre, código, orden y estado.
+- `service_stations`: mesas o estaciones con capacidad, posición porcentual, color, material, forma y tipo.
 - `service_sessions`: atención activa, cola, cita, responsable, cliente y vínculo final con la venta.
 - `service_session_items`: productos, servicios o membresías agregadas a la atención.
 - `service_session_events`: línea de tiempo visible con actor, estado anterior, estado nuevo y metadatos.
@@ -20,7 +23,7 @@ Se accede desde **Operaciones y clientes → Punto de venta → POS restaurante*
 - Una mesa solo puede tener una atención pendiente o en curso.
 - Un piso y sus mesas siempre pertenecen a la misma sucursal, empresa y alcance operativo del usuario.
 - Las coordenadas se guardan como porcentajes para conservar el plano entre resoluciones.
-- El editor físico de **Sucursales → Pisos y mesas** permite modificar nombre, código, orden, fondo, color, forma y disposición de mesas. El POS consulta el plano y conserva únicamente las acciones de atención.
+- El editor físico de **Sucursales → Pisos y mesas** permite definir las áreas y asignarles mesas con capacidad, forma, material y color propios. El POS consulta el plano y ofrece las acciones de atención.
 - La disponibilidad de mesa se deriva de sesiones abiertas; no se duplica como estado manual.
 - KDS aplica la transición secuencial `pending -> preparing -> ready -> delivered`.
 - Cada cambio KDS guarda fechas (`preparation_started_at`, `ready_at`, `delivered_at`) y evento de trazabilidad.
@@ -30,12 +33,13 @@ Se accede desde **Operaciones y clientes → Punto de venta → POS restaurante*
 ## UX Implementada
 
 - Plano de consulta por piso en el POS, con la configuración y el arrastre de mesas dentro de Sucursales.
+- La vista previa del editor y el plano comparten la ilustración SVG de la mesa. La superficie representa el acabado Liso, Madera, Vidrio o Plástico. El dibujo muestra hasta doce sillas para facilitar la lectura del plano. La etiqueta indica siempre la capacidad real.
 - Panel lateral de atención con KDS por detalle, timeline visible, responsable, pausa, reanudación y cancelación.
 - Controles, estados y plano de mesas integrados al sistema visual FG.
 
 ## Configuración física en Sucursales
 
-El alta y la edición de pisos y mesas se realizan exclusivamente en `/branches/{branchId}/restaurant-layout`. Las seis rutas se documentan en [Sucursales](17_branches.md#pisos-y-mesas-del-restaurante). Requieren `branches:view` junto al permiso propio del módulo105: `view`, `create` o `update` para consultar, `create` para agregar y `update` para editar o mover en el plano. No se crean grants ni cambia el acceso operativo del restaurante; un perfil que sólo configura no recibe un enlace al POS que no puede consultar. La caché de navegación usa `company_sections:v10`; el catálogo de permisos conserva el módulo105 para delegación.
+El alta y la edición de pisos, áreas y mesas se realizan en `/branches/{branchId}/restaurant-layout`. La consulta requiere `branches:view` junto a `view`, `create` o `update` del módulo105. Crear requiere `create` del módulo105 y editar requiere `update`, además de `branches:view`. Un perfil que sólo configura conserva sus acciones de configuración. [Rutas y permisos de Sucursales](17_branches.md#pisos-y-mesas-del-restaurante).
 
 La sucursal del path es inmutable. Piso y mesa deben pertenecer exactamente a ella y a la base tenant activa; no se acepta contexto alternativo en el cuerpo. Un piso inactivo no admite mesas nuevas y una sucursal inactiva no admite configuración. Las descripciones se pueden borrar enviando `null`; omitirlas conserva su valor.
 
@@ -45,13 +49,27 @@ Se conservan `service_operations.board`, `.floors` y `.stations` de lectura, la 
 
 El editor consulta datos físicos mínimos bajo demanda: no descarga clientes, detalles de atención ni pagos. La configuración física no se cachea; el board vuelve a consultar los registros y la siguiente carga refleja los cambios. Las capacidades de Sucursales se proyectan para el actor fuera de `BranchConfigService`. No se usa `Cache::flush()` ni se invalidan datos de otros tenants.
 
+En la demo de Sede Principal se guardó una mesa rectangular de vidrio, color beige y capacidad de seis personas. El plano de Sucursales y el POS mostraron la misma ilustración y capacidad en escritorio y móvil a 390 px. El editor móvil reflejó al instante el cambio de vidrio a plástico. Al salir del editor se conservó el material guardado. Se retiró la mesa de prueba y se verificaron los registros originales de pisos y mesas.
+
+En una segunda comprobación de la demo se crearon tres mesas en escritorio y se guardaron cambios de capacidad desde móvil. Tras volver a abrir Sucursales y POS restaurante, a 1600 y 390 px coincidieron el material, la forma, el color y las capacidades finales: madera redonda en marrón nogal para cinco personas, vidrio rectangular en azul vidrio para ocho y plástico cuadrado en beige arena para tres. En móvil se verificaron el plano y la lista del POS. Se retiraron las tres mesas temporales y se comprobaron las dos mesas y el piso originales contra su estado inicial.
+
 La [validación funcional del traslado](17_branches.md#validación-funcional-del-traslado) pasó 73 casos únicos / 8842 aserciones, incluidos dos casos privados entre tenants (254 aserciones) sobre CRUD, permisos, estados, trazabilidad, ausencia de escrituras operativas y apertura obsoleta sobre un piso inactivo. Las mediciones de escala siguen pendientes; esta selección no es toda la suite Feature.
 
 La [revisión visual del traslado a Sucursales](../../../frontend/calidad/BRANCH_RESTAURANT_LAYOUT_REVIEW.md) comprueba que el POS conserve la consulta del plano y la entrada a Abrir mesa, sin editores físicos, con sus permisos y contexto de tenant.
 
 ## Sincronización de la configuración y atenciones abiertas
 
-Cada lectura de `service_operations.board`, `.floors`, `.stations` y `.sessions.show` consulta la configuración actual en la conexión tenant activa. El nombre, código, capacidad, forma, color y posición de una mesa ocupada pueden cambiar desde Sucursales sin modificar su atención, sus pedidos, preparación, eventos, saldos ni permisos. El detalle de la atención vuelve a resolver su relación `station`; no conserva una copia física histórica de la mesa como fuente de presentación.
+`service_operations.board` incluye `data.areas` con las áreas activas del piso seleccionado y `service_floor_area_id` en cada mesa. Cuando el piso tiene áreas activas, el selector **Área** permite consultar **Todo el piso**, un área concreta o **Sin área** si hay mesas pendientes de asignar. El plano, la lista y los totales de mesas y plazas reflejan el filtro. Las plazas representan la capacidad configurada. Al actualizar el board, se conserva el área mientras pertenezca al piso visible y siga activa. El enlace **Volver a POS restaurante** del cobro puede recuperar la sucursal, el piso y el área si siguen disponibles.
+
+En la demo de Sede Principal se crearon las áreas de prueba Salón, Bar y Juegos. Sucursales guardó cinco plazas en Salón, tres en Bar y conservó las dos mesas originales sin área. En escritorio (1590 px) y móvil (390 px), el POS mostró la capacidad y las mesas correctas al filtrar, así como el estado vacío de Juegos. En móvil, renombrar Bar desde Sucursales se reflejó en el POS, el filtro se conservó al alternar entre lista y plano y la mesa filtrada abrió su formulario de atención. Se retiraron las dos mesas y las tres áreas de prueba. Las huellas de las mesas, el piso y las atenciones originales coincidieron antes y después.
+
+En una verificación posterior, **Sucursal QA Pisos 1210** quedó con dos pisos y cuatro mesas. El Piso 1 mostró Salón (4) y Bar (6), con 10 plazas en total. El Piso 2 mostró Juegos (3) y Terraza (8), con 11 plazas en total. En escritorio (1590 px) y móvil emulado (390 px), cambiar de piso restableció **Todo el piso** antes de elegir un área y cada filtro mostró sus mesas y plazas. Se registró un solo cobro de S/ 2.00 en cada dispositivo. **Volver a POS restaurante** abrió al primer clic Piso 2 → Terraza en escritorio y Piso 1 → Bar en móvil, con la mesa nuevamente disponible.
+
+Los comprobantes de prueba BV2-00000001 y BV2-00000002 se anularon y se registraron los dos reembolsos en **Caja QA Pisos 1210**. El turno quedó cerrado con efectivo esperado, contado y diferencia de S/ 0.00. Se conservó la configuración de la sucursal de QA para reproducir la prueba. La verificación de huellas confirmó que las mesas, atenciones, ventas, caja y existencias originales conservaron su contenido.
+
+Pasaron los seis casos de backend con 654 aserciones en `BranchRestaurantLayoutTest` y `RestaurantLayoutSynchronizationTest`. Cubren validaciones, permisos, aislamiento entre sucursales y tenants, cambios en el plano y conservación de las atenciones. También pasaron las 190 pruebas frontend dirigidas y la compilación de producción. La suite frontend general pasó 1111 de 1112 pruebas. La comprobación de paginación en el conteo de inventario de caja sigue pendiente. [Prueba de paginación](../../../../tests/Frontend/ListResultCount.test.mjs#L191).
+
+Cada lectura de `service_operations.board`, `.floors`, `.stations` y `.sessions.show` consulta la configuración actual en la conexión tenant activa. El nombre, código, capacidad, forma, material, color y posición de una mesa ocupada pueden cambiar desde Sucursales. La atención conserva sus pedidos, preparación, eventos, saldos y permisos. El detalle vuelve a resolver la relación `station` para mostrar los datos actuales.
 
 Si el piso seleccionado deja de estar activo, `board` selecciona el primer piso activo de la misma sucursal autorizada, respetando el orden configurado. Un ID obsoleto o ajeno no se consulta fuera de esa lista. Si no quedan pisos activos, devuelve selección nula y mesas vacías. La inactivación de un piso ocupado y los cambios de piso/tipo/estado de una mesa ocupada continúan bloqueados.
 
@@ -70,6 +88,10 @@ Abrir mesa y agregar pedidos crean la atención y sus detalles, sin descontar ex
 El cobro utiliza `sales.store` con `source_channel=pos` y el permiso independiente32:operate. La venta, pagos, movimientos de caja, salida de inventario, correlativo y finalización de la atención se confirman en la misma transacción. `complete` comprueba que la sucursal de la venta, obtenida desde su serie, coincida con la de la atención antes de vincularlas. Un actor autorizado en varias sucursales tampoco puede mezclar esos contextos. La atención cerrada o pausada impide completar el cobro y revierte incluso los efectos generados antes de esa comprobación.
 
 El turno de caja autorizado se lee con `lockForUpdate()` y permanece bloqueado hasta confirmar o revertir la venta, utilizando el mismo registro que bloquea el cierre de turno. No cambia la regla vigente del ledger: cada método de pago genera su movimiento; en un cobro mixto se conservan los importes por método y el saldo global incluye todas las líneas. No se redefine ese agregado como efectivo físico.
+
+Después de confirmar el cobro, el POS espera a que se cierre el diálogo antes de mostrar la confirmación en línea y enfocar **Volver a POS restaurante**. El regreso recupera la sucursal, el piso y el área cuando siguen disponibles. El ticket queda bloqueado desde la respuesta exitosa del servidor.
+
+El 10 de diciembre de 2026 se verificó el regreso al primer clic en la demo de Sede Principal, en escritorio y móvil emulado a 390 px. Las mesas de prueba 1 y 2 quedaron disponibles, con un pago en efectivo y un movimiento de caja de S/ 2.00 por cada venta de prueba. La regresión de frontend comprueba que el enlace espera al cierre del diálogo y que la confirmación repetida produce un solo envío.
 
 Los rechazos esperados de negocio de la creación de venta (`DomainException`) devuelven422 y su mensaje operativo: caja cerrada, stock insuficiente, atención pausada/cerrada o sucursales incompatibles. Los errores inesperados conservan500 y su UUID. Los permisos se siguen comprobando por las rutas y el middleware; una interfaz antigua no obtiene nuevos grants. Los éxitos conservan el contrato HTTP200 de los helpers actuales.
 

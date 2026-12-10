@@ -3,7 +3,7 @@
         <PageSkeleton v-if="initialLoading"/>
         <div v-else class="fg-page-content">
             <main :class="['fg-home', {'fg-home--compact': !showDescriptions}]">
-                <FgPageHeader title="Favoritos" description="Elige qué accesos quieres tener a mano en la barra superior."/>
+                <FgPageHeader title="Mis favoritos" description="Elige qué accesos quieres tener a mano en la barra superior."/>
 
                 <header class="fg-home__header">
                     <div class="fg-home__filters">
@@ -126,11 +126,6 @@ import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
 
 const PAGE_CONFIG = {
-    breadcrumb: [
-        {title: "Configuración"},
-        {title: "Preferencias"},
-        {title: "Favoritos", active: true}
-    ],
     modulesAriaLabel: "Módulos disponibles",
     active: true,
     menu: {
@@ -554,11 +549,6 @@ export default {
         showDescriptions() {
 
             return this.forms.entity.createUpdate.config.show_descriptions;
-
-        },
-        breadcrumbItems() {
-
-            return this.page.breadcrumb;
 
         }
     },

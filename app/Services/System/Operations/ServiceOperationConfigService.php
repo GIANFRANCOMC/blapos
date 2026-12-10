@@ -22,7 +22,7 @@ final class ServiceOperationConfigService extends BaseConfigService {
 
     protected static function getCachePrefix(): string {
 
-        return "service_operations";
+        return "service_operations:v2";
 
     }
 
@@ -44,6 +44,8 @@ final class ServiceOperationConfigService extends BaseConfigService {
             "items" => [],
             "stationTypes" => ServiceOperationService::stationTypes(),
             "stationColors" => ServiceOperationService::stationColors(),
+            "stationColorOptions" => ServiceOperationService::stationColorOptions(),
+            "stationMaterials" => ServiceOperationService::stationMaterials(),
             "stationShapes" => ServiceOperationService::stationShapes(),
             "sessionTypes" => ServiceOperationService::sessionTypes(),
             "sessionStatuses" => ServiceOperationService::sessionStatuses(),

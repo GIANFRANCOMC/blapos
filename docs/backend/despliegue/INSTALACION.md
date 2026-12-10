@@ -113,7 +113,7 @@ Producción requiere además:
 
 ### 4.3 Instalar landlord
 
-Ejecutar:
+En una instalación desde cero o después de regenerar la base central, ejecuta este comando antes de `tenant:create`. Una vez instalada, la misma base central sirve para todos los tenants.
 
 ```bash
 php artisan platform:install
@@ -146,9 +146,13 @@ php artisan platform:admin admin@app.blapos.test
 
 ### 4.4 Crear el primer tenant
 
+`tenant:create` verifica el esquema central antes de crear la base de la empresa. Usa landlord para registrar el tenant, su subdominio y la base de datos asociada.
+
 ```bash
 php artisan tenant:create demo --commercial-name="Empresa demo" --legal-name="EMPRESA DEMO S.A.C." --document-number=20600000001 --admin-name="Administrador"  --admin-email=admin@demo.test
 ```
+
+Si aparece «El esquema landlord está incompleto», revisa que `LANDLORD_DB_DATABASE` apunte a la base central. Si está vacía, ejecuta `php artisan platform:install` y vuelve a intentar la creación del tenant.
 
 El comando solicita la contraseña de forma oculta y realiza el flujo completo:
 
@@ -272,6 +276,55 @@ php artisan up
 Para diagnosticar un error 500 al guardar en el catálogo, busca el `tenant_id` del registro de error en `tenant_databases.public_id` de landlord y comprueba el historial de migraciones en la base indicada por `database_name`. La migración inicial crea `items.image_urls`, que comparten los editores de Productos, Servicios, Planes de membresía y Recetas y platillos.
 
 Categorías y Marcas usan `categories.image_urls` y `brands.image_urls`, creadas en cada base tenant por la misma migración.
+
+### Material de las mesas en una base tenant existente
+
+La migración consolidada crea `service_stations.material` al instalar un tenant. Si la base ya registró esa migración, comprueba la columna en la base del tenant antes de desplegar el editor de mesas. Ejecuta el ajuste aditivo una sola vez si la comprobación no devuelve ninguna fila. Las mesas existentes conservan su color y aparecen con acabado liso.
+
+```sql
+SHOW COLUMNS FROM service_stations LIKE 'material';
+ALTER TABLE service_stations ADD COLUMN material VARCHAR(20) NULL AFTER color;
+```
+
+### Áreas de restaurante en una base tenant existente
+
+La migración consolidada instala `service_floor_areas` y su relación con `service_stations`. Si el tenant ya registró esa migración, selecciona la base de ese tenant y revisa si están presentes la tabla y la columna.
+
+```sql
+SHOW TABLES LIKE 'service\_floor\_areas';
+SHOW COLUMNS FROM service_stations LIKE 'service_floor_area_id';
+```
+
+Si falta la tabla, créala con el mismo motor, conjunto de caracteres y colación de las tablas del tenant. Este ejemplo usa los valores predeterminados de la base para el conjunto de caracteres y la colación.
+
+```sql
+CREATE TABLE service_floor_areas (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    service_floor_id BIGINT UNSIGNED NOT NULL,
+    code VARCHAR(50) NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    description VARCHAR(500) NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'active',
+    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by INT NULL,
+    updated_at TIMESTAMP NULL,
+    updated_by INT NULL,
+    UNIQUE KEY service_floor_areas_floor_code_unique (service_floor_id, code),
+    KEY service_floor_areas_board_index (service_floor_id, status, sort_order),
+    CONSTRAINT service_floor_areas_service_floor_id_foreign
+        FOREIGN KEY (service_floor_id) REFERENCES service_floors (id) ON DELETE RESTRICT
+) ENGINE=InnoDB;
+```
+
+Si falta la columna, agrega la relación. Las mesas existentes conservan su piso y quedan en **Sin área**.
+
+```sql
+ALTER TABLE service_stations
+    ADD COLUMN service_floor_area_id BIGINT UNSIGNED NULL AFTER service_floor_id,
+    ADD CONSTRAINT service_stations_service_floor_area_id_foreign
+        FOREIGN KEY (service_floor_area_id) REFERENCES service_floor_areas (id) ON DELETE RESTRICT;
+```
 
 ## 7. Comandos del proyecto
 

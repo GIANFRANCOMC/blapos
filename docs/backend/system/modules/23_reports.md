@@ -4,7 +4,7 @@
 
 Genera reportes y exportes de clientes, items, sucursales, ventas, usuarios y comprobantes PDF.
 
-Reportes se encuentra en **Analítica → Indicadores**, junto a Resumen del negocio.
+Reportes se encuentra en **Configuración → Analítica → Reportes**.
 
 ## Archivos
 

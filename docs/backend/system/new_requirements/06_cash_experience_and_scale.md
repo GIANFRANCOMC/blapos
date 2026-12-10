@@ -29,7 +29,7 @@ La [unitaria final](../benchmarks/2026_11_30_cash_rare_final_unit.json) pasó 91
 
 Implementada el 29 de noviembre de 2026: cinco rutas bajo `/cashRegisters` con segmentos camelCase; controladores, configuración, servicios y Vue/JS propios para Cajas, Aperturas y cierres, Movimientos, Resumen y Gastos. Retirados mountCashPage y todos los fg-operational-scope. Diseño editable actualizado en los cinco archivos Figma y composición FG aplicada. Las referencias a la primera entrega que siguen documentan su punto de partida; la arquitectura vigente se describe en [25 - Caja](../modules/25_cash_registers.md) y [Frontend](../../../frontend/modulos/caja/README.md).
 
-Gastos ahora comprueba alcance y bloqueo de sesión; rechaza la anulación de un turno cerrado. Esa separación no creó tablas, columnas ni índices; la optimización posterior de índices se detalla en la etapa 2. Los cursores históricos y la medición secuencial con millones ya se completaron. Permanecen pendientes concurrencia, inventario por lotes y reportes asíncronos.
+Gastos ahora comprueba alcance y bloqueo de sesión; rechaza la anulación de un turno cerrado. Esa separación no creó tablas, columnas ni índices; la optimización posterior de índices se detalla en la etapa 2. Los cursores históricos y la medición secuencial con millones ya se completaron. El conteo por lotes se describe en la etapa 4. Permanecen pendientes las mediciones de concurrencia y los reportes asíncronos.
 
 ## Estado y criterio de entrega
 
@@ -136,20 +136,9 @@ El token versionado está ligado al namespace tenant, actor, entidad, filtros no
 
 Registro de la etapa posterior a simplificar el esquema: se repitieron 4095 comprobaciones runtime en 74 casos, 216 páginas de servicio, 12 HTTP y 84 movimientos; cinco virtuales comprobadas en 84 filas y rollback. El runner sólo usa el modo `migration_schema`. La [regresión de permisos y alcances de las tres secciones](../benchmarks/2026_11_30_cash_migration_permissions.json) añadió 3586 comprobaciones y 322 HTTP, con rollback y recuentos restaurados. La suite unitaria pasó 91 pruebas y 168 522 aserciones. Los informes masivos anteriores conservan sus cifras y hashes históricos; aquellas mediciones de cursor y texto están completas y se publican por separado. La referencia rara original de Movimientos sin fechas completó p95 inicial 3859.193/3602.820 ms (25/100); el término común, 127.067/168.794 ms. En esa etapa no se ensayó búsqueda rara sin fechas en Gastos/Sesiones; la continuación final se registra al inicio de este documento. Carga concurrente, generalidad y coste de escritura siguen abiertos.
 
-## Etapa 4: inventario de cierre por lotes — pendiente
+## Etapa 4: inventario de cierre por lotes
 
-El contrato actual admite 500 posiciones. La previsualización informa el exceso; no trunca ni permite confirmar un cierre incompleto. Ampliar ese número no constituye una solución de escala.
-
-Diseño propuesto:
-
-- Cabecera de borrador de conteo con sesión, sucursal, responsable, estado, versión y fechas.
-- Líneas con clave única `(draft_id, warehouse_id, item_id)`, cantidad base, cantidad contada y observación. Guardar páginas de 50–100 líneas mediante upsert dentro de la transacción del lote.
-- Endpoints autenticados para iniciar/recuperar borrador, consultar líneas por cursor, guardar lote y confirmar. Cada escritura valida alcance y versión.
-- Determinar cómo tratar cambios de stock durante el conteo: congelar la operación o rechazar/reconciliar una versión obsoleta. Esa regla afecta la operación y debe quedar definida antes de implementar.
-- Confirmación final exige todas las posiciones, verifica la versión y usa `InventoryMovementService` una sola vez por diferencia. Mantener la foto histórica en `cash_session_inventory_counts`.
-- La migración y los modelos de borrador se diseñan junto con la regla de concurrencia. Son propuestas: no existen todavía tablas de borrador en esta entrega.
-
-**Aceptación:** un catálogo de gran tamaño se cuenta por páginas; se puede continuar un borrador; un reintento de lote no duplica líneas; no se corrige stock dos veces.
+El [conteo por lotes](../modules/25_cash_registers.md#conteo-de-inventario-por-lotes) conserva el borrador en el turno y permite retomar páginas de 25 posiciones. La repetición de un guardado actualiza la misma posición. Las existencias modificadas requieren revisión y el cierre comprueba la totalidad de posiciones vigentes antes de aplicar diferencias. La bitácora de conteo conserva los datos en `cash_session_inventory_counts`.
 
 ## Etapa 5: resumen con alto volumen — pendiente de medición
 

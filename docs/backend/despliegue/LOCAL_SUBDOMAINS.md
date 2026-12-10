@@ -109,4 +109,16 @@ Credenciales locales iniciales: `admin@app.blapos.test` / `Admin12345!`. Cambiar
 - `400`: el host no cumple el patrón estricto de subdominio.
 - `404`: el formato es válido, pero el subdominio no está registrado y activo.
 - `500`: revisar conexión landlord, migraciones y nombre de la base tenant.
+- Si MySQL rechaza intermitentemente al usuario `forge` con Apache de Laragon, verifica que la aplicación use el arranque vigente. Blapos desactiva el adaptador `PutenvAdapter` de Dotenv si `PHP_SAPI` es `apache2handler` y `PHP_ZTS` está activo. Así evita que la carga de `.env` dependa del entorno de proceso compartido entre peticiones. Se verificaron seis aperturas de Gestión de cajas desde Favoritos en escritorio y seis en móvil emulado, todas al primer intento. [Arranque de Laravel](../../../bootstrap/app.php) · [phpdotenv y entornos multihilo](https://github.com/vlucas/phpdotenv#putenv-and-getenv)
 - Cookie compartida: confirmar que `SESSION_DOMAIN` esté vacío y eliminar cookies antiguas del navegador.
+
+### Revisión de compatibilidad pendiente
+
+Con el ajuste vigente, Laravel sigue leyendo mediante los adaptadores de `$_SERVER` y `$_ENV`. `env()` conserva el acceso a los valores cargados desde `.env` y a las variables externas visibles en esas superglobales. Las variables agregadas únicamente por Dotenv quedan fuera de `getenv()`, que sigue disponible para los valores que expongan PHP o el proceso.
+
+- Revisar dependencias e integraciones que lean configuración directamente con `getenv()`. Probar con valores sintéticos que existan solo en `.env` y con valores proporcionados por el servidor. Para configuración de Blapos, usar `env()` en los archivos de configuración y `config()` durante la operación.
+- En `mod_php` con ZTS, repetir peticiones concurrentes a dos tenants aislados y a Platform. Usar variables sintéticas directas e interpoladas. Comprobar qué valores llegan a `$_SERVER` o `$_ENV` desde `SetEnv` y `PassEnv` con el `variables_order` efectivo, y verificar la conexión y el tenant resuelto en cada respuesta.
+- Repetir las comprobaciones en una instalación aislada con `config:clear` y después con `config:cache`. Laravel omite la lectura del archivo `.env` en las peticiones con configuración en caché. Verificar también los valores efectivos al generar la caché desde Artisan, cuyo entorno puede diferir del de Apache.
+- Ejecutar el mismo control de conexiones desde Artisan y PHP-FPM. El ajuste de Apache deja intacto el adaptador de ambos entornos. Revisar también las variables que el pool de PHP-FPM entrega a sus procesos.
+
+Una prueba sintética desde CLI reprodujo la pérdida del valor externo y confirmó la interpolación, la prioridad de `$_SERVER` y el comportamiento de `getenv()` al desactivar el adaptador. Registrar las pruebas de compatibilidad restantes por entorno con estados y nombres de variables sintéticas. Evitar registrar valores reales, credenciales o cadenas de conexión.

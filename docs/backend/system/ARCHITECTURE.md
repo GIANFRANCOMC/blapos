@@ -127,7 +127,7 @@ Los modelos no deben exponer métodos genéricos como `getAll($type, $companyId)
 
 - El layout solicita las secciones al servicio; no lee claves de caché directamente.
 - La clave es `tenant:{namespace}:company_sections:role:{roleId|all}` y su TTL es de 30 minutos.
-- La consulta selecciona los campos del sidebar, el buscador, Favoritos e Inicio.
+- La consulta selecciona los campos del sidebar, el buscador, Mis favoritos e Inicio.
 - `CompanySubSectionObserver` invalida automáticamente la empresa afectada al crear, editar o eliminar una asignación.
 - `Company` ya no contiene `getActiveSections`; la consulta pertenece al servicio que conoce su uso y caché.
 - No se utiliza un listener de autenticación para precargar el menú.

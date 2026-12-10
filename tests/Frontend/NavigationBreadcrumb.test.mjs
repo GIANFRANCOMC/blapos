@@ -97,13 +97,8 @@ for(const area of ["System", "Guest"]) {
 
 test("el contenido empieza en el encabezado sin reservar espacio para breadcrumbs", () => {
     const shared = readFileSync(new URL("../../resources/css/Shared/list-layouts.css", import.meta.url), "utf8");
-    const account = readFileSync(new URL("../../resources/css/System/Pages/Essentials/account/main.css", import.meta.url), "utf8");
-    const accountPage = readFileSync(new URL("../../resources/js/System/Pages/Essentials/account/main.vue", import.meta.url), "utf8");
     const homePage = readFileSync(new URL("../../resources/js/System/Pages/Essentials/home/main.vue", import.meta.url), "utf8");
     assert.doesNotMatch(shared, /\.fg-breadcrumb(?:\b|__)/);
-    assert.doesNotMatch(account, /\.fg-account-page__breadcrumb\b/);
-    assert.doesNotMatch(accountPage, /<Breadcrumb\b|fg-account-page__breadcrumb/);
     assert.doesNotMatch(homePage, /<Breadcrumb\b/);
-    assert.match(accountPage, /<header class="fg-page-header fg-account-page__hero"/);
-    assert.match(homePage, /<FgPageHeader title="Favoritos"/);
+    assert.match(homePage, /<FgPageHeader title="Mis favoritos"/);
 });

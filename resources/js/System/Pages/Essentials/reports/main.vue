@@ -226,7 +226,7 @@ export default {
                     page: {
                         title: "Reportes",
                         active: true,
-                        menu: {id: "menu-parent-analytics"}
+                        menu: {id: "menu-parent-configuration"}
                     }
                 }
             }

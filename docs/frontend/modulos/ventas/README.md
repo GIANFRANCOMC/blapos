@@ -1,6 +1,6 @@
 # Ventas en Figma
 
-En la aplicación, **POS venta** y **POS restaurante** están en **Operaciones y clientes → Punto de venta**, como primer grupo del primer mundo. Conservan sus pantallas, URLs y permisos. Los enlaces de Figma de esta guía documentan sus composiciones existentes; el [mapa de navegación vigente](../../patrones/00_menu_order.md) define su ubicación actual en el producto.
+En la aplicación, **POS venta** y **POS restaurante** están en **Operaciones y clientes → PUNTOS DE VENTA**, junto a **Gestión de cajas**. Conservan sus pantallas, URLs y permisos. Los enlaces de Figma de esta guía documentan sus composiciones existentes; el [mapa de navegación vigente](../../patrones/00_menu_order.md) define su ubicación actual en el producto.
 
 La carpeta [Blapos → Ventas](https://www.figma.com/files/folder/697422898) contiene un archivo editable por submódulo. Los archivos usan instancias de la [biblioteca Componentes](https://www.figma.com/design/1Iq6LBNSmds7kztfOdiDSD/Componentes?node-id=19-2). Las composiciones de venta viven en sus archivos.
 

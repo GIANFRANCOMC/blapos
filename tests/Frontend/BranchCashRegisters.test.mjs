@@ -20,7 +20,7 @@ function withRegisterLimits(action) {
 }
 
 function instance(overrides = {}) {
-    const components = Object.fromEntries(['FormModal', 'FgButton', 'FgField', 'FgSelect', 'InputText', 'SearchInput', 'RecordListSection', 'ListOrderSelect', 'RecordListStateRow', 'ResponsiveTable'].map(name => [name, {}]));
+    const components = Object.fromEntries(['FormModal', 'CopyButton', 'FgButton', 'FgField', 'FgSelect', 'InputText', 'SearchInput', 'RecordListSection', 'ListOrderSelect', 'RecordListStateRow', 'ResponsiveTable'].map(name => [name, {}]));
     const dependencies = {...components, createLatestRequest, newBranchCashRegister, Alerts: {modals() {}, toastrs() {}}, document: {activeElement: null}, beginFormValidation: async () => ({close: async () => {}, showErrors: async () => ({field: null})}), focusValidationField() {}, fetchBranchCashRegisters, saveBranchCashRegister, systemFieldAttrs: (...args) => withRegisterLimits(() => systemFieldAttrs(...args)), systemFormLimitErrors: (...args) => withRegisterLimits(() => systemFormLimitErrors(...args)), ...overrides};
     const script = parse(source).descriptor.script.content.replace(/^import .*;\s*$/gm, '').replace('export default', 'return');
     const options = new Function(...Object.keys(dependencies), script)(...Object.values(dependencies));
@@ -113,7 +113,7 @@ test('sorts the entire filtered collection without changing the register list us
 
 test('native branch actions remain separate from physical cash-register configuration permissions', () => {
     const branches = readFileSync(new URL('../../resources/js/System/Pages/Organizations/branches/main.vue', import.meta.url), 'utf8');
-    assert.match(branches, /<button v-if="branchActions\.create"[^>]*@click="openModal\(\)"/);
+    assert.match(branches, /<FgButton v-if="branchActions\.create"[^>]*@click="openModal\(\)"/);
     assert.match(branches, /<li v-if="branchActions\.update">\s*<button[^>]+@click="openModal\(record\)"/);
     assert.match(branches, /branchActions: \{create: false, update: false\}/);
     assert.match(branches, /if\(!\(this\.isDefined\(record\) \? this\.branchActions\.update : this\.branchActions\.create\)\) return/);

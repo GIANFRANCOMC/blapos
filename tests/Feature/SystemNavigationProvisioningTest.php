@@ -6,7 +6,6 @@ namespace Tests\Feature;
 
 use App\Services\System\Catalogs\Categories\{CategoryItemService};
 use App\Services\System\Database\{SystemCatalogSyncService};
-use App\Services\System\Organizations\Branches\{SerieService};
 use App\Services\System\Organizations\Companies\{CompanyProvisioningService};
 use App\Services\System\Tenancy\{TenantCompanyContext};
 use App\Services\System\Warehouses\Warehouses\{WarehouseItemService};
@@ -39,7 +38,6 @@ final class SystemNavigationProvisioningTest extends TestCase {
             "sc_purchases" => "Compras",
             "sc_inventory" => "Inventario y catálogo",
             "sc_people" => "Equipo y activos",
-            "sc_analytics" => "Analítica",
             "sc_configuration" => "Configuración",
         ], DB::table("sections")
             ->join("menu_categories", "menu_categories.id", "=", "sections.menu_category_id")
@@ -64,7 +62,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $routes = DB::table("sub_sections")->where("status", "active")->whereNotIn("dom_route", config("permissions.internal_modules", []))->orderBy("id")->pluck("dom_route");
 
         $this->actingAs($admin);
-        $this->assertCount(46, $routes);
+        $this->assertCount(45, $routes);
         foreach ($routes as $routeName) {
             $screen = $this->get(route($routeName));
             $this->assertSame(200, $screen->getStatusCode(), $routeName);
@@ -94,6 +92,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
         $this->assertSame([
             1 => "Registro de ventas",
+            2 => "PUNTOS DE VENTA",
             5 => "Registro de compras",
             7 => "Caja y gastos",
             9 => "Servicios y asistencias",
@@ -101,7 +100,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
             13 => "Oferta comercial",
             19 => "Activos y dispositivos",
         ], DB::table("menu_groups")
-            ->whereIn("id", [1, 5, 7, 8, 9, 11, 13, 19])
+            ->whereIn("id", [1, 2, 5, 7, 8, 9, 11, 13, 19])
             ->orderBy("id")
             ->pluck("name", "id")
             ->all());
@@ -113,7 +112,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertDatabaseMissing("menu_groups", ["section_id" => 1]);
 
         $this->assertSame(
-            ["Punto de venta", "Servicios y asistencias", "Caja y gastos", "Gestión de clientes"],
+            ["PUNTOS DE VENTA", "Servicios y asistencias", "Caja y gastos", "Gestión de clientes"],
             DB::table("menu_groups")
                 ->where("section_id", 2)
                 ->orderBy("order")
@@ -125,9 +124,9 @@ final class SystemNavigationProvisioningTest extends TestCase {
             [
                 "sales.pos",
                 "restaurant_pos.index",
+                "cash_registers.index",
                 "service_sessions.index",
                 "tracking_attendances.index",
-                "cash_registers.index",
                 "misc_expenses.index",
                 "cash_movements.index",
                 "cash_summary.index",
@@ -169,7 +168,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
             ->where("status", "active")
             ->count());
 
-        $this->assertSame(49, $catalogCount);
+        $this->assertSame(48, $catalogCount);
         $this->assertSame($catalogCount, $companyCount);
         $this->assertSame($catalogCount, $adminCount);
 
@@ -423,56 +422,6 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
     }
 
-    public function test_series_gaps_are_detected_across_multiple_series(): void {
-
-        $series = DB::table("series")->orderBy("id")->limit(2)->get();
-        $customerId = (int) DB::table("customers")->value("id");
-        $sellerId = (int) DB::table("users")->value("id");
-        $currencyId = (int) DB::table("currencies")->value("id");
-
-        foreach([[1, 3], [7, 8]] as $index => $numbers) {
-
-            foreach($numbers as $number) {
-
-                $saleId = (int) DB::table("sales_header")->insertGetId([
-                    "serie_id" => $series[$index]->id,
-                    "sequential" => $number,
-                    "holder_id" => $customerId,
-                    "seller_id" => $sellerId,
-                    "currency_id" => $currencyId,
-                    "issue_date" => now()->toDateString(),
-                    "total" => 1,
-                ]);
-
-                DB::table("series_correlative_movements")->insert([
-                    "serie_id" => $series[$index]->id,
-                    "sale_header_id" => $saleId,
-                    "sequential" => $number,
-                    "action" => "issued",
-                    "source" => "sale",
-                ]);
-
-            }
-
-        }
-
-        $this->assertSame([
-            [
-                "serie_id" => $series[0]->id,
-                "serie" => $series[0]->code.$series[0]->number,
-                "first" => 1,
-                "last" => 3,
-                "missing" => [2],
-            ],
-        ], SerieService::detectGaps());
-
-        $this->assertSame(
-            [],
-            SerieService::detectGaps((int) $series[1]->branch_id + 1000)
-        );
-
-    }
-
     public function test_catalog_sync_preserves_existing_choices_and_inserts_missing_role_permissions(): void {
 
         $subSectionId = (int) DB::table("sub_sections")
@@ -538,19 +487,50 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
         DB::table("sub_sections")->where("id", 11)->update(["dom_route" => "workspace.index"]);
         DB::table("sub_sections")->where("id", 10)->update(["dom_route" => "home.index"]);
+        DB::table("sub_sections")->insert([
+            "id" => 12,
+            "section_id" => 7,
+            "menu_group_id" => 23,
+            "slug" => "sc_account",
+            "name" => "account",
+            "dom_route" => "account.index",
+            "is_enabled_by_default" => true,
+            "status" => "active",
+        ]);
         DB::table("sections")->insert([
             ["id" => 4, "slug" => "sc_customers", "name" => "customers"],
             ["id" => 12, "slug" => "sc_equipment", "name" => "equipment"],
+        ]);
+        DB::table("menu_groups")->where("id", 2)->update(["name" => "Punto de venta"]);
+        DB::table("menu_groups")->where("id", 23)->update(["name" => "Cuenta y empresa"]);
+        DB::table("sub_sections")->where("id", 100)->update(["menu_group_id" => 7, "order" => 1]);
+        DB::table("companies_sub_sections")->where("sub_section_id", 100)->update([
+            "status" => "inactive",
+            "sub_section_order" => NavigationOrder::item(3, 1),
         ]);
         DB::table("menu_groups")->where("id", 11)->update(["section_id" => 4]);
         DB::table("menu_groups")->where("id", 19)->update(["section_id" => 12]);
         DB::table("menu_groups")->insert([
             ["id" => 12, "section_id" => 4, "slug" => "memberships", "name" => "Membresías"],
+            ["id" => 20, "section_id" => 7, "slug" => "organization", "name" => "Empresa y sedes"],
             ["id" => 31, "section_id" => 2, "slug" => "customer_attendance", "name" => "Asistencia de clientes"],
+            ["id" => 26, "section_id" => 6, "slug" => "warehouse_logistics", "name" => "Traslados y guías"],
+            ["id" => 27, "section_id" => 6, "slug" => "inventory_movements", "name" => "Movimientos y costos"],
         ]);
         DB::table("sub_sections")->whereIn("id", [40, 41])->update(["section_id" => 4]);
+        DB::table("sub_sections")->whereIn("id", [57, 107])->update(["menu_group_id" => 26]);
+        DB::table("sub_sections")->whereIn("id", [56, 58])->update(["menu_group_id" => 27]);
         DB::table("sub_sections")->where("id", 42)->update(["section_id" => 4, "menu_group_id" => 12]);
         DB::table("sub_sections")->where("id", 43)->update(["menu_group_id" => 31]);
+        DB::table("sub_sections")->where("id", 60)->update(["menu_group_id" => 20]);
+        DB::table("sub_sections")->where("id", 70)->update(["menu_group_id" => 23, "order" => 2]);
+        DB::table("companies_sub_sections")->where("sub_section_id", 60)->update([
+            "status" => "inactive",
+            "sub_section_order" => NavigationOrder::item(2, 3),
+        ]);
+        DB::table("companies_sub_sections")->where("sub_section_id", 70)->update([
+            "sub_section_order" => NavigationOrder::item(2, 2),
+        ]);
         DB::table("sub_sections")->insert([
             "section_id" => 2,
             "menu_group_id" => 31,
@@ -576,9 +556,36 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertDatabaseHas("sub_sections", ["id" => 10, "dom_route" => "favorites.index"]);
         $this->assertDatabaseHas("sections", ["id" => 4, "status" => "inactive"]);
         $this->assertDatabaseHas("sections", ["id" => 12, "status" => "inactive"]);
-        $this->assertSame(8, DB::table("sections")->where("status", "active")->count());
+        $this->assertSame(7, DB::table("sections")->where("status", "active")->count());
         $this->assertDatabaseHas("menu_groups", ["id" => 12, "status" => "inactive"]);
+        $this->assertDatabaseHas("menu_groups", ["id" => 20, "status" => "inactive"]);
+        $this->assertDatabaseHas("menu_groups", ["id" => 23, "name" => "Mi cuenta", "order" => 2]);
+        $this->assertSame([10], DB::table("sub_sections")
+            ->where("menu_group_id", 23)->where("status", "active")->orderBy("order")->pluck("id")->all());
+        $this->assertSame([70, 60, 72, 73], DB::table("sub_sections")
+            ->where("menu_group_id", 21)->where("status", "active")->orderBy("order")->pluck("id")->all());
+        $this->assertDatabaseHas("sub_sections", [
+            "id" => 12, "slug" => "sc_account", "status" => "inactive", "is_enabled_by_default" => false,
+        ]);
+        $this->assertDatabaseHas("companies_sub_sections", [
+            "company_id" => 1, "sub_section_id" => 60, "status" => "inactive", "sub_section_order" => NavigationOrder::item(4, 2),
+        ]);
+        $this->assertDatabaseHas("companies_sub_sections", [
+            "company_id" => 1, "sub_section_id" => 70, "status" => "active", "sub_section_order" => NavigationOrder::item(4, 1),
+        ]);
         $this->assertDatabaseHas("menu_groups", ["id" => 31, "status" => "active"]);
+        $this->assertDatabaseHas("menu_groups", ["id" => 26, "status" => "inactive"]);
+        $this->assertDatabaseHas("menu_groups", ["id" => 27, "status" => "inactive"]);
+        $this->assertDatabaseHas("menu_groups", ["id" => 2, "name" => "PUNTOS DE VENTA", "order" => 1]);
+        $this->assertDatabaseHas("sub_sections", ["id" => 100, "section_id" => 2, "menu_group_id" => 2, "order" => 3, "dom_route" => "cash_registers.index"]);
+        $this->assertDatabaseHas("companies_sub_sections", [
+            "company_id" => 1,
+            "sub_section_id" => 100,
+            "status" => "inactive",
+            "sub_section_order" => NavigationOrder::item(1, 3),
+        ]);
+        $this->assertSame([54, 57, 107, 56, 58], DB::table("sub_sections")
+            ->where("menu_group_id", 15)->orderBy("order")->pluck("id")->all());
         $this->assertDatabaseHas("sub_sections", ["id" => 40, "section_id" => 2, "menu_group_id" => 11, "dom_route" => "customers.index"]);
         $this->assertDatabaseHas("sub_sections", ["id" => 42, "section_id" => 2, "menu_group_id" => 11, "order" => 1]);
         $this->assertSame(["tracking_subscriptions.index", "book_complaints.index", "customers.index"], DB::table("sub_sections")
@@ -634,15 +641,22 @@ final class SystemNavigationProvisioningTest extends TestCase {
             ->assertSee('<a href="'.route("customers.index").'" id="menu-parent-operations"', false)
             ->assertDontSee('data-navigation-panel="2"', false)
             ->assertDontSee('href="'.route("tracking_subscriptions.index").'"', false)
-            ->assertDontSee('id="menu-parent-analytics"', false)
+            ->assertDontSee('id="menu-parent-configuration"', false)
             ->assertDontSee("Rendimiento comercial")
             ->assertDontSee("Rotación y reposición");
 
         $this->getJson(route("tracking_subscriptions.index"))->assertForbidden();
-        $this->get(route("home.index"))
+        $home = $this->get(route("home.index"))
             ->assertOk()
-            ->assertSee('data-navigation-section-id=""', false)
-            ->assertDontSee('id="menu-parent-workspace"', false);
+            ->assertSee('data-navigation-world="Operaciones y clientes"', false)
+            ->assertDontSee('id="menu-parent-workspace"', false)
+            ->assertDontSee('href="'.route("tracking_subscriptions.index").'"', false);
+
+        $document = new \DOMDocument("1.0", "UTF-8");
+        $document->loadHTML('<?xml encoding="UTF-8">'.$home->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $links = $xpath->query('//*[@id="fg-navigation-context" and not(@inert)]//*[@data-navigation-panel="2" and not(@hidden)]//a');
+        $this->assertSame([route("customers.index")], array_map(fn($link) => $link->getAttribute("href"), iterator_to_array($links)));
 
     }
 
@@ -999,6 +1013,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertDatabaseHas("sections", ["id" => 6, "slug" => "sc_inventory", "dom_label" => "Inventario y catálogo"]);
         $this->assertDatabaseMissing("sections", ["slug" => "sc_items"]);
         $this->assertDatabaseMissing("menu_groups", ["id" => 16]);
+        $this->assertDatabaseHas("menu_groups", ["id" => 15, "section_id" => 6, "name" => "Gestión de inventario", "order" => 1]);
 
         $routes = DB::table("companies_sub_sections as company_modules")
             ->join("sub_sections as modules", "modules.id", "=", "company_modules.sub_section_id")
@@ -1010,9 +1025,13 @@ final class SystemNavigationProvisioningTest extends TestCase {
             ->get(["groups.name as group_name", "modules.dom_route"]);
 
         $this->assertSame([
-            "Existencias" => ["stocks_management.stock.index"],
-            "Traslados y guías" => ["stocks_management.transfers.index", "stocks_management.guides.index"],
-            "Movimientos y costos" => ["stocks_management.kardex.index", "stocks_management.valued.index"],
+            "Gestión de inventario" => [
+                "stocks_management.stock.index",
+                "stocks_management.transfers.index",
+                "stocks_management.guides.index",
+                "stocks_management.kardex.index",
+                "stocks_management.valued.index",
+            ],
             "Oferta comercial" => ["recipes.index", "products.index", "services.index", "subscriptions.index"],
             "Clasificación" => ["categories.index", "brands.index"],
         ], $routes->groupBy("group_name")->map(fn($group) => $group->pluck("dom_route")->all())->all());
@@ -1048,7 +1067,8 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $response->assertSee('<span class="fg-user__avatar"', false);
         $response->assertSee('href="'.route("home.index").'"', false);
         $response->assertDontSee('data-navigation-panel="1"', false);
-        $response->assertSee('data-navigation-panel="8"', false);
+        $response->assertSee('data-navigation-panel="7"', false);
+        $response->assertDontSee('data-navigation-panel="8"', false);
         $response->assertDontSee('data-search-label="Inicio"', false);
         $response->assertDontSee("br-navigation__brand", false);
         $response->assertDontSee("Volver a Inicio", false);
@@ -1064,34 +1084,59 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $response->assertDontSee("id=\"menu-parent-cash\"", false);
         $response->assertSee("id=\"menu-parent-operations\"", false);
         $response->assertDontSee("id=\"brNavigationPreview\"", false);
-        $response->assertSee('data-navigation-world="Analítica"', false);
+        $response->assertSee('data-navigation-world="Configuración"', false);
+        $response->assertSee('data-navigation-group="Analítica"', false);
         $response->assertDontSee("br-menu-category__full", false);
         $response->assertDontSee('id="menu-items-brands"', false);
         $response->assertSee('class="fa-solid fa-gear" aria-hidden="true"', false);
         $response->assertSee('href="'.route("analytics.commercial_performance.index").'"', false);
         $response->assertSee('href="'.route("analytics.stock_turnover_replenishment.index").'"', false);
-        $response->assertSee('data-search-label="Rendimiento comercial"', false);
+        $response->assertSee('data-search-label="Rendimiento comercial" data-search-world="Configuración" data-search-group="Analítica"', false);
         $response->assertSee('data-search-label="Rotación y reposición"', false);
 
         $document = new \DOMDocument("1.0", "UTF-8");
         $document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new \DOMXPath($document);
-        $rows = $xpath->query('//*[@data-navigation-panel="8"]//li');
+        $analyticsGroup = '//*[@data-navigation-panel="7"]//section[@aria-label="Analítica"]';
+        $rows = $xpath->query($analyticsGroup.'//li');
         $this->assertSame([
             "Resumen del negocio",
             "Rendimiento comercial",
             "Rotación y reposición",
             "Reportes",
         ], array_map(fn($row) => preg_replace('/\s+/u', ' ', trim($row->textContent)), iterator_to_array($rows)));
-        $this->assertSame(4, $xpath->query('//*[@data-navigation-panel="8"]//a')->length);
+        $this->assertSame(4, $xpath->query($analyticsGroup.'//a')->length);
+
+        $operations = '//*[@data-navigation-panel="2"]';
+        $groups = $xpath->query($operations.'//section[@aria-label]');
+        $this->assertSame(
+            ["PUNTOS DE VENTA", "Servicios y asistencias", "Gestión de clientes"],
+            array_map(fn($group) => $group->getAttribute("aria-label"), iterator_to_array($groups))
+        );
+        $posLinks = $xpath->query($operations.'//section[@aria-label="PUNTOS DE VENTA"]//a');
+        $this->assertSame(
+            ["menu-sales-pos", "menu-restaurant-pos", "menu-cash-registers"],
+            array_map(fn($link) => $link->getAttribute("id"), iterator_to_array($posLinks))
+        );
+
+        $links = $xpath->query('//*[@data-navigation-panel="6"]//section[@aria-label="Gestión de inventario"]//a');
+        $this->assertSame([
+            "menu-inventory-stock",
+            "menu-inventory-transfers",
+            "menu-inventory-guides",
+            "menu-inventory-kardex",
+            "menu-inventory-valued",
+        ], array_map(fn($link) => $link->getAttribute("id"), iterator_to_array($links)));
 
     }
 
-    public function test_analytics_links_directly_when_only_one_page_is_enabled(): void {
+    public function test_configuration_links_directly_for_a_role_with_only_the_business_overview(): void {
 
-        DB::table("companies_sub_sections")->whereIn("sub_section_id", [80, 110, 111])->update(["status" => "inactive"]);
+        $role = DB::table("roles")->insertGetId(["slug" => "analytics-only", "name" => "Solo resumen", "is_full_access" => false, "status" => "active"]);
+        DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => 20, "actions" => json_encode(["view"]), "status" => "active"]);
         $user = \App\Models\System\Organizations\User::query()->where("email", "admin@example.test")->firstOrFail();
-        $this->actingAs($user);
+        $user->update(["role_id" => $role]);
+        $this->actingAs($user->fresh());
 
         $this->withoutMiddleware([
             \App\Http\Middleware\ResolveTenant::class,
@@ -1101,11 +1146,91 @@ final class SystemNavigationProvisioningTest extends TestCase {
             \App\Http\Middleware\EnsureOperationalScope::class,
         ])->get(route("dashboard.index"))
             ->assertOk()
-            ->assertDontSee('data-navigation-panel="8"', false)
-            ->assertSee('<a href="'.route("dashboard.index").'" id="menu-parent-analytics"', false)
+            ->assertDontSee('data-navigation-panel="7"', false)
+            ->assertSee('<a href="'.route("dashboard.index").'" id="menu-parent-configuration"', false)
+            ->assertDontSee('id="menu-parent-analytics"', false)
             ->assertDontSee("Rotación y reposición")
             ->assertDontSee("Rendimiento comercial")
+            ->assertDontSee('href="'.route("roles.index").'"', false)
             ->assertDontSee('href="'.route("reports.index").'"', false);
+
+        $home = $this->get(route("home.index"))
+            ->assertOk()
+            ->assertSee('data-navigation-world="Configuración"', false)
+            ->assertSee('data-search-label="Resumen del negocio"', false)
+            ->assertDontSee('data-navigation-panel="2"', false);
+
+        $document = new \DOMDocument("1.0", "UTF-8");
+        $document->loadHTML('<?xml encoding="UTF-8">'.$home->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $links = $xpath->query('//*[@id="fg-navigation-context" and not(@inert)]//*[@data-navigation-panel="7" and not(@hidden)]//a');
+        $this->assertSame([route("dashboard.index")], array_map(fn($link) => $link->getAttribute("href"), iterator_to_array($links)));
+        $this->assertSame(1, $xpath->query('//button[@data-fg-menu-toggle="desktop" and @aria-expanded="true" and not(@disabled)]')->length);
+        $this->assertSame(1, $xpath->query('//button[@data-fg-menu-toggle="mobile" and @aria-expanded="false" and not(@disabled)]')->length);
+
+        DB::table("user_preferences")->updateOrInsert(
+            ["user_id" => $user->id, "slug" => "config_companies_sub_sections"],
+            ["status" => "active", "value" => json_encode(["sub_sections" => [["sub_section_id" => 20, "visible_in_menu" => false]]], JSON_THROW_ON_ERROR)]
+        );
+
+        $home = $this->get(route("home.index"))
+            ->assertOk()
+            ->assertSee('data-navigation-section-id=""', false)
+            ->assertDontSee('data-search-label="Resumen del negocio"', false);
+
+        $document->loadHTML('<?xml encoding="UTF-8">'.$home->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $this->assertSame(1, $xpath->query('//*[@id="fg-navigation-context" and @inert and @aria-hidden="true"]')->length);
+        $this->assertSame(2, $xpath->query('//button[@data-fg-menu-toggle and @aria-expanded="false" and @disabled]')->length);
+
+    }
+
+    public function test_home_uses_company_order_to_open_the_first_visible_enabled_world(): void {
+
+        $roleId = DB::table("roles")->insertGetId(["slug" => "home-world-order", "name" => "Orden de Inicio", "is_full_access" => false, "status" => "active"]);
+        $moduleIds = DB::table("sub_sections")
+            ->whereIn("dom_route", ["home.index", "customers.index", "suppliers.index", "dashboard.index", "products.index"])
+            ->pluck("id", "dom_route");
+
+        foreach($moduleIds as $moduleId) {
+            DB::table("role_sub_sections")->insert(["role_id" => $roleId, "sub_section_id" => $moduleId, "actions" => json_encode(["view"]), "status" => "active"]);
+        }
+
+        foreach([2 => 101, 9 => 102, 7 => 103, 6 => 104] as $sectionId => $order) {
+            DB::table("companies_sub_sections")
+                ->where("company_id", 1)
+                ->whereIn("sub_section_id", DB::table("sub_sections")->where("section_id", $sectionId)->select("id"))
+                ->update(["section_order" => $order]);
+        }
+        DB::table("companies_sub_sections")->where("company_id", 1)->where("sub_section_id", $moduleIds["suppliers.index"])->update(["status" => "inactive"]);
+
+        $user = \App\Models\System\Organizations\User::query()->where("email", "admin@example.test")->firstOrFail();
+        $user->update(["role_id" => $roleId]);
+        DB::table("user_preferences")->updateOrInsert(
+            ["user_id" => $user->id, "slug" => "config_companies_sub_sections"],
+            ["status" => "active", "value" => json_encode(["sub_sections" => [["sub_section_id" => $moduleIds["customers.index"], "visible_in_menu" => false]]], JSON_THROW_ON_ERROR)]
+        );
+        $this->actingAs($user->fresh());
+
+        $home = $this->withoutMiddleware([
+            \App\Http\Middleware\ResolveTenant::class,
+            \App\Http\Middleware\TrustHosts::class,
+            \App\Http\Middleware\EnsureTenantSession::class,
+            \App\Http\Middleware\EnsureAuthenticatedSession::class,
+            \App\Http\Middleware\EnsureOperationalScope::class,
+        ])->get(route("home.index"))
+            ->assertOk()
+            ->assertSee('data-navigation-world="Configuración"', false)
+            ->assertSee('id="menu-parent-inventory"', false)
+            ->assertDontSee('id="menu-parent-operations"', false)
+            ->assertDontSee('id="menu-parent-purchases"', false);
+
+        $document = new \DOMDocument("1.0", "UTF-8");
+        $document->loadHTML('<?xml encoding="UTF-8">'.$home->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $selected = $xpath->query('//*[@id="fg-navigation-context" and not(@inert)]//*[@data-navigation-panel and not(@hidden)]');
+        $this->assertSame(1, $selected->length);
+        $this->assertSame("7", $selected->item(0)->getAttribute("data-navigation-panel"));
 
     }
 
@@ -1125,11 +1250,13 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
     }
 
-    public function test_start_world_is_direct_and_analytics_has_its_own_group(): void {
+    public function test_start_world_is_direct_and_configuration_groups_analytics_pages(): void {
 
         $this->assertDatabaseHas("sections", ["id" => 1, "has_sub_menu" => false]);
         $this->assertSame(["home.index"], DB::table("sub_sections")->where("section_id", 1)->pluck("dom_route")->all());
         $this->assertDatabaseHas("sub_sections", ["id" => 11, "section_id" => 1, "menu_group_id" => null]);
+        $this->assertDatabaseMissing("sections", ["id" => 8]);
+        $this->assertDatabaseHas("menu_groups", ["id" => 24, "section_id" => 7, "name" => "Analítica", "order" => 1]);
         $this->assertSame(
             [
                 "dashboard.index" => "Resumen del negocio",
@@ -1137,10 +1264,38 @@ final class SystemNavigationProvisioningTest extends TestCase {
                 "analytics.stock_turnover_replenishment.index" => "Rotación y reposición",
                 "reports.index" => "Reportes",
             ],
-            DB::table("sub_sections")->where("section_id", 8)->where("status", "active")
+            DB::table("sub_sections")->where("section_id", 7)->where("menu_group_id", 24)->where("status", "active")
                 ->orderBy("order")->pluck("dom_label", "dom_route")->all()
         );
 
+    }
+
+    public function test_layout_moves_analytics_and_preserves_existing_preferences_and_access(): void {
+        $ids = [20, 110, 111, 80];
+        $admin = \App\Models\System\Organizations\User::query()->where("email", "admin@example.test")->sole();
+        DB::table("sections")->insert([
+            "id" => 8, "menu_category_id" => 3, "slug" => "sc_analytics", "name" => "analytics", "order" => 3,
+            "dom_label" => "Analítica", "dom_id" => "menu-parent-analytics", "has_sub_menu" => true, "status" => "active",
+        ]);
+        DB::table("menu_groups")->where("id", 24)->update(["section_id" => 8, "name" => "Indicadores"]);
+        DB::table("sub_sections")->whereIn("id", $ids)->update(["section_id" => 8]);
+        DB::table("companies_sub_sections")->whereIn("sub_section_id", $ids)->update(["section_order" => 303]);
+        DB::table("companies_sub_sections")->where("sub_section_id", 111)->update(["status" => "inactive"]);
+        $preferenceKey = ["user_id" => $admin->id, "slug" => "config_companies_sub_sections"];
+        $visitKey = ["user_id" => $admin->id, "sub_section_id" => 110];
+        DB::table("user_preferences")->updateOrInsert($preferenceKey, ["status" => "active", "value" => json_encode(["sub_sections" => [["sub_section_id" => 110, "is_favorite" => true]]])]);
+        DB::table("user_navigation_metrics")->updateOrInsert($visitKey, ["visit_count" => 9]);
+        $preferences = DB::table("user_preferences")->where($preferenceKey);
+        $visits = DB::table("user_navigation_metrics")->where($visitKey);
+        $grants = DB::table("role_sub_sections")->whereIn("sub_section_id", $ids)->orderBy("id");
+        $expected = [$preferences->first(), $visits->first(), $grants->get()->all()];
+
+        app(SystemCatalogSyncService::class)->applyLayout(SystemNavigationSeeder::layout());
+
+        $this->assertDatabaseHas("sections", ["id" => 8, "status" => "inactive"]);
+        $this->assertSame($ids, DB::table("sub_sections")->where("section_id", 7)->where("menu_group_id", 24)->orderBy("order")->pluck("id")->all());
+        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 111, "section_order" => 401, "sub_section_order" => 1003, "status" => "inactive"]);
+        $this->assertEquals($expected, [$preferences->first(), $visits->first(), $grants->get()->all()]);
     }
 
     public function test_workspace_pages_keep_their_own_panel_when_the_logo_links_home(): void {
@@ -1168,7 +1323,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $xpath = new \DOMXPath($document);
         $this->assertSame(1, $xpath->query('//header[@id="layout-navbar"]//a[@class="fg-topbar__brand" and @href="'.route("home.index").'" and @aria-current="page"]')->length);
         $this->assertSame(1, $xpath->query('//nav[@id="brNavigationWorlds"]//button[@id="menu-parent-workspace" and @aria-label="Espacio de trabajo"]')->length);
-        $links = $xpath->query('//*[@data-navigation-panel="1"]//a');
+        $links = $xpath->query('//*[@data-navigation-panel="1" and not(@hidden)]//a');
         $this->assertSame([route("assets.index")], array_map(fn($link) => $link->getAttribute("href"), iterator_to_array($links)));
         $this->assertSame("false", $links->item(0)->getAttribute("aria-current"));
 
@@ -1182,7 +1337,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
         $this->assertSame(
             ["Resumen del negocio", "Rendimiento comercial", "Rotación y reposición", "Reportes"],
-            DB::table("sub_sections")->where("section_id", 8)->where("menu_group_id", 24)
+            DB::table("sub_sections")->where("section_id", 7)->where("menu_group_id", 24)
                 ->orderBy("order")->pluck("dom_label")->all()
         );
         foreach(["companies_sub_sections", "role_sub_sections"] as $table) {
@@ -1309,7 +1464,11 @@ final class SystemNavigationProvisioningTest extends TestCase {
             ->pluck("name")
             ->all();
 
-        $this->assertSame(["Preferencias", "Empresa y sedes", "Configuración del negocio"], $groups);
+        $this->assertSame(["Analítica", "Mi cuenta", "Configuración del negocio"], $groups);
+        $this->assertDatabaseMissing("menu_groups", ["id" => 20]);
+        $this->assertDatabaseMissing("sub_sections", ["id" => 12]);
+        $this->assertSame(["favorites.index"], DB::table("sub_sections")
+            ->where("section_id", 7)->where("menu_group_id", 23)->orderBy("order")->pluck("dom_route")->all());
         $this->assertDatabaseMissing("menu_groups", ["id" => 22]);
         $this->assertDatabaseMissing("menu_groups", ["id" => 32]);
         $this->assertSame(
@@ -1320,7 +1479,10 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
         $routesByWorld = [
             7 => [
-                "account.index",
+                "dashboard.index",
+                "analytics.commercial_performance.index",
+                "analytics.stock_turnover_replenishment.index",
+                "reports.index",
                 "favorites.index",
                 "companies.index",
                 "branches.index",
@@ -1356,16 +1518,16 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn("companies", "business_industry_id"));
         $this->assertFalse(Route::has("business_profile.index"));
         $modules = DB::table("sub_sections")->where("menu_group_id", 21)->orderBy("order")->get();
-        $this->assertSame([72, 73], $modules->pluck("id")->all());
-        $this->assertSame(["roles.index", "master_data.index"], $modules->pluck("dom_route")->all());
-        $this->assertSame([1, 2], $modules->pluck("order")->all());
-        $this->assertSame([7, 7], $modules->pluck("section_id")->all());
+        $this->assertSame([70, 60, 72, 73], $modules->pluck("id")->all());
+        $this->assertSame(["companies.index", "branches.index", "roles.index", "master_data.index"], $modules->pluck("dom_route")->all());
+        $this->assertSame([1, 2, 3, 4], $modules->pluck("order")->all());
+        $this->assertSame([7, 7, 7, 7], $modules->pluck("section_id")->all());
 
         foreach($modules as $module) {
             $this->assertDatabaseHas("companies_sub_sections", [
                 "company_id" => 1,
                 "sub_section_id" => $module->id,
-                "sub_section_order" => \App\Support\System\NavigationOrder::item(4, $module->order),
+                "sub_section_order" => NavigationOrder::item(4, $module->order),
             ]);
         }
 
@@ -1374,17 +1536,20 @@ final class SystemNavigationProvisioningTest extends TestCase {
             "section_id" => 7,
             "menu_group_id" => 23,
             "dom_route" => "favorites.index",
+            "dom_label" => "Mis favoritos",
+            "order" => 1,
             "is_enabled_by_default" => true,
         ]);
         $this->assertDatabaseHas("companies_sub_sections", [
             "company_id" => 1,
             "sub_section_id" => 10,
             "status" => "active",
+            "sub_section_order" => NavigationOrder::item(2, 1),
         ]);
 
     }
 
-    public function test_account_page_uses_configuration_and_preferences_navigation(): void {
+    public function test_my_favorites_keeps_its_route_in_the_my_account_menu_group(): void {
 
         Auth::login(\App\Models\System\Organizations\User::query()
             ->where("email", "admin@example.test")
@@ -1396,19 +1561,12 @@ final class SystemNavigationProvisioningTest extends TestCase {
             \App\Http\Middleware\EnsureTenantSession::class,
             \App\Http\Middleware\EnsureAuthenticatedSession::class,
             \App\Http\Middleware\EnsureOperationalScope::class,
-        ])->get(route("account.index"))
+        ])->get(route("favorites.index"))
             ->assertOk()
-            ->assertSee('id="app" data-endpoint="'.route("account.data").'"', false)
             ->assertSee('data-navigation-world="Configuración"', false)
-            ->assertSee('data-navigation-group="Preferencias"', false);
-
-        $this->getJson(route("account.index"))
-            ->assertOk()
-            ->assertSee('id="app" data-endpoint="'.route("account.data").'"', false);
-
-        $this->getJson(route("account.data"))
-            ->assertOk()
-            ->assertJsonStructure(["account" => ["email"], "company" => ["name"]]);
+            ->assertSee('data-navigation-group="Mi cuenta"', false)
+            ->assertSee("Mis favoritos")
+            ->assertDontSee("menu-account");
 
     }
 

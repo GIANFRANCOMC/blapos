@@ -4,30 +4,24 @@ declare(strict_types=1);
 
 namespace App\Services\System\Organizations\Branches;
 
-use App\Services\System\Pagination\{SystemListPagination};
-
-use App\Helpers\System\{TranslationHelper, Utilities};
+use App\Helpers\System\{Utilities};
 use App\Models\System\Assets\{AssetAssignment};
 use App\Models\System\Organizations\{Branch};
 use App\Services\System\Base\{CompanyReferenceDataService};
-use App\Services\System\Organizations\Branches\{SerieService};
+use App\Services\System\Pagination\{SystemListCursorPaginator, SystemListPagination};
 use App\Services\System\Tenancy\{TenantCompanyContext};
 use App\Services\System\Warehouses\Warehouses\{WarehouseService};
 use Exception;
 use Illuminate\Contracts\Pagination\{LengthAwarePaginator};
 use Illuminate\Database\Eloquent\{Builder};
 use Illuminate\Support\Facades\{DB};
+use Illuminate\Validation\{ValidationException};
 
 /**
  * Service class for managing module operations
  * Handles business logic for creating and updating records
  */
 class BranchService {
-
-    /**
-     * Translation namespace for module
-     */
-    private const TRANSLATION_NAMESPACE = "System.Organizations.branch";
 
     /**
      * Allowed fields for record creation and update
@@ -57,18 +51,6 @@ class BranchService {
     ];
 
     /**
-     * Get translation with fallback
-     *
-     * @param  string  $key Translation key
-     * @param  array  $replace Replacements
-     */
-    private static function trans(string $key, array $replace = []): string {
-
-        return TranslationHelper::getWithFallback(self::TRANSLATION_NAMESPACE, $key, $replace);
-
-    }
-
-    /**
      * Prepare data for creation
      *
      * @param  array  $data Input data
@@ -78,7 +60,7 @@ class BranchService {
 
         $branchData = [
             "company_id" => app(TenantCompanyContext::class)->id(),
-            "status" => $data["status"] ?? "active",
+            "status" => $data["status"] ?? Branch::STATUS_ACTIVE,
             "created_at" => now(),
             "created_by" => $userId,
         ];
@@ -94,34 +76,6 @@ class BranchService {
         }
 
         return $branchData;
-
-    }
-
-    /**
-     * Prepare data for update (only changed fields)
-     *
-     * @param  Branch  $branch Record instance
-     * @param  array  $data Input data
-     */
-    private static function prepareBranchDataForUpdate(Branch $branch, array $data): array {
-
-        $updateData = [];
-
-        foreach(self::ALLOWED_FIELDS as $field) {
-
-            if(isset($data[$field])) {
-
-                if($data[$field] !== $branch->$field) {
-
-                    $updateData[$field] = $data[$field];
-
-                }
-
-            }
-
-        }
-
-        return $updateData;
 
     }
 
@@ -165,80 +119,54 @@ class BranchService {
     /**
      * Update an existing record
      *
-     * @param  Branch  $branch Record instance to update
+     * @param  int  $branchId Record to update
      * @param  array  $data Input data
      * @param  int  $userId User updating the record
-     * @return Branch Updated record instance
+     * @return Branch|null Updated record, if accessible
      */
-    public static function update(Branch $branch, array $data, int $userId): Branch {
+    public static function update(int $branchId, array $data, int $userId): ?Branch {
 
-        DB::transaction(function() use ($branch, $data, $userId) {
+        return DB::transaction(function() use ($branchId, $data, $userId) {
 
-            // Prepare update data with only changed fields
-            $updateData = self::prepareBranchDataForUpdate($branch, $data);
+            $branch = self::queryForActor($userId)->lockForUpdate()->find($branchId);
+            if($branch === null) return null;
 
-            $nameChanged = isset($updateData["name"]);
-
-            if(($updateData["status"] ?? null) === "inactive"
+            $branch->fill(array_intersect_key($data, array_flip(self::ALLOWED_FIELDS)));
+            if($branch->isDirty("status") && $branch->status === Branch::STATUS_INACTIVE
                 && AssetAssignment::query()
                     ->where("branch_id", $branch->id)
                     ->whereIn("status", ["active", "maintenance"])
                     ->exists()) {
 
-                throw new Exception("No se puede inactivar la sucursal mientras tenga activos asignados a colaboradores.");
+                throw ValidationException::withMessages([
+                    "status" => ["Reasigna los activos de esta sucursal antes de inactivarla."],
+                ]);
 
             }
 
-            // Only update if there are changes
-
-            if(!empty($updateData)) {
-
-                $updateData["updated_at"] = now();
-                $updateData["updated_by"] = $userId;
-                $branch->update($updateData);
-
-                // Update related warehouses names if branch name changed
-
+            if($branch->isDirty()) {
+                $nameChanged = $branch->isDirty("name");
+                $branch->updated_by = $userId;
+                $branch->save();
                 if($nameChanged) {
-
                     WarehouseService::updateNamesForBranch($branch->fresh(["warehousesAll"]), $userId);
-
                 }
-
             }
+
+            return $branch->fresh();
 
         });
 
-        return $branch->fresh();
-
     }
 
-    /**
-     * Find record by ID and company ID
-     *
-     * @param  int  $id Record
-     * @param  array|null  $statuses Filter by statuses (e.g. ["active"], ["active", "inactive"])
-     * @param  array  $relations Relations to eager load
-     */
-    public static function findByIdInTenant(int $id, ?array $statuses = ["active"], array $relations = ["series.documentType", "warehouses"]): ?Branch {
+    private static function queryForActor(?int $userId): Builder {
+        $allowed = $userId === null ? null : CompanyReferenceDataService::forUser($userId)->allowedBranchIds();
 
-        $query = Branch::query()
-            ->where("id", $id);
+        return Branch::query()->when($allowed !== null, fn(Builder $query) => $query->whereIn("id", $allowed));
+    }
 
-        if($statuses !== null && !empty($statuses)) {
-
-            $query->whereIn("status", $statuses);
-
-        }
-
-        if($relations !== null && !empty($relations)) {
-
-            $query->with($relations);
-
-        }
-
-        return $query->first();
-
+    public static function requireAccessibleBranch(int $branchId, int $userId): void {
+        self::queryForActor($userId)->findOrFail($branchId, ["id"]);
     }
 
     /**
@@ -247,14 +175,13 @@ class BranchService {
      * @param  array  $filters Filter parameters (filter_by, word)
      * @param  int  $perPage Items per page
      */
-    public static function getPaginatedList(array $filters = [], int $perPage = 15, ?int $userId = null): LengthAwarePaginator|\Illuminate\Contracts\Pagination\CursorPaginator {
+    public static function getPaginatedList(array $filters = [], int $perPage = 15, ?int $userId = null): LengthAwarePaginator|SystemListCursorPaginator {
 
-        $query = Branch::query()
+        $query = self::queryForActor($userId)
             ->with(["series.documentType", "warehouses"]);
-        $allowed = $userId === null ? null : CompanyReferenceDataService::forUser($userId)->allowedBranchIds();
-        if($allowed !== null) $query->whereIn("id", $allowed);
 
-        // Apply filters
+        $status = $filters["status"] ?? null;
+        if(in_array($status, Branch::STATUSES, true)) $query->where("status", $status);
 
         $filterBy = $filters["filter_by"] ?? null;
 

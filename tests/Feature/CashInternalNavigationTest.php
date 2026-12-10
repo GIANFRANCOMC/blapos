@@ -40,7 +40,10 @@ final class CashInternalNavigationTest extends TestCase {
         $navigation = CompanySectionService::getNavigationSections((int) $this->admin->role_id)->flatMap->subSections;
         $this->assertEqualsCanonicalizing([100, 102, 103, 109], $catalog->whereIn("id", [100, 102, 103, 109])->pluck("id")->all());
         $this->assertSame([100], $navigation->whereIn("id", [100, 102, 103, 109])->pluck("id")->all());
+        $this->assertSame([32, 105, 100], $navigation->where("menu_group_id", 2)->pluck("id")->all());
+        $this->assertFalse($navigation->contains("menu_group_id", 7));
         $this->assertDatabaseHas("menu_groups", ["id" => 7, "name" => "Caja y gastos", "section_id" => 2]);
+        $this->assertEqualsCanonicalizing([102, 103, 109], $catalog->where("menu_group_id", 7)->pluck("id")->all());
         $this->assertDatabaseMissing("menu_groups", ["id" => 8]);
         foreach([102, 103, 109] as $id) $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => $id, "status" => "active"]);
         $sections = collect(RoleConfigService::getInitParams("main", (int) $this->admin->id)->config->sections->records)->flatMap->subSections;

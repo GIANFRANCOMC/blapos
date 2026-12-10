@@ -278,6 +278,7 @@ return new class extends Migration {
         Schema::dropIfExists("service_session_items");
         Schema::dropIfExists("service_sessions");
         Schema::dropIfExists("service_stations");
+        Schema::dropIfExists("service_floor_areas");
         Schema::dropIfExists("service_floors");
 
         Schema::dropIfExists("user_attendance_corrections");
@@ -2668,10 +2669,30 @@ return new class extends Migration {
 
         });
 
+        Schema::create("service_floor_areas", function(Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger("service_floor_id");
+            $table->string("code", 50);
+            $table->string("name", 150);
+            $table->unsignedSmallInteger("sort_order")->default(1);
+            $table->string("description", 500)->nullable();
+            $table->string("status", 20)->default("active");
+
+            $table->timestamp("created_at")->useCurrent()->nullable();
+            $table->integer("created_by")->nullable();
+            $table->timestamp("updated_at")->nullable();
+            $table->integer("updated_by")->nullable();
+
+            $table->foreign("service_floor_id")->references("id")->on("service_floors")->restrictOnDelete();
+            $table->unique(["service_floor_id", "code"], "service_floor_areas_floor_code_unique");
+            $table->index(["service_floor_id", "status", "sort_order"], "service_floor_areas_board_index");
+        });
+
         Schema::create("service_stations", function(Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger("branch_id");
             $table->unsignedBigInteger("service_floor_id")->nullable();
+            $table->unsignedBigInteger("service_floor_area_id")->nullable();
             $table->string("code", 50);
             $table->string("name", 150);
             $table->string("station_type", 30)->default("table");
@@ -2679,6 +2700,7 @@ return new class extends Migration {
             $table->decimal("position_x", 6, 3)->default(10);
             $table->decimal("position_y", 6, 3)->default(15);
             $table->string("color", 20)->default("#2899e5");
+            $table->string("material", 20)->nullable();
             $table->string("shape", 20)->default("round");
             $table->string("description", 500)->nullable();
             $table->string("status", 20)->default("active");
@@ -2690,6 +2712,7 @@ return new class extends Migration {
 
             $table->foreign("branch_id")->references("id")->on("branches")->restrictOnDelete();
             $table->foreign("service_floor_id")->references("id")->on("service_floors")->restrictOnDelete();
+            $table->foreign("service_floor_area_id")->references("id")->on("service_floor_areas")->restrictOnDelete();
             $table->unique(["branch_id", "code"]);
             $table->index(["branch_id", "service_floor_id", "status"], "service_stations_board_index");
 

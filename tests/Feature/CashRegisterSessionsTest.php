@@ -78,21 +78,35 @@ final class CashRegisterSessionsTest extends TestCase {
     }
 
     public function test_history_only_directory_hides_balances_and_does_not_grant_cash_mutations(): void {
+        $session = $this->historySession($this->register, "Conteo de inventario", "open");
+        $inventory = "/cash-registers/sessions/{$session}/inventory-count";
         $this->get("/cash-registers")->assertOk();
         $params = $this->getJson("/cash-registers/init-params")->assertOk()->assertJsonPath("config.actions", ["view" => false, "history" => true, "create" => false, "operate" => false]);
-        $params->assertJsonPath("config.paymentMethods", []);
+        $params->assertJsonPath("config.paymentMethods", [])->assertJsonMissingPath("config.inventoryCountRoutes");
         $this->getJson("/cash-registers/list")->assertOk()->assertJsonMissingPath("data.0.open_session")->assertJsonMissingPath("data.0.current_amount")->assertJsonMissingPath("data.0.is_open");
         $this->getJson($this->path()."/init-params")->assertOk()->assertJsonStructure(["data" => ["paymentMethods", "statuses"]]);
         $this->postJson("/cash-registers", [])->assertMethodNotAllowed();
         $this->assertFalse(Route::has("cash_registers.store"));
         foreach(["/cash-registers/sessions/open", "/cash-registers/sessions/close"] as $path) $this->postJson($path, [])->assertForbidden();
         $this->getJson("/cash-registers/sessions/1/close-preview")->assertForbidden();
+        $this->getJson($inventory)->assertForbidden();
         $this->grant(["view"]);
         $this->getJson("/cash-registers/list")->assertOk()->assertJsonStructure(["data" => [["current_amount", "is_open", "open_session"]]]);
         $this->getJson($this->path())->assertForbidden();
         $this->getJson($this->path()."/init-params")->assertForbidden();
+        $this->getJson("/cash-registers/init-params")->assertOk()->assertJsonMissingPath("config.inventoryCountRoutes");
+        $this->getJson($inventory)->assertForbidden();
+        $this->putJson($inventory, [])->assertForbidden();
+        $this->postJson($inventory."/use-system-stock")->assertForbidden();
         $this->grant(["operate"]);
         $this->get("/cash-registers")->assertOk();
+        $template = "/cash-registers/sessions/__SESSION__/inventory-count";
+        $this->getJson("/cash-registers/init-params")->assertOk()->assertJsonPath("config.inventoryCountRoutes", [
+            "page" => $template,
+            "save" => $template,
+            "fill" => $template."/use-system-stock",
+        ]);
+        $this->getJson($inventory."?pending_only=no")->assertUnprocessable()->assertJsonValidationErrors("pending_only");
         $this->getJson("/cash-registers/list")->assertOk()->assertJsonStructure(["data" => [["is_open", "open_session"]]])->assertJsonMissingPath("data.0.current_amount");
         $this->getJson($this->path())->assertForbidden();
         foreach(["cash_sessions.index", "cash_sessions.initParams", "cash_sessions.list"] as $route) $this->assertFalse(Route::has($route));

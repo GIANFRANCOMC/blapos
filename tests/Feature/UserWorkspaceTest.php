@@ -182,9 +182,9 @@ final class UserWorkspaceTest extends TestCase {
         $this->assertSame([
             route("sales.pos"),
             route("restaurant_pos.index"),
+            route("cash_registers.index"),
             route("service_sessions.index"),
             route("tracking_attendances.index"),
-            route("cash_registers.index"),
             route("tracking_subscriptions.index"),
         ], $workspace["actions"]->pluck("url")->all());
         $this->assertTrue($workspace["actions"]->every(fn(array $item) => !array_key_exists("visit_count", $item)));
@@ -209,11 +209,11 @@ final class UserWorkspaceTest extends TestCase {
 
         $actions = $this->navigationService->getWorkspace($this->user)["actions"];
         $this->assertSame([
+            route("cash_registers.index"),
             route("restaurant_pos.index"),
             route("sales.pos"),
             route("service_sessions.index"),
             route("tracking_attendances.index"),
-            route("cash_registers.index"),
             route("tracking_subscriptions.index"),
         ], $actions->pluck("url")->all());
 
@@ -454,38 +454,52 @@ final class UserWorkspaceTest extends TestCase {
 
     }
 
-    public function test_authenticated_user_can_only_update_personal_account_fields(): void {
+    public function test_authenticated_user_cannot_edit_their_personal_data(): void {
 
         Auth::login($this->user);
-        $originalRoleId = $this->user->role_id;
-        $originalName = $this->user->name;
+        $before = $this->user->getRawOriginal();
 
-        $response = $this->withoutMiddleware([
+        $this->withoutMiddleware([
             \App\Http\Middleware\ResolveTenant::class,
             \App\Http\Middleware\TrustHosts::class,
             \App\Http\Middleware\EnsureTenantSession::class,
             \App\Http\Middleware\EnsureAuthenticatedSession::class,
             \App\Http\Middleware\EnsureOperationalScope::class,
-        ])->patch(route("account.update"), [
+        ]);
+        $changes = [
             "name" => "Administrador actualizado",
             "email" => "cuenta.actualizada@example.test",
             "phone_number" => "999888777",
             "gender" => "other",
             "birthdate" => "1990-05-12",
-            "role_id" => null,
             "status" => "blocked",
+        ];
+
+        $this->get("/account")->assertNotFound();
+        $this->getJson("/account/data")->assertNotFound();
+        $this->patchJson("/account", $changes)->assertNotFound();
+        $this->getJson(route("users.initParams"))->assertOk()
+            ->assertJsonPath("config.currentUserId", $this->user->id);
+        $this->patchJson(route("users.update", ["id" => $this->user->id]), $changes)
+            ->assertForbidden()->assertJsonPath("message", "Pide a otro usuario autorizado que actualice tus datos.");
+
+        $this->assertSame($before, $this->user->fresh()->getRawOriginal());
+
+        $other = User::query()->create([
+            "role_id" => $this->user->role_id,
+            "identity_document_type_id" => DB::table("identity_document_types")->where("code", "dni")->value("id"),
+            "document_number" => "76253419",
+            "name" => "Colaborador de prueba",
+            "email" => "colaborador@example.test",
+            "password" => "password",
+            "status" => "active",
         ]);
-
-        $response->assertRedirect(route("account.index"));
-        $response->assertSessionHas("status");
-
-        $this->user->refresh();
-
-        $this->assertSame($originalName, $this->user->name);
-        $this->assertSame("cuenta.actualizada@example.test", $this->user->email);
-        $this->assertSame("999888777", $this->user->phone_number);
-        $this->assertSame($originalRoleId, $this->user->role_id);
-        $this->assertSame("active", $this->user->status);
+        $this->patchJson(route("users.update", ["id" => $other->id]), [
+            ...$other->only(["role_id", "identity_document_type_id", "document_number", "name", "email", "status"]),
+            "phone_number" => "999123456",
+        ])->assertOk();
+        $this->assertSame("999123456", $other->fresh()->phone_number);
+        $this->assertSame($before, $this->user->fresh()->getRawOriginal());
 
     }
 

@@ -26,7 +26,19 @@
                             <thead v-if="!loading && !error && filteredRecords.length" class="fg-table-header-surface"><tr><th>Caja</th><th>Tipo</th><th>Estado</th><th>Turno</th><th v-if="actions.update" class="text-end">Acciones</th></tr></thead>
                             <tbody>
                                 <RecordListStateRow :illustration="search ? 'search' : 'finance'" v-if="loading || error || !filteredRecords.length" :column-count="actions.update ? 5 : 4" :loading="loading" :failed="Boolean(error)" loading-label="Cargando cajas…" error-title="No pudimos consultar las cajas" :error-description="error" :empty-title="search ? 'No encontramos cajas con esta búsqueda' : 'No hay cajas disponibles'" :empty-description="search ? 'Prueba con otro nombre o código.' : 'Se mostrarán las cajas de esta sucursal que permita tu perfil.'" @retry="load"/>
-                                <tr v-for="record in (!loading && !error ? filteredRecords : [])" :key="record.id"><td><span class="fg-entity-table__name">{{ record.name }}</span><small class="fg-entity-table__meta">{{ record.code || 'Sin código' }}</small></td><td>{{ record.is_main ? 'Principal' : 'Secundaria' }}</td><td><span class="fg-badge" :class="record.status === 'active' ? 'fg-status-active' : 'fg-status-inactive'">{{ record.status === 'active' ? 'Activa' : 'Inactiva' }}</span></td><td>{{ record.has_open_session ? 'Abierto' : 'Sin turno abierto' }}</td><td v-if="actions.update" class="text-end"><FgButton tone="secondary" class="fg-button--small" @click="edit(record)">Editar caja</FgButton></td></tr>
+                                <tr v-for="record in (!loading && !error ? filteredRecords : [])" :key="record.id">
+                                    <td>
+                                        <span class="fg-entity-table__name">{{ record.name }}</span>
+                                        <small class="fg-entity-table__meta fg-copy-value">
+                                            <span>{{ record.code || 'Sin código' }}</span>
+                                            <CopyButton v-if="record.code" type="button" :value="record.code" label="Código de caja" use-label-in-tooltip/>
+                                        </small>
+                                    </td>
+                                    <td>{{ record.is_main ? 'Principal' : 'Secundaria' }}</td>
+                                    <td><span class="fg-badge" :class="record.status === 'active' ? 'fg-status-active' : 'fg-status-inactive'">{{ record.status === 'active' ? 'Activa' : 'Inactiva' }}</span></td>
+                                    <td>{{ record.has_open_session ? 'Abierto' : 'Sin turno abierto' }}</td>
+                                    <td v-if="actions.update" class="text-end"><FgButton tone="secondary" class="fg-button--small" @click="edit(record)">Editar caja</FgButton></td>
+                                </tr>
                             </tbody>
                         </table></ResponsiveTable></template>
                     </RecordListSection>
@@ -39,6 +51,7 @@
 <script>
 import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
 import FormModal from '@System/Components/Generics/FormModal.vue';
+import CopyButton from '@System/Components/CopyButton.vue';
 import FgButton from '@System/Components/Figma/FgButton.vue';
 import FgField from '@System/Components/Figma/FgField.vue';
 import FgSelect from '@System/Components/Figma/FgSelect.vue';
@@ -58,7 +71,7 @@ const byName = new Intl.Collator('es-PE', {numeric: true, sensitivity: 'base'});
 const LABELS = {name: 'Nombre de la caja', code: 'Código', status: 'Estado', is_main: 'Caja principal'};
 
 export default {
-    name: 'BranchCashRegistersModal', components: {FormModal, FgButton, FgField, FgSelect, InputText, SearchInput, RecordListSection, ListOrderSelect, RecordListStateRow, ResponsiveTable},
+    name: 'BranchCashRegistersModal', components: {FormModal, CopyButton, FgButton, FgField, FgSelect, InputText, SearchInput, RecordListSection, ListOrderSelect, RecordListStateRow, ResponsiveTable},
     props: {modalId: {type: String, default: 'branchCashRegistersModal'}}, emits: ['changed'],
     data() {return {visible: false, branch: null, records: [], actions: {create: false, update: false}, loading: false, error: '', search: '', sortDirection: 'asc', editing: false, saving: false, form: newBranchCashRegister(), errors: {}, opener: null, readRequest: createLatestRequest(), writeRequest: createLatestRequest(), statuses: [{id: 'active', label: 'Activa'}, {id: 'inactive', label: 'Inactiva'}]};},
     computed: {
