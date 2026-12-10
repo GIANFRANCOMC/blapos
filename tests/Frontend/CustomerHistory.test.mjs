@@ -279,7 +279,7 @@ test("errores usan mensajes claros y no muestran SQL ni un vacío falso", async 
 });
 
 test("se retiran los puntos de montaje y componentes del apartado independiente", () => {
-    for(const file of ["resources/js/System/Pages/Customers/tracking_customers/main.vue", "resources/js/System/Pages/Customers/tracking_customers/main.js", "resources/views/System/general/Customers/tracking_customers/main.blade.php", "resources/js/System/Components/TrackingCustomers/Timeline.vue"]) assert.equal(existsSync(new URL("../../" + file, import.meta.url)), false, file);
+    for(const file of ["resources/js/System/Pages/Customers/tracking_customers/main.vue", "resources/js/System/Pages/Customers/tracking_customers/main.js", "resources/views/system/general/Customers/tracking_customers/main.blade.php", "resources/js/System/Components/TrackingCustomers/Timeline.vue"]) assert.equal(existsSync(new URL("../../" + file, import.meta.url)), false, file);
     assert.doesNotMatch(read("resources/css/System/fg/modules/customer-operations.css"), /fg-customer-tracking-/);
 });
 

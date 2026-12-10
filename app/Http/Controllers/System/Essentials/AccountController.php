@@ -17,7 +17,7 @@ final class AccountController extends BaseController {
 
     public function index(): View {
 
-        return view("System.page", [
+        return view("system.page", [
             "entry" => "resources/js/System/Pages/Essentials/account/main.js",
             "mountData" => ["endpoint" => route("account.data")],
         ]);

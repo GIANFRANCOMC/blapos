@@ -129,18 +129,18 @@ El seguimiento captura el nombre de ruta y la URL solicitada antes de ejecutar e
 
 ## Archivos principales
 
-- `resources/views/System/layouts/main.blade.php`: resolución y marcado accesible.
-- `resources/views/System/components/navbar-panel.blade.php`: estructura compartida de los tres desplegables del navbar.
+- `resources/views/system/layouts/app.blade.php`: resolución y marcado accesible.
+- `resources/views/system/components/navbar-panel.blade.php`: estructura compartida de los tres desplegables del navbar.
 - `resources/js/System/Layout/Menu.js` reúne el cambio de mundo, la búsqueda del navbar, los favoritos, el marcado de la página activa y la salida de sesión.
 - `resources/css/System/fg/navigation.css`: diseño responsive de dos niveles.
 - `app/Services/System/Organizations/Companies/CompanySectionService.php`: permisos y módulos disponibles.
 - `database/seeders/SystemNavigationSeeder.php`: catálogo de módulos, secciones y páginas.
 - `app/Services/System/Essentials/UserNavigationService.php`: contadores y accesos frecuentes.
 - `app/Http/Middleware/TrackUserNavigation.php`: registro no intrusivo de navegación.
-- `resources/js/System/Pages/Essentials/workspace/main.vue` compone Inicio desde el montaje `System.page`.
+- `resources/js/System/Pages/Essentials/workspace/main.vue` compone Inicio desde el montaje `system.page`.
 - `resources/css/System/fg/modules/workspace.css`: presentación responsive de Inicio.
 - `app/Http/Controllers/System/Essentials/AccountController.php`: edición segura de la cuenta autenticada.
-- `resources/js/System/Pages/Essentials/account/main.vue` presenta el formulario de datos personales desde `System.page`.
+- `resources/js/System/Pages/Essentials/account/main.vue` presenta el formulario de datos personales desde `system.page`.
 - `resources/css/System/fg/modules/index.css`: presentación responsive de Mi cuenta.
 
 Después de modificar estilos ejecutar:

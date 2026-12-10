@@ -2,7 +2,8 @@
     $publicTitle = trim((string) ($meta["title"] ?? $company->commercial_name));
     $publicDescription = trim((string) ($meta["description"] ?? ($company->description ?: "Conoce el catálogo, servicios y canales de atención de ".$company->commercial_name.".")));
     $publicImage = $meta["image"] ?? ($company->combinationmark ?: $company->logotype ?: $company->logomark);
-    $publicImageUrl = $publicImage ? asset("storage/".$publicImage) : asset(config("app.owner_app")->assets->img->logomark);
+    $publicImageUrl = $meta["image_url"] ?? ($publicImage ? asset("storage/".$publicImage) : asset(config("app.owner_app")->assets->img->logomark));
+    $publicIconUrl = $meta["image_url"] ?? asset($company->logomark ? 'storage/'.$company->logomark : config("app.owner_app")->assets->img->logomark);
     $publicUrl = url()->current();
 @endphp
 
@@ -26,7 +27,7 @@
 <title>{{ $publicTitle }}</title>
 
 <!-- Favicon -->
-<link rel="icon" type="image/x-icon" href="{{ $company->logomark ? asset('storage/'.$company->logomark) : asset(config("app.owner_app")->assets->img->logomark) }}"/>
+<link rel="icon" type="image/x-icon" href="{{ $publicIconUrl }}"/>
 
 <!-- Icons -->
 <link rel="stylesheet" href="{{ asset('System/assets/vendor/fonts/fontawesome.css') }}" />

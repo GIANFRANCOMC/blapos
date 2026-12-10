@@ -24,7 +24,7 @@ La relación elegida es uno a muchos:
 - Modelo: `app/Models/System/Catalogs/Brand.php`
 - Vue: `resources/js/System/Pages/Catalogs/brands/main.vue`
 - Entrada Vite: `resources/js/System/Pages/Catalogs/brands/main.js`
-- La entrada se monta desde `resources/views/System/page.blade.php`.
+- La entrada se monta desde `resources/views/system/page.blade.php`.
 - Traducciones: `resources/lang/es/System/Catalogs/brand.php`
 - Migración base: `database/migrations/2024_02_11_223124_create_init_companies_table.php`
 - Registro de menú: `database/migrations/2024_01_11_223124_create_init_masters_table.php`

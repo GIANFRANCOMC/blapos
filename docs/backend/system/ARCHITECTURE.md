@@ -24,7 +24,7 @@ Un modulo System normalmente tiene:
 - Servicio de configuracion: `*ConfigService`.
 - Request de creacion y actualizacion si modifica datos.
 - Modelo o modelos asociados.
-- Vista de montaje en `resources/views/System/page.blade.php`. El controlador elige la entrada de Vite y prepara los datos iniciales de la pantalla.
+- Vista de montaje en `resources/views/system/page.blade.php`. El controlador elige la entrada de Vite y prepara los datos iniciales de la pantalla.
 - Pagina Vue en `resources/js/System/Pages`.
 
 ### Rutas de página y datos

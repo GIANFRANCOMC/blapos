@@ -28,7 +28,6 @@ final class EnsurePlatformAuthenticated {
         }
 
         $request->attributes->set("platformUser", $user);
-        view()->share("platformUser", $user);
 
         return $next($request);
 

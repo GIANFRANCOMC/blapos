@@ -22,7 +22,7 @@ final class PlatformAuthController extends Controller {
 
         }
 
-        return view("Platform.auth.login", ["validation" => PlatformFormFields::forClient(PlatformFormFields::LOGIN)]);
+        return view("platform.auth.login", ["validation" => PlatformFormFields::forClient(PlatformFormFields::LOGIN)]);
 
     }
 

@@ -20,6 +20,8 @@
 8. Documentación en `docs/backend/guest/modules`.
 9. Documentar los cambios visuales del módulo Guest y consultar los [estándares de interfaz](../../frontend/fundamentos/ESTANDARES_UI.md).
 
+Las páginas Vue públicas se renderizan con `guest.page`. El controlador define la entrada Vite y los datos de la página. El layout público reúne la marca, los metadatos y el contexto de empresa. [Montaje de las superficies](../../frontend/desarrollo/ARQUITECTURA_FRONTEND.md#entradas-y-superficies).
+
 ## Verificación mínima
 
 - empresa inexistente o inactiva;

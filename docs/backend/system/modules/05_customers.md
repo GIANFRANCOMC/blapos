@@ -12,7 +12,7 @@ Administra los clientes de una empresa. Un cliente puede comprar, recibir membre
 - Requests: `ListCustomersRequest`, `StoreCustomerRequest`, `UpdateCustomerRequest`, `CustomerValidationDefinition`, `CustomerValidationRules`, `CustomerValidationMessages`, `RegisterCustomerFingerprintRequest`, `ImportCustomersRequest`, `StoreCustomerExportRequest`, `CustomerExportActionRequest`, `CustomerHistoryRequest`, `CustomerNotificationRequest`, `ListCustomerNotificationsRequest`, `RetryCustomerNotificationRequest`
 - Servicios: `CustomerService`, `CustomerDirectorySearch`, `CustomerConfigService`, `CustomerBirthdatePolicy`, `CustomerExportService`, `CustomerHistoryService`, `CustomerHistoryCursor`, `CustomerNotificationService`, `StreamingXlsxWriter`, `BiometricDeviceService`
 - Modelos: `Customer`, `CustomerExport`, `SubscriptionEmail`
-- El directorio usa `resources/views/System/page.blade.php` para montar `resources/js/System/Pages/Customers/customers`.
+- El directorio usa `resources/views/system/page.blade.php` para montar `resources/js/System/Pages/Customers/customers`.
 - Tablas: `customers`, `identity_document_types`, `sales_header`, `subscriptions`, `attendances`, `customer_biometric_fingerprints`, `customer_exports`, `subscription_emails`
 - Configuración de exportación: `config/customer-exports.php`
 

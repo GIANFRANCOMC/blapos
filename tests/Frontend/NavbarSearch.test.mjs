@@ -51,7 +51,7 @@ test("el módulo actual aparece primero solo cuando el buscador está vacío", (
 
 test("el navbar usa la navegación autorizada y conserva avisos y empresa", () => {
 
- const layout=readFileSync(new URL("../../resources/views/System/layouts/partials/fg-navbar.blade.php",import.meta.url),"utf8");
+ const layout=readFileSync(new URL("../../resources/views/system/layouts/partials/navbar.blade.php",import.meta.url),"utf8");
  const styles=readFileSync(new URL("../../resources/css/System/fg/navigation.css",import.meta.url),"utf8");
  const behavior=readFileSync(new URL("../../resources/js/System/Layout/Menu.js",import.meta.url),"utf8");
  assert.match(layout,/id="brNavbarSearchInput"[\s\S]*?aria-controls="brNavbarSearchPanel"/);
@@ -66,7 +66,7 @@ test("el navbar usa la navegación autorizada y conserva avisos y empresa", () =
 });
 
 test("el buscador reutiliza el campo FG y sus resultados conservan foco y ancho móvil", () => {
- const layout = readFileSync(new URL("../../resources/views/System/layouts/partials/fg-navbar.blade.php", import.meta.url), "utf8");
+ const layout = readFileSync(new URL("../../resources/views/system/layouts/partials/navbar.blade.php", import.meta.url), "utf8");
  const styles = readFileSync(new URL("../../resources/css/System/fg/navigation.css", import.meta.url), "utf8");
  const behavior = readFileSync(new URL("../../resources/js/System/Layout/Menu.js", import.meta.url), "utf8");
  assert.match(layout, /role="search"/);

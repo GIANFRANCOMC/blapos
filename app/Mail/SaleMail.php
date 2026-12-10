@@ -39,7 +39,7 @@ class SaleMail extends Mailable {
     public function content(): Content {
 
         return new Content(
-            view: "emails/saleMail",
+            view: "emails.sales.message",
             with: ["mail" => $this->mail]
         );
 

@@ -2,10 +2,11 @@
 
 ## Estructura general
 
-El proyecto usa Laravel como backend principal y monta experiencias Vue en paginas Blade. La estructura esta dividida en dos grandes ambitos:
+El proyecto usa Laravel como backend principal y monta experiencias Vue en páginas Blade. La estructura de presentación abarca tres superficies.
 
-- `System`: area interna autenticada.
-- `Guest`: area publica por empresa.
+- `System` es el área interna autenticada.
+- `Guest` es el área pública por empresa.
+- `Platform` es la administración central SaaS.
 
 Carpetas clave:
 
@@ -17,10 +18,13 @@ Carpetas clave:
 - `app/Http/Requests/System`: validaciones de formularios internos.
 - `routes/System`: rutas por modulo interno.
 - `routes/Guest`: rutas publicas por modulo.
-- `resources/views/System`: contenedores Blade internos.
-- `resources/views/Guest`: contenedores Blade publicos.
+- `resources/views/system`: plantillas Blade del área interna.
+- `resources/views/guest`: plantillas Blade del portal público.
+- `resources/views/platform`: plantillas Blade de la administración central.
 - `resources/js/System`: componentes, helpers y paginas Vue internas.
 - `resources/js/Guest`: componentes, helpers y paginas Vue publicas.
+
+Consulta la [organización y nombres de Blade](../../frontend/desarrollo/ARQUITECTURA_FRONTEND.md#organización-y-nombres-de-blade).
 
 ## Rutas
 

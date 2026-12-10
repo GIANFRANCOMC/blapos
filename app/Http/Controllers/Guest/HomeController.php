@@ -57,7 +57,8 @@ class HomeController extends Controller {
 
         $company = $request->get("company");
 
-        return view("Guest/general/home/main", [
+        return view("guest.page", [
+            "entry" => "resources/js/Guest/Pages/home/main.js",
             "company" => $company,
             "meta" => [
                 "title" => "{$company->commercial_name} | Catálogo y atención",

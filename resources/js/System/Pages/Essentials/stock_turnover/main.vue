@@ -83,7 +83,7 @@
 
 <script setup>
 import {computed, onMounted, reactive, ref, shallowRef} from "vue";
-import {labels} from "@/Shared/StockStatus.js";
+import {stockStatusLabels} from "@/Shared/StockStatus.js";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
@@ -105,6 +105,7 @@ import {inventoryBadgeTones} from "@System/Pages/Warehouses/inventory/inventoryP
 import AnalyticsPeriodFields from "../AnalyticsPeriodFields.vue";
 
 const props = defineProps({paramsUrl: {type: String, required: true}, listUrl: {type: String, required: true}});
+const labels = stockStatusLabels();
 const columns = [
     {label: "Producto", width: "28%", align: "start"},
     {label: "Sucursal / almacén", width: "18%", align: "start"},

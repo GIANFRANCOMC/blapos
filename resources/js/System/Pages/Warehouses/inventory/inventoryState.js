@@ -1132,7 +1132,7 @@ export default {
         stockStatus(record) {
             const {stock_quantity: stock, minimum_stock: minimum} = record;
             const code = StockStatus.fromLevels(stock, minimum);
-            return {label: StockStatus.labels[code], tone: inventoryBadgeTones[code]};
+            return {label: StockStatus.stockStatusLabels()[code], tone: inventoryBadgeTones[code]};
         },
         movementTypeLabel(type) {
             return MOVEMENT_TYPES.find(record => record.code === type)?.label || type;
@@ -1247,7 +1247,7 @@ export default {
             return MOVEMENT_TYPES;
         },
         stockSituations() {
-            return [ALL_STOCK_STATUSES, ...Object.entries(StockStatus.labels).map(([code, label]) => ({code, label}))];
+            return [ALL_STOCK_STATUSES, ...Object.entries(StockStatus.stockStatusLabels()).map(([code, label]) => ({code, label}))];
         },
         movementUsers() {
             return [

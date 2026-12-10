@@ -29,13 +29,13 @@ test("los layouts cargan la base FG sin otra hoja de tema ni parciales obsoletos
     assert.equal(existsSync(new URL("public/System/assets/vendor/css/core.css", root)), false);
     assert.equal(existsSync(new URL("resources/css/System/app.css", root)), false);
     for(const partial of ["up", "down"]) {
-        assert.equal(existsSync(new URL("resources/views/System/layouts/partials/" + partial + ".blade.php", root)), false);
+        assert.equal(existsSync(new URL("resources/views/system/layouts/partials/" + partial + ".blade.php", root)), false);
     }
 
     const layouts = [
-        ...files("resources/views/System/layouts"),
-        ...files("resources/views/Guest/layouts"),
-        "resources/views/Platform/layouts/app.blade.php"
+        ...files("resources/views/system/layouts"),
+        ...files("resources/views/guest/layouts"),
+        "resources/views/platform/layouts/app.blade.php"
     ];
     for(const file of layouts) {
         assert.doesNotMatch(read(file), /vendor\/css\/(?:rtl\/)?(?:core|theme-default)\.css|vendor\/css\/pages\/front-page|template-customizer|bootstrap-select\.css|css\/System\/app\.css/, file);

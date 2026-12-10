@@ -138,7 +138,7 @@ test('validation keeps its final class and width before the vendor renders witho
 test('FG owns feedback and select focus without competing global theme rules', () => {
     const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
     assert.match(read('resources/css/Shared/ui.css'), /sweetalert2\.css" layer\(fg-vendor\)/);
-    assert.doesNotMatch(read('resources/views/System/layouts/partials/fg-up.blade.php'), /sweetalert2\.css/);
+    assert.doesNotMatch(read('resources/views/system/layouts/partials/head.blade.php'), /sweetalert2\.css/);
     assert.doesNotMatch(read('resources/css/System/fg/modules/organization.css'), /\.swal2-modal\.swal2-popup \.swal2-title\s*\{/);
     assert.doesNotMatch(read('resources/css/Shared/feedback.css'), /!important/);
     const fields = read('resources/css/Shared/components.css');

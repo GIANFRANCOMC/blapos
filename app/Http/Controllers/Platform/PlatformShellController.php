@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\{Controller};
+use App\Http\Requests\Platform\{PlatformFormFields};
 use App\Models\System\Tenancy\{TenantDatabase};
 use Illuminate\Http\{Request};
 use Illuminate\View\{View};
@@ -29,10 +30,31 @@ final class PlatformShellController extends Controller {
 
         }
 
-        return view("Platform.shell", [
-            "initialTenantId" => $tenant?->public_id,
-            "initialSection" => $errors ? "httpErrors" : "tenants",
-            "initialErrorContext" => $context,
+        $user = $request->attributes->get("platformUser");
+        $initialSection = $errors ? "httpErrors" : "tenants";
+
+        return view("platform.page", [
+            "initialSection" => $initialSection,
+            "platformConfig" => [
+                "user" => ["name" => $user->name, "email" => $user->email],
+                "brandLogo" => asset("System/assets/img/utils/owner_app/logomark.png"),
+                "initialTenantId" => $tenant?->public_id,
+                "initialSection" => $initialSection,
+                "initialErrorContext" => $context,
+                "validation" => PlatformFormFields::forShell(),
+                "routes" => [
+                    "tenants" => route("platform.tenants.index"),
+                    "tenantApi" => route("platform.api.tenants.index"),
+                    "httpErrors" => route("platform.httpErrors.index"),
+                    "legacyHttpErrors" => route("legacy.platform.httpErrors.index"),
+                    "httpErrorApi" => route("platform.api.httpErrors.index"),
+                    "httpErrorTenantApi" => route("platform.api.tenants.httpErrors.index", ["tenant" => "__tenant__"]),
+                    "httpErrorTenantOptions" => route("platform.api.httpErrors.tenantOptions"),
+                    "profile" => route("platform.api.profile.update"),
+                    "logout" => route("platform.logout"),
+                    "login" => route("platform.login"),
+                ],
+            ],
         ]);
 
     }

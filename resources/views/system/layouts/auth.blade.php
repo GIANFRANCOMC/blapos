@@ -2,7 +2,7 @@
 
 <html lang="es" dir="ltr">
     <head>
-        @include("System.layouts.partials.fg-up")
+        @include("system.layouts.partials.head")
         @vite(['resources/css/System/fg/auth.css', 'resources/js/Shared/disabled-controls.js'])
     </head>
     <body class="fg-theme">

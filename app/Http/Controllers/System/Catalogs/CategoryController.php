@@ -108,7 +108,7 @@ class CategoryController extends BaseController {
      */
     public function index() {
 
-        return view("System.page", ["entry" => "resources/js/System/Pages/Catalogs/categories/main.js"]);
+        return view("system.page", ["entry" => "resources/js/System/Pages/Catalogs/categories/main.js"]);
 
     }
 

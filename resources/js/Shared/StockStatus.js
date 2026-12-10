@@ -1,7 +1,8 @@
-import labels from "../../stock-statuses.json" with {type: "json"};
 import {compareNumbers} from "./Numbers.js";
 
-export {labels};
+export function stockStatusLabels() {
+    return globalThis.window?.systemStockStatusLabels ?? {};
+}
 
 export function fromLevels(quantity, minimum) {
     if(compareNumbers(quantity, 0) <= 0) return "empty";

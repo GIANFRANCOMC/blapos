@@ -3,7 +3,7 @@
         <nav id="brNavigationWorlds" class="fg-worlds" aria-label="Módulos disponibles">
             <div class="fg-worlds__list">
                 @foreach($worldNavigationSections as $section)
-                    @include("System.layouts.partials.fg-navigation-world")
+                    @include("system.layouts.partials.navigation-world")
                 @endforeach
             </div>
         </nav>

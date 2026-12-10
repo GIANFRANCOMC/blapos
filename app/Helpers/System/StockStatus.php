@@ -30,10 +30,17 @@ enum StockStatus: string {
 
     public function label(): string {
 
-        static $labels;
-        $labels ??= json_decode(file_get_contents(resource_path("stock-statuses.json")), true, flags: JSON_THROW_ON_ERROR);
+        return TranslationHelper::get("System.Warehouses.stock_management", "stock_statuses.{$this->value}", locale: "es");
+    }
 
-        return $labels[$this->value];
+    /** @return array<string, string> */
+    public static function labels(): array {
+        $labels = [];
+        foreach(self::cases() as $status) {
+            $labels[$status->value] = $status->label();
+        }
+
+        return $labels;
 
     }
 

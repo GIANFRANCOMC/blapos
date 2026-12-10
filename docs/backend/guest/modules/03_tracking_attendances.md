@@ -41,8 +41,9 @@ La ruta pública base responde 404. La ruta de una sucursal con firma ausente o 
 - El POST usa la sucursal del enlace firmado como prioridad sobre cualquier contexto visual.
 - Los mensajes de error no revelan datos internos ni datos personales del cliente.
 - Si el QR no corresponde, se pide reintentar sin describir reglas internas.
-- El lector conserva controles simples para iniciar o detener cámara y muestra errores claros si el navegador no permite acceder a la cámara.
+- **Escanear QR** se habilita cuando el lector detecta una cámara. El usuario inicia la vista de la cámara con ese control y la cierra con **Detener escáner**. Si el navegador impide el acceso, la pantalla indica cómo revisar los permisos.
+- Cuando el logo configurado no está en el almacenamiento público, el lector usa el logomark de Blapos.
 
 ## Verificación en demo
 
-Desde **Modo público → Iniciar escaneo**, escritorio (1280 px) y móvil (390 px) abrieron Sede Principal en una pestaña nueva. En ambos tamaños la fecha visible coincidió con el vencimiento de la firma convertido a `America/Lima`. Al quitar la firma la ruta devolvió 403. La prueba de navegador terminó en la pantalla del escáner porque el entorno no detectó una cámara.
+El 10 de diciembre de 2026, **Modo público → Iniciar escaneo** emitió un enlace HTTPS que abrió Sede Principal y mostró el vencimiento en hora de Lima. En Chrome de escritorio y en vista móvil emulada (440 × 956 px), **Escanear QR** activó la webcam y **Detener escáner** la liberó. Las pruebas de backend también comprobaron el rechazo de firmas ausentes o inválidas y la restricción por sucursal. La comprobación de cámara se hizo con la webcam de la PC y queda pendiente repetirla en un teléfono físico.

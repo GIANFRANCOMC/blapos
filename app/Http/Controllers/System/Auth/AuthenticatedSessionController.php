@@ -28,7 +28,7 @@ class AuthenticatedSessionController extends Controller {
         $data->loginImage = $branding->resolve("login_image", $data->company->login_image, "login.image");
         $data->combinationMark = $branding->resolve("combinationmark", $data->company->combinationmark, "login.brand");
 
-        return view("System/auth/login", compact("data"));
+        return view("system.auth.login", compact("data"));
     }
 
     public function image(CompanyBrandingService $branding, TenantContext $tenant, string $resource): StreamedResponse|RedirectResponse {

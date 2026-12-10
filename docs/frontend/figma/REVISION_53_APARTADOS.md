@@ -146,4 +146,4 @@ La revisión de cursor actualiza Aperturas y cierres, Movimientos y Gastos vario
 
 | Diseño en Figma | Ruta | Vista raíz | Aspecto revisado |
 | --- | --- | --- | --- |
-| [Login](https://www.figma.com/design/kbo6DMIJ5l2dz9eL1YEr46?node-id=2-365) | `/login` | [login.blade.php](../../../resources/views/System/auth/login.blade.php) | Composición de escritorio/móvil, captcha, mensajes de error, teclado, soporte y estado de envío. |
+| [Login](https://www.figma.com/design/kbo6DMIJ5l2dz9eL1YEr46?node-id=2-365) | `/login` | [login.blade.php](../../../resources/views/system/auth/login.blade.php) | Composición de escritorio/móvil, captcha, mensajes de error, teclado, soporte y estado de envío. |

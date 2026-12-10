@@ -159,7 +159,7 @@ Buscar, limpiar y completar una mutación empiezan desde el inicio. Paginar y re
 - Búsquedas: `CashMovementSearch`, `CashSessionSearch` y `MiscExpenseSearch` seleccionan candidatos por fuente sin cambiar LIKE. Sesiones y Gastos comparten `CashTextCandidates`; los tres buscadores utilizan `CashLikePattern` para la equivalencia segura sobre datos ASCII. Los índices tienen nombres fijos definidos por las migraciones.
 - Configuración: `CashRegisterConfigService` y opciones frescas en `CashRegisterProfileOptionsService` / `CashMovementWorkspaceOptionsService`. Capacidades y sesiones abiertas permanecen fuera de caché; sólo se cargan opciones de la pestaña abierta.
 - Requests: CashWorkspaceRequest, CashWorkspaceFilterRequest, StoreCashWorkspaceMovementRequest, StoreCashWorkspaceExpenseRequest, CashRegisterContextRequest, CashRegisterSummaryRequest, CashRegisterSessionsRequest, CashRegisterPanelFilterRequest, StoreCashRegisterMovementRequest y StoreCashRegisterExpenseRequest, además de los Requests de alta de caja, apertura/cierre y Gastos varios.
-- Gestión de cajas se monta desde `resources/views/System/page.blade.php`.
+- Gestión de cajas se monta desde `resources/views/system/page.blade.php`.
 - Frontend: la misma distribución bajo `resources/js/System/Pages/Finance`; cada entrada monta su propio main.vue.
 - Compartidos de presentación: `Finance/cash_shared/{CashPageMixin.js,CashFilters.vue,CashPageSkeleton.vue}`. Cajas conserva CashOverview.vue.
 - Transporte: `resources/js/System/Helpers/Requests.js` traduce recursos internos a las URLs nuevas.

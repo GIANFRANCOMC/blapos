@@ -8,7 +8,7 @@
 - Modelos públicos: `app/Models/Guest`
 - Servicios públicos: `app/Services/Guest`
 - Rutas: `routes/Guest`
-- Blade: `resources/views/Guest`
+- Blade: `resources/views/guest`
 - Vue: `resources/js/Guest`
 
 ## Rutas actuales

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
-import {forProduct, fromLevels, labels} from "../../resources/js/Shared/StockStatus.js";
+import {forProduct, fromLevels, stockStatusLabels} from "../../resources/js/Shared/StockStatus.js";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
@@ -11,10 +11,12 @@ test("Estado del stock filtra el control de stock antes de paginar en ambos ámb
     const controller = read("app/Http/Controllers/System/Warehouses/StockManagementController.php");
     const service = read("app/Services/System/Warehouses/StockManagement/StockManagementService.php");
     const exportClass = read("app/Exports/System/Warehouses/InventoryReportExport.php");
+    const layout = read("resources/views/system/layouts/app.blade.php");
 
     assert.match(page, /key: "stockSituation", label: "Estado del stock", options: "stockSituations"/);
     assert.match(state, /\{code: "", label: "Todos los estados"\}/);
-    assert.match(state, /Object\.entries\(StockStatus\.labels\)/);
+    assert.match(state, /Object\.entries\(StockStatus\.stockStatusLabels\(\)\)/);
+    assert.match(layout, /window\.systemStockStatusLabels = .*Js::from\(.*StockStatus::labels\(\)\)[\s\S]*?@vite\(/);
     assert.match(state, /product_search: productSearch,\s*situation/);
     assert.doesNotMatch(state, /"filters\.stockSituation"\(\)|refreshStockAdvancedFilters/);
     assert.match(state, /if\(this\.activeView === "stock"\) \{\s*filters\.situation = applied\.stockSituation\?\.code \|\| "";/);
@@ -30,8 +32,16 @@ test("Estado del stock filtra el control de stock antes de paginar en ambos ámb
     assert.match(exportClass, /StockStatus::fromLevels\(\$stock, \$minimum\)/);
 });
 
-test("los estados comparten etiquetas y priorizan el stock agotado", () => {
-    assert.deepEqual(labels, {empty: "Agotado", low: "Stock bajo", healthy: "Stock saludable"});
+test("los estados leen las etiquetas de System y priorizan el stock agotado", t => {
+    const previousWindow = globalThis.window;
+    const labels = {empty: "Sin existencias", low: "Reponer", healthy: "Disponible"};
+    globalThis.window = {...previousWindow, systemStockStatusLabels: labels};
+    t.after(() => {
+        if(previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+    });
+
+    assert.deepEqual(stockStatusLabels(), labels);
     assert.equal(fromLevels(0, 0), "empty");
     assert.equal(fromLevels("-0.001", "5"), "empty");
     assert.equal(fromLevels("1.001", "1.001"), "low");

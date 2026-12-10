@@ -85,7 +85,7 @@ class ReportController extends BaseController {
      */
     public function index() {
 
-        return view("System.page", ["entry" => "resources/js/System/Pages/Essentials/reports/main.js"]);
+        return view("system.page", ["entry" => "resources/js/System/Pages/Essentials/reports/main.js"]);
 
     }
 
@@ -262,7 +262,7 @@ class ReportController extends BaseController {
 
             if($printType === "a4") {
 
-                $pdf = Pdf::loadView("System.pdf.sales.a4", $data);
+                $pdf = Pdf::loadView("system.pdf.sales.a4", $data);
 
                 return $pdf->stream($this->exportFileName("venta-{$saleHeader->serie_sequential}-a4", "pdf"), ["Attachment" => false]);
 
@@ -270,7 +270,7 @@ class ReportController extends BaseController {
 
             if($printType === "mm80") {
 
-                $pdf = Pdf::loadView("System.pdf.sales.mm80", $data)->setPaper([0, 0, 80 * 2.83, 160 * 2.83]);
+                $pdf = Pdf::loadView("system.pdf.sales.mm80", $data)->setPaper([0, 0, 80 * 2.83, 160 * 2.83]);
 
                 return $pdf->stream($this->exportFileName("venta-{$saleHeader->serie_sequential}-80mm", "pdf"), ["Attachment" => false]);
 

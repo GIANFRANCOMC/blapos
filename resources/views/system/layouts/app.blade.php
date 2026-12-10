@@ -122,13 +122,14 @@
     data-navigation-group="{{ $activeNavigationSubSection?->menuGroup?->name }}"
     data-navigation-page="{{ $activeNavigationSubSection?->dom_label }}">
     <head>
-        @include("System.layouts.partials.fg-up")
+        @include("system.layouts.partials.head")
         <script>
             window.ownerApp = @json($ownerApp ?? null);
             window.user     = @json($user ?? null);
             window.company  = @json($company ?? null);
             window.numericInputConfig = @json(\App\Helpers\System\Numbers::inputConfig());
             window.systemFormLimits = {{ \Illuminate\Support\Js::from(\App\Http\Requests\System\Validation\SystemFormLimits::forClient()) }};
+            window.systemStockStatusLabels = {{ \Illuminate\Support\Js::from(\App\Helpers\System\StockStatus::labels()) }};
             window.sections = @json($navigationSections);
             window.preferences = @json($preferences ?? []);
         </script>
@@ -137,8 +138,8 @@
     <body class="fg-theme">
         <div class="fg-layout">
             <div class="fg-layout__container">
-                @include("System.layouts.partials.fg-navbar")
-                @include("System.layouts.partials.fg-navigation")
+                @include("system.layouts.partials.navbar")
+                @include("system.layouts.partials.navigation")
                 <div class="fg-layout-page">
                     <div class="fg-layout-content">
                         <div id="brNavigationContent" class="fg-layout-content__inner">
@@ -149,6 +150,6 @@
             </div>
         </div>
 
-        @include("System.layouts.partials.fg-down")
+        @include("system.layouts.partials.scripts")
     </body>
 </html>

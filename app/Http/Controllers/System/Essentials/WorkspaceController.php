@@ -24,7 +24,7 @@ final class WorkspaceController extends BaseController {
 
     public function index(): View {
 
-        return view("System.page", [
+        return view("system.page", [
             "entry" => "resources/js/System/Pages/Essentials/workspace/main.js",
             "mountData" => ["endpoint" => route("home.data")],
         ]);

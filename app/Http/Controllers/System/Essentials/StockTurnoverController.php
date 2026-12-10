@@ -14,7 +14,7 @@ final class StockTurnoverController extends Controller {
 
     public function index(): View {
 
-        return view("System.page", [
+        return view("system.page", [
             "entry" => "resources/js/System/Pages/Essentials/stock_turnover/main.js",
             "mountData" => [
                 "params-url" => route("analytics.stock_turnover_replenishment.initParams"),

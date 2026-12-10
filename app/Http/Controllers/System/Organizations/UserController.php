@@ -108,7 +108,7 @@ class UserController extends BaseController {
      */
     public function index() {
 
-        return view("System.page", ["entry" => "resources/js/System/Pages/Organizations/users/main.js"]);
+        return view("system.page", ["entry" => "resources/js/System/Pages/Organizations/users/main.js"]);
 
     }
 

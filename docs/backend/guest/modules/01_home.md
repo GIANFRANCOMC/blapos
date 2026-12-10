@@ -10,7 +10,7 @@ Muestra información pública de la empresa, categorías activas y catálogo com
 - Controlador: `Guest/HomeController`
 - Servicio: `app/Services/Guest/GuestCatalogService.php`
 - Modelos públicos: `App\Models\Guest\Company`, `Item` y `Category`
-- Vista/Vue: `resources/views/Guest/general/home`, `resources/js/Guest/Pages/home`
+- `resources/views/guest/page.blade.php` monta el catálogo de `resources/js/Guest/Pages/home`.
 - Tablas: `companies`, `company_socials_media`, `items`, `categories`, `category_items`, `currencies`
 
 ## Reglas

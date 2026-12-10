@@ -56,9 +56,12 @@ final class BookComplaintController extends Controller {
 
         $company = $request->get("company");
 
-        return view("Guest/general/book_complaints/main", [
+        return view("guest.page", [
+            "entry" => "resources/js/Guest/Pages/book_complaints/main.js",
             "company" => $company,
-            "formLimits" => StoreBookComplaintRequest::publicFormLimits(),
+            "mountData" => [
+                "form-limits" => json_encode(StoreBookComplaintRequest::publicFormLimits(), JSON_THROW_ON_ERROR),
+            ],
             "meta" => [
                 "title" => "Libro de reclamaciones | {$company->commercial_name}",
                 "description" => "Registra o consulta una queja, reclamo o sugerencia enviada a {$company->commercial_name}.",

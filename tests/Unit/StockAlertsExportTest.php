@@ -6,7 +6,7 @@ namespace Tests\Unit;
 
 use App\Exports\System\Warehouses\StockAlertsExport;
 use App\Exports\SaleExport;
-use App\Helpers\System\{Numbers};
+use App\Helpers\System\{Numbers, StockStatus};
 use App\Services\System\Warehouses\StockManagement\StockAlertsPdfRenderer;
 use App\Services\System\Warehouses\StockManagement\StockManagementService;
 use Illuminate\Support\LazyCollection;
@@ -15,6 +15,14 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 final class StockAlertsExportTest extends TestCase {
+
+    public function test_the_layout_receives_the_three_translated_stock_labels(): void {
+        $this->assertSame([
+            "empty" => "Agotado",
+            "low" => "Stock bajo",
+            "healthy" => "Stock saludable",
+        ], StockStatus::labels());
+    }
 
     public function test_report_query_uses_current_stock_scoped_to_one_warehouse(): void {
 

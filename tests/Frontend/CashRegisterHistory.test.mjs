@@ -204,7 +204,7 @@ test("modal: sólo acepta history, proyecta identidad y cancela al cerrar o camb
 });
 
 test("página independiente eliminada y lazy sin importar Customers ni precargar historial", () => {
-    for(const path of ["resources/js/System/Pages/Finance/cash_sessions/main.vue", "resources/js/System/Pages/Finance/cash_sessions/main.js", "resources/views/System/general/Finance/cash_sessions/main.blade.php"]) assert.equal(existsSync(new URL("../../" + path, import.meta.url)), false);
+    for(const path of ["resources/js/System/Pages/Finance/cash_sessions/main.vue", "resources/js/System/Pages/Finance/cash_sessions/main.js", "resources/views/system/general/Finance/cash_sessions/main.blade.php"]) assert.equal(existsSync(new URL("../../" + path, import.meta.url)), false);
     assert.doesNotMatch(read("vite.config.js"), /cash_sessions\/main.js/);
     assert.match(read(folder + "CashRegisterDetailModal.vue"), /\(\) => import\("\.\/CashRegisterHistoryPanel.vue"\)/);
     for(const file of ["CashRegisterDetailModal.vue", "CashRegisterHistoryPanel.vue", "cashRegisterHistory.js"]) assert.doesNotMatch(read(folder + file), /Customers\//);

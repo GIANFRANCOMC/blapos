@@ -1,4 +1,4 @@
-@extends('Platform.layouts.app')
+@extends('platform.layouts.app')
 @section('title', 'Acceso administrativo')
 @section('content')
 <div class="platform-login">

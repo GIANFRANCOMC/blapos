@@ -49,7 +49,7 @@ test("Escape conserva las decisiones y sólo cierra el diálogo recuperable de v
     const scripts = [
         ...systemScripts("resources/js/System"),
         ...systemScripts("resources/js/Guest"),
-        "resources/views/System/auth/login.blade.php"
+        "resources/views/system/auth/login.blade.php"
     ];
     let dialogs = 0;
 

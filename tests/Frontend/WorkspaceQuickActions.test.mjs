@@ -30,7 +30,7 @@ test("Inicio conserva las descripciones y usa los iconos del catálogo autorizad
 
 test("Inicio y navbar comparten la selección de favoritos del catálogo autorizado", () => {
     const view = readFileSync(new URL("../../resources/js/System/Pages/Essentials/workspace/main.vue", import.meta.url), "utf8");
-    const navbar = readFileSync(new URL("../../resources/views/System/layouts/partials/fg-navbar.blade.php", import.meta.url), "utf8");
+    const navbar = readFileSync(new URL("../../resources/views/system/layouts/partials/navbar.blade.php", import.meta.url), "utf8");
     const sections = [{
         dom_label: "Ventas",
         sub_sections: [

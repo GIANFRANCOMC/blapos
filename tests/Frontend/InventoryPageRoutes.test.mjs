@@ -41,7 +41,7 @@ test("inventory submodules have independent pages without internal tabs", () => 
     ]) {
 
         assert.match(routes, new RegExp(`Route::get\\("/${file}", \\[InventoryPageController::class, "${action}"\\]\\)`));
-        assert.match(controller, new RegExp(`function ${action}\\(\\): View \\{\\s*return view\\("System\\.page", \\["entry" => "${inventoryPath}${file}\\.js"\\]\\);`));
+        assert.match(controller, new RegExp(`function ${action}\\(\\): View \\{\\s*return view\\("system\\.page", \\["entry" => "${inventoryPath}${file}\\.js"\\]\\);`));
         const entry = read(`resources/js/System/Pages/Warehouses/inventory/${file}.js`);
         assert.match(entry, new RegExp(`import App from "\\./${file}\\.vue"`));
         assert.match(entry, new RegExp(`mountInventoryPage\\(App, "${page}"\\)`));

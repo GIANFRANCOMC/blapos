@@ -70,7 +70,7 @@ import FgField from "@System/Components/Figma/FgField.vue";
 import FgFilterActions from "@System/Components/Figma/FgFilterActions.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import Paginator from "@System/Components/Paginator.vue";
-import {fromLevels, labels} from "../../../../Shared/StockStatus.js";
+import {fromLevels, stockStatusLabels} from "../../../../Shared/StockStatus.js";
 import InventoryTable from "./InventoryTable.vue";
 import StockDifference from "./StockDifference.vue";
 import {inventoryViews} from "./inventoryPresentation.js";
@@ -100,7 +100,7 @@ defineProps({
     error: String
 });
 function stockStatusLabel(alert) {
-    return labels[fromLevels(alert.quantity, alert.minimum_stock)];
+    return stockStatusLabels()[fromLevels(alert.quantity, alert.minimum_stock)];
 }
 function formatDate(value) {
     if(!value) return "—";

@@ -24,3 +24,15 @@ test("la asistencia omite el vencimiento si el valor no representa una fecha", (
     }
     assert.match(descriptor.template.content, /class="fg-guest-attendance__expires" v-if="expiresAtLabel"/);
 });
+
+test("la página carga sus datos sin iniciar el escáner antes de que se detecte la cámara", async () => {
+    let loaded = false;
+    await component.mounted.call({
+        loadInitialParams: callback => callback(),
+        initParams: () => { loaded = true; },
+        $nextTick: callback => callback(),
+        $refs: {scannerQr: {startScanner: () => assert.fail("El lector debe esperar la acción Escanear QR")}}
+    });
+
+    assert.equal(loaded, true);
+});

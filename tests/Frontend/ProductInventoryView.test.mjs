@@ -8,7 +8,16 @@ import * as Vue from "vue";
 import {inventoryStockStatus, productStockTotal} from "../../resources/js/System/Components/Catalogs/Products/productInventory.js";
 import {editableNumber, separatorNumber} from "../../resources/js/Shared/Numbers.js";
 
-test("la ficha calcula el total y cada almacén conserva su estado de stock", () => {
+test("la ficha calcula el total y cada almacén conserva su estado de stock", t => {
+
+    const previousWindow = globalThis.window;
+    globalThis.window = {...previousWindow, systemStockStatusLabels: {
+        empty: "Agotado", low: "Stock bajo", healthy: "Stock saludable"
+    }};
+    t.after(() => {
+        if(previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+    });
 
     const record = {
         warehouse_items: [

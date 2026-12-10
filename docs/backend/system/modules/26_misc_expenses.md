@@ -109,4 +109,4 @@ El mayor p95 base de Gastos fue 99,208 ms entre tamaños 25/100 y profundidades 
 - `app/Http/Requests/System/Finance/{StoreMiscExpenseRequest,StoreCashWorkspaceExpenseRequest,StoreCashRegisterExpenseRequest}.php`
 - `app/Models/System/Finance/MiscExpense.php`
 - `routes/System/Finance/CashRegister.php`
-- `resources/views/System/page.blade.php` monta Gestión de cajas.
+- `resources/views/system/page.blade.php` monta Gestión de cajas.

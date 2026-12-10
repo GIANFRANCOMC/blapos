@@ -310,7 +310,7 @@ Barra blanca de 44 px en escritorio y 48 px en móvil. El extremo izquierdo agru
 
 ## Navegación / Panel del navbar
 
-Panel de 264 px con cabecera, contenido y pie opcional, alineado a la derecha de la barra superior. Tiene variantes de escritorio y móvil para Favoritos y Notificaciones con contenido y vacíos, y para Cuenta. Favoritos muestra el icono del módulo, Notificaciones identifica el nivel de cada aviso y Cuenta usa una tarjeta con degradado. Reutiliza las filas de 32 px en escritorio y 44 px en móvil. Implementado con el [componente compartido de System](../../../resources/views/System/components/navbar-panel.blade.php).
+Panel de 264 px con cabecera, contenido y pie opcional, alineado a la derecha de la barra superior. Tiene variantes de escritorio y móvil para Favoritos y Notificaciones con contenido y vacíos, y para Cuenta. Favoritos muestra el icono del módulo, Notificaciones identifica el nivel de cada aviso y Cuenta usa una tarjeta con degradado. Reutiliza las filas de 32 px en escritorio y 44 px en móvil. Implementado con el [componente compartido de System](../../../resources/views/system/components/navbar-panel.blade.php).
 
 [Maestro de variantes](https://www.figma.com/design/1Iq6LBNSmds7kztfOdiDSD/Componentes?node-id=203-401) · [Ejemplos de escritorio y móvil](https://www.figma.com/design/1Iq6LBNSmds7kztfOdiDSD/Componentes?node-id=204-402).
 

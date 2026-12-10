@@ -18,7 +18,7 @@ class RoleController extends BaseController {
 
     public function index() {
 
-        return view("System.page", [
+        return view("system.page", [
             "entry" => "resources/js/System/Pages/Organizations/roles/main.js",
             "mountElement" => "main",
         ]);

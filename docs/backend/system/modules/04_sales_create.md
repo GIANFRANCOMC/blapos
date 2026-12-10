@@ -10,7 +10,7 @@ Permite crear una venta con productos, servicios o membresias. Una venta puede g
 - Controlador: `SaleController`
 - Request: `StoreSaleRequest`
 - Servicio: `SaleService`
-- El formulario se monta desde `resources/views/System/page.blade.php`.
+- El formulario se monta desde `resources/views/system/page.blade.php`.
 - Vue: `resources/js/System/Pages/Sales/sales/main.vue`
 - Tablas: `sales_header`, `sales_body`, `items`, `warehouse_items`, `warehouses`, `subscriptions`
 
@@ -53,7 +53,7 @@ Permite crear una venta con productos, servicios o membresias. Una venta puede g
 - Venta y POS bloquean la acción cuando la sucursal no tiene serie o almacén activo y muestran la configuración que debe corregirse.
 - `details.*.extras` valida duración, fechas, observación, opciones de receta y toppings con una estructura explícita; los identificadores no se aceptan como datos libres.
 - `StoreSaleRequest` normaliza antes de validar cantidades, precios, totales, tributos y pagos. Los máximos usan el mismo criterio transversal de backend y frontend (`999999999999.999`) para evitar diferencias entre Vue y PHP.
-- El envío de correo de venta usa `HelperController::sendEmail`, valida correo y mensaje, construye el asunto con correlativo, sucursal y empresa cuando existe `sale_header.id`, y reutiliza la plantilla `emails.saleMail`.
+- El envío de correo de venta usa `HelperController::sendEmail`, valida correo y mensaje, construye el asunto con correlativo, sucursal y empresa cuando existe `sale_header.id`, y reutiliza la plantilla `emails.sales.message`.
 - La plantilla de correo saluda al cliente cuando está disponible, muestra la sucursal de la venta y cierra con un footer de la empresa usando BLAPOS como referencia de plataforma.
 - Los enlaces para imprimir o compartir comprobantes de venta usan una URL firmada temporal generada por `reports/sale/share-link`. Si el enlace vence o se altera, Laravel lo rechaza por firma antes de renderizar el PDF.
 - `company_settings.reports.sale_share_ttl_minutes` define por empresa la vigencia de esos enlaces; el valor por defecto es 4320 minutos.

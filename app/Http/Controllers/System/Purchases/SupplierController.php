@@ -17,7 +17,7 @@ final class SupplierController extends BaseController {
 
     public function index() {
 
-        return view("System.page", ["entry" => "resources/js/System/Pages/Purchases/suppliers/main.js"]);
+        return view("system.page", ["entry" => "resources/js/System/Pages/Purchases/suppliers/main.js"]);
 
     }
 

@@ -7,7 +7,7 @@ test("descripciones de mundos e iconos de grupos provienen del catálogo de nave
     const migration = readFileSync(new URL("../../database/migrations/2024_01_11_223124_create_init_masters_table.php", import.meta.url), "utf8");
     const seeder = readFileSync(new URL("../../database/seeders/SystemNavigationSeeder.php", import.meta.url), "utf8");
     const service = readFileSync(new URL("../../app/Services/System/Organizations/Companies/CompanySectionService.php", import.meta.url), "utf8");
-    const layout = readFileSync(new URL("../../resources/views/System/layouts/main.blade.php", import.meta.url), "utf8");
+    const layout = readFileSync(new URL("../../resources/views/system/layouts/app.blade.php", import.meta.url), "utf8");
 
     assert.match(migration, /Schema::create\("sections"[\s\S]*?\$table->string\("description", 120\)->nullable\(\)/);
     assert.match(migration, /Schema::create\("menu_groups"[\s\S]*?\$table->string\("dom_icon", 255\)->default\(""\)/);

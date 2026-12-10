@@ -17,7 +17,7 @@ final class QuotationController extends BaseController {
 
     public function index() {
 
-        return view("System.page", [
+        return view("system.page", [
             "entry" => "resources/js/System/Pages/Sales/quotations/main.js",
             "pageGlobals" => ["__BR_QUOTATIONS_PAGE__" => "list"],
         ]);
@@ -26,7 +26,7 @@ final class QuotationController extends BaseController {
 
     public function create() {
 
-        return view("System.page", [
+        return view("system.page", [
             "entry" => "resources/js/System/Pages/Sales/quotations/main.js",
             "pageGlobals" => ["__BR_QUOTATIONS_PAGE__" => "create"],
         ]);

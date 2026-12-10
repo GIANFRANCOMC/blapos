@@ -8,9 +8,9 @@ const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "ut
 test("el estado disabled global oculta el cursor en campos nativos, Vue Select y Select2", () => {
     const css = read("resources/css/Shared/disabled-controls.css");
     const layout = read("resources/js/System/Layout/main.js");
-    const guest = read("resources/views/Guest/layouts/main.blade.php");
-    const auth = read("resources/views/System/layouts/guests/auth.blade.php");
-    const platform = read("resources/views/Platform/layouts/app.blade.php");
+    const guest = read("resources/views/guest/layouts/app.blade.php");
+    const auth = read("resources/views/system/layouts/auth.blade.php");
+    const platform = read("resources/views/platform/layouts/app.blade.php");
     const platformCss = read("resources/css/Platform/app.css");
     const common = read("resources/css/Shared/ui.css");
 

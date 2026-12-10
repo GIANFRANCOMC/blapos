@@ -51,7 +51,7 @@
                 <button id="brFabFavoritesToggle" class="fg-button fg-button--icon" type="button" data-bs-toggle="dropdown" data-bs-display="static" aria-controls="brFabFavoritesPanel" aria-expanded="false" aria-label="Abrir favoritos">
                     <i class="fa-regular fa-star" aria-hidden="true"></i>
                 </button>
-                @component("System.components.navbar-panel", ["id" => "brFabFavoritesPanel"])
+                @component("system.components.navbar-panel", ["id" => "brFabFavoritesPanel"])
                     @slot("heading")
                         <h2 class="fg-topbar__panel-title" id="brFabFavoritesPanel-title">Favoritos</h2>
                         <span class="fg-topbar__panel-count" id="brFabFavoritesCount" @if($favoriteCount === 0) hidden @endif>{{ $favoriteCount }}</span>
@@ -86,7 +86,7 @@
                 <i class="fa-regular fa-bell" aria-hidden="true"></i>
                 @if($navbarAnnouncementCount > 0)<span class="fg-topbar__count" aria-hidden="true">{{ $navbarAnnouncementCount }}</span>@endif
             </button>
-            @component("System.components.navbar-panel", ["id" => "fg-topbar-notices", "focusable" => $navbarAnnouncementCount > 0])
+            @component("system.components.navbar-panel", ["id" => "fg-topbar-notices", "focusable" => $navbarAnnouncementCount > 0])
                 @slot("heading")
                     <h2 class="fg-topbar__panel-title" id="fg-topbar-notices-title">Notificaciones</h2>
                     @if($navbarAnnouncementCount > 0)
@@ -121,7 +121,7 @@
             <button class="fg-button fg-button--icon fg-user" type="button" data-bs-toggle="dropdown" data-bs-display="static" aria-controls="fg-topbar-account" aria-expanded="false" aria-label="Abrir menú de {{ $user->name }}">
                 <span class="fg-user__avatar" aria-hidden="true">{{ $navbarUserInitial }}</span>
             </button>
-            @component("System.components.navbar-panel", ["id" => "fg-topbar-account"])
+            @component("system.components.navbar-panel", ["id" => "fg-topbar-account"])
                 @slot("heading")
                     <div class="fg-topbar__user-summary">
                         <span class="fg-topbar__identity-avatar" aria-hidden="true">{{ $navbarUserInitial }}</span>

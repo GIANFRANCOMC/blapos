@@ -1,4 +1,5 @@
 import {createApp} from "vue";
 import App from "./main.vue";
 
-createApp(App).mount("#app");
+const root = document.getElementById("app");
+createApp(App, {companyLogo: root.dataset.companyLogo}).mount(root);

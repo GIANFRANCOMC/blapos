@@ -13,7 +13,7 @@ System no debe asumir comportamiento de visitantes publicos. Si una funcionalida
 - Requests: `app/Http/Requests/System`
 - Servicios: `app/Services/System`
 - Rutas: `routes/System`
-- Vistas Blade: `resources/views/System`
+- Vistas Blade: `resources/views/system`
 - Vue: `resources/js/System`
 
 ## Lectura Recomendada

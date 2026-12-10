@@ -57,7 +57,7 @@ La propia ruta `home.index`, los endpoints AJAX, las respuestas JSON y los error
 - `app/Models/System/Organizations/UserNavigationMetric.php`
 - `app/Services/System/Essentials/UserNavigationService.php`
 - `routes/System/Essentials/Workspace.php`
-- `resources/views/System/page.blade.php` monta Inicio con la URL de `home.data`.
+- `resources/views/system/page.blade.php` monta Inicio con la URL de `home.data`.
 - `resources/css/System/fg/modules/workspace.css`
 - `database/migrations/2024_01_11_223124_create_init_masters_table.php`
 - `database/seeders/SystemNavigationSeeder.php`

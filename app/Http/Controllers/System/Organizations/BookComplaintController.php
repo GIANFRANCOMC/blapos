@@ -59,7 +59,7 @@ class BookComplaintController extends BaseController {
      */
     public function index() {
 
-        return view("System.page", ["entry" => "resources/js/System/Pages/Organizations/book_complaints/main.js"]);
+        return view("system.page", ["entry" => "resources/js/System/Pages/Organizations/book_complaints/main.js"]);
 
     }
 

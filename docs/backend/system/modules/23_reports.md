@@ -12,7 +12,7 @@ Reportes se encuentra en **Analítica → Indicadores**, junto a Resumen del neg
 - Controlador: `ReportController`
 - Servicio: `ReportConfigService`
 - Exports: `app/Exports`
-- PDF: `resources/views/System/pdf/sales`
+- PDF: `resources/views/system/pdf/sales`
 - Tablas: `sales_header`, `sales_body`, `customers`, `items`, `branches`, `users`
 
 ## Reglas

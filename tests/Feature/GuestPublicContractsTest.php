@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Http\Middleware\{ResolveTenant, TrustHosts};
+use App\Http\Requests\Guest\{StoreBookComplaintRequest};
 use Illuminate\Database\Schema\{Blueprint};
 use Illuminate\Support\Facades\{Crypt, DB, Schema, URL};
 use PDO;
@@ -107,6 +108,9 @@ final class GuestPublicContractsTest extends TestCase {
         ]);
 
         $this->get("/empresa-publica/home")->assertOk()
+            ->assertViewIs("guest.page")
+            ->assertViewHas("entry", "resources/js/Guest/Pages/home/main.js")
+            ->assertSee('<title>Empresa pública | Catálogo y atención</title>', false)
             ->assertSee('href="/empresa-publica/book-complaints"', false)
             ->assertSee(json_encode("/empresa-publica/home/init-params"), false);
         $response = $this->getJson("/empresa-publica/home/init-params?page=main")->assertOk()->assertJsonPath("bool", true);
@@ -148,6 +152,10 @@ final class GuestPublicContractsTest extends TestCase {
         $this->getJson($signed(2))->assertNotFound();
         self::assertSame($path."/access/1", parse_url($signed(1), PHP_URL_PATH));
         $this->get($signed(1))->assertOk()
+            ->assertViewIs("guest.page")
+            ->assertViewHas("entry", "resources/js/Guest/Pages/tracking_attendances/main.js")
+            ->assertViewHas("mountData.company-logo", asset(config("app.owner_app")->assets->img->logomark))
+            ->assertDontSee('class="fg-guest-nav"', false)
             ->assertSee(json_encode($path."/qr-camera"), false)
             ->assertSessionHas("_public_attendance_access", ["branch_id" => 1, "expires_at" => $expiry->timestamp])
             ->assertViewHas("publicAttendanceAccess", [
@@ -161,6 +169,16 @@ final class GuestPublicContractsTest extends TestCase {
         DB::table("branches")->where("id", 1)->update(["status" => "inactive"]);
         $this->postJson($path."/qr-camera", ["branch_id" => 1, "customers" => []])->assertUnprocessable()
             ->assertJsonValidationErrors("branch_id");
+    }
+
+    public function test_public_complaint_page_mounts_with_the_form_limits(): void {
+        $limits = json_encode(StoreBookComplaintRequest::publicFormLimits(), JSON_THROW_ON_ERROR);
+
+        $this->get("/empresa-publica/book-complaints")->assertOk()
+            ->assertViewIs("guest.page")
+            ->assertViewHas("entry", "resources/js/Guest/Pages/book_complaints/main.js")
+            ->assertSee('<title>Libro de reclamaciones | Empresa pública</title>', false)
+            ->assertSee('data-form-limits="'.e($limits).'"', false);
     }
 
     public function test_public_complaint_status_uses_the_tracking_code_and_only_exposes_public_fields(): void {

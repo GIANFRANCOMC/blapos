@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Architecture;
 
+use App\Http\Controllers\Platform\{PlatformShellController};
+use App\Models\System\Tenancy\{PlatformUser, TenantDatabase};
+use Illuminate\Foundation\{Vite};
+use Illuminate\Http\{Request};
+use Illuminate\Support\{HtmlString, ViewErrorBag};
 use Tests\{TestCase};
 
 final class PlatformAdministrationArchitectureTest extends TestCase {
@@ -11,15 +16,61 @@ final class PlatformAdministrationArchitectureTest extends TestCase {
     public function test_authenticated_platform_uses_one_asynchronous_shell(): void {
 
         $routes = file_get_contents(base_path("routes/platform.php"));
-        $layout = file_get_contents(resource_path("views/Platform/layouts/app.blade.php"));
-        $shell = file_get_contents(resource_path("views/Platform/shell.blade.php"));
+        $layout = file_get_contents(resource_path("views/platform/layouts/app.blade.php"));
+        $page = file_get_contents(resource_path("views/platform/page.blade.php"));
 
         $this->assertStringContainsString("PlatformShellController", $routes);
         $this->assertStringContainsString("/api/tenants", $routes);
         $this->assertStringContainsString("@stack(\"scripts\")", str_replace("'", "\"", $layout));
-        $this->assertStringContainsString("resources/js/Platform/app.js", $shell);
-        $this->assertFileDoesNotExist(resource_path("views/Platform/tenants/index.blade.php"));
-        $this->assertFileDoesNotExist(resource_path("views/Platform/tenants/show.blade.php"));
+        $this->assertStringContainsString("resources/js/Platform/app.js", $page);
+        $this->assertFileDoesNotExist(resource_path("views/platform/tenants/index.blade.php"));
+        $this->assertFileDoesNotExist(resource_path("views/platform/tenants/show.blade.php"));
+
+    }
+
+    public function test_platform_pages_mount_once_after_the_public_shell_config_and_bootstrap(): void {
+
+        $entry = "resources/js/Platform/app.js";
+        $module = '<script type="module" src="/'.$entry.'"></script>';
+        $root = '<div id="platform-app"></div>';
+        $script = "window['PlatformConfig']";
+        $bootstrap = '<script src="'.asset("System/assets/vendor/js/bootstrap.js").'"></script>';
+        $vite = $this->mock(Vite::class);
+        $vite->shouldReceive("__invoke")->with($entry)->times(3)->andReturn(new HtmlString($module));
+        $vite->shouldReceive("__invoke")->withAnyArgs()->andReturn(new HtmlString(""));
+
+        $actor = new PlatformUser(["name" => "Operador </script>", "email" => "operador@example.test", "password" => "private-hash"]);
+        $tenant = new TenantDatabase(["public_id" => "11111111-1111-4111-8111-111111111111"]);
+        $controller = app(PlatformShellController::class);
+        $router = app("router")->getRoutes();
+
+        foreach([
+            ["platform.tenants.index", null, "tenants", "Clientes"],
+            ["platform.tenants.show", $tenant, "tenants", "Clientes"],
+            ["platform.httpErrors.index", null, "httpErrors", "Errores HTTP"],
+        ] as [$routeName, $currentTenant, $section, $title]) {
+            $parameters = $currentTenant ? ["tenant" => $currentTenant] : [];
+            $request = Request::create(route($routeName, $parameters));
+            $request->setRouteResolver(static fn() => $router->getByName($routeName));
+            $request->attributes->set("platformUser", $actor);
+
+            $view = $controller($request, $currentTenant)->with("errors", new ViewErrorBag);
+            $config = $view->getData()["platformConfig"];
+            $html = $view->render();
+
+            $this->assertSame($section, $config["initialSection"]);
+            $this->assertSame($currentTenant?->public_id, $config["initialTenantId"]);
+            $this->assertSame(["name" => $actor->name, "email" => $actor->email], $config["user"]);
+            $this->assertSame(route("platform.api.tenants.httpErrors.index", ["tenant" => "__tenant__"]), $config["routes"]["httpErrorTenantApi"]);
+            $this->assertStringContainsString("<title>".$title." | Blapos</title>", $html);
+            $this->assertStringContainsString($script, $html);
+            $this->assertStringContainsString($bootstrap, $html);
+            $this->assertStringNotContainsString($actor->name, $html);
+            $this->assertSame(1, substr_count($html, $root));
+            $this->assertSame(1, substr_count($html, $module));
+            $this->assertLessThan(strpos($html, $module), strpos($html, $script));
+            $this->assertLessThan(strpos($html, $module), strpos($html, $bootstrap));
+        }
 
     }
 

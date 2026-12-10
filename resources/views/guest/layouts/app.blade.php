@@ -21,7 +21,7 @@
 
 <html lang="es" dir="ltr">
     <head>
-        @include('Guest.layouts.partials.up')
+        @include('guest.layouts.partials.head')
         @vite(['resources/css/Guest/app.css', 'resources/js/Shared/disabled-controls.js'])
         <script>
             window.ownerApp = @json($ownerApp ?? null);
@@ -59,7 +59,7 @@
         @endif
         @yield('content')
 
-        @include("Guest.layouts.partials.down")
+        @include("guest.layouts.partials.scripts")
         @vite('resources/js/Guest/Layout/main.js')
     </body>
 </html>

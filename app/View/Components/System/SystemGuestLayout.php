@@ -11,7 +11,7 @@ class SystemGuestLayout extends Component {
      */
     public function render(): View {
 
-        return view("System.layouts.guests.auth");
+        return view("system.layouts.auth");
 
     }
 

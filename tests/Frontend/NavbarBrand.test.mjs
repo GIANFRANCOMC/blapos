@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 const read=p=>readFileSync(new URL("../../"+p,import.meta.url),"utf8");
-const nav=read("resources/views/System/layouts/partials/fg-navigation.blade.php");
-const navbar=read("resources/views/System/layouts/partials/fg-navbar.blade.php");
+const nav=read("resources/views/system/layouts/partials/navigation.blade.php");
+const navbar=read("resources/views/system/layouts/partials/navbar.blade.php");
 const css=read("resources/css/System/fg/navigation.css");
 
 test("el contexto identifica el mundo sin repetir el icono del riel",()=>{

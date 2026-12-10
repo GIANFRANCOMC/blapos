@@ -72,6 +72,9 @@ const limaExpiryFormatter = new Intl.DateTimeFormat("es-PE", {
 export default {
     components: {CodeScanner},
     mixins: [InitialPageMixin],
+    props: {
+        companyLogo: {type: String, required: true}
+    },
     data() {
         return {
             processing: false,
@@ -86,10 +89,7 @@ export default {
         };
     },
     async mounted() {
-
         await this.loadInitialParams(() => this.initParams());
-
-        this.$nextTick(() => this.$refs.scannerQr?.startScanner?.());
     },
     methods: {
         async initParams() {
@@ -167,13 +167,6 @@ export default {
         },
         companyName() {
             return this.company.commercial_name || this.company.legal_name || "Empresa";
-        },
-        companyLogo() {
-            const logo = this.company.logotype || this.company.combinationmark || this.company.logomark;
-
-            return logo
-                ? Utils.getAsset(logo, {type: "storage"})
-                : Utils.getAsset(this.config.essential.ownerApp?.assets?.img?.logomark, {type: "none", back: 1});
         },
         expiresAtLabel() {
             const expiresAt = this.access.expires_at;

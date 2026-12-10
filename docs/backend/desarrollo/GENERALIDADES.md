@@ -64,7 +64,7 @@ Usar «membresía» para el plan del catálogo y para la membresía del cliente.
 
 ### Estado del stock
 
-Usar los mismos tres estados en tablas, filtros, consultas por almacén, reportes Excel y PDF y correos de alerta. Las etiquetas se definen en `resources/stock-statuses.json` y se consumen desde `StockStatus.php` y `StockStatus.js`.
+Usar los mismos tres estados en tablas, filtros, consultas por almacén, reportes Excel y PDF y correos de alerta. Las etiquetas se definen en [las traducciones de control de stock](../../../resources/lang/es/System/Warehouses/stock_management.php). `StockStatus` las resuelve para PHP y el layout de System publica las mismas etiquetas para Vue.
 
 - **Agotado** cuando el stock actual es cero o negativo.
 - **Stock bajo** cuando el stock actual es positivo y está en el mínimo o por debajo.

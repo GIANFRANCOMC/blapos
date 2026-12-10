@@ -20,19 +20,19 @@ final class PurchaseController extends BaseController {
 
     public function index() {
 
-        return view("System.page", ["entry" => "resources/js/System/Pages/Purchases/purchases/main.js"]);
+        return view("system.page", ["entry" => "resources/js/System/Pages/Purchases/purchases/main.js"]);
 
     }
 
     public function create() {
 
-        return view("System.page", ["entry" => "resources/js/System/Pages/Purchases/purchases/main.js"]);
+        return view("system.page", ["entry" => "resources/js/System/Pages/Purchases/purchases/main.js"]);
 
     }
 
     public function pendingReceipts() {
 
-        return view("System.page", ["entry" => "resources/js/System/Pages/Purchases/purchases/main.js"]);
+        return view("system.page", ["entry" => "resources/js/System/Pages/Purchases/purchases/main.js"]);
 
     }
 

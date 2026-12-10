@@ -41,7 +41,7 @@ final class InventoryStockAlertMail extends Mailable {
     public function content(): Content {
 
         return new Content(
-            view: "emails.inventory.stock_alert",
+            view: "emails.inventory.stock-alert",
             with: [
                 "alert" => $this->alert,
                 "quantity" => $this->quantity,

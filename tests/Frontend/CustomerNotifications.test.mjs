@@ -344,7 +344,7 @@ test("row action and profile shortcut enforce notification permission without re
 });
 
 test("old tracking page, mount, Vite entry and module constant are removed", () => {
-    for(const file of ["resources/js/System/Pages/Customers/tracking_notifications/main.vue", "resources/js/System/Pages/Customers/tracking_notifications/main.js", "resources/views/System/general/Customers/tracking_notifications/main.blade.php"]) assert.equal(existsSync(new URL("../../" + file, import.meta.url)), false);
+    for(const file of ["resources/js/System/Pages/Customers/tracking_notifications/main.vue", "resources/js/System/Pages/Customers/tracking_notifications/main.js", "resources/views/system/general/Customers/tracking_notifications/main.blade.php"]) assert.equal(existsSync(new URL("../../" + file, import.meta.url)), false);
     assert.doesNotMatch(read("vite.config.js"), /Customers\/tracking_notifications/);
     assert.doesNotMatch(read("resources/js/System/Helpers/ModuleConstants.js"), /TRACKING_NOTIFICATIONS/);
     assert.equal(customerNotificationError({response: {status: 403}}, "retry"), "Tu perfil ya no permite reintentar notificaciones.");

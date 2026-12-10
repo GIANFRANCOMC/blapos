@@ -15,7 +15,7 @@ test("Productos usa skeleton solo durante initParams", () => {
     assert.match(page, /await this\.initParams\(\)[\s\S]*?finally \{[\s\S]*?this\.initialLoading = false[\s\S]*?await this\.listEntity\(\{\}\)/);
     assert.match(page, /<tr\b[^>]*\bv-if="entityList\.extras\.loading"[^>]*\bclass="fg-table__state"[^>]*>\s*<td\b[^>]*>\s*<FgListLoading label="Buscando productos…"/);
     assert.doesNotMatch(page, /Alerts\.swals\(\{type: "initParams"\}\)/);
-    const layout = readFileSync(new URL("../../resources/views/System/layouts/main.blade.php", import.meta.url), "utf8");
+    const layout = readFileSync(new URL("../../resources/views/system/layouts/app.blade.php", import.meta.url), "utf8");
     assert.match(layout, /@vite\(\["resources\/css\/System\/fg\/index\.css"/);
     assert.doesNotMatch(entry, /index\.css/);
 });

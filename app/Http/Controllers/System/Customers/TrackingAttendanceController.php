@@ -121,7 +121,7 @@ class TrackingAttendanceController extends BaseController {
             $mountData["public-attendance-url"] = route("tracking_attendances.public-access", ["branchId" => "__branch__"], false);
         }
 
-        return view("System.page", [
+        return view("system.page", [
             "entry" => "resources/js/System/Pages/Customers/tracking_attendances/main.js",
             "mountData" => $mountData,
         ]);

@@ -16,10 +16,10 @@ Inicio y el propio directorio quedan fuera de la lista de favoritos. Las página
 - Controlador: `HomeController`
 - Request: `app/Http/Requests/System/Essentials/Home/UpdateHomePreferenceRequest.php`
 - Modelo de preferencias: `UserPreference`
-- La página monta Favoritos desde `resources/views/System/page.blade.php`.
+- La página monta Favoritos desde `resources/views/system/page.blade.php`.
 - Vue: `resources/js/System/Pages/Essentials/home`
 - Estilos: `resources/css/Shared/ui.css`, parcial `resources/css/System/fg/modules/organization.css`
-- Layout global: `resources/views/System/layouts/main.blade.php`
+- Layout global: `resources/views/system/layouts/app.blade.php`
 - Branding global de favoritos: `resources/css/Shared/ui.css`
 - Tablas: `users`, `user_preferences`, `companies_sub_sections`, `sections`, `sub_sections`
 
@@ -160,7 +160,7 @@ Estructura:
 
 ## Favoritos globales
 
-El acceso global se encuentra dentro de la navbar de `resources/views/System/layouts/main.blade.php`.
+El acceso global se encuentra dentro de la navbar de `resources/views/system/layouts/app.blade.php`.
 
 - El botón se ubica en el lado izquierdo de la navbar y no utiliza tooltip.
 - Muestra un icono azul discreto, texto y contador neutro en una escala compacta.

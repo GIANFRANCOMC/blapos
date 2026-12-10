@@ -17,7 +17,7 @@ final class AccountsPayableController extends BaseController {
 
     public function index() {
 
-        return view("System.page", ["entry" => "resources/js/System/Pages/Finance/accounts_payable/main.js"]);
+        return view("system.page", ["entry" => "resources/js/System/Pages/Finance/accounts_payable/main.js"]);
 
     }
 

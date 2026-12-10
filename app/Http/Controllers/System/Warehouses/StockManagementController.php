@@ -661,7 +661,7 @@ class StockManagementController extends BaseController {
         $record = $this->authorizedTransfer($transfer);
         $company = Company::query()->first(["legal_name", "commercial_name", "document_number"]);
 
-        return Pdf::loadView("System.pdf.inventory.transfer", ["transfer" => $record, "company" => $company])
+        return Pdf::loadView("system.pdf.inventory.transfer", ["transfer" => $record, "company" => $company])
             ->setPaper("a4")
             ->download("traslado-{$record->reference}.pdf");
     }

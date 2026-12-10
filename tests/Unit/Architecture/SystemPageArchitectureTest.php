@@ -18,7 +18,7 @@ final class SystemPageArchitectureTest extends TestCase {
         $entries = [];
 
         foreach(File::allFiles(app_path("Http/Controllers/System")) as $controller) {
-            preg_match_all('~view\("System\.page",\s*\[\s*"entry"\s*=>\s*"([^"]+)"~', $controller->getContents(), $views);
+            preg_match_all('~view\("system\.page",\s*\[\s*"entry"\s*=>\s*"([^"]+)"~', $controller->getContents(), $views);
             $entries = array_merge($entries, $views[1]);
         }
 
@@ -36,7 +36,7 @@ final class SystemPageArchitectureTest extends TestCase {
         $this->isolatePageLayout($entry);
 
         $page = app(AccountController::class)->index();
-        $this->assertSame("System.page", $page->name());
+        $this->assertSame("system.page", $page->name());
         $html = $page->render();
 
         $this->assertStringContainsString('<div id="app" data-endpoint="'.route("account.data").'"></div>', $html);
@@ -50,7 +50,7 @@ final class SystemPageArchitectureTest extends TestCase {
         $entry = "resources/js/System/Pages/Organizations/roles/main.js";
         $this->isolatePageLayout($entry);
 
-        $html = view("System.page", [
+        $html = view("system.page", [
             "entry" => $entry,
             "mountElement" => "main",
             "mountData" => ["endpoint" => '/data?name="test"&other=1'],

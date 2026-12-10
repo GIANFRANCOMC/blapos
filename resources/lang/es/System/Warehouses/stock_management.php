@@ -13,4 +13,9 @@ return [
     "delete_failed" => "No se pudo eliminar el stock",
     "exception_create" => "Error al actualizar el stock: :message",
     "exception_update" => "Error al actualizar el stock: :message",
+    "stock_statuses" => [
+        "empty" => "Agotado",
+        "low" => "Stock bajo",
+        "healthy" => "Stock saludable",
+    ],
 ];

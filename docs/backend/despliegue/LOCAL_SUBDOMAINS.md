@@ -98,7 +98,9 @@ php artisan optimize:clear
 
 Después del alta, ejecutar `php artisan system:doctor` sobre la conexión tenant activa cuando se necesite verificar catálogo y referencias. Consulta [Instalación y aprovisionamiento](../datos/DATABASE_INSTALLATION.md).
 
-Abrir `http://app.blapos.test` para la administración SaaS y `http://demo.blapos.test` para el tenant. `http://blapos.test`, `http://localhost` y subdominios no registrados deben ser rechazados por este código.
+Abrir `http://app.blapos.test` para la administración SaaS. Para usar la cámara en la demo, abrir `https://demo.blapos.test` y configurar esa URL en `APP_URL`. El navegador debe confiar en el certificado de Laragon y el certificado debe incluir `demo.blapos.test` o `*.blapos.test`. Emitir el enlace de asistencia desde System en HTTPS porque la firma incluye el esquema de la URL. `http://blapos.test`, `http://localhost` y los subdominios no registrados se rechazan.
+
+Si se usa `npm run dev`, Vite también debe servir por HTTPS. Define `VITE_DEV_SERVER_KEY=C:/laragon/etc/ssl/laragon.key` y `VITE_DEV_SERVER_CERT=C:/laragon/etc/ssl/laragon.crt` en el `.env` local. Vite toma el host de `APP_URL` y anuncia su URL en `public/hot`. Si la demo se prueba en otro dispositivo, usa los recursos compilados con `npm run build` y Vite detenido. El dispositivo debe poder resolver el host de la demo y confiar en su certificado.
 
 Credenciales locales iniciales: `admin@app.blapos.test` / `Admin12345!`. Cambiarlas con `php artisan platform:admin admin@app.blapos.test` cuando la base deje de ser descartable.
 

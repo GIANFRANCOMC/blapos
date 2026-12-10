@@ -60,7 +60,7 @@ class TrackingSubscriptionController extends BaseController {
      */
     public function index() {
 
-        return view("System.page", ["entry" => "resources/js/System/Pages/Customers/tracking_subscriptions/main.js"]);
+        return view("system.page", ["entry" => "resources/js/System/Pages/Customers/tracking_subscriptions/main.js"]);
 
     }
 

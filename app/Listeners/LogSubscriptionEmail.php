@@ -55,7 +55,7 @@ class LogSubscriptionEmail {
         SubscriptionEmail::create([
             "to" => $customer->email ?? "",
             "subject" => "Tu membresía ha expirado",
-            "body" => view("emails.subscriptions.expired.default", compact("subscription", "branch", "company", "customer", "ownerApp", "touchpoints"))->render(),
+            "body" => view("emails.subscriptions.expired", compact("subscription", "branch", "company", "customer", "ownerApp", "touchpoints"))->render(),
             "extras_json" => json_encode($extrasJson),
             "type" => "SubscriptionExpired",
             "model_id" => $subscription->id,

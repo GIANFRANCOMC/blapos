@@ -4,8 +4,8 @@ La interfaz autenticada utiliza un único shell Vue. Cambiar entre el listado y 
 
 ### Capa de presentación
 
-- `resources/views/Platform/layouts/app.blade.php`: documento HTML compartido por login y shell.
-- `resources/views/Platform/shell.blade.php`: único punto de montaje autenticado y configuración segura serializada con `Js::from`.
+- `resources/views/platform/layouts/app.blade.php` define el documento HTML compartido por el login y la página autenticada.
+- `resources/views/platform/page.blade.php` usa `x-vue-page` para el montaje autenticado, el bootstrap `PlatformConfig` y la entrada de Vite al pie del layout. [Montaje de las superficies](ARQUITECTURA_FRONTEND.md#entradas-y-superficies).
 - `resources/js/Platform/App.vue`: cabecera compacta, menú único de usuario, edición segura del perfil, notificaciones y cierre de sesión.
 - `resources/js/Platform/pages/TenantIndex.vue`: filtros, paginación, indicadores y aprovisionamiento.
 - `resources/js/Platform/pages/TenantDetail.vue`: estado, módulos y avisos.
