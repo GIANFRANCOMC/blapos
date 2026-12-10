@@ -40,7 +40,7 @@
                         </div>
                         <ProductWarehouseInventory :rows="inventoryRows" :measurement-unit="record.measurement_unit"/>
                     </template>
-                    <FgEmptyState v-else-if="inventoryAvailable" title="Sin inventario registrado" description="Este producto aún no tiene existencias asignadas a un almacén."/>
+                    <FgEmptyState illustration="inventory" v-else-if="inventoryAvailable" title="Sin inventario registrado" description="Este producto aún no tiene existencias asignadas a un almacén."/>
                     <p v-else class="fg-help">El inventario no está disponible para esta ficha.</p>
                 </section>
             </article>

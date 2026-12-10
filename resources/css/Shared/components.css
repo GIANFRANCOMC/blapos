@@ -137,6 +137,7 @@
 .fg-menu__panel--actions :is(.fg-menu__item, .dropdown-item) { white-space: normal; overflow-wrap: anywhere; }
 .fg-menu__panel--actions :is(.fg-menu__item, .dropdown-item) > :is(i, svg) { display: none; }
 .fg-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--fg-space-2); padding: var(--fg-space-5) var(--fg-space-4); text-align: center; color: var(--fg-text); }
+.fg-empty__illustration { display: block; flex: none; inline-size: min(10rem, 100%); block-size: auto; }
 .fg-empty__content { display: grid; justify-items: center; gap: var(--fg-space-1); max-inline-size: 36rem; min-inline-size: 0; overflow-wrap: anywhere; }
 .fg-empty__content .fg-help { max-inline-size: 52ch; text-wrap: pretty; }
 .fg-loader { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: var(--fg-list-loading-height); gap: var(--fg-space-3); padding: 40px; color: var(--fg-muted); }

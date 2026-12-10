@@ -10,7 +10,7 @@
                 <th scope="col" role="columnheader" class="fg-align-right">Importe / tiempo</th>
             </tr></thead>
             <tbody role="rowgroup">
-                <RecordListStateRow v-if="loading || failed || !records.length" :column-count="5" :loading="loading" :failed="failed" loading-label="Cargando historial…"
+                <RecordListStateRow illustration="activity" v-if="loading || failed || !records.length" :column-count="5" :loading="loading" :failed="failed" loading-label="Cargando historial…"
                     error-title="No se pudo consultar el historial" :error-description="error"
                     :empty-title="hasCursor ? 'No hay actividad en esta página' : 'No hay actividad en este periodo'"
                     :empty-description="hasCursor ? 'Los registros pueden haber cambiado. Vuelve al inicio para continuar.' : 'Prueba con otro periodo o tipo de actividad.'"

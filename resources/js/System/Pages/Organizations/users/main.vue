@@ -153,7 +153,7 @@
                         </template>
                         <tr class="fg-table__state" v-else role="row">
                             <td colspan="6" class="py-4" role="cell">
-                                <FgEmptyState :title="hasAppliedFilters ? 'No hay coincidencias' : 'Aún no hay colaboradores registrados'" :description="hasAppliedFilters ? 'Prueba con otros filtros.' : undefined"/>
+                                <FgEmptyState :illustration="hasAppliedFilters ? 'search' : 'people'" :title="hasAppliedFilters ? 'No encontramos colaboradores con estos filtros' : 'Aún no hay colaboradores registrados'" :description="hasAppliedFilters ? 'Prueba con otro término o cambia el estado.' : 'Los colaboradores registrados para tu empresa aparecerán aquí.'"/>
                             </td>
                         </tr>
                     </tbody>
@@ -255,7 +255,7 @@
                                     </tr>
                                 </template>
                                 <tr class="fg-table__state" v-else>
-                                    <td colspan="5"><WithoutData type="image" text="Sin eventos de acceso" description="Prueba otros filtros o revisa más adelante."/></td>
+                                    <td colspan="5"><WithoutData illustration="activity" type="image" text="Sin eventos de acceso" description="Prueba otros filtros o revisa más adelante."/></td>
                                 </tr>
                             </tbody>
                         </table>

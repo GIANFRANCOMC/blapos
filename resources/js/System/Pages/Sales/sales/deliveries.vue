@@ -4,7 +4,7 @@
     <InitialLoadTransition>
         <PageSkeleton v-if="initialLoading" table/>
         <div v-else-if="initialError">
-            <FgEmptyState title="No pudimos abrir entregas pendientes" description="Intenta cargar la pantalla de nuevo.">
+            <FgEmptyState state="error" title="No pudimos abrir entregas pendientes" description="Intenta cargar la pantalla de nuevo.">
                 <button type="button" class="fg-button fg-button--secondary" @click="initializePage">Reintentar</button>
             </FgEmptyState>
         </div>
@@ -183,13 +183,13 @@
                         </template>
                         <tr role="row" class="fg-table__state" v-else>
                             <td role="cell" colspan="6" class="text-center">
-                                <FgEmptyState v-if="failedList" title="No pudimos cargar entregas pendientes" :description="cursorListError || 'Vuelve a intentar la consulta.'">
+                                <FgEmptyState state="error" v-if="failedList" title="No pudimos cargar entregas pendientes" :description="cursorListError || 'Vuelve a intentar la consulta.'">
                                     <button type="button" class="fg-button fg-button--secondary" @click="retryListCursor">Reintentar</button>
                                     <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                                 </FgEmptyState>
-                                <FgEmptyState v-else-if="hasListCursor" title="No hay registros en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
-                                    <FgEmptyState v-else-if="Object.values(requestFilters()).some(Boolean)" title="No encontramos entregas pendientes" description="Ajusta los filtros y vuelve a buscar."/>
-                                <FgEmptyState v-else title="No hay entregas pendientes"/>
+                                <FgEmptyState illustration="operations" v-else-if="hasListCursor" title="No hay entregas pendientes en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
+                                    <FgEmptyState illustration="search" v-else-if="Object.values(requestFilters()).some(Boolean)" title="No encontramos entregas pendientes" description="Ajusta los filtros y vuelve a buscar."/>
+                                <FgEmptyState illustration="operations" v-else title="No hay entregas pendientes" description="Aquí aparecerán las ventas con productos pendientes de entregar."/>
                             </td>
                         </tr>
                     </tbody>

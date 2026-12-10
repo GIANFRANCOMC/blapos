@@ -68,7 +68,7 @@
                         <div data-validation-field="inventory" class="fg-stack" tabindex="-1">
                             <div v-if="productForm.errors?.inventory" class="fg-notice fg-notice--danger" role="alert">{{ firstError(productForm.errors.inventory) }}</div>
                             <ProductWarehouseInventory v-if="productForm.data.inventory.length" v-model:rows="productForm.data.inventory" :validation-fields="validationProjection.fields" mode="edit" :is-update="isUpdate" :disabled="isSaving" :measurement-unit="measurementUnit" :errors="productForm.errors"/>
-                            <FgEmptyState v-else title="No hay almacenes activos" description="Crea una sucursal con almacén antes de registrar productos."/>
+                            <FgEmptyState illustration="locations" v-else title="No hay almacenes activos" description="Crea una sucursal con almacén antes de registrar productos."/>
                         </div>
                         <p class="fg-help">{{ isUpdate ? 'El stock actual se modifica desde Inventario. Aquí puedes ajustar el stock mínimo.' : 'Indica las existencias iniciales y el stock mínimo de cada almacén.' }}</p>
                     </section>

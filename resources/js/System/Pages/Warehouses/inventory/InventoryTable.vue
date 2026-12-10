@@ -15,7 +15,8 @@
                 </tr>
                 <tr role="row" v-else-if="error || empty" class="fg-table__state">
                     <td role="cell" :colspan="columns.length">
-                        <FgEmptyState :title="error ? 'No pudimos cargar el listado' : emptyTitle" :description="error || emptyDescription">
+                        <FgEmptyState :state="error ? 'error' : 'empty'" :illustration="illustration"
+                            :title="error ? 'No pudimos cargar el listado' : emptyTitle" :description="error || emptyDescription">
                             <FgButton v-if="error" tone="secondary" @click="$emit('retry')">Volver a intentar</FgButton>
                         </FgEmptyState>
                     </td>
@@ -42,6 +43,7 @@ defineProps({
     loadingLabel: String,
     error: String,
     empty: Boolean,
+    illustration: {type: String, default: "inventory"},
     emptyTitle: {type: String, default: "No se encontraron registros"},
     emptyDescription: String
 });

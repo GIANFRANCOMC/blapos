@@ -95,7 +95,7 @@
                     </table>
 
                 </ResponsiveTable>
-                <WithoutData v-else type="image" text="Sin movimientos de series" description="No se registran emisiones ni anulaciones con los filtros actuales."/>
+                <WithoutData illustration="activity" v-else type="image" text="Sin movimientos de series" description="No se registran emisiones ni anulaciones con los filtros actuales."/>
                 <Paginator cursor :has-cursor="seriesAudit.hasCursor" :failed="seriesAudit.failed" :links="seriesAudit.records.links" :pagination="seriesAudit.records" :loading="seriesAudit.loading" @clickPage="loadSeriesAudit"/>
             </section>
 
@@ -186,7 +186,7 @@
                                 </tr>
                             </template>
                             <tr class="fg-table__state" v-else role="row">
-                                <td colspan="7" role="cell"><FgEmptyState :title="entityList.appliedFilters?.word ? 'No hay coincidencias' : 'Aún no hay sucursales registradas'" :description="entityList.appliedFilters?.word ? 'Prueba con otros filtros.' : undefined"/></td>
+                                <td colspan="7" role="cell"><FgEmptyState :illustration="entityList.appliedFilters?.word ? 'search' : 'locations'" :title="entityList.appliedFilters?.word ? 'No encontramos sucursales con esta búsqueda' : 'Aún no hay sucursales registradas'" :description="entityList.appliedFilters?.word ? 'Prueba con otro nombre o código de sucursal.' : 'Las sedes de tu empresa aparecerán aquí cuando se registren.'"/></td>
                             </tr>
                         </tbody>
                     </table>

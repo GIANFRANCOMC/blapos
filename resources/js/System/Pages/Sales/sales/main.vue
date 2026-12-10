@@ -7,7 +7,7 @@
     <InitialLoadTransition>
         <PageSkeleton v-if="initialLoading"/>
         <div v-else-if="initialError">
-            <FgEmptyState title="No pudimos abrir el registro de venta" description="Intenta cargar la pantalla de nuevo.">
+            <FgEmptyState state="error" title="No pudimos abrir el registro de venta" description="Intenta cargar la pantalla de nuevo.">
                 <button type="button" class="fg-button fg-button--secondary" @click="initializePage">Reintentar</button>
             </FgEmptyState>
         </div>
@@ -353,26 +353,11 @@
                                             <template v-else>
                                                 <tr role="row" class="fg-table__state">
                                                     <td role="cell" class="pt-1 pb-0 border-0" colspan="99">
-                                                        <div class="fg-table-detail-empty">
-                                                            <div class="fg-table-detail-empty__top">
-                                                                <div class="fg-table-detail-empty__body">
-                                                                    <img
-                                                                        class="fg-table-detail-empty__img"
-                                                                        :src="saleDetailEmptyImageUrl"
-                                                                        alt=""
-                                                                        width="100"
-                                                                        height="84"
-                                                                        loading="lazy"
-                                                                        decoding="async"/>
-                                                                    <strong class="fg-table-detail-empty__title" v-text="MODULE.texts.emptySaleDetailTitle"></strong>
-                                                                    <p class="fg-table-detail-empty__text">
-                                                                        <span v-text="MODULE.texts.emptySaleDetailPrefix"></span>
-                                                                        <a href="javascript:void(0)" class="fg-link fg-table-detail-empty__link" @click.prevent="modalAddDetail({})" v-text="MODULE.texts.actions.addDetail"></a>
-                                                                        <span v-text="MODULE.texts.emptySaleDetailSuffix"></span>
-                                                                    </p>
-                                                                </div>
-                                                            </div>
-                                                        </div>
+                                                        <FgEmptyState illustration="documents" title="Aún no hay ítems en la venta">
+                                                            <button type="button" class="fg-button fg-button--secondary" @click="modalAddDetail({})">
+                                                                {{ MODULE.texts.actions.addDetail }}
+                                                            </button>
+                                                        </FgEmptyState>
                                                     </td>
                                                 </tr>
                                             </template>
@@ -1612,9 +1597,6 @@ const TEXTS = {
         subscriptionOrigin: "Origen",
         subscriptionCreatedAt: "Fecha de creación"
     },
-    emptySaleDetailPrefix: "Aún no hay ítems en la venta. Usa ",
-    emptySaleDetailSuffix: " para empezar.",
-    emptySaleDetailTitle: "Prepara el detalle de la venta",
 };
 
 const MODULE = {
@@ -3997,11 +3979,6 @@ export default {
                 icon: "fa-triangle-exclamation",
                 label: "Pago excedido"
             };
-
-        },
-        saleDetailEmptyImageUrl() {
-
-            return "/System/assets/img/utils/without_data/empty_sale_detail.svg";
 
         },
         observationFullText() {

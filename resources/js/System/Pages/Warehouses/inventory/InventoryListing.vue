@@ -44,7 +44,7 @@
                 <section :aria-label="view.listTitle">
                     <InventoryTable :columns="view.columns" :min-width="view.minWidth" :loading="loading" :loading-label="view.loading"
                         responsive-cards :error="error" :empty="!records.data?.length" :empty-title="emptyTitle"
-                        :empty-description="emptyDescription" @retry="$emit('retry')">
+                        :empty-description="emptyDescription" :illustration="emptyIllustration" @retry="$emit('retry')">
                         <slot/>
                     </InventoryTable>
                     <Paginator v-if="showResults" cursor :aria-label="`Paginación de ${view.title.toLocaleLowerCase('es')}`"
@@ -100,13 +100,17 @@ const hasAppliedFilters = computed(() => fields.value.some(({key}) => {
     const filter = props.appliedFilters[key];
     return Boolean(typeof filter === "string" ? filter.trim() : filter?.code);
 }));
+const emptyIllustration = computed(() => {
+    if (!hasAppliedContext.value) return "locations";
+    return hasAppliedFilters.value ? "search" : view.value.illustration;
+});
 const emptyTitle = computed(() => {
-    if (!hasAppliedContext.value) return "No hay un almacén de trabajo aplicado";
-    return hasAppliedFilters.value ? "No hay resultados con estos filtros" : "Aún no hay registros";
+    if (!hasAppliedContext.value) return "Selecciona un almacén de trabajo";
+    return hasAppliedFilters.value ? view.value.filteredTitle : view.value.emptyTitle;
 });
 const emptyDescription = computed(() => {
     if (!hasAppliedContext.value) return "Selecciona un almacén y pulsa Buscar.";
-    return hasAppliedFilters.value ? "Ajusta los filtros y pulsa Buscar de nuevo." : "Los nuevos registros aparecerán aquí.";
+    return hasAppliedFilters.value ? "Ajusta los filtros y pulsa Buscar de nuevo." : view.value.emptyDescription;
 });
 const warehouseAvailable = computed(() => props.page === "transfers" || Boolean(filters.value.warehouse?.code));
 const searchDisabled = computed(() => props.loading || !warehouseAvailable.value);

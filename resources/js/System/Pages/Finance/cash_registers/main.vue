@@ -49,7 +49,7 @@
                                     </tr>
                                 </thead>
                                 <tbody role="rowgroup">
-                                    <RecordListStateRow
+                                    <RecordListStateRow :illustration="hasAppliedFilters ? 'search' : 'finance'"
                                         v-if="loading.registers || loadErrors.registers || !(visibleRegisters.length)"
                                         :column-count="3 + (canSeeSession ? 1 : 0) + (canReadBalances ? 1 : 0) + (hasRegisterActions ? 1 : 0)"
                                         :loading="loading.registers"
@@ -215,7 +215,7 @@
                 <div class="modal-body fg-modal__body fg-stack">
                     <InputText title="Caja" :model-value="selectedRegister?.label || ''" readonly/>
                     <FgListLoading v-if="preparingClose" label="Preparando arqueo e inventario de esta caja…"/>
-                    <FgEmptyState
+                    <FgEmptyState state="error"
                         v-else-if="closePreviewError"
                         title="No se pudo preparar el cierre"
                         :description="closePreviewError">

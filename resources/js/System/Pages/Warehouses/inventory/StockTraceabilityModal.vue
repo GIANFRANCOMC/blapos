@@ -13,7 +13,7 @@
                 </div>
                 <section aria-label="Movimientos del producto" :aria-busy="loading">
                     <InventoryTable :columns="columns" min-width="740px" scroll-records :loading="loading" loading-label="Buscando movimientos…"
-                        :error="error" :empty="!records.data?.length" empty-title="Este producto no tiene movimientos en el almacén seleccionado"
+                        :error="error" :empty="!records.data?.length" illustration="activity" empty-title="Este producto no tiene movimientos en el almacén seleccionado"
                         @retry="$emit('retry')">
                         <tr v-for="movement in records.data" :key="movement.id">
                             <td>

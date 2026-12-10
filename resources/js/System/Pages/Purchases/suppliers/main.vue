@@ -121,7 +121,7 @@
                                 </template>
                                 <tr role="row" v-else-if="listError" class="fg-table__state">
                                     <td role="cell" colspan="8">
-                                        <FgEmptyState title="No se pudieron consultar los proveedores" :description="cursorListError || 'Vuelve a intentar con los filtros aplicados.'">
+                                        <FgEmptyState state="error" title="No se pudieron consultar los proveedores" :description="cursorListError || 'Vuelve a intentar con los filtros aplicados.'">
                                             <button type="button" class="fg-button fg-button--secondary" @click="retryListCursor">Reintentar</button>
                                             <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                                         </FgEmptyState>
@@ -129,8 +129,8 @@
                                 </tr>
                                 <tr role="row" v-else class="fg-table__state">
                                     <td role="cell" colspan="8">
-                                        <FgEmptyState v-if="hasListCursor" title="No hay registros en esta página" description="Vuelve al inicio para continuar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
-                                    <FgEmptyState v-else :title="appliedWord ? 'No encontramos proveedores' : 'Aún no hay proveedores'" :description="appliedWord ? 'Prueba otro nombre, documento o contacto.' : 'Agrega un proveedor para usarlo en tus compras.'"/>
+                                        <FgEmptyState illustration="people" v-if="hasListCursor" title="No hay proveedores en esta página" description="Vuelve al inicio para continuar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
+                                    <FgEmptyState :illustration="appliedWord ? 'search' : 'people'" v-else :title="appliedWord ? 'No encontramos proveedores' : 'Aún no hay proveedores'" :description="appliedWord ? 'Prueba otro nombre, documento o contacto.' : 'Agrega un proveedor para usarlo en tus compras.'"/>
                                     </td>
                                 </tr>
                             </tbody>

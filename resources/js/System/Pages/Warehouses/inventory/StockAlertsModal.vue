@@ -29,7 +29,7 @@
                 </div>
                 <section aria-label="Alertas abiertas del almacén" :aria-busy="loading">
                     <InventoryTable :columns="columns" min-width="740px" scroll-records :loading="loading" loading-label="Buscando alertas de stock…"
-                        :error="error" :empty="!alerts.data?.length"
+                        :error="error" :empty="!alerts.data?.length" :illustration="hasSearch ? 'search' : 'inventory'"
                         :empty-title="hasSearch ? 'No se encontraron productos con alertas' : 'No hay alertas de stock abiertas'"
                         :empty-description="hasSearch ? 'Prueba con otro filtro o término de búsqueda.' : 'Este almacén no tiene alertas abiertas.'"
                         @retry="$emit('retry')">

@@ -6,10 +6,14 @@ import {parse} from "@vue/compiler-sfc";
 const read = path => readFileSync(new URL(`../../resources/js/Guest/${path}`, import.meta.url), "utf8");
 const withoutImports = script => script.replace(/^import .*;\r?$/gm, "");
 
-test("el selector y la ayuda de adjuntos usan los límites recibidos del servidor", () => {
+function complaintComponent(requests, alerts) {
     const {descriptor} = parse(read("Pages/book_complaints/main.vue"));
     const script = withoutImports(descriptor.script.content).replace("export default", "return");
-    const component = new Function("VueSelect", "SearchButton", "InitialPageMixin", script)({}, {}, {});
+    return new Function("VueSelect", "SearchButton", "FgEmptyState", "InitialPageMixin", "Requests", "Alerts", script)({}, {}, {}, {}, requests, alerts);
+}
+
+test("el selector y la ayuda de adjuntos usan los límites recibidos del servidor", () => {
+    const component = complaintComponent();
     const context = {formLimits: {attachments: {count: 2, extensions: ["pdf", "jpg", "jpeg", "png"], sizeKb: 3072}}};
 
     assert.equal(component.computed.attachmentAccept.call(context), ".pdf,.jpg,.jpeg,.png");
@@ -39,4 +43,45 @@ test("las escrituras de Guest conservan el cuerpo multipart y los errores de cam
         data: {...validationError, msg: "Revisa los datos (Code 422)"}, errors: validationError.errors, bool: false
     });
     assert.deepEqual(calls, [["/solicitud", body], ["/solicitud/7", {description: "", id: 7}]]);
+});
+
+test("la consulta pública distingue un código inexistente de un fallo y de una solicitud pendiente", async () => {
+    const requestScript = withoutImports(read("Helpers/Requests.js")).replace(/^export /gm, "");
+    const responseQueue = [
+        {status: 404, data: {bool: false, msg: "No encontramos una solicitud con ese código."}},
+        {status: 503, data: {msg: "Servicio temporalmente no disponible."}},
+        {status: 200, data: {bool: true, data: {tracking_code: "PENDIENTE", public_response: null}}}
+    ];
+    const urls = [];
+    const axios = {async get(url) {
+        urls.push(url);
+        const response = responseQueue.shift();
+        if(response.status !== 200) throw {response};
+        return response;
+    }};
+    const warnings = [];
+    const alerts = {tooltips() {}, generateAlert: message => warnings.push(message)};
+    const requests = new Function("axios", "Alerts", `${requestScript}\nreturn {get, valid};`)(axios, alerts);
+    const {methods} = complaintComponent(requests, alerts);
+    const context = {
+        config: {entity: {routes: {status: "/solicitudes/status/__tracking_code__"}}},
+        normalizedTrackingCode: "INEXISTENTE",
+        consulting: false
+    };
+
+    await methods.consultStatus.call(context);
+    assert.equal(context.notFoundCode, "INEXISTENTE");
+    assert.equal(context.statusResult, null);
+    assert.equal(warnings.length, 0);
+
+    context.normalizedTrackingCode = "FALLO";
+    await methods.consultStatus.call(context);
+    assert.equal(context.notFoundCode, null);
+    assert.equal(warnings[0].msgContent, "Servicio temporalmente no disponible.");
+
+    context.normalizedTrackingCode = "PENDIENTE";
+    await methods.consultStatus.call(context);
+    assert.deepEqual(context.statusResult, {tracking_code: "PENDIENTE", public_response: null});
+    assert.equal(context.notFoundCode, null);
+    assert.deepEqual(urls, ["/solicitudes/status/INEXISTENTE", "/solicitudes/status/FALLO", "/solicitudes/status/PENDIENTE"]);
 });

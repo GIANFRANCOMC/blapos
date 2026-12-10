@@ -66,7 +66,7 @@
                 <section
                     v-if="sections.length === 0"
                     class="fg-home__empty">
-                    <FgEmptyState :title="emptyStateText"/>
+                    <FgEmptyState :illustration="searchTerm ? 'search' : 'operations'" :title="emptyStateText"/>
                 </section>
 
                 <section v-else class="fg-home__grid" :aria-label="page.modulesAriaLabel">

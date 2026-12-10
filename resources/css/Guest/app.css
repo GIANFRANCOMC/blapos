@@ -307,18 +307,11 @@
 }
 .fg-guest-empty {
     display: grid;
-    place-items: center;
-    gap: 0.35rem;
+    align-content: center;
     min-height: 12rem;
     border: 1px dashed var(--fg-border);
     border-radius: 0.75rem;
     background: var(--fg-surface);
-    color: var(--fg-muted);
-    text-align: center;
-}
-.fg-guest-empty i {
-    color: var(--fg-primary);
-    font-size: var(--fg-status-icon-size);
 }
 .fg-guest-contact {
     align-items: center;

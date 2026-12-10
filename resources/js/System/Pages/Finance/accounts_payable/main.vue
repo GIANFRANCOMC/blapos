@@ -53,7 +53,7 @@
 
                 <section class="fg-receivables__panel">
                     <FgListLoading v-if="loading.list" label="Buscando cuentas por pagar…"/>
-                    <FgEmptyState v-else-if="listError" title="No se pudieron consultar las cuentas" :description="cursorListError || 'Vuelve a intentar con los filtros aplicados.'">
+                    <FgEmptyState state="error" v-else-if="listError" title="No se pudieron consultar las cuentas" :description="cursorListError || 'Vuelve a intentar con los filtros aplicados.'">
                         <button type="button" class="fg-button fg-button--secondary" @click="retryListCursor">Reintentar</button>
                         <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                     </FgEmptyState>
@@ -115,8 +115,8 @@
                             </table>
                         </ResponsiveTable>
                     </template>
-                    <FgEmptyState v-else-if="hasListCursor" title="No hay registros en esta página" description="Vuelve al inicio para continuar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
-                    <FgEmptyState v-else :title="hasAppliedFilters ? 'No encontramos cuentas por pagar' : 'Aún no hay cuentas por pagar'" :description="hasAppliedFilters ? 'Revisa los filtros e intenta otra búsqueda.' : 'Las compras a crédito aparecerán aquí.'"/>
+                    <FgEmptyState illustration="finance" v-else-if="hasListCursor" title="No hay cuentas por pagar en esta página" description="Vuelve al inicio para continuar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
+                    <FgEmptyState :illustration="hasAppliedFilters ? 'search' : 'finance'" v-else :title="hasAppliedFilters ? 'No encontramos cuentas por pagar' : 'Aún no hay cuentas por pagar'" :description="hasAppliedFilters ? 'Revisa los filtros e intenta otra búsqueda.' : 'Las compras a crédito aparecerán aquí.'"/>
                     <Paginator v-if="!listError && (accounts.data?.length || loading.list)" singular="cuenta" plural="cuentas" cursor :has-cursor="hasListCursor" :failed="listError" :pagination="accounts" :loading="loading.list" @clickPage="loadAccounts"/>
                 </section>
 
@@ -132,7 +132,7 @@
                         </button>
                     </div>
                     <FgListLoading v-if="loading.detail" label="Cargando el cronograma…"/>
-                    <FgEmptyState v-else-if="detailError" title="No se pudo cargar el cronograma" description="Vuelve a intentar para consultar las cuotas de esta compra.">
+                    <FgEmptyState state="error" v-else-if="detailError" title="No se pudo cargar el cronograma" description="Vuelve a intentar para consultar las cuotas de esta compra.">
                         <button type="button" class="fg-button fg-button--secondary" @click="openDetail(selectedAccount)">Reintentar</button>
                     </FgEmptyState>
                     <ResponsiveTable v-else>

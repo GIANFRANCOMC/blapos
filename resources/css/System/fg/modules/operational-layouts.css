@@ -17,9 +17,6 @@
 .fg-theme .fg-status-surface {
     letter-spacing: 0;
 }
-.fg-theme .fg-empty-state {
-    color: var(--fg-muted);
-}
 .fg-company-settings {
     margin-top: 0.75rem;
 }

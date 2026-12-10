@@ -19,17 +19,23 @@
             </button>
         </div>
 
-        <div v-if="cameras.length === 0" class="d-flex">
-            <span class="alert alert-danger w-100">No se detectó una cámara disponible.</span>
-        </div>
+        <FgListLoading v-if="checkingCameras" label="Buscando cámaras disponibles…"/>
+        <FgEmptyState v-else-if="cameraError" state="error"
+            title="No pudimos consultar las cámaras" :description="cameraError"/>
+        <FgEmptyState v-else-if="!cameras.length" illustration="devices"
+            title="No se detectó una cámara disponible"
+            description="Conecta una cámara o abre el enlace en un dispositivo con cámara para escanear tu QR."/>
     </div>
 </template>
 
 <script>
+import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
+import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import * as Alerts from "../Helpers/Alerts.js";
 
 export default {
     name: "CodeScanner",
+    components: {FgEmptyState, FgListLoading},
     emits: ["result"],
     props: {
         showControls: {
@@ -59,6 +65,8 @@ export default {
             isScanning: false,
             counterScan: 0,
             cameras: [],
+            checkingCameras: true,
+            cameraError: "",
             selectedCameraId: null
         };
     },
@@ -133,7 +141,8 @@ export default {
         if(!this.$refs.scannerContainer.id) this.$refs.scannerContainer.id = "html5qr-code";
 
         if(!window.Html5Qrcode) {
-            Alerts.toastrs({type: "error", subtitle: "No se pudo cargar el lector QR."});
+            this.cameraError = "No se cargó el lector QR. Actualiza la página para intentarlo de nuevo.";
+            this.checkingCameras = false;
             return;
         }
 
@@ -148,8 +157,12 @@ export default {
                 }
             })
             .catch(error => {
+                if(error?.name === "NotFoundError") return;
                 console.error("Error al obtener cámaras:", error);
-                Alerts.toastrs({type: "error", subtitle: "No se detectaron cámaras."});
+                this.cameraError = "Revisa los permisos de cámara del navegador y vuelve a cargar la página.";
+            })
+            .finally(() => {
+                this.checkingCameras = false;
             });
     },
     watch: {

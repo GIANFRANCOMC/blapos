@@ -8,7 +8,7 @@
     <InitialLoadTransition>
         <PageSkeleton v-if="initialLoading" table/>
         <div v-else-if="initialError">
-            <FgEmptyState title="No pudimos abrir el listado de ventas" description="Intenta cargar la pantalla de nuevo.">
+            <FgEmptyState state="error" title="No pudimos abrir el listado de ventas" description="Intenta cargar la pantalla de nuevo.">
                 <button type="button" class="fg-button fg-button--secondary" @click="initializePage">Reintentar</button>
             </FgEmptyState>
         </div>
@@ -209,13 +209,13 @@
                         </template>
                         <tr role="row" class="fg-table__state" v-else>
                             <td role="cell" class="text-center" colspan="7">
-                                <FgEmptyState v-if="failedList" title="No pudimos cargar ventas" :description="cursorListError || 'Vuelve a intentar la consulta.'">
+                                <FgEmptyState state="error" v-if="failedList" title="No pudimos cargar ventas" :description="cursorListError || 'Vuelve a intentar la consulta.'">
                                     <button type="button" class="fg-button fg-button--secondary" @click="retryListCursor">Reintentar</button>
                                     <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                                 </FgEmptyState>
-                                <FgEmptyState v-else-if="hasListCursor" title="No hay registros en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
-                                    <FgEmptyState v-else-if="Object.values(requestFilters()).some(Boolean)" title="No encontramos ventas" description="Ajusta los filtros y vuelve a buscar."/>
-                                <FgEmptyState v-else title="Aún no hay ventas registradas"/>
+                                <FgEmptyState illustration="finance" v-else-if="hasListCursor" title="No hay ventas en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
+                                    <FgEmptyState illustration="search" v-else-if="Object.values(requestFilters()).some(Boolean)" title="No encontramos ventas" description="Ajusta los filtros y vuelve a buscar."/>
+                                <FgEmptyState illustration="finance" v-else title="Aún no hay ventas registradas" description="Aquí aparecerán las ventas de las sucursales a las que tienes acceso."/>
                             </td>
                         </tr>
                     </tbody>

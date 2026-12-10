@@ -4,7 +4,7 @@
         title="Detalle del traslado" :show-submit="false" :keyboard="!savingStatus" :close-disabled="savingStatus">
         <template #body>
             <FgListLoading v-if="loading" label="Cargando el traslado…"/>
-            <FgEmptyState v-else-if="error" title="No pudimos cargar el traslado" :description="error">
+            <FgEmptyState state="error" v-else-if="error" title="No pudimos cargar el traslado" :description="error">
                 <FgButton tone="secondary" @click="$emit('retry')">Volver a intentar</FgButton>
             </FgEmptyState>
             <div v-else-if="transfer" class="fg-stack">

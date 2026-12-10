@@ -4,7 +4,7 @@
             <colgroup v-if="compact"><col style="width: 14%"><col style="width: 37%"><col style="width: 13%"><col style="width: 10%"><col style="width: 26%"></colgroup>
             <thead role="rowgroup"><tr role="row"><th scope="col">{{ compact ? 'Registro' : 'Fecha de registro' }}</th><th scope="col">Notificación</th><th scope="col">Estado</th><th scope="col">Intentos</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead>
             <tbody role="rowgroup">
-                <RecordListStateRow v-if="loading || failed || !records.length" :column-count="5" :loading="loading" :failed="failed" loading-label="Cargando notificaciones…" error-title="No se pudieron consultar las notificaciones" :error-description="error"
+                <RecordListStateRow :illustration="!hasCursor && hasFilters ? 'search' : 'documents'" v-if="loading || failed || !records.length" :column-count="5" :loading="loading" :failed="failed" loading-label="Cargando notificaciones…" error-title="No se pudieron consultar las notificaciones" :error-description="error"
                     :empty-title="hasCursor ? 'No hay notificaciones en esta página' : hasFilters ? 'No encontramos notificaciones con estos filtros' : 'Aún no hay notificaciones para este cliente'"
                     :empty-description="hasCursor ? 'Los registros pueden haber cambiado. Vuelve al inicio para continuar.' : hasFilters ? 'Prueba con otras fechas, estado o tipo de notificación.' : 'Aquí aparecerán los correos de bienvenida y vencimiento de sus membresías.'" @retry="$emit('retry')">
                     <template v-if="hasCursor" #default><FgButton tone="secondary" @click="$emit('reset')">Volver al inicio</FgButton></template>

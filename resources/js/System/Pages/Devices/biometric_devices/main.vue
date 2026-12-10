@@ -105,7 +105,7 @@
                         </template>
                         <tr class="fg-table__state" v-else role="row">
                             <td colspan="7" role="cell">
-                                <FgEmptyState :title="hasAppliedFilters ? 'No hay coincidencias' : 'Aún no hay dispositivos registrados'" :description="hasAppliedFilters ? 'Prueba con otros filtros.' : undefined"/>
+                                <FgEmptyState :illustration="hasAppliedFilters ? 'search' : 'devices'" :title="hasAppliedFilters ? 'No encontramos dispositivos biométricos con estos filtros' : 'Aún no hay dispositivos biométricos registrados'" :description="hasAppliedFilters ? 'Prueba con otro nombre, código o estado.' : 'Los equipos registrados podrán enviar marcaciones a la sucursal asignada.'"/>
                             </td>
                         </tr>
                     </tbody>
@@ -373,7 +373,7 @@
                                     </tr>
                                 </template>
                                 <tr class="fg-table__state" v-else>
-                                    <td colspan="6"><WithoutData type="image"/></td>
+                                    <td colspan="6"><FgEmptyState illustration="activity" title="No hay eventos de dispositivos para esta consulta" description="Aquí aparecen las comunicaciones y marcaciones recibidas de los equipos."/></td>
                                 </tr>
                             </tbody>
                         </table>

@@ -5,6 +5,7 @@
             <FgEmptyState
                 v-else
                 :state="failed ? 'error' : 'empty'"
+                :illustration="illustration"
                 :title="failed ? errorTitle : emptyTitle"
                 :description="failed ? errorDescription : emptyDescription">
                 <div v-if="failed || $slots.default" class="fg-empty__actions">
@@ -33,6 +34,7 @@ defineProps({
     errorTitle: {type: String, default: "No se pudo cargar el listado"},
     errorDescription: {type: String, default: "Revisa tu conexión y vuelve a intentar la consulta."},
     emptyTitle: {type: String, required: true},
-    emptyDescription: String
+    emptyDescription: String,
+    illustration: String
 });
 </script>

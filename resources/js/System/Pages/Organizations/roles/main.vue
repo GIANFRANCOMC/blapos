@@ -95,7 +95,7 @@
                                 </tr>
                             </template>
                             <tr class="fg-table__state" v-else role="row">
-                                <td colspan="5" role="cell"><FgEmptyState :title="appliedFilters?.word ? 'No hay coincidencias' : 'Aún no hay perfiles de acceso'" :description="appliedFilters?.word ? 'Prueba con otros filtros.' : undefined"/></td>
+                                <td colspan="5" role="cell"><FgEmptyState :illustration="appliedFilters?.word ? 'search' : 'people'" :title="appliedFilters?.word ? 'No encontramos perfiles con esta búsqueda' : 'Aún no hay perfiles de acceso'" :description="appliedFilters?.word ? 'Prueba con otro nombre de perfil.' : 'Los perfiles agrupan los permisos que se asignan a los colaboradores.'"/></td>
                             </tr>
                         </tbody>
                     </table>

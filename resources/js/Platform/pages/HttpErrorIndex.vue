@@ -79,7 +79,9 @@
                             <tr v-if="loading || queryError || !rows.length" class="fg-table__state" role="row">
                                 <td colspan="5" role="cell">
                                     <FgListLoading v-if="loading" label="Buscando errores HTTP…"/>
-                                    <FgEmptyState v-else :state="queryError ? 'error' : 'empty'" :title="queryError ? queryErrorTitle : emptyTitle" :description="queryError || emptyDescription">
+                                    <FgEmptyState v-else :state="queryError ? 'error' : 'empty'"
+                                        :illustration="hasAppliedFilters ? 'search' : 'activity'"
+                                        :title="queryError ? queryErrorTitle : emptyTitle" :description="queryError || emptyDescription">
                                         <div v-if="sessionExpired || queryError || queryErrorReference" class="platform-error-state-actions">
                                             <a v-if="sessionExpired" class="fg-button" :href="loginUrl">Volver a ingresar</a>
                                             <FgButton v-else-if="queryError" tone="secondary" icon="fa-solid fa-rotate-right" @click="loadPage(cursor)">Volver a intentar</FgButton>

@@ -49,7 +49,10 @@
                         <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
                     </header>
                     <Loader v-if="loading"/>
-                    <WithoutData v-else-if="filteredRecords.length === 0" type="image" text="Sin datos automáticos" description="No hay datos que coincidan con la búsqueda."/>
+                    <FgEmptyState v-else-if="filteredRecords.length === 0"
+                        :illustration="appliedSearch ? 'search' : 'documents'"
+                        :title="appliedSearch ? 'No encontramos datos automáticos con esta búsqueda' : 'Aún no hay datos automáticos disponibles'"
+                        :description="appliedSearch ? 'Prueba con otro término.' : 'Aquí verás los datos que Blapos obtiene de la configuración de tu empresa.'"/>
                     <div v-else class="fg-master-data-automatic__list">
                         <article v-for="record in filteredRecords" :key="record.code" class="fg-master-data-automatic__item">
                             <div class="fg-master-data-automatic__detail">
@@ -80,9 +83,9 @@
                             <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
                         </header>
                         <Loader v-if="loading"/>
-                        <FgEmptyState v-else-if="listFailed || records.length === 0" :state="listFailed ? 'error' : 'empty'"
-                            :title="listFailed ? 'No se pudo cargar el listado' : hasListCursor ? 'No hay registros en esta página' : appliedSearch ? 'No encontramos registros con esta búsqueda' : 'Sin registros disponibles'"
-                            :description="listFailed ? listError : hasListCursor ? 'Vuelve al inicio para continuar con la búsqueda.' : 'Agrega un registro o prueba otra búsqueda.'">
+                        <FgEmptyState :illustration="!hasListCursor && appliedSearch ? 'search' : 'documents'" v-else-if="listFailed || records.length === 0" :state="listFailed ? 'error' : 'empty'"
+                            :title="listFailed ? 'No se pudo cargar el listado' : hasListCursor ? 'No hay registros en esta página' : appliedSearch ? `No encontramos registros en ${selectedResource.label.toLocaleLowerCase('es')}` : `Aún no hay registros de ${selectedResource.label.toLocaleLowerCase('es')}`"
+                            :description="listFailed ? listError : hasListCursor ? 'Vuelve al inicio para continuar con la búsqueda.' : appliedSearch ? 'Prueba con otro término.' : selectedResource.help">
                             <div v-if="listFailed || hasListCursor" class="fg-empty__actions">
                                 <button v-if="listFailed" type="button" class="fg-button fg-button--secondary" @click="loadRecords(listRequestLink)">Volver a intentar</button>
                                 <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="loadRecords()">Volver al inicio</button>

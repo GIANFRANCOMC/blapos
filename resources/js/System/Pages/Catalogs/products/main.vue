@@ -53,7 +53,7 @@
                                         </td>
                                     </tr>
                                 </template>
-                                <tr role="row" v-else class="fg-table__state"><td role="cell" colspan="5"><FgEmptyState :state="listFailed ? 'error' : 'empty'" :title="listStateTitle" :description="listStateDescription">
+                                <tr role="row" v-else class="fg-table__state"><td role="cell" colspan="5"><FgEmptyState :illustration="!hasListCursor && hasAppliedFilters ? 'search' : 'catalog'" :state="listFailed ? 'error' : 'empty'" :title="listStateTitle" :description="listStateDescription">
                                     <div v-if="listFailed || hasListCursor || (!hasAppliedFilters && (productActions.create || productActions.import))" class="fg-empty__actions">
                                         <FgButton v-if="listFailed" tone="secondary" @click="listEntity(listRequestLink)">Volver a intentar</FgButton>
                                         <FgButton v-if="hasListCursor" tone="secondary" @click="resetListCursor">Volver al inicio</FgButton>

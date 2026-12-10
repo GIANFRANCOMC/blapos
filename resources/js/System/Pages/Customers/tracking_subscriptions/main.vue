@@ -79,7 +79,7 @@
                             </tr>
                             <tr v-else-if="lists.entity.extras.loadFailed" class="fg-table__state" role="row">
                                 <td colspan="7" role="cell">
-                                    <FgEmptyState title="No se pudieron cargar las membresías" description="Reintenta con los mismos filtros." role="alert">
+                                    <FgEmptyState state="error" title="No se pudieron cargar las membresías" description="Reintenta con los mismos filtros." role="alert">
                                         <button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Reintentar</button>
                                     </FgEmptyState>
                                 </td>
@@ -123,15 +123,15 @@
                             </template>
                             <tr v-else class="fg-table__state" role="row">
                                 <td colspan="7" role="cell">
-                                    <FgEmptyState
+                                    <FgEmptyState illustration="locations"
                                         v-if="!lists.entity.appliedFilters?.branch"
                                         title="Selecciona una sucursal"
                                         description="Elige una sucursal y pulsa Buscar para consultar las membresías."/>
-                                    <FgEmptyState
+                                    <FgEmptyState illustration="search"
                                         v-else-if="hasMembershipFilters"
-                                        title="No hay coincidencias"
+                                        title="No encontramos membresías con estos filtros"
                                         description="Prueba con otros filtros."/>
-                                    <FgEmptyState v-else title="La sucursal aún no tiene membresías registradas"/>
+                                    <FgEmptyState illustration="catalog" v-else title="La sucursal aún no tiene membresías registradas" description="Aquí aparecerán las membresías registradas para sus clientes."/>
                                 </td>
                             </tr>
                         </tbody>

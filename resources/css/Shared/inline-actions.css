@@ -259,67 +259,6 @@
     line-height: 1 !important;
     letter-spacing: 0.04em !important;
 }
-.fg-feedback-state__content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.18rem;
-}
-.fg-feedback-state__title {
-    color: var(--fg-heading);
-    font-size: var(--fg-section-size);
-    font-weight: var(--fg-title-weight);
-    line-height: 1.25;
-}
-.fg-feedback-state__description {
-    color: var(--fg-muted);
-    font-size: var(--fg-help-size);
-    font-weight: var(--fg-regular-weight);
-    line-height: 1.35;
-}
-.fg-empty-state__illustration {
-    width: 6.25rem;
-    height: auto;
-    overflow: visible;
-}
-.fg-empty-state__custom-image {
-    display: block;
-    width: min(7rem, 32%);
-    height: auto;
-    object-fit: contain;
-}
-.fg-empty-state__surface {
-    fill: color-mix(in srgb, var(--fg-primary-soft) 54%, var(--fg-surface));
-}
-.fg-empty-state__folder {
-    fill: var(--fg-surface);
-    stroke: color-mix(in srgb, var(--fg-primary) 38%, var(--fg-border));
-    stroke-width: 2;
-    stroke-linejoin: round;
-}
-.fg-empty-state__sheet {
-    fill: var(--fg-surface);
-    stroke: var(--fg-secondary-muted);
-    stroke-width: 1.6;
-    stroke-linejoin: round;
-}
-.fg-empty-state__line {
-    fill: none;
-    stroke: color-mix(in srgb, var(--fg-heading) 44%, var(--fg-border));
-    stroke-width: 2;
-    stroke-linecap: round;
-}
-.fg-empty-state__search {
-    fill: var(--fg-primary-soft);
-    stroke: var(--fg-primary);
-    stroke-width: 2.5;
-}
-.fg-empty-state__search-handle {
-    fill: none;
-    stroke: var(--fg-heading);
-    stroke-width: 3;
-    stroke-linecap: round;
-}
 .fg-theme .input-group:has(.fg-internal-code-prefix) .form-control {
     border-left: 0 !important;
     padding-left: 0.28rem;

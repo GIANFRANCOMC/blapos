@@ -9,14 +9,14 @@ import {createLatestRequest, LatestListRequestMixin} from "../../resources/js/Sy
 const root = "resources/js/System/Pages/";
 const read = file => readFileSync(new URL(`../../${root}${file}`, import.meta.url), "utf8");
 const modules = [
-    ["Sales/sales/list.vue", "listEntity", "lists.entity.records", "lists.entity.extras.loading", true, false],
-    ["Sales/sales/deliveries.vue", "listDeliveries", "records", "loading", true, false],
-    ["Sales/quotations/main.vue", "listQuotations", "records", "loading.list", true, false],
-    ["Purchases/purchases/main.vue", "listPurchases", "records", "loading", true, false],
-    ["Purchases/suppliers/main.vue", "listSuppliers", "records", "loading", true, false],
-    ["Finance/accounts_payable/main.vue", "loadAccounts", "accounts", "loading.list", false, true],
-    ["Finance/accounts_receivable/main.vue", "loadAccounts", "accounts", "loading.list", false, true],
-    ["Operations/service_operations/main.vue", "getSessions", "sessions", "loading", false, true]
+    ["Sales/sales/list.vue", "listEntity", "lists.entity.records", "lists.entity.extras.loading", true, false, "ventas"],
+    ["Sales/sales/deliveries.vue", "listDeliveries", "records", "loading", true, false, "entregas pendientes"],
+    ["Sales/quotations/main.vue", "listQuotations", "records", "loading.list", true, false, "cotizaciones"],
+    ["Purchases/purchases/main.vue", "listPurchases", "records", "loading", true, false, "compras"],
+    ["Purchases/suppliers/main.vue", "listSuppliers", "records", "loading", true, false, "proveedores"],
+    ["Finance/accounts_payable/main.vue", "loadAccounts", "accounts", "loading.list", false, true, "cuentas por pagar"],
+    ["Finance/accounts_receivable/main.vue", "loadAccounts", "accounts", "loading.list", false, true, "cuentas por cobrar"],
+    ["Operations/service_operations/main.vue", "getSessions", "sessions", "loading", false, true, "atenciones"]
 ];
 const valueAt = (context, path) => path.split(".").reduce((value, key) => value[key], context);
 const page = id => ({...emptyCursorPagination(), data: [{id}], count: 1, per_page: 10, next_page_url: "/list?cursor=next"});
@@ -71,7 +71,7 @@ function fixture(file, loadingPath, get) {
     return context;
 }
 
-for(const [file, load, recordsPath, loadingPath, objectArg, nested] of modules) {
+for(const [file, load, recordsPath, loadingPath, objectArg, nested, entity] of modules) {
     test(`${file}: cursor utiliza su ruta, filtros aplicados y tamaño fijo; ordenar y buscar vuelven al inicio`, async () => {
         const requests = [];
         const context = fixture(file, loadingPath, async options => {requests.push(options); return response(nested, requests.length);});
@@ -153,7 +153,7 @@ for(const [file, load, recordsPath, loadingPath, objectArg, nested] of modules) 
         assert.match(source, /@click="retryListCursor"/);
         assert.match(source, /@click="resetListCursor"/);
         assert.match(source, /ref="cursorQuery"/);
-        assert.match(source, /No hay registros en esta página/);
+        assert.ok(source.includes(`No hay ${entity} en esta página`));
     });
 }
 

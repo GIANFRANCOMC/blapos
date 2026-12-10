@@ -70,7 +70,7 @@
                     <template v-else>
                         <tr class="fg-table__state">
                             <td :colspan="columns.length + (showActions ? 1 : 0)" class="text-center">
-                                <WithoutData type="image"/>
+                                <WithoutData :text="emptyTitle" :description="emptyDescription" :illustration="illustration"/>
                             </td>
                         </tr>
                     </template>
@@ -84,10 +84,11 @@
 <script>
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
+import WithoutData from "@System/Components/WithoutData.vue";
 
 export default {
     name: "DataTable",
-    components: {ResponsiveTable, FgListLoading},
+    components: {ResponsiveTable, FgListLoading, WithoutData},
     emits: ["action", "pageChange"],
     props: {
         columns: {
@@ -114,7 +115,10 @@ export default {
         pagination: {
             type: Object,
             default: null
-        }
+        },
+        emptyTitle: String,
+        emptyDescription: String,
+        illustration: String
     },
     methods: {
         handleAction(actionKey, record) {

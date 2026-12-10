@@ -12,15 +12,19 @@
                     </component>
                 </slot>
             </article>
-            <div v-if="!tables.length" class="fg-service-floor-plan__empty"><strong>Este piso aún no tiene mesas</strong><span>{{ editable ? 'Agrega una mesa para organizar este espacio.' : 'Las mesas se configuran desde Sucursales.' }}</span></div>
+            <FgEmptyState v-if="!tables.length" class="fg-service-floor-plan__empty" illustration="locations"
+                title="Este piso aún no tiene mesas"
+                :description="editable ? 'Agrega una mesa para organizar este espacio.' : 'Las mesas se configuran desde Sucursales.'"/>
         </div>
     </div>
 </template>
 <script>
 import {tablePositionStyle, tableDragPosition} from '@/Shared/restaurantLayout.js';
+import FgEmptyState from '@System/Components/Figma/FgEmptyState.vue';
 
 export default {
     name: 'RestaurantFloorPlan',
+    components: {FgEmptyState},
     props: {tables: {type: Array, default: () => []}, floor: {type: Object, default: null}, editable: {type: Boolean, default: false}, busy: {type: Boolean, default: false}, showPlan: {type: Boolean, default: false}, tableClass: {type: Function, default: null}, label: {type: String, default: 'Mesas del piso'}},
     emits: ['edit', 'color', 'layout'],
     data() {return {drag: null, handlers: null, draft: null};},

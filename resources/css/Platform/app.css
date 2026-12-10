@@ -105,10 +105,6 @@ body.platform-body { margin: 0; background: radial-gradient(circle at 88% 0%, #e
 .platform-pagination div { display: flex; align-items: center; gap: .65rem; }
 .platform-pagination button { width: 30px; height: 30px; border: 1px solid var(--platform-border); border-radius: 8px; color: #475467; background: #fff; }
 .platform-pagination button:disabled { opacity: .4; }
-.platform-empty { min-height: 260px; display: grid; place-content: center; justify-items: center; color: var(--platform-muted); gap: .4rem; font-size: var(--fg-body-size); }
-.platform-empty i { color: #b7c2d0; font-size: var(--fg-status-icon-size); }
-.platform-empty strong { color: #344054; font-size: var(--fg-section-size); }
-.platform-empty--small { min-height: 150px; }
 
 .platform-detail-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(320px, .75fr); gap: 18px; align-items: start; }
 .platform-modules-card { min-width: 0; }

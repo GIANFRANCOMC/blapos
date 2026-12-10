@@ -15,7 +15,7 @@
     <InitialLoadTransition>
         <PageSkeleton v-if="initialLoading" table/>
         <div v-else class="fg-page-content fg-attendance-page">
-            <FgEmptyState v-if="!parametersReady" title="No pudimos preparar las asistencias"
+            <FgEmptyState state="error" v-if="!parametersReady" title="No pudimos preparar las asistencias"
                 description="Vuelve a cargar las sucursales y los clientes disponibles.">
                 <FgButton tone="secondary" @click="initialize">Volver a intentar</FgButton>
             </FgEmptyState>
@@ -80,15 +80,16 @@
                                 </tr>
                                 <tr role="row" v-else-if="lists.entity.extras.error" class="fg-table__state">
                                     <td role="cell" colspan="7">
-                                        <FgEmptyState title="No pudimos consultar las asistencias" :description="lists.entity.extras.error">
+                                        <FgEmptyState state="error" title="No pudimos consultar las asistencias" :description="lists.entity.extras.error">
                                             <FgButton tone="secondary" @click="listEntity({url: lists.entity.extras.lastUrl})">Volver a intentar</FgButton>
                                         </FgEmptyState>
                                     </td>
                                 </tr>
                                 <tr role="row" v-else-if="!lists.entity.records.data?.length" class="fg-table__state">
                                     <td role="cell" colspan="7">
-                                        <FgEmptyState title="No hay asistencias para esta consulta"
-                                            description="Prueba con otra sucursal, cliente o periodo."/>
+                                        <FgEmptyState :illustration="lists.entity.appliedFilters?.branch ? 'activity' : 'locations'"
+                                            :title="lists.entity.appliedFilters?.branch ? 'No hay ingresos ni salidas de clientes para esta consulta' : 'Selecciona una sucursal para consultar asistencias'"
+                                            :description="lists.entity.appliedFilters?.branch ? 'Prueba con otro cliente, estado o periodo.' : 'Elige una sucursal y pulsa Buscar para ver sus registros.'"/>
                                     </td>
                                 </tr>
                                 <template v-else>
@@ -288,7 +289,7 @@
                 </a>
             </li>
         </ul>
-        <FgEmptyState v-else title="No hay sucursales disponibles"/>
+        <FgEmptyState v-else illustration="locations" title="No hay sucursales disponibles para activar el escáner"/>
     </FormModal>
 </template>
 

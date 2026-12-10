@@ -53,7 +53,8 @@ export function get({route = "", data = {}, showAlert = false}) {
 
 			resolve({
                 data: error?.response?.data || {data: [], msg: error?.message || "No se pudo completar la consulta."},
-                bool: false
+                bool: false,
+                status: error?.response?.status
             });
 
 		})

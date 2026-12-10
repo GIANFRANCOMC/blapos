@@ -40,8 +40,6 @@
 .pos-ticket__settings { display: grid; gap: var(--fg-space-3); padding-block-start: var(--fg-space-3); }
 .pos-ticket__settings > label { display: grid; gap: var(--fg-field-gap); min-width: 0; }
 .pos-ticket__items { min-height: 0; overflow: auto; padding-inline: var(--fg-space-4); }
-.pos-ticket__empty { padding-block: var(--fg-space-6); color: var(--fg-muted); }
-.pos-ticket__empty strong { color: var(--fg-heading); font-size: var(--fg-section-size); }
 .pos-ticket-line { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--fg-space-2); padding-block: var(--fg-space-3); border-block-end: 1px solid var(--fg-border); }
 .pos-ticket-line small { color: var(--fg-muted); }
 .pos-ticket-line .fg-pos-ticket-item__side { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: var(--fg-space-2); }

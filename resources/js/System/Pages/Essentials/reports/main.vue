@@ -97,11 +97,11 @@
                                 </template>
                                 <tr role="row" class="fg-table__state" v-else>
                                     <td role="cell" colspan="6">
-                                        <FgEmptyState v-if="settlements.error" title="No se pudo consultar el resumen financiero" :description="settlements.error">
+                                        <FgEmptyState state="error" v-if="settlements.error" title="No se pudo consultar el resumen financiero" :description="settlements.error">
                                             <FgButton tone="secondary" @click="consultSettlements(settlements.lastPayload)">Volver a intentar</FgButton>
                                         </FgEmptyState>
-                                        <FgEmptyState v-else-if="settlements.hasConsulted" title="No encontramos resultados" description="Prueba con otro periodo u origen."/>
-                                        <FgEmptyState v-else title="Consulta el resumen financiero" description="Elige el origen y pulsa Consultar para ver los resultados."/>
+                                        <FgEmptyState illustration="search" v-else-if="settlements.hasConsulted" title="No hay datos para el resumen financiero" description="Prueba con otro periodo u origen."/>
+                                        <FgEmptyState illustration="finance" v-else title="Consulta el resumen financiero" description="Elige el origen y pulsa Consultar para ver los resultados."/>
                                     </td>
                                 </tr>
                             </tbody>

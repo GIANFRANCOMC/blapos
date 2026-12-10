@@ -76,10 +76,10 @@
                         </template>
                         <tr class="fg-table__state" v-else role="row">
                             <td colspan="4" role="cell">
-                                <FgEmptyState v-if="entityList.extras.loadFailed" title="No se pudo completar la búsqueda" description="Reintenta con los mismos filtros." role="alert">
+                                <FgEmptyState state="error" v-if="entityList.extras.loadFailed" title="No se pudo completar la búsqueda" description="Reintenta con los mismos filtros." role="alert">
                                     <button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Reintentar</button>
                                 </FgEmptyState>
-                                <FgEmptyState v-else :title="hasAppliedFilters ? 'No hay coincidencias' : 'Aún no hay activos registrados'" :description="hasAppliedFilters ? 'Prueba con otros filtros.' : undefined"/>
+                                <FgEmptyState :illustration="hasAppliedFilters ? 'search' : 'inventory'" v-else :title="hasAppliedFilters ? 'No encontramos activos con estos filtros' : 'Aún no hay activos registrados'" :description="hasAppliedFilters ? 'Prueba con otro nombre, código o estado.' : 'Los activos registrados podrán asignarse a una sucursal desde Gestión de activos.'"/>
                             </td>
                         </tr>
                     </tbody>

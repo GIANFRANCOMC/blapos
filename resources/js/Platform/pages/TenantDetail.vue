@@ -19,6 +19,9 @@
                         </div>
                         <p v-if="formErrors.modules?.modules || !modulesValidation.ready" class="fg-error px-3" role="alert">{{ formErrors.modules?.modules?.[0] || modulesValidation.error }}</p>
                         <div class="platform-card__body platform-module-categories">
+                            <FgEmptyState v-if="!modules.length" illustration="operations"
+                                title="No hay módulos disponibles"
+                                description="Los módulos asignables a este cliente aparecerán aquí."/>
                             <section v-for="category in groupedModules" :key="category.name" class="platform-module-category">
                                 <header><span>{{ category.name }}</span><small>{{ category.enabled }} activos</small></header>
                                 <div v-for="section in category.sections" :key="section.name" class="platform-module-section">
@@ -73,7 +76,9 @@
                                     <p>{{ announcement.message }}</p>
                                     <button type="button" data-validation-field="status" :disabled="updatingAnnouncementId !== null || !announcementStatusValidation.ready" @click="toggleAnnouncement(announcement, $event.currentTarget)">{{ announcement.status === "active" ? "Desactivar" : "Activar" }}</button>
                                 </article>
-                                <div v-if="!announcements.length" class="platform-empty platform-empty--small"><i class="fa-regular fa-bell-slash"></i><span>Sin avisos publicados.</span></div>
+                                <FgEmptyState v-if="!announcements.length" illustration="documents"
+                                    title="Aún no hay avisos publicados"
+                                    description="Los avisos que publiques para este cliente aparecerán aquí."/>
                             </div>
                         </div>
                     </aside>
@@ -106,6 +111,7 @@
 
 <script>
 import api, {errorMessage} from "../api";
+import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
 import PlatformFormField from "../components/PlatformFormField.vue";
 import {platformFieldProps, platformProjection, platformServerErrors, platformValidation, platformValidationDialog} from "../formValidation.js";
@@ -114,7 +120,7 @@ import {tenantStatusLabel, tenantStatusLabels} from "../tenantStatus.js";
 const emptyAnnouncement = () => ({title: "", message: "", severity: "info", starts_at: "", ends_at: "", dismissible: true});
 
 export default {
-    components: {InitialLoadTransition, PlatformFormField},
+    components: {FgEmptyState, InitialLoadTransition, PlatformFormField},
     name: "TenantDetail",
     props: {tenantId: {type: String, required: true}, apiBase: {type: String, required: true}, canViewErrors: Boolean, validation: Object},
     emits: ["back", "notify", "errors"],

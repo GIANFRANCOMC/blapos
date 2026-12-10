@@ -34,3 +34,18 @@ test("las tablas de System reutilizan la base FG de Clientes", () => {
         assertTableStyles(descriptor.template.ast, file);
     }
 });
+
+test("los estados vacíos usan SVG decorativos locales y el error conserva su propia ilustración", () => {
+    const {descriptor, errors} = parse(read("resources/js/System/Components/Figma/FgEmptyState.vue"));
+    assert.deepEqual(errors, []);
+
+    const content = descriptor.template.content;
+    assert.match(content, /<FgEmptyIllustration v-if="state === 'error'" state="error"/);
+    assert.match(content, /<img\s+v-else\s+:src="illustrationSrc"[^>]+\balt=""/);
+
+    const variants = ["people", "catalog", "inventory", "finance", "activity", "devices", "locations", "documents", "operations", "search"];
+    for (const variant of variants) {
+        assert.ok(descriptor.scriptSetup.content.includes(`"${variant}"`), variant);
+        assert.match(read(`public/Shared/assets/empty-states/${variant}.svg`), /<svg\b[^>]+viewBox="0 0 160 112"/);
+    }
+});

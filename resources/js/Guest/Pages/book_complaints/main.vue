@@ -123,9 +123,14 @@
                     <span class="fg-guest-result__badge">{{ statusResult.status }}</span>
                     <strong>{{ statusResult.type }} {{ statusResult.tracking_code }}</strong>
                     <p v-if="statusResult.public_response">{{ statusResult.public_response }}</p>
-                    <p v-else>Aún no hay una respuesta pública registrada. Conserva tu código para volver a consultar.</p>
+                    <FgEmptyState v-else illustration="documents"
+                        title="Aún no hay una respuesta pública"
+                        description="Conserva tu código para volver a consultar esta solicitud."/>
                     <small>Registrado: {{ formatDate(statusResult.created_at) }}</small>
                 </div>
+                <FgEmptyState v-else-if="notFoundCode === normalizedTrackingCode" illustration="search"
+                    title="No encontramos una solicitud con ese código"
+                    description="Revisa el código de seguimiento y vuelve a buscar."/>
             </section>
         </div>
     </main>
@@ -136,6 +141,7 @@
 <script>
 import VueSelect from "vue-select";
 import SearchButton from "@/Shared/SearchButton.vue";
+import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts from "../../Helpers/Alerts.js";
 import * as Constants from "../../Helpers/Constants.js";
@@ -157,7 +163,7 @@ const emptyBookComplaintForm = () => ({
 });
 
 export default {
-    components: {SearchButton, VueSelect},
+    components: {FgEmptyState, SearchButton, VueSelect},
     mixins: [InitialPageMixin],
     props: {formLimits: {type: Object, required: true}},
     data() {
@@ -167,6 +173,7 @@ export default {
             consulting: false,
             trackingCode: "",
             statusResult: null,
+            notFoundCode: null,
             attachments: [],
             form: emptyBookComplaintForm(),
             errors: {},
@@ -280,22 +287,25 @@ export default {
             }
         },
         async consultStatus() {
-            if(!this.normalizedTrackingCode) return;
+            const code = this.normalizedTrackingCode;
+            if(!code || this.consulting) return;
 
             this.statusResult = null;
+            this.notFoundCode = null;
             this.consulting = true;
             const result = await Requests.get({
-                route: this.config.entity.routes.status.replace(/__tracking_code__$/, encodeURIComponent(this.normalizedTrackingCode)),
-                showAlert: false
+                route: this.config.entity.routes.status.replace(/__tracking_code__$/, encodeURIComponent(code))
             });
             this.consulting = false;
 
             if(Requests.valid({result})) {
                 this.statusResult = result.data.data;
+            }else if(result.status === 404 && result.data?.bool === false) {
+                this.notFoundCode = code;
             }else {
                 Alerts.generateAlert({
                     type: "warning",
-                    msgContent: result.data?.msg || "No encontramos una solicitud con ese código."
+                    msgContent: result.data?.msg || "No pudimos consultar la solicitud. Vuelve a intentarlo."
                 });
             }
         },

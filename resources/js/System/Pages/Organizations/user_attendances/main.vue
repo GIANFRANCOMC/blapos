@@ -122,8 +122,8 @@
                                 </tr>
                                 <tr v-else-if="!records.data.length" role="row" class="fg-table__state">
                                     <td role="cell" colspan="6">
-                                        <FgEmptyState title="No hay jornadas para esta consulta"
-                                            description="Prueba con otra fecha, sucursal o colaborador."/>
+                                        <FgEmptyState illustration="activity" title="No hay jornadas de colaboradores para esta consulta"
+                                            description="Prueba con otra semana, sucursal o colaborador."/>
                                     </td>
                                 </tr>
                                 <template v-else>

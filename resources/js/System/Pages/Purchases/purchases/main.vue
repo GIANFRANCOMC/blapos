@@ -112,18 +112,9 @@
                                                     </template>
                                                     <tr role="row" class="fg-table__state" v-else>
                                                         <td role="cell" class="pt-1 pb-0 border-0" colspan="6">
-                                                            <div class="fg-table-detail-empty">
-                                                                <div class="fg-table-detail-empty__top">
-                                                                    <div class="fg-table-detail-empty__body">
-                                                                        <img class="fg-table-detail-empty__img" :src="purchaseDetailEmptyImageUrl" alt="" width="100" height="84" loading="lazy" decoding="async"/>
-                                                                        <p class="fg-table-detail-empty__text">
-                                                                            <span>No hay productos en el detalle. Agréguelos con la acción </span>
-                                                                            <button type="button" class="fg-button fg-button--secondary" @click="addPurchaseItem">Agregar producto</button>
-                                                                            <span>.</span>
-                                                                        </p>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
+                                                            <FgEmptyState illustration="inventory" title="Aún no hay productos en la compra">
+                                                                <button type="button" class="fg-button fg-button--secondary" @click="addPurchaseItem">Agregar producto</button>
+                                                            </FgEmptyState>
                                                         </td>
                                                     </tr>
                                                 </tbody>
@@ -338,7 +329,7 @@
                                 </tr>
                                 <tr role="row" v-else-if="listError" class="fg-table__state">
                                     <td role="cell" colspan="7">
-                                        <FgEmptyState title="No se pudo completar la consulta" :description="cursorListError || 'Vuelve a intentar con los filtros aplicados.'">
+                                        <FgEmptyState state="error" title="No se pudo completar la consulta" :description="cursorListError || 'Vuelve a intentar con los filtros aplicados.'">
                                             <button type="button" class="fg-button fg-button--secondary" @click="retryListCursor">Reintentar</button>
                                             <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                                         </FgEmptyState>
@@ -406,7 +397,7 @@
                                     </tr>
                                 </template>
                                 <tr role="row" class="fg-table__state" v-else>
-                                    <td role="cell" colspan="7"><FgEmptyState :title="hasListCursor ? 'No hay registros en esta página' : emptyTitle" :description="hasListCursor ? 'Vuelve al inicio para continuar con los filtros aplicados.' : emptyDescription"><template v-if="hasListCursor" #default><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></template></FgEmptyState></td>
+                                    <td role="cell" colspan="7"><FgEmptyState :illustration="!hasListCursor && hasAppliedFilters ? 'search' : 'documents'" :title="hasListCursor ? 'No hay compras en esta página' : emptyTitle" :description="hasListCursor ? 'Vuelve al inicio para continuar con los filtros aplicados.' : emptyDescription"><template v-if="hasListCursor" #default><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></template></FgEmptyState></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -429,10 +420,10 @@
                 </div>
                 <div class="modal-body fg-modal__body">
                     <FgListLoading v-if="loadingReceipt" label="Cargando los productos pendientes…"/>
-                    <FgEmptyState v-else-if="receiptError" title="No se pudo consultar la compra" description="Vuelve a intentar antes de registrar su recepción.">
+                    <FgEmptyState state="error" v-else-if="receiptError" title="No se pudo consultar la compra" description="Vuelve a intentar antes de registrar su recepción.">
                         <button type="button" class="fg-button fg-button--secondary" @click="prepareReceipt(receiptPurchaseId)">Reintentar</button>
                     </FgEmptyState>
-                    <FgEmptyState v-else-if="!receiptForm.items.length" title="Esta compra no tiene productos pendientes" description="Actualiza el listado para revisar el estado de la recepción."/>
+                    <FgEmptyState :illustration="!hasListCursor && hasAppliedFilters ? 'search' : 'documents'" v-else-if="!receiptForm.items.length" title="Esta compra no tiene productos pendientes" description="Actualiza el listado para revisar el estado de la recepción."/>
                     <template v-else>
                         <p class="fg-purchases__modal-help mb-3">Solo las cantidades recibidas ingresarán al inventario.</p>
                         <div class="fg-purchases__receipt-summary">
@@ -1096,9 +1087,6 @@ export default {
                 label: [record.name, record.internal_code, record.barcode].filter(Boolean).join(" ? "),
                 data: record
             }));
-        },
-        purchaseDetailEmptyImageUrl() {
-            return "/System/assets/img/utils/without_data/empty_sale_detail.svg";
         },
         observationFullText() {
             const raw = this.purchaseForm.observation;

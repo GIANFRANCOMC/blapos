@@ -82,10 +82,9 @@
                             </template>
                         </RestaurantFloorPlan>
                     </template>
-                    <FgEmptyState
-                        v-else-if="!boardError"
-                        title="Aún no hay pisos disponibles"
-                        description="Los pisos y las mesas se configuran desde Sucursales."/>
+                    <FgEmptyState v-else-if="!boardError" illustration="locations"
+                        :title="selectedBranch ? 'Esta sucursal aún no tiene pisos disponibles' : 'No hay sucursales disponibles para el POS'"
+                        :description="selectedBranch ? 'Los pisos y las mesas se configuran desde Sucursales.' : 'Solicita acceso a una sucursal para consultar sus mesas.'"/>
                 </template>
 
                 <template v-if="!isRestaurant">
@@ -181,13 +180,13 @@
                                     </template>
                                     <tr role="row" class="fg-table__state" v-else>
                                         <td role="cell" colspan="7">
-                                            <FgEmptyState v-if="sessionsError" title="No se pudieron consultar las atenciones" :description="cursorListError || 'Vuelve a intentar con la sucursal y el estado elegidos.'">
+                                            <FgEmptyState state="error" v-if="sessionsError" title="No se pudieron consultar las atenciones" :description="cursorListError || 'Vuelve a intentar con la sucursal y el estado elegidos.'">
                                                 <FgButton tone="secondary" @click="retryListCursor">Volver a intentar</FgButton>
                                                 <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                                             </FgEmptyState>
-                                            <FgEmptyState v-else-if="hasListCursor" title="No hay registros en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
-                                    <FgEmptyState v-else-if="selectedBranch" title="No hay atenciones con este estado" description="Cambia el estado para consultar otras atenciones de la sucursal."/>
-                                            <FgEmptyState v-else title="No hay sucursales disponibles" description="Solicita acceso a una sucursal para gestionar atenciones."/>
+                                            <FgEmptyState illustration="operations" v-else-if="hasListCursor" title="No hay atenciones en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
+                                    <FgEmptyState illustration="search" v-else-if="selectedBranch" title="No hay atenciones con este estado" description="Cambia el estado para consultar otras atenciones de la sucursal."/>
+                                            <FgEmptyState illustration="locations" v-else title="No hay sucursales disponibles" description="Solicita acceso a una sucursal para gestionar atenciones."/>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -306,7 +305,7 @@
                                     </div>
                                 </li>
                             </ul>
-                            <p v-else class="fg-help">Aún no hay {{ isRestaurant ? 'productos' : 'servicios' }} en esta atención.</p>
+                            <FgEmptyState v-else illustration="catalog" :title="isRestaurant ? 'Aún no hay platillos en el pedido' : 'Aún no hay servicios en esta atención'"/>
                         </section>
 
                         <section v-if="selectedSession.events?.length" class="fg-service-timeline" aria-labelledby="fg-service-detail-history">

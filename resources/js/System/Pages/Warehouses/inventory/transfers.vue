@@ -174,7 +174,9 @@
 
     <FormModal v-if="canConfigureTransfer" modal-id="transferReasonsDialog" title="Motivos frecuentes" modal-class="fg-inventory-dialog"
         modal-size="modal-lg" :show-submit="false">
-        <InventoryTable :columns="transferReasonColumns" min-width="420px" scroll-records>
+        <InventoryTable :columns="transferReasonColumns" min-width="420px" scroll-records
+            :empty="!transferReasonOptions.length" illustration="documents" empty-title="Aún no hay motivos frecuentes de traslado"
+            empty-description="Escribe el motivo directamente en el formulario de traslado.">
             <tr v-for="option in transferReasonOptions" :key="option.label">
                 <td><span>{{ option.label }}</span><span class="fg-table-note">{{ option.text }}</span></td>
                 <td class="fg-align-center">

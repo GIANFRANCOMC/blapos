@@ -9,7 +9,7 @@
     <InitialLoadTransition>
         <PageSkeleton v-if="initialLoading"/>
         <div v-else class="fg-page-content">
-            <FgEmptyState v-if="initFailed" title="No se pudieron cargar los filtros"
+            <FgEmptyState state="error" v-if="initFailed" title="No se pudieron cargar los filtros"
                 description="Vuelve a intentar para consultar los indicadores.">
                 <FgButton tone="secondary" @click="initialize">Volver a intentar</FgButton>
             </FgEmptyState>
@@ -30,7 +30,7 @@
                 </div>
             </form>
             <FgListLoading v-if="loading" class="mt-3" label="Consultando indicadores…"/>
-            <FgEmptyState v-else-if="queryFailed" class="mt-3" title="No se pudieron consultar los indicadores"
+            <FgEmptyState state="error" v-else-if="queryFailed" class="mt-3" title="No se pudieron consultar los indicadores"
                 :description="queryFailureMessage">
                 <FgButton tone="secondary" @click="initData">Volver a intentar</FgButton>
             </FgEmptyState>
@@ -132,16 +132,8 @@
                                         role="img"></canvas>
                                 </div>
                             </div>
-                            <div
-                                v-else
-                                class="fg-dashboard-chart-wrap fg-dashboard-chart-wrap--hourly fg-dashboard-chart-wrap--hourly-empty">
-                                <div
-                                    class="fg-dashboard-chart-empty-overlay"
-                                    role="status"
-                                    aria-live="polite">
-                                    <span class="fg-dashboard-chart-empty-overlay__text" v-text="MODULE.texts.chart.noSales"></span>
-                                </div>
-                            </div>
+                            <FgEmptyState v-else illustration="finance" title="No hubo ventas en el periodo seleccionado"
+                                description="Cambia el periodo o la sucursal para consultar las ventas por hora."/>
                         </div>
                     </div>
                 </section>
@@ -182,7 +174,6 @@ const TEXTS = {
     chart: {
         sectionTitle: "Ventas por hora",
         scrollHint: "Desliza horizontalmente para ver todas las horas.",
-        noSales: "SIN VENTAS",
         hoursRangeAllDay: "Todas las horas del día",
         datasetLegend: "Total por hora (S/)",
         yAxisTitle: "Soles (S/)",

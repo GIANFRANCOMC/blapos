@@ -23,7 +23,7 @@
                 </div>
             </form>
 
-            <FgEmptyState
+            <FgEmptyState illustration="locations"
                 v-if="!lists.entity.appliedFilters?.branch?.code"
                 title="Selecciona una sucursal"
                 description="Elige una sucursal y pulsa Buscar para administrar sus activos."/>
@@ -34,7 +34,7 @@
                         <ListOrderSelect :model-value="sortDirection" :disabled="lists.entity.extras.loading" @update:modelValue="changeSort"/>
                     </header>
                     <Loader v-if="lists.entity.extras.loading" label="Cargando activos de la sucursal…"/>
-                    <FgEmptyState
+                    <FgEmptyState state="error"
                         v-else-if="lists.entity.extras.loadFailed"
                         title="No se pudieron cargar los activos"
                         description="Reintenta la consulta de la sucursal seleccionada."
@@ -81,7 +81,7 @@
                             </tbody>
                         </table>
                     </ResponsiveTable>
-                    <FgEmptyState
+                    <FgEmptyState illustration="inventory"
                         v-else
                         title="La sucursal aún no tiene activos"
                         description="Puedes agregar un activo desde el catálogo disponible."/>
@@ -107,7 +107,7 @@
                             <span v-else class="fg-help">En la sucursal</span>
                         </li>
                     </ul>
-                    <FgEmptyState v-else title="Aún no hay activos disponibles en el catálogo"/>
+                    <FgEmptyState illustration="inventory" v-else title="Aún no hay activos disponibles en el catálogo" description="Los activos que registres en el catálogo se mostrarán aquí."/>
                 </section>
             </template>
 
@@ -333,7 +333,7 @@
                                     <template v-else>
                                         <tr class="fg-table__state">
                                             <td class="text-center" colspan="5">
-                                                <WithoutData type="text"/>
+                                                <WithoutData type="text" text="Aún no hay asignaciones registradas para este activo."/>
                                             </td>
                                         </tr>
                                     </template>

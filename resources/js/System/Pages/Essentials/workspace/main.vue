@@ -64,7 +64,7 @@
                                     <span class="fg-workspace__link-arrow" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
                                 </a>
                             </nav>
-                            <p v-else class="fg-workspace__empty">No hay módulos disponibles para tu perfil.</p>
+                            <FgEmptyState v-else illustration="operations" title="No hay módulos disponibles para tu perfil"/>
                         </section>
 
                         <section v-if="favoritesSettingsUrl" class="fg-workspace__favorites" aria-labelledby="workspace-favorites-title">
@@ -77,6 +77,7 @@
                                     </a>
                                 </li>
                             </ul>
+                            <FgEmptyState v-else illustration="activity" title="Aún no tienes favoritos"/>
                             <a :href="favoritesSettingsUrl" class="fg-link fg-workspace__favorites-config" aria-label="Configurar favoritos">
                                 {{ favoriteItems.length ? "Configurar" : "Configurar favoritos" }}
                             </a>
@@ -115,6 +116,7 @@
 </template>
 
 <script>
+import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
 import * as Requests from "@System/Helpers/Requests.js";
 import {getFavoriteGroups} from "@System/Layout/Menu.js";
@@ -126,7 +128,7 @@ const queueStates = new Map([
 ]);
 
 export default {
-    components: {InitialLoadTransition},
+    components: {InitialLoadTransition, FgEmptyState},
     data() {
         return {
             firstName: "",

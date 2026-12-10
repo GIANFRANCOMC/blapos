@@ -16,7 +16,7 @@
                 </div>
                 <div class="fg-filter-grid__actions"><FgSkeletonFilterActions/></div>
             </div>
-            <FgEmptyState v-else-if="initFailed" title="No se pudieron cargar los filtros" description="Vuelve a intentar para consultar el inventario.">
+            <FgEmptyState state="error" v-else-if="initFailed" title="No se pudieron cargar los filtros" description="Vuelve a intentar para consultar el inventario.">
                 <FgButton tone="secondary" @click="initialize">Volver a intentar</FgButton>
             </FgEmptyState>
             <form v-else ref="filtersForm" class="fg-filters fg-filter-grid fg-filter-grid--analytics" role="search" novalidate
@@ -52,6 +52,7 @@
             <InventoryTable :columns="columns" min-width="48rem" responsive-cards :loading="initialLoading || loading"
                 :loading-label="initialLoading ? 'Preparando rotación y reposición…' : 'Consultando inventario…'"
                 :empty="!records.data.length" :empty-title="emptyTitle" :empty-description="emptyDescription"
+                :illustration="warehouses.length ? 'inventory' : 'locations'"
                 :error="failureMessage" @retry="query(lastUrl)">
                 <tr role="row" v-for="record in records.data" :key="record.id">
                     <td role="cell" class="fg-record-table__identity"><ProductIdentity variant="expandable" :product="record.product"/></td>

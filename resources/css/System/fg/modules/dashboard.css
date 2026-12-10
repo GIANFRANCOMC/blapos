@@ -218,32 +218,6 @@
     overflow: hidden;
     isolation: isolate;
 }
-.fg-dashboard .fg-dashboard-chart-wrap--hourly.fg-dashboard-chart-wrap--hourly-empty {
-    height: 104px;
-    min-height: 104px;
-}
-.fg-dashboard .fg-dashboard-chart-empty-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 0;
-    background: color-mix(in srgb, var(--fg-surface) 28%, transparent);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    pointer-events: none;
-    -webkit-transform: translateZ(0);
-    transform: translateZ(0);
-}
-.fg-dashboard .fg-dashboard-chart-empty-overlay__text {
-    font-size: var(--fg-section-size);
-    font-weight: var(--fg-regular-weight);
-    letter-spacing: 0.12em;
-    color: var(--fg-danger);
-    text-transform: uppercase;
-}
 .fg-dashboard .fg-dashboard-chart-canvas {
     display: block;
     width: 100% !important;

@@ -42,7 +42,7 @@
                                 <span :class="{'visually-hidden': column.hideHeading}">{{ column.title }}</span>
                             </th></tr></thead>
                             <tbody role="rowgroup">
-                                <RecordListStateRow v-if="loading || failed || !records.data?.length" :column-count="columns.length"
+                                <RecordListStateRow :illustration="!hasCursor && hasAppliedFilters ? 'search' : 'catalog'" v-if="loading || failed || !records.data?.length" :column-count="columns.length"
                                     :loading="loading" :failed="failed" :loading-label="`Buscando ${plural}…`"
                                     error-title="No se pudo cargar el listado" :error-description="error || 'Revisa tu conexión y vuelve a intentar la consulta.'"
                                     :empty-title="emptyTitle" :empty-description="emptyDescription" @retry="recover('retry')">
@@ -126,13 +126,20 @@ watch(() => [props.loading, props.records.data?.length || 0], ([loading, count],
     }
 });
 const hasAppliedFilters = computed(() => Boolean(props.appliedWord || props.appliedStatus));
+const emptyGuidance = {
+    brands: "Las marcas registradas podrán asignarse a los productos del catálogo.",
+    categories: "Las categorías organizan los artículos del catálogo y del punto de venta.",
+    recipes: "Registra un platillo para definir sus ingredientes y disponibilidad.",
+    services: "Registra un servicio para ofrecerlo a tus clientes.",
+    subscriptions: "Registra un plan para ofrecer membresías a tus clientes."
+};
 const emptyTitle = computed(() => {
     if (props.hasCursor) return `No hay ${props.plural} en esta página`;
     return hasAppliedFilters.value ? `No encontramos ${props.plural} con estos filtros` : `Aún no hay ${props.plural}`;
 });
 const emptyDescription = computed(() => {
     if (props.hasCursor) return "Los registros pueden haber cambiado. Vuelve al inicio para continuar.";
-    return hasAppliedFilters.value ? "Ajusta los filtros o pulsa Limpiar filtros." : props.allowImport ? "Agrega un registro o importa un archivo para empezar." : "Agrega un registro para empezar.";
+    return hasAppliedFilters.value ? "Prueba con otro término o cambia el estado." : emptyGuidance[props.kind];
 });
 
 function focusSearch() { searchInput.value?.focus({preventScroll: true}); }

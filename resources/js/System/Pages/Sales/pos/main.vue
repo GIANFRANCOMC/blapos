@@ -4,7 +4,7 @@
     <InitialLoadTransition>
         <PageSkeleton v-if="initialLoading"/>
         <div v-else-if="initialError">
-            <FgEmptyState title="No pudimos abrir el POS" description="Intenta cargar la pantalla de nuevo.">
+            <FgEmptyState state="error" title="No pudimos abrir el POS" description="Intenta cargar la pantalla de nuevo.">
                 <button type="button" class="fg-button fg-button--secondary" @click="initializePage">Reintentar</button>
             </FgEmptyState>
         </div>
@@ -67,7 +67,10 @@
                             No pudimos cargar el catálogo.
                             <button type="button" class="fg-button fg-button--link" @click="loadOptions('items', remoteOptions.items.page + 1)">Volver a intentar</button>
                         </div>
-                        <FgEmptyState v-else-if="remoteOptions.items.loaded && !options.items.records.length" title="No encontramos productos" description="Prueba con otro nombre, código o marca."/>
+                        <FgEmptyState v-else-if="remoteOptions.items.loaded && !remoteOptions.items.loading && !options.items.records.length"
+                            :illustration="hasCatalogFilters ? 'search' : 'catalog'"
+                            :title="hasCatalogFilters ? 'No encontramos productos para esta selección' : 'El catálogo de venta está vacío'"
+                            :description="hasCatalogFilters ? 'Prueba con otro nombre, código, marca o categoría.' : 'Aquí aparecerán los productos disponibles para vender.'"/>
                         <div v-if="remoteOptions.items.hasMore && !remoteOptions.items.error" class="text-center">
                             <button type="button" class="fg-button fg-button--secondary" :disabled="remoteOptions.items.loading" @click="loadMoreOptions('items')">
                                 {{ remoteOptions.items.loading ? "Buscando productos…" : "Cargar más productos" }}
@@ -117,7 +120,10 @@
 
                     <section class="pos-ticket__items">
                         <h3 class="visually-hidden">Detalle de la venta</h3>
-                        <div v-if="!cart.length" class="pos-ticket__empty"><strong>Tu ticket está vacío</strong><p>Busca un producto o escanea su código para comenzar.</p><SearchButton button-class="fg-button fg-button--secondary" label="Buscar producto" @click="focusProductSearch"/></div>
+                        <FgEmptyState v-if="!cart.length" illustration="documents" title="Tu ticket está vacío"
+                            description="Busca un producto o escanea su código para comenzar.">
+                            <SearchButton button-class="fg-button fg-button--secondary" label="Buscar producto" @click="focusProductSearch"/>
+                        </FgEmptyState>
                         <article v-for="(line, index) in cart" :key="line.key || index" class="pos-ticket-line">
                             <div>
                                 <ProductIdentity :product="line.item" variant="expandable"/>
@@ -568,6 +574,9 @@ export default {
         };
     },
     computed: {
+        hasCatalogFilters() {
+            return Boolean(this.remoteOptions.items.term || this.selectedCategoryId !== null);
+        },
         breadcrumbTitles() {
             return [{title: "Ventas"}, {title: "POS venta", active: true}];
         },

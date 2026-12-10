@@ -56,7 +56,7 @@
                             </tr>
                             <tr v-else-if="entityList.extras.loadFailed" class="fg-table__state" role="row">
                                 <td colspan="7" role="cell">
-                                    <FgEmptyState title="No se pudieron cargar las reclamaciones" description="Reintenta con los mismos filtros." role="alert">
+                                    <FgEmptyState state="error" title="No se pudieron cargar las reclamaciones" description="Reintenta con los mismos filtros." role="alert">
                                         <button type="button" class="fg-button fg-button--secondary" @click="listEntity({})">Reintentar</button>
                                     </FgEmptyState>
                                 </td>
@@ -103,9 +103,9 @@
                             </template>
                             <tr v-else class="fg-table__state" role="row">
                                 <td colspan="7" role="cell">
-                                    <FgEmptyState
-                                        :title="entityList.appliedFilters?.word ? 'No hay coincidencias' : 'Aún no hay reclamaciones registradas'"
-                                        :description="entityList.appliedFilters?.word ? 'Prueba con otros filtros.' : undefined"/>
+                                    <FgEmptyState :illustration="entityList.appliedFilters?.word ? 'search' : 'documents'"
+                                        :title="entityList.appliedFilters?.word ? 'No encontramos reclamaciones con esta búsqueda' : 'Aún no hay reclamaciones registradas'"
+                                        :description="entityList.appliedFilters?.word ? 'Prueba con otro código o dato del cliente.' : 'Las solicitudes del Libro de reclamaciones aparecerán aquí.'"/>
                                 </td>
                             </tr>
                         </tbody>

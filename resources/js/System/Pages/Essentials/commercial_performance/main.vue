@@ -16,7 +16,7 @@
                 </div>
                 <div class="fg-filter-grid__actions"><FgSkeletonFilterActions/></div>
             </div>
-            <FgEmptyState v-else-if="initFailed" title="No se pudieron cargar los filtros" description="Vuelve a intentar para consultar las ventas.">
+            <FgEmptyState state="error" v-else-if="initFailed" title="No se pudieron cargar los filtros" description="Vuelve a intentar para consultar las ventas.">
                 <FgButton tone="secondary" @click="initialize">Volver a intentar</FgButton>
             </FgEmptyState>
             <form v-else ref="filtersForm" class="fg-filters fg-filter-grid fg-filter-grid--analytics" role="search" novalidate
@@ -49,7 +49,8 @@
                     <PerformanceChart v-for="series in evolution.series" :key="series.currency_id"
                         :days="evolution.days" :series="series"/>
                 </div>
-                <p v-else-if="evolution" class="fg-help">No hubo ventas vigentes para los filtros seleccionados.</p>
+                <FgEmptyState v-else-if="evolution" illustration="finance" title="No hubo ventas vigentes para graficar"
+                    description="Prueba con otro periodo o sucursal."/>
             </section>
 
             <section class="fg-performance__section" aria-labelledby="fg-performance-items">
@@ -82,12 +83,12 @@
                             </tr>
                             <tr v-if="!initialLoading && !loading && !records.data.length" class="fg-table__state" role="row">
                                 <td colspan="5" role="cell">
-                                    <FgEmptyState v-if="failed" title="No se pudo consultar el rendimiento" :description="failureMessage">
+                                    <FgEmptyState state="error" v-if="failed" title="No se pudo consultar el rendimiento" :description="failureMessage">
                                         <FgButton tone="secondary" @click="retry">Volver a intentar</FgButton>
                                     </FgEmptyState>
-                                    <FgEmptyState v-else-if="Object.keys(errors).length" title="Revisa el periodo de búsqueda"
+                                    <FgEmptyState state="error" v-else-if="Object.keys(errors).length" title="Revisa el periodo de búsqueda"
                                         description="Corrige los filtros marcados y pulsa Buscar."/>
-                                    <FgEmptyState v-else title="No hay ventas para estos filtros"
+                                    <FgEmptyState illustration="search" v-else title="No hay ventas para estos filtros"
                                         description="Prueba con otro periodo, sucursal o tipo de ítem."/>
                                 </td>
                             </tr>

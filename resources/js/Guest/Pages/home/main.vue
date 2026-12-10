@@ -33,7 +33,7 @@
                         <p class="fg-guest-eyebrow">Disponible para clientes</p>
                         <h2>Productos, servicios y membresías</h2>
                     </div>
-                    <div class="fg-guest-catalog-count">
+                    <div v-if="!catalogLoading && !catalogError" class="fg-guest-catalog-count">
                         <strong>{{ filteredItems.length }}</strong>
                         <span>{{ filteredItems.length === 1 ? "registro visible" : "registros visibles" }}</span>
                     </div>
@@ -72,10 +72,19 @@
                     </article>
                 </div>
 
-                <div class="fg-guest-empty" v-else>
-                    <i class="fa-solid fa-box-open" aria-hidden="true"></i>
-                    <strong>No hay registros públicos disponibles</strong>
-                    <span>Cuando la empresa publique productos, servicios o membresías, aparecerán aquí.</span>
+                <div v-else class="fg-guest-empty">
+                    <FgListLoading v-if="catalogLoading" label="Cargando catálogo público…"/>
+                    <FgEmptyState v-else-if="catalogError" state="error"
+                        title="No pudimos cargar el catálogo"
+                        description="Vuelve a intentar la consulta.">
+                        <FgButton tone="secondary" @click="initParams">Volver a intentar</FgButton>
+                    </FgEmptyState>
+                    <FgEmptyState v-else-if="selectedCategory !== 'all'" illustration="search"
+                        title="No hay artículos en esta categoría"
+                        description="Selecciona otra categoría para seguir explorando el catálogo."/>
+                    <FgEmptyState v-else illustration="catalog"
+                        title="Aún no hay artículos publicados"
+                        description="Aquí podrás consultar los productos, servicios y membresías que publique la empresa."/>
                 </div>
             </div>
         </section>
@@ -109,16 +118,22 @@
 </template>
 
 <script>
+import FgButton from "@System/Components/Figma/FgButton.vue";
+import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
+import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Constants from "../../Helpers/Constants.js";
 import * as Requests from "../../Helpers/Requests.js";
 import * as Utils from "../../Helpers/Utils.js";
 
 export default {
+    components: {FgButton, FgEmptyState, FgListLoading},
     mixins: [InitialPageMixin],
     data() {
         return {
             selectedCategory: "all",
+            catalogLoading: false,
+            catalogError: false,
             options: {
                 company: {records: []},
                 items: {records: []},
@@ -137,11 +152,17 @@ export default {
     },
     methods: {
         async initParams() {
+            if(this.catalogLoading) return;
+
+            this.catalogLoading = true;
             const initParams = await Requests.get({
                 route: this.config.entity.routes.initParams,
-                data: {page: "main"},
-                showAlert: true
+                data: {page: "main"}
             });
+
+            this.catalogError = !Requests.valid({result: initParams});
+            this.catalogLoading = false;
+            if(this.catalogError) return;
 
             this.options.company = initParams.data?.config?.company || {records: []};
             this.options.items = initParams.data?.config?.items || {records: []};

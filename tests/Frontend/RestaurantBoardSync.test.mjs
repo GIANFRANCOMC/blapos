@@ -277,16 +277,20 @@ test("the component compiles with non-destructive sync and an explicit unavailab
     assert.doesNotMatch(source, /async getStations\(/);
 });
 
-test("an empty board renders either its error with recovery or the configured-empty explanation, never both", async () => {
+test("an empty board distinguishes unavailable access, unconfigured floors and recoverable errors", async () => {
+    const selectedBranch = {code: 1, label: "Sucursal de prueba"};
     for(const [message, denied] of [["No se pudieron actualizar las mesas.", false], ["Tu acceso a las mesas ha cambiado.", true], ["", false]]) {
-        const html = await renderPage({boardError: message, boardAccessDenied: denied});
+        const html = await renderPage({selectedBranch, boardError: message, boardAccessDenied: denied});
         if(message) {
-            assert.doesNotMatch(html, /Aún no hay pisos disponibles/); assert.ok(html.includes(message));
+            assert.doesNotMatch(html, /Esta sucursal aún no tiene pisos disponibles/); assert.ok(html.includes(message));
             assert.equal(html.includes("Reintentar"), !denied);
         } else {
-            assert.match(html, /Aún no hay pisos disponibles/); assert.doesNotMatch(html, /Reintentar/);
+            assert.match(html, /Esta sucursal aún no tiene pisos disponibles/); assert.doesNotMatch(html, /Reintentar/);
         }
     }
+    const html = await renderPage({selectedBranch: null});
+    assert.match(html, /No hay sucursales disponibles para el POS/);
+    assert.doesNotMatch(html, /Esta sucursal aún no tiene pisos disponibles|Reintentar/);
 });
 
 test("operational capabilities default to denied, and direct stale intents cannot invoke a mutation or POS navigation", async () => {

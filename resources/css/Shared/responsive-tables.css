@@ -114,11 +114,6 @@
     font-size: var(--fg-help-size);
     color: var(--fg-muted);
 }
-.fg-entity-empty-state .fg-empty-state__custom-image {
-    width: min(16rem, 70vw);
-    height: 9.5rem;
-    object-fit: contain;
-}
 .fg-entity-table__meta {
     margin-top: 0.2rem;
     color: var(--fg-muted);

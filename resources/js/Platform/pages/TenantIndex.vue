@@ -53,6 +53,7 @@
                                     <RecordListStateRow v-if="loading || listError || !tenants.length"
                                         :column-count="5" :loading="loading" :failed="Boolean(listError)" loading-label="Cargando clientes…"
                                         error-title="No se pudieron consultar los clientes" :error-description="listError"
+                                        :illustration="hasAppliedFilters ? 'search' : 'people'"
                                         :empty-title="hasAppliedFilters ? 'No encontramos clientes con estos filtros' : 'Aún no hay clientes registrados'"
                                         :empty-description="hasAppliedFilters ? 'Prueba con otro cliente, dominio o estado.' : 'Agrega un cliente para comenzar.'"
                                         @retry="loadTenants(requestedPage)"/>

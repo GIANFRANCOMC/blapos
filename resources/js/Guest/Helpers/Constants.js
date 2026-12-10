@@ -9,7 +9,6 @@ export const generalConfig = {
     },
     essential: Utils.getEssential(),
     messages: {
-        withoutResults: "Sin registros",
         errorValidate: "Error al validar, revisar el formulario."
     },
     forms: {

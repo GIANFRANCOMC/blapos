@@ -9,7 +9,7 @@
     <InitialLoadTransition>
         <PageSkeleton v-if="initialLoading" :table="isListPage"/>
         <div v-else-if="initialError">
-            <FgEmptyState title="No pudimos abrir cotizaciones" description="Intenta cargar la pantalla de nuevo.">
+            <FgEmptyState state="error" title="No pudimos abrir cotizaciones" description="Intenta cargar la pantalla de nuevo.">
                 <button type="button" class="fg-button fg-button--secondary" @click="initializePage">Reintentar</button>
             </FgEmptyState>
         </div>
@@ -128,13 +128,13 @@
                             </template>
                             <tr role="row" class="fg-table__state" v-else>
                                 <td role="cell" colspan="7" class="text-center py-4">
-                                    <FgEmptyState v-if="failedList" title="No pudimos cargar cotizaciones" :description="cursorListError || 'Vuelve a intentar la consulta.'">
+                                    <FgEmptyState state="error" v-if="failedList" title="No pudimos cargar cotizaciones" :description="cursorListError || 'Vuelve a intentar la consulta.'">
                                         <button type="button" class="fg-button fg-button--secondary" @click="retryListCursor">Reintentar</button>
                                         <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                                     </FgEmptyState>
-                                    <FgEmptyState v-else-if="hasListCursor" title="No hay registros en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
-                                    <FgEmptyState v-else-if="appliedFilters?.word?.trim() || appliedFilters?.status?.code" title="No encontramos cotizaciones" description="Ajusta los filtros y vuelve a buscar."/>
-                                    <FgEmptyState v-else title="Aún no hay cotizaciones registradas"/>
+                                    <FgEmptyState illustration="documents" v-else-if="hasListCursor" title="No hay cotizaciones en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
+                                    <FgEmptyState illustration="search" v-else-if="appliedFilters?.word?.trim() || appliedFilters?.status?.code" title="No encontramos cotizaciones" description="Ajusta los filtros y vuelve a buscar."/>
+                                    <FgEmptyState illustration="documents" v-else title="Aún no hay cotizaciones registradas" description="Las propuestas que registres para tus clientes aparecerán aquí."/>
                                 </td>
                             </tr>
                         </tbody>
@@ -330,7 +330,7 @@
                                                 </tr>
                                                 <tr role="row" class="fg-table__state" v-if="form.details.length === 0">
                                                     <td role="cell" colspan="5" class="text-center py-4">
-                                                        <FgEmptyState title="Aún no hay ítems en la cotización" description="Agrega un ítem para preparar la propuesta."/>
+                                                        <FgEmptyState illustration="documents" title="Aún no hay ítems en la cotización" description="Agrega un ítem para preparar la propuesta."/>
                                                     </td>
                                                 </tr>
                                             </tbody>

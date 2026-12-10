@@ -136,13 +136,13 @@
                                     </template>
                                     <tr role="row" v-else class="fg-table__state">
                                         <td role="cell" colspan="9">
-                                            <FgEmptyState v-if="listError" title="No pudimos cargar cuentas por cobrar" :description="cursorListError || 'Vuelve a intentar la consulta.'">
+                                            <FgEmptyState state="error" v-if="listError" title="No pudimos cargar cuentas por cobrar" :description="cursorListError || 'Vuelve a intentar la consulta.'">
                                                 <button type="button" class="fg-button fg-button--secondary" @click="retryListCursor">Reintentar</button>
                                                 <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button>
                                             </FgEmptyState>
-                                            <FgEmptyState v-else-if="hasListCursor" title="No hay registros en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
-                                    <FgEmptyState v-else-if="Object.values(appliedFilters || {}).some(value => String(value ?? 0).trim() && value)" title="No encontramos cuentas por cobrar" description="Ajusta los filtros y vuelve a buscar."/>
-                                            <FgEmptyState v-else title="No hay cuentas por cobrar"/>
+                                            <FgEmptyState illustration="finance" v-else-if="hasListCursor" title="No hay cuentas por cobrar en esta página" description="Los registros pueden haber cambiado. Vuelve al inicio para continuar."><button type="button" class="fg-button fg-button--secondary" @click="resetListCursor">Volver al inicio</button></FgEmptyState>
+                                    <FgEmptyState illustration="search" v-else-if="Object.values(appliedFilters || {}).some(value => String(value ?? 0).trim() && value)" title="No encontramos cuentas por cobrar" description="Ajusta los filtros y vuelve a buscar."/>
+                                            <FgEmptyState illustration="finance" v-else title="No hay cuentas por cobrar" description="Aquí aparecerán las ventas a crédito con cuentas por cobrar."/>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -166,7 +166,7 @@
                 </div>
                 <div class="modal-body fg-modal__body">
                     <FgListLoading label="Cargando el cronograma…" v-if="loading.detail"/>
-                    <FgEmptyState v-else-if="detailError" title="No pudimos cargar el cronograma" description="Intenta consultar la cuenta otra vez.">
+                    <FgEmptyState state="error" v-else-if="detailError" title="No pudimos cargar el cronograma" description="Intenta consultar la cuenta otra vez.">
                         <button type="button" class="fg-button fg-button--secondary" @click="loadDetail(selectedAccount)">Reintentar</button>
                     </FgEmptyState>
                     <template v-else-if="selectedAccount">

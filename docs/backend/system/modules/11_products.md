@@ -187,7 +187,7 @@ Si un almacén activo no tiene valores explícitos, se crea con cantidad y míni
 - El formulario se organiza en tres pestañas. Producto incluye la descripción comercial, las categorías y la marca. Inventario agrupa el stock por almacén. Configuración reúne los controles de IGV y visibilidad para clientes. El editor usa la variante descriptiva de `AppTabs`, compartida con Servicios y Membresías.
 - Los controles de texto, número, `vue-select` y Select2 toman globalmente `--fg-control-height` de `--fg-control-height`; el tamaño de letra no cambia. Las selecciones múltiples pueden crecer al mostrar varias opciones.
 - Los placeholders heredan el tamaño y el peso del campo en inputs, `vue-select` y Select2.
-- El estado sin registros del listado usa la ilustración compartida `public/System/assets/img/utils/without_data/empty_records.png` mediante `WithoutData`.
+- El estado sin registros usa la ilustración de catálogo del estándar FG. Cuando hay filtros aplicados usa la de búsqueda y explica cómo recuperar los resultados. [Estados vacíos por contenido](../../../frontend/patrones/COMPONENTS.md#estados-vacíos-por-contenido).
 - Producto sigue el orden: código interno, código de barras, nombre, precio de venta, precio mínimo, precio máximo y estado.
 - El estado se selecciona mediante el selector reutilizable `vue-select`, con las mismas reglas visuales y de interacción que el resto de selectores del sistema.
 - El selector de estado ocupa cuatro columnas en escritorio para evitar opciones innecesariamente anchas.

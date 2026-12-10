@@ -7,7 +7,7 @@
                 <th scope="col" role="columnheader" class="fg-align-center">Estado</th><th scope="col" role="columnheader"><span class="visually-hidden">Acciones</span></th>
             </tr></thead>
             <tbody role="rowgroup">
-                <RecordListStateRow v-if="loading || failed || !records.length" :column-count="actions.view ? 5 : 4" :loading="loading" :failed="failed" loading-label="Cargando clientes…"
+                <RecordListStateRow :illustration="!hasCursor && hasFilters ? 'search' : 'people'" v-if="loading || failed || !records.length" :column-count="actions.view ? 5 : 4" :loading="loading" :failed="failed" loading-label="Cargando clientes…"
                     error-title="No se pudieron consultar los clientes" :error-description="error"
                     :empty-title="hasCursor ? 'No hay clientes en esta página' : hasFilters ? 'No encontramos clientes con estos filtros' : 'Aún no hay clientes registrados'"
                     :empty-description="hasCursor ? 'Los registros pueden haber cambiado. Vuelve al inicio para continuar.' : hasFilters ? 'Prueba con otro dato o limpia los filtros.' : actions.create || actions.import ? 'Agrega un cliente o importa tu directorio para comenzar.' : 'Los clientes registrados estarán disponibles aquí para consultar su información.'" @retry="$emit('retry')">
