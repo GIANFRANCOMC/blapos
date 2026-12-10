@@ -34,7 +34,7 @@ class TranslationHelper {
     }
 
     /**
-     * Get translation with fallback to English if not found, and finally to default messages
+     * Usa el idioma activo y el respaldo de Laravel antes del mensaje genérico.
      *
      * @param  string  $entity Entity name (e.g., 'System.Organizations.branch')
      * @param  string  $key Translation key
@@ -50,32 +50,12 @@ class TranslationHelper {
 
         $translationKey = "{$filePath}.{$key}";
 
-        // Try current locale first
+        // El traductor también consulta el idioma de respaldo configurado.
         $translation = trans($translationKey, $replace, $locale);
 
-        // Check if translation was found (Laravel returns the key if not found)
-        // Also check if it contains slashes (which means it's a path, not a translation)
-
-        $isTranslationFound = ($translation !== $translationKey) && (strpos($translation, "/") === false);
-
-        // If translation not found, try English fallback
-
-        if(!$isTranslationFound && $locale !== "en") {
-
-            $translation = trans($translationKey, $replace, "en");
-            $isTranslationFound = ($translation !== $translationKey) && (strpos($translation, "/") === false);
-
-        }
-
-        // If still not found, use default messages
-
-        if(!$isTranslationFound) {
-
-            $translation = self::getDefaultMessage($entity, $key, $replace);
-
-        }
-
-        return $translation;
+        return $translation !== $translationKey
+            ? $translation
+            : self::getDefaultMessage($entity, $key, $replace);
 
     }
 
@@ -118,7 +98,7 @@ class TranslationHelper {
             "helper" => "ayuda",
         ];
 
-        $entityLabel = $entityLabels[$entityName] ?? $entityName;
+        $entityLabel = $entityLabels[$entityName] ?? "registro";
 
         // Default messages in Spanish
         $defaultMessages = [
@@ -138,9 +118,9 @@ class TranslationHelper {
             "exception_cancel" => "Error al cancelar ".$entityLabel,
         ];
 
-        // Get message or use key as fallback
+        // El respaldo no expone claves técnicas al usuario.
 
-        $message = $defaultMessages[$key] ?? ucfirst(str_replace("_", " ", $key));
+        $message = $defaultMessages[$key] ?? trans("http.request_failed");
 
         // Apply replacements if any
 

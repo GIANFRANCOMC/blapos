@@ -2,6 +2,7 @@ import axios from "axios";
 import * as Alerts from "./Alerts.js";
 import * as Utils from "./Utils.js";
 import {requestRoute} from "./Constants.js";
+import {requestErrorMessage} from "../../Shared/RequestError.js";
 
 export function route() {
 
@@ -37,22 +38,13 @@ export function get({route = "", data = {}, showAlert = false}) {
 		})
 		.catch(error => {
 
+            const message = requestErrorMessage(error, "No se pudo completar la consulta.");
             if(showAlert) {
-
-                if([500].includes(error?.response?.status)) {
-
-                    Alerts.toastrs({type: "error", subtitle: error?.response?.data?.message});
-
-                }else {
-
-                    Alerts.toastrs({type: "error", subtitle: error});
-
-                }
-
+                Alerts.toastrs({type: "error", subtitle: message});
             }
 
 			resolve({
-                data: error?.response?.data || {data: [], msg: error?.message || "No se pudo completar la consulta."},
+                data: error?.response?.data || {data: [], msg: message},
                 bool: false,
                 status: error?.response?.status
             });
@@ -90,10 +82,10 @@ function write(method, url, data, id, formData) {
             .catch(error => {
                 const status = error?.response?.status;
                 const responseData = error?.response?.data;
-                const message = responseData?.msg || responseData?.message || error?.message || "No se pudo completar la solicitud.";
+                const message = requestErrorMessage(error);
 
-                if(status === 405) return resolve({data: {msg: `${message} (Code ${status})`}, bool: false});
-                if(status === 422) return resolve({data: {...responseData, msg: `${message} (Code ${status})`}, errors: responseData?.errors, bool: false});
+                if(status === 405) return resolve({data: {msg: `${message} (Código ${status})`}, bool: false});
+                if(status === 422) return resolve({data: {...responseData, msg: `${message} (Código ${status})`}, errors: responseData?.errors, bool: false});
                 return resolve({data: responseData || {msg: message}, bool: false});
             })
             .finally(() => Alerts.tooltips({}));

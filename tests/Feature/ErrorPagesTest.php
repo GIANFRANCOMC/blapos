@@ -6,12 +6,15 @@ namespace Tests\Feature;
 
 use App\Exceptions\{ErrorReference};
 use App\Http\Middleware\{VerifyCsrfToken};
+use Illuminate\Auth\{AuthenticationException};
+use Illuminate\Auth\Access\{AuthorizationException};
 use Illuminate\Contracts\Debug\{ExceptionHandler};
 use Illuminate\Contracts\Encryption\{Encrypter};
 use Illuminate\Http\{Request};
+use Illuminate\Routing\Exceptions\{InvalidSignatureException};
 use Illuminate\Session\{TokenMismatchException};
 use Illuminate\Support\Facades\{Route};
-use Symfony\Component\HttpKernel\Exception\{HttpException};
+use Symfony\Component\HttpKernel\Exception\{HttpException, MethodNotAllowedHttpException, NotFoundHttpException};
 use Tests\{TestCase};
 
 final class ErrorPagesTest extends TestCase {
@@ -302,6 +305,28 @@ final class ErrorPagesTest extends TestCase {
         $this->assertSame(403, $response->getStatusCode());
         $this->assertStringContainsString("No tienes acceso", $response->getContent());
 
+    }
+
+    public function test_default_json_error_messages_are_localized_and_custom_messages_are_preserved(): void {
+        config()->set("app.debug", false);
+        $request = Request::create("/solicitud", "GET", server: ["HTTP_ACCEPT" => "application/json"]);
+        $handler = app(ExceptionHandler::class);
+
+        foreach([
+            [new AuthenticationException(), 401, "Inicia sesión para continuar."],
+            [new AuthorizationException(), 403, "No tienes permiso para realizar esta acción."],
+            [new InvalidSignatureException(), 403, "El enlace no es válido o ya venció."],
+            [new NotFoundHttpException("The route solicitud could not be found."), 404, "El recurso solicitado no está disponible."],
+            [new MethodNotAllowedHttpException(["POST"]), 405, "Esta acción no está disponible para la solicitud."],
+            [new TokenMismatchException(), 419, "La sesión venció. Actualiza la página e inténtalo de nuevo."],
+            [new HttpException(429), 429, "Realizaste demasiados intentos. Espera un momento y vuelve a intentarlo."],
+            [new HttpException(500), 500, "Ocurrió un error interno. Inténtalo de nuevo."],
+            [new NotFoundHttpException("La sucursal no está disponible."), 404, "La sucursal no está disponible."],
+        ] as [$exception, $status, $message]) {
+            $response = $handler->render($request, $exception);
+            $this->assertSame($status, $response->getStatusCode());
+            $this->assertSame($message, $response->getData(true)["message"]);
+        }
     }
 
     public function test_json_errors_do_not_render_the_html_page(): void {

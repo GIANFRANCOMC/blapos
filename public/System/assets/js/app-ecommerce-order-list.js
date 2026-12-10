@@ -92,7 +92,7 @@ $(function () {
           render: function (data, type, full, meta) {
             var date = new Date(full.date); // convert the date string to a Date object
             var timeX = full['time'].substring(0, 5);
-            var formattedDate = date.toLocaleDateString('en-US', {
+            var formattedDate = date.toLocaleDateString('es-PE', {
               month: 'short',
               day: 'numeric',
               year: 'numeric',

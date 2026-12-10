@@ -134,7 +134,7 @@
                             lg="5"/>
                         <div data-validation-field="status" class="form-group col-xl-3 col-lg-3">
                             <label class="form-label">Estado</label>
-                            <v-select
+                            <FgSelect aria-label="Estado"
                                 v-model="form.status"
                                 :options="statusOptions"
                                 :class="config.forms.classes.select2"
@@ -261,7 +261,7 @@
                                         <small>{{ scope.help }}</small>
                                     </span>
                                 </label>
-                                <v-select
+                                <FgSelect :aria-label="scope.title"
                                     v-if="form[scope.modeField] === 'restricted' && !form.isFullAccess"
                                     v-model="form[scope.selectionField]"
                                     :options="scope.options"
@@ -269,12 +269,11 @@
                                     :clearable="true"
                                     :searchable="scope.options.length > 6"
                                     multiple
-                                    append-to-body
                                     :placeholder="scope.placeholder">
                                     <template #selected-option="{label}">
                                         <span class="fg-select-selected-text" :title="label">{{ label }}</span>
                                     </template>
-                                </v-select>
+                                </FgSelect>
                                 <small v-if="errors[scope.errorField]" class="text-danger">
                                     {{ firstError(errors[scope.errorField]) }}
                                 </small>
@@ -309,6 +308,7 @@ import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
+import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import SearchButton from "@/Shared/SearchButton.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
@@ -331,7 +331,7 @@ const ROLE_LABELS = {
 
 export default {
     mixins: [LatestListRequestMixin, EntityFormFeedback],
-    components: {ListOrderSelect, ResponsiveTable, FgListLoading, FgEmptyState, FgPageHeader, SearchButton, InitialLoadTransition, SearchInput, StatusBadge, TableActionsDropdown, RolesSkeleton},
+    components: {ListOrderSelect, ResponsiveTable, FgListLoading, FgEmptyState, FgPageHeader, FgSelect, SearchButton, InitialLoadTransition, SearchInput, StatusBadge, TableActionsDropdown, RolesSkeleton},
     async mounted() {
         navbarItem("menu-parent-configuration", {addClass: "open"});
         navbarItem("menu-configuration-roles", {});

@@ -176,7 +176,7 @@
                                 hasTextBottom
                                 :textBottomInfo="forms.entity.assetInBranch.errors?.status">
                                 <template #input="{id}">
-                                    <v-select :input-id="id"
+                                    <FgSelect :input-id="id" aria-label="Estado"
                                         v-model="forms.entity.assetInBranch.data.status"
                                         :options="statuses"
                                         :clearable="false"
@@ -237,7 +237,7 @@
                             xl="12"
                             lg="12">
                             <template v-slot:input>
-                                <v-select
+                                <FgSelect aria-label="Colaborador"
                                     v-model="forms.entity.assignToUser.data.user"
                                     :options="users"
                                     :clearable="true"
@@ -285,7 +285,7 @@
                                                         <InputSlot
                                                             :hasDiv="false">
                                                             <template v-slot:input>
-                                                                <v-select
+                                                                <FgSelect aria-label="Colaborador"
                                                                     v-model="record.user"
                                                                     :options="users"
                                                                     :clearable="false"

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {parse} from "@vue/compiler-sfc";
+import {requestErrorMessage} from "../../resources/js/Shared/RequestError.js";
 
 const read = path => readFileSync(new URL(`../../resources/js/Guest/${path}`, import.meta.url), "utf8");
 const withoutImports = script => script.replace(/^import .*;\r?$/gm, "");
@@ -9,7 +10,7 @@ const withoutImports = script => script.replace(/^import .*;\r?$/gm, "");
 function complaintComponent(requests, alerts) {
     const {descriptor} = parse(read("Pages/book_complaints/main.vue"));
     const script = withoutImports(descriptor.script.content).replace("export default", "return");
-    return new Function("VueSelect", "SearchButton", "FgEmptyState", "InitialPageMixin", "Requests", "Alerts", script)({}, {}, {}, {}, requests, alerts);
+    return new Function("FgSelect", "SearchButton", "FgEmptyState", "InitialPageMixin", "Requests", "Alerts", script)({}, {}, {}, {}, requests, alerts);
 }
 
 test("el selector y la ayuda de adjuntos usan los límites recibidos del servidor", () => {
@@ -36,11 +37,13 @@ test("las escrituras de Guest conservan el cuerpo multipart y los errores de cam
         patch: async (url, data) => {calls.push([url, data]); throw {response: {status: 422, data: validationError}};}
     };
     const utils = {isDefined: ({value}) => value != null && value !== ""};
-    const {post, patch} = new Function("axios", "Utils", "Alerts", `${script}\nreturn {post, patch};`)(axios, utils, {tooltips() {}});
+    const {post, patch} = new Function("axios", "Utils", "Alerts", "requestErrorMessage", `${script}\nreturn {post, patch};`)(
+        axios, utils, {tooltips() {}}, requestErrorMessage
+    );
 
     assert.deepEqual(await post({route: "/solicitud", formData: body}), {data: {bool: true}, bool: true});
     assert.deepEqual(await patch({route: "/solicitud", id: 7, data: {description: ""}}), {
-        data: {...validationError, msg: "Revisa los datos (Code 422)"}, errors: validationError.errors, bool: false
+        data: {...validationError, msg: "Revisa los datos (Código 422)"}, errors: validationError.errors, bool: false
     });
     assert.deepEqual(calls, [["/solicitud", body], ["/solicitud/7", {description: "", id: 7}]]);
 });
@@ -56,12 +59,15 @@ test("la consulta pública distingue un código inexistente de un fallo y de una
     const axios = {async get(url) {
         urls.push(url);
         const response = responseQueue.shift();
+        if(!response) throw new Error("Network Error");
         if(response.status !== 200) throw {response};
         return response;
     }};
     const warnings = [];
-    const alerts = {tooltips() {}, generateAlert: message => warnings.push(message)};
-    const requests = new Function("axios", "Alerts", `${requestScript}\nreturn {get, valid};`)(axios, alerts);
+    const alerts = {tooltips() {}, generateAlert: message => warnings.push(message), toastrs: message => warnings.push(message)};
+    const requests = new Function("axios", "Alerts", "requestErrorMessage", `${requestScript}\nreturn {get, valid};`)(
+        axios, alerts, requestErrorMessage
+    );
     const {methods} = complaintComponent(requests, alerts);
     const context = {
         config: {entity: {routes: {status: "/solicitudes/status/__tracking_code__"}}},
@@ -84,4 +90,8 @@ test("la consulta pública distingue un código inexistente de un fallo y de una
     assert.deepEqual(context.statusResult, {tracking_code: "PENDIENTE", public_response: null});
     assert.equal(context.notFoundCode, null);
     assert.deepEqual(urls, ["/solicitudes/status/INEXISTENTE", "/solicitudes/status/FALLO", "/solicitudes/status/PENDIENTE"]);
+
+    const offline = await requests.get({route: "/solicitudes/status/FALLO", showAlert: true});
+    assert.equal(offline.data.msg, "No se pudo completar la consulta.");
+    assert.deepEqual(warnings.at(-1), {type: "error", subtitle: offline.data.msg});
 });

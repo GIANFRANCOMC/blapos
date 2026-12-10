@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {parse} from "@babel/parser";
 import {validateExportFile} from "../../resources/js/System/Helpers/ExportFile.js";
+import {requestErrorMessage} from "../../resources/js/Shared/RequestError.js";
 
 const xlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const xlsx = () => new Blob([Uint8Array.of(0x50, 0x4b, 0x03, 0x04, 0x14)], {type: xlsxMime});
@@ -43,8 +44,8 @@ function downloadHarness(get) {
     const anchor = {click: () => events.push("download"), remove() {}};
     const browser = {URL: {createObjectURL: () => "blob:result", revokeObjectURL() {}}};
     const document = {createElement: () => anchor, body: {appendChild() {}}};
-    const run = new Function("axios", "Alerts", "window", "document", "validateExportFile", script + "\nreturn downloadExport;")(
-        {get}, alerts, browser, document, validateExportFile
+    const run = new Function("axios", "Alerts", "window", "document", "validateExportFile", "requestErrorMessage", script + "\nreturn downloadExport;")(
+        {get}, alerts, browser, document, validateExportFile, requestErrorMessage
     );
     return {run, events};
 }
@@ -63,5 +64,18 @@ test("una página HTML con HTTP 200 cierra la carga y muestra error sin descarga
     const {run, events} = downloadHarness(async () => ({data: new Blob(["<html>Iniciar sesión</html>"], {type: "text/html"})}));
     const result = await run({route: "/reports/users", fileName: "usuarios.xlsx"});
     assert.equal(result.bool, false);
+    assert.equal(result.data.msg, "No se recibió un archivo Excel válido. Vuelve a intentar la descarga.");
     assert.deepEqual(events, ["loading", "error", "close"]);
+});
+
+test("la descarga conserva el error público del servidor y localiza los fallos de conexión", async () => {
+    const message = "Reduce el intervalo del reporte.";
+    const response = {status: 422, data: new Blob([JSON.stringify({message})])};
+    const networkError = new Error("Network Error");
+
+    for(const [error, expected] of [[{response}, message], [networkError, "No fue posible descargar el archivo."]]) {
+        const {run, events} = downloadHarness(async () => {throw error;});
+        assert.deepEqual(await run({route: "/inventory/export"}), {bool: false, data: {msg: expected}, code: error.response?.status});
+        assert.deepEqual(events, ["loading", "error", "close"]);
+    }
 });

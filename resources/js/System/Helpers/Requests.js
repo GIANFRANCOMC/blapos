@@ -4,6 +4,7 @@ import * as Utils from "./Utils.js";
 import { requestRoute, generalConfig, applyGeneralConfig } from "./Constants.js";
 import {currentQueryRoute} from "./ListState.js";
 import {validateExportFile} from "./ExportFile.js";
+import {requestErrorMessage} from "../../Shared/RequestError.js";
 
 const DEFAULT_GET_TIMEOUT_MS = 20000;
 
@@ -63,23 +64,15 @@ export function get({route = "", data = {}, showAlert = false, signal}) {
 
             const status = error?.response?.status;
             const errorData = error?.response?.data;
-            const errorMessage = error?.code === "ECONNABORTED"
+            const errorMessage = ["ECONNABORTED", "ETIMEDOUT"].includes(error?.code)
                 ? "La consulta tardó demasiado. Intenta nuevamente."
-                : errorData?.msg || errorData?.message || error?.message || error;
+                : requestErrorMessage(error, "No se pudo completar la consulta.");
 
             if(showAlert) {
 
                 Alerts.swals({show: false});
 
-                if([500].includes(status)) {
-
-                    Alerts.toastrs({type: "error", subtitle: errorData?.message || errorMessage});
-
-                }else {
-
-                    Alerts.toastrs({type: "error", subtitle: errorMessage});
-
-                }
+                Alerts.toastrs({type: "error", subtitle: errorMessage});
 
             }
 
@@ -132,7 +125,7 @@ export async function download({
 
             Alerts.toastrs({
                 type: "error",
-                subtitle: errorMessage || "No fue posible descargar el archivo."
+                subtitle: errorMessage
             });
 
         }
@@ -193,6 +186,7 @@ function resolveDownloadFileName(contentDisposition, fallback) {
 async function resolveBlobErrorMessage(error) {
 
     const responseData = error?.response?.data;
+    const fallback = "No fue posible descargar el archivo.";
 
     if(responseData instanceof Blob) {
 
@@ -200,17 +194,17 @@ async function resolveBlobErrorMessage(error) {
 
             const payload = JSON.parse(await responseData.text());
 
-            return payload?.msg || payload?.message || error?.message;
+            return requestErrorMessage(error, fallback, payload);
 
         }catch(parseError) {
 
-            return error?.message;
+            return requestErrorMessage(error, fallback, null);
 
         }
 
     }
 
-    return responseData?.msg || responseData?.message || error?.message;
+    return requestErrorMessage(error, fallback);
 
 }
 
@@ -238,15 +232,15 @@ export function post({route = "", data = {}, id = "", formData = null}) {
 
             const status = error?.response?.status;
             const errorData = error?.response?.data;
-            const errorMessage = errorData?.msg || errorData?.message || error?.message || error;
+            const errorMessage = requestErrorMessage(error);
 
             if([405].includes(status)) {
 
-                resolve({data: {msg: `${errorData?.message || errorMessage} (Code ${status})`}, bool: false, code: status});
+                resolve({data: {msg: `${errorMessage} (Código ${status})`}, bool: false, code: status});
 
             }else if([422].includes(status)) {
 
-                resolve({data: {msg: `${errorData?.message || errorMessage} (Code ${status})`}, errors: errorData?.errors, bool: false, code: status});
+                resolve({data: {msg: `${errorMessage} (Código ${status})`}, errors: errorData?.errors, bool: false, code: status});
 
             }else if([404].includes(status)) {
 
@@ -307,15 +301,15 @@ export function patch({route = "", data = {}, id = "", formData = null}) {
 
             const status = error?.response?.status;
             const errorData = error?.response?.data;
-            const errorMessage = errorData?.msg || errorData?.message || error?.message || error;
+            const errorMessage = requestErrorMessage(error);
 
             if([405].includes(status)) {
 
-                resolve({data: {msg: `${errorData?.message || errorMessage} (Code ${status})`}, bool: false, code: status});
+                resolve({data: {msg: `${errorMessage} (Código ${status})`}, bool: false, code: status});
 
             }else if([422].includes(status)) {
 
-                resolve({data: {msg: `${errorData?.message || errorMessage} (Code ${status})`}, errors: errorData?.errors, bool: false, code: status});
+                resolve({data: {msg: `${errorMessage} (Código ${status})`}, errors: errorData?.errors, bool: false, code: status});
 
             }else if([404].includes(status)) {
 

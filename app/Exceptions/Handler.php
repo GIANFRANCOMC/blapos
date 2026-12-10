@@ -3,11 +3,13 @@
 namespace App\Exceptions;
 
 use App\Services\Security\{ErrorReferenceService};
-use Illuminate\Database\Eloquent\{ModelNotFoundException};
+use Illuminate\Auth\{AuthenticationException};
+use Illuminate\Auth\Access\{AuthorizationException};
 use Illuminate\Foundation\Exceptions\{Handler as ExceptionHandler};
 use Illuminate\Http\{Request};
+use Illuminate\Routing\Exceptions\{InvalidSignatureException};
 use Illuminate\Support\{ViewErrorBag};
-use Symfony\Component\HttpKernel\Exception\{HttpException, HttpExceptionInterface};
+use Symfony\Component\HttpKernel\Exception\{HttpException, HttpExceptionInterface, NotFoundHttpException};
 use Throwable;
 use WeakMap;
 
@@ -72,7 +74,7 @@ class Handler extends ExceptionHandler {
         if(!$this->isHttpException($e) && !$this->allowsDevelopmentDiagnostics()) {
 
             $original = $e;
-            $e = new HttpException(500, "Server Error", $original);
+            $e = new HttpException(500, trans("http.500"), $original);
             $this->errorReferences ??= new WeakMap;
             $this->errorReferences[$e] = app(ErrorReferenceService::class)->reference($request);
 
@@ -124,17 +126,38 @@ class Handler extends ExceptionHandler {
 
     }
 
+    protected function unauthenticated($request, AuthenticationException $exception) {
+        return $this->shouldReturnJson($request, $exception)
+            ? response()->json(["message" => trans("http.401")], 401)
+            : parent::unauthenticated($request, $exception);
+    }
+
     protected function convertExceptionToArray(Throwable $e) {
 
         if(!$this->isHttpException($e) && $this->allowsDevelopmentDiagnostics()) return parent::convertExceptionToArray($e);
 
-        if($this->isHttpException($e) && $e->getStatusCode() < 500) {
-
-            return ["message" => $e->getPrevious() instanceof ModelNotFoundException ? "Not Found" : $e->getMessage()];
-
+        if(!$this->isHttpException($e) || $e->getStatusCode() >= 500) {
+            return ["message" => trans("http.500")];
         }
 
-        return ["message" => "Server Error"];
+        if($e instanceof InvalidSignatureException) {
+            return ["message" => trans("http.invalid_signature")];
+        }
+
+        $status = $e->getStatusCode();
+        $message = $e->getMessage();
+        $previous = $e->getPrevious();
+        $useDefault = match (true) {
+            $message === "", in_array($status, [405, 419, 429], true) => true,
+            $e instanceof NotFoundHttpException => $previous !== null || str_starts_with($message, "The route "),
+            $previous instanceof AuthorizationException => $message === (new AuthorizationException)->getMessage()
+                || ($previous->hasStatus() && !$previous->response()?->message()),
+            default => false,
+        };
+
+        if(!$useDefault) return ["message" => $message];
+
+        return ["message" => trans("http")[$status] ?? trans("http.request_failed")];
 
     }
 

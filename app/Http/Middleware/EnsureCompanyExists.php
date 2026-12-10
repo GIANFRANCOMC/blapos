@@ -20,7 +20,7 @@ class EnsureCompanyExists {
 
         if(!Utilities::isDefined($slug)) {
 
-            abort(404, "Invalid company");
+            abort(404, "La empresa indicada no es válida.");
 
         }
 
@@ -30,7 +30,7 @@ class EnsureCompanyExists {
 
         if(!Utilities::isDefined($company)) {
 
-            abort(404, "Company not found");
+            abort(404, "La empresa solicitada no está disponible.");
 
         }
 

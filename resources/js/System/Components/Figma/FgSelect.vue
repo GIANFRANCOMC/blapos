@@ -19,7 +19,7 @@ const select = ref(null);
 const label = computed(() => props.ariaLabel || field?.label || 'Selecciona una opción');
 const inputId = computed(() => props.inputId || field?.id);
 defineExpose({focus: options => select.value?.searchEl?.focus(options), isOpen: () => select.value?.open});
-// vue-select hardcodes the English combobox name; keep this accessibility adapter in one place.
+// Unifica el nombre accesible del selector y su acción de limpiar.
 watchPostEffect(() => {
     const root = select.value?.$el;
     root?.querySelector('[role="combobox"]')?.setAttribute('aria-label', label.value);

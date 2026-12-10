@@ -4,18 +4,16 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Authentication Language Lines
+    | Mensajes de autenticación
     |--------------------------------------------------------------------------
     |
-    | The following language lines are used during authentication for various
-    | messages that we need to display to the user. You are free to modify
-    | these language lines according to your application's requirements.
+    | Mensajes que ve la persona durante el acceso a Blapos.
     |
     */
 
     "failed" => "Estas credenciales no coinciden con nuestros registros.",
-    "password" => "The provided password is incorrect.",
-    "throttle" => "Too many login attempts. Please try again in :seconds seconds.",
+    "password" => "La contraseña es incorrecta.",
+    "throttle" => "Demasiados intentos de inicio de sesión. Intenta nuevamente en :seconds segundos.",
     "captcha" => "No se pudo verificar el captcha. Intenta nuevamente.",
     "company_inactive" => "La empresa no está activa. Por favor, contacta al administrador.",
 ];

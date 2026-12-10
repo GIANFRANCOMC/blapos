@@ -232,9 +232,19 @@ export default {
                 placeholder: this.defaultOptionLabel,
                 dropdownParent: select.parent(),
                 language: {
+                    errorLoading: () => "No se pudieron cargar los resultados.",
+                    inputTooLong: ({input, maximum}) => {
+                        const count = input.length - maximum;
+                        return count === 1 ? "Elimina un carácter." : `Elimina ${count} caracteres.`;
+                    },
+                    inputTooShort: () => "Escribe para buscar",
+                    loadingMore: () => "Cargando más resultados…",
+                    maximumSelected: ({maximum}) => maximum === 1
+                        ? "Solo puedes seleccionar una opción."
+                        : `Solo puedes seleccionar ${maximum} opciones.`,
                     noResults: () => "Sin opciones disponibles",
-                    searching: () => "Buscando...",
-                    inputTooShort: () => "Escribe para buscar"
+                    searching: () => "Buscando…",
+                    removeAllItems: () => "Quitar todas las opciones"
                 },
                 ...(ajax ? {ajax} : {})
             });

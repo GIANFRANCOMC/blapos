@@ -4,19 +4,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Password Reset Language Lines
+    | Mensajes de recuperación de contraseña
     |--------------------------------------------------------------------------
     |
-    | The following language lines are the default lines which match reasons
-    | that are given by the password broker for a password update attempt
-    | has failed, such as for an invalid token or invalid new password.
+    | Mensajes del servicio que envía el enlace y cambia la contraseña.
     |
     */
 
-    "reset" => "Your password has been reset!",
-    "sent" => "We have emailed your password reset link!",
-    "throttled" => "Please wait before retrying.",
-    "token" => "This password reset token is invalid.",
-    "user" => "We can't find a user with that email address.",
+    "reset" => "Tu contraseña se restableció correctamente.",
+    "sent" => "Te enviamos un enlace para restablecer tu contraseña.",
+    "throttled" => "Espera un momento antes de volver a intentarlo.",
+    "token" => "El enlace para restablecer la contraseña no es válido.",
+    "user" => "No encontramos una cuenta con ese correo electrónico.",
 
 ];

@@ -234,11 +234,11 @@ export function fixedNumber(value, decimals = null) {
     return decimalText(decimal(value), one, decimals);
 }
 
-export function separatorNumber(value, decimals = null, locale = "en-US") {
+export function separatorNumber(value, decimals = null, locale = "es-PE") {
     const precision = resolveDecimals(decimals);
     const formatted = fixedNumber(value, precision);
 
-    if(locale === "en-US") {
+    if(locale === "es-PE") {
         const [whole, fraction] = formatted.split(".");
         const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
         return fraction === undefined ? grouped : `${grouped}.${fraction}`;

@@ -17,7 +17,6 @@ let assetsPath = document.documentElement.getAttribute('data-assets-path'),
  * cssPath: Core CSS file path
  * themesPath: Theme CSS file path
  * displayCustomizer: true(Show customizer), false(Hide customizer)
- * lang: To set default language, Add more langues and set default. Fallback language is 'en'
  * controls: [ 'rtl', 'style', 'headerType', 'contentLayout', 'layoutCollapsed', 'layoutNavbarOptions', 'themes' ] | Show/Hide customizer controls
  * defaultStyle: 'light', 'dark', 'system' (Mode)
  * defaultTextDir: 'ltr', 'rtl' (rtlSupport must be true for rtl mode)

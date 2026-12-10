@@ -113,18 +113,12 @@ window.assetsPath = assetsPath;
   title: 'Raspberry'
 }); */
 
-// To add more languages, just push it to LANGUAGES object.
-/*
-TemplateCustomizer.LANGUAGES.fr = { ... };
-*/
-
 /**
  * TemplateCustomizer settings
  * -------------------------------------------------------------------------------------
  * cssPath: Core CSS file path
  * themesPath: Theme CSS file path
  * displayCustomizer: true(Show customizer), false(Hide customizer)
- * lang: To set default language, Add more langues and set default. Fallback language is 'en'
  * controls: [ 'rtl', 'style', 'headerType', 'contentLayout', 'layoutCollapsed', 'layoutNavbarOptions', 'themes' ] | Show/Hide customizer controls
  * defaultTheme: 0(Default), 1(Bordered), 2(Semi Dark)
  * defaultStyle: 'light', 'dark', 'system' (Mode)
@@ -142,7 +136,6 @@ if (typeof TemplateCustomizer !== 'undefined') {
     cssPath: assetsPath + 'vendor/css' + (rtlSupport ? '/rtl' : '') + '/',
     themesPath: assetsPath + 'vendor/css' + (rtlSupport ? '/rtl' : '') + '/',
     displayCustomizer: false,
-    lang: localStorage.getItem('templateCustomizer-' + templateName + '--Lang') || 'en', // Set default language here
     defaultTheme: 2,
     defaultStyle: 'light',
     // defaultTextDir: 'rtl',

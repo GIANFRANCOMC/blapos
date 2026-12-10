@@ -30,7 +30,7 @@ enum StockStatus: string {
 
     public function label(): string {
 
-        return TranslationHelper::get("System.Warehouses.stock_management", "stock_statuses.{$this->value}", locale: "es");
+        return TranslationHelper::get("System.Warehouses.stock_management", "stock_statuses.{$this->value}");
     }
 
     /** @return array<string, string> */

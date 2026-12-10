@@ -58,6 +58,12 @@ Criterios esperados:
 
 [Estándares de interfaz](../../frontend/fundamentos/ESTANDARES_UI.md) reúne branding, tipografía, tablas, formularios y alertas.
 
+### Idioma y traducciones
+
+Blapos usa español (`es`) como idioma activo y de respaldo. `resources/lang/es/` contiene los catálogos de validación, autenticación, paginación y mensajes HTTP. `resources/lang/es.json` traduce las frases que Laravel busca por su texto original.
+
+Para incorporar otro idioma, añade su directorio con las mismas claves, traslada los mensajes de interfaz que corresponda y selecciona ese idioma en la configuración de Laravel. Conserva `es` como respaldo hasta que el nuevo catálogo esté completo. Mantén las claves de API, nombres de reglas y códigos de estado como parte de sus contratos.
+
 ### Terminología de membresías
 
 Usar «membresía» para el plan del catálogo y para la membresía del cliente. Emplear el mismo término en navegación, formularios, validaciones, reportes y plantillas de correo. Los contratos técnicos conservan las claves existentes, como `subscription` y `subscriptions`.

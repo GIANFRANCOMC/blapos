@@ -153,7 +153,7 @@
                                     </FgField>
 
                                     <template v-else-if="field.type === 'select'">
-                                        <v-select
+                                        <FgSelect :aria-label="field.label"
                                             :input-id="'master-data-' + field.key"
                                             v-model="form[field.key]"
                                             :options="field.options"
@@ -162,7 +162,7 @@
                                             :searchable="field.searchable ?? false"
                                             :class="config.forms.classes.select2">
                                             <template #no-options>Sin opciones disponibles</template>
-                                        </v-select>
+                                        </FgSelect>
                                     </template>
 
                                     <template v-else-if="field.type === 'checkbox'">
@@ -242,6 +242,7 @@ import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import {normalizePrecision, precisionOptions} from "../../../../Shared/Numbers.js";
 import MasterDataSkeleton from "./MasterDataSkeleton.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
+import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import InputText from "@System/Components/InputText.vue";
 import InputTextArea from "@System/Components/InputTextArea.vue";
 import {systemFieldAttrs, systemFormBound, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
@@ -436,7 +437,7 @@ const RESOURCES = [
 
 export default {
     mixins: [EntityFormFeedback],
-    components: {FgField, FgEmptyState, FgPageHeader, InputText, InputTextArea, SearchButton, InitialLoadTransition, AppTabs, SearchInput, ListOrderSelect, MasterDataSkeleton, Paginator},
+    components: {FgField, FgSelect, FgEmptyState, FgPageHeader, InputText, InputTextArea, SearchButton, InitialLoadTransition, AppTabs, SearchInput, ListOrderSelect, MasterDataSkeleton, Paginator},
     data() {
         return {
             resources: RESOURCES,

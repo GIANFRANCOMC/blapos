@@ -42,12 +42,12 @@
 
                     <div class="fg-guest-field">
                         <label for="guest-complaint-document-type">Tipo de documento <span>*</span></label>
-                        <VueSelect input-id="guest-complaint-document-type" v-model="form.identity_document_type" :options="identityDocumentTypes" :clearable="false" :searchable="false"/>
+                        <FgSelect input-id="guest-complaint-document-type" aria-label="Tipo de documento" v-model="form.identity_document_type" :options="identityDocumentTypes" :clearable="false" :searchable="false"/>
                         <small class="fg-guest-error">{{ firstError("identity_document_type_id") || firstError("identity_document_type") }}</small>
                     </div>
                     <div class="fg-guest-field">
                         <label for="guest-complaint-branch">Sucursal <span>*</span></label>
-                        <VueSelect input-id="guest-complaint-branch" v-model="form.branch" :options="branches" :clearable="false" :searchable="branches.length > 6"/>
+                        <FgSelect input-id="guest-complaint-branch" aria-label="Sucursal" v-model="form.branch" :options="branches" :clearable="false" :searchable="branches.length > 6"/>
                         <small class="fg-guest-error">{{ firstError("branch_id") || firstError("branch") }}</small>
                     </div>
                     <div class="fg-guest-field">
@@ -139,7 +139,7 @@
 </template>
 
 <script>
-import VueSelect from "vue-select";
+import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import SearchButton from "@/Shared/SearchButton.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
@@ -163,7 +163,7 @@ const emptyBookComplaintForm = () => ({
 });
 
 export default {
-    components: {FgEmptyState, SearchButton, VueSelect},
+    components: {FgEmptyState, SearchButton, FgSelect},
     mixins: [InitialPageMixin],
     props: {formLimits: {type: Object, required: true}},
     data() {

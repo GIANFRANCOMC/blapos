@@ -2,7 +2,7 @@ const timezone = "America/Lima";
 const dateFormatter = new Intl.DateTimeFormat("es-PE", {
     timeZone: timezone, dateStyle: "short", timeStyle: "short", hourCycle: "h23",
 });
-const inputFormatter = new Intl.DateTimeFormat("en-CA", {
+const inputFormatter = new Intl.DateTimeFormat("es-PE", {
     timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
 

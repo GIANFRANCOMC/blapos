@@ -448,7 +448,7 @@ $(function () {
           targets: 5,
           render: function (data, type, full, meta) {
             var date = new Date(full.date); // convert the date string to a Date object
-            var formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            var formattedDate = date.toLocaleDateString('es-PE', { month: 'short', day: 'numeric', year: 'numeric' });
             return '<span class="text-nowrap">' + formattedDate + '</span>';
           }
         },

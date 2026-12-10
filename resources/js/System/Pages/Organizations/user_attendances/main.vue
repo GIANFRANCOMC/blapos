@@ -221,7 +221,7 @@ import StaffAttendanceActionModal from "./StaffAttendanceActionModal.vue";
 import {formatStaffAttendanceDateTime} from "./staffAttendanceDate.js";
 
 const dayFormatter = new Intl.DateTimeFormat("es-PE", {dateStyle: "short", timeZone: "UTC"});
-const limaCalendar = new Intl.DateTimeFormat("en", {year: "numeric", month: "numeric", day: "numeric", timeZone: "America/Lima"});
+const limaCalendar = new Intl.DateTimeFormat("es-PE", {year: "numeric", month: "numeric", day: "numeric", timeZone: "America/Lima"});
 const hoursFormatter = new Intl.NumberFormat("es-PE", {maximumFractionDigits: 2});
 
 export default {
