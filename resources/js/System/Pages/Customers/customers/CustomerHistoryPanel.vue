@@ -14,10 +14,10 @@
             </FgField>
             <template v-if="draft.period_type === 'custom'">
                 <FgField class="fg-customer-history__date-filter" label="Desde" :input-id="idPrefix + '-from'" :error="filterErrors.start_date" required>
-                    <template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.start_date" type="date" class="fg-input" aria-required="true" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template>
+                    <template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><LocalizedDateField :id="id" v-model="draft.start_date" type="date" class="fg-input" aria-required="true" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template>
                 </FgField>
                 <FgField class="fg-customer-history__date-filter" label="Hasta" :input-id="idPrefix + '-to'" :error="filterErrors.end_date" required>
-                    <template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.end_date" type="date" class="fg-input" aria-required="true" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template>
+                    <template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><LocalizedDateField :id="id" v-model="draft.end_date" type="date" class="fg-input" aria-required="true" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template>
                 </FgField>
             </template>
             <div class="fg-filter-bar__actions">
@@ -82,6 +82,7 @@
     </section>
 </template>
 <script>
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import SearchButton from "@/Shared/SearchButton.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
@@ -104,7 +105,7 @@ import "../../../../../css/System/fg/modules/customer-history.css";
 let historySequence = 0;
 export default {
     name: "CustomerHistoryPanel",
-    components: {ListOrderSelect, FgButton, SearchButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, ExpandableText, CustomerHistoryTable},
+    components: {LocalizedDateField, ListOrderSelect, FgButton, SearchButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, ExpandableText, CustomerHistoryTable},
     props: {customerId: {type: [Number, String], required: true}, customer: {type: Object, default: null}, baseRoute: {type: String, default: "/customers"}, active: {type: Boolean, default: true}, initialPeriod: {type: String, default: "last_3_months"}, embedded: Boolean},
     data() {
         return {

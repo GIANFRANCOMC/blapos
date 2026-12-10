@@ -8,9 +8,9 @@ Registra egresos operativos que no son compras de inventario. **Gestión de caja
 
 ID109 conserva sus permisos y habilitación como identidad interna `misc_expenses.index`, sin página propia ni enlaces públicos. No se elimina el módulo ni se transfieren grants a100 o102. `CashPageActions` devuelve source expenses y botones desde109, fuera de caché. Un lector109 entra directamente a Movimientos/Gastos, incluso Sin caja, sin consultar el directorio de cajas ni ledger102 ni saldos100. Leer ledger, crear movimientos manuales y exportar continúan exigiendo102:view/create/export.
 
-El menú inicial usa SystemNavigationSeeder. La migración normal `2026_12_04_000008_integrate_expenses_into_cash_movements_navigation.php` actualiza únicamente las descripciones buscables100/109; conserva ubicación/orden local, estados, roles, permisos, favoritos, métricas y todas las tablas financieras. La navegación pública excluye109 por política; los favoritos antiguos permanecen en BD sin producir enlaces muertos. [Entrada y permisos](25_cash_registers.md).
+El [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php) registra Gestión de cajas (100) y Gastos (109). Gastos tiene su propio permiso y se abre desde Movimientos. [Entrada y permisos](25_cash_registers.md).
 
-La configuración de cajas físicas se agrega/edita desde Sucursales, con sus permisos independientes; Gestión de cajas conserva la operación. La migración normal 000009 sólo renombra la entrada 100 y no cambia gastos, origen, saldos ni sus grants109. [Regla de configuración](17_branches.md#configuración-de-cajas-físicas).
+La configuración de cajas físicas se agrega o edita desde Sucursales con permisos independientes. Gestión de cajas conserva la operación y Gastos conserva la identidad 109. [Regla de configuración](17_branches.md#configuración-de-cajas-físicas).
 
 ## Alta con caja o sin caja
 
@@ -64,7 +64,7 @@ Gastos conserva la selección de candidatos en una sola sentencia y no abre el s
 
 La semántica sigue siendo `concept LIKE '%word%' OR reference LIKE '%word%' OR description LIKE '%word%' OR observation LIKE '%word%'`, con el `trim` anterior, incluidos `word = "0"`, comodines y escapes del motor. Los datos originales conservan `utf8mb4_unicode_ci` y sus longitudes/tipos; no se acortan las descripciones u observaciones guardadas.
 
-La migración `2026_07_14_000001_create_expenses_industries_and_quotations_tables.php` define las auxiliares `VIRTUAL`:
+La [migración única](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) define las columnas auxiliares `VIRTUAL`.
 
 | Columna | Contrato |
 | --- | --- |

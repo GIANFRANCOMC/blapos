@@ -180,6 +180,7 @@ import {navbarItem} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import { initCrudModule } from "@System/Helpers/ModuleFactory.js";
+import {getStatusLabel} from "@System/Helpers/ModuleConstants.js";
 import * as Forms from "@System/Helpers/Forms.js";
 import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
@@ -940,7 +941,7 @@ export default {
                 const field = filters.filter_by === "all" ? "Búsqueda" : this.filterByOptions.find(option => option.code === filters.filter_by)?.label || "Búsqueda";
                 applied.push(`${field}: «${filters.word}»`);
             }
-            if(filters.status) applied.push(`Estado: ${this.statuses.find(option => option.code === filters.status)?.label || filters.status}`);
+            if(filters.status) applied.push(`Estado: ${getStatusLabel(filters.status, this.statuses.find(option => option.code === filters.status)?.label)}`);
             const order = this.sortDirection === "desc" ? "Nombre Z–A" : "Nombre A–Z";
             return {
                 label: applied.length ? "Filtros aplicados" : "Todos los clientes",

@@ -14,6 +14,10 @@
                     :required="field?.required" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"
                     @paste="captureTextPaste" @beforeinput="captureBeforeTextInput" @input="handleTextInput"
                     @compositionstart="startTextComposition" @compositionend="endTextComposition"/>
+                <LocalizedDateField v-else-if="isDateField" :id="id" class="fg-input" :model-value="modelValue" :type="type"
+                    :name="name" :placeholder="placeholder" :min="field?.attrs.min" :max="field?.attrs.max"
+                    :disabled="unavailable" :required="field?.required" :aria-invalid="invalid || undefined"
+                    :aria-describedby="describedBy" @update:modelValue="$emit('update:modelValue', $event)"/>
                 <input v-else :id="id" class="fg-input" :value="displayValue" :type="type" :name="name" :autocomplete="autocomplete"
                     :placeholder="placeholder" :maxlength="nativeMaxlength" :minlength="field?.attrs.minlength" :min="field?.attrs.min" :max="field?.attrs.max"
                     :disabled="unavailable" :required="field?.required" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"
@@ -28,12 +32,13 @@
 
 <script>
 import FgField from "../../System/Components/Figma/FgField.vue";
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import {countTextLength} from "../../Shared/TextLength.js";
 import {limitTextEdit, textInputLengthMixin, writeTextInputValue} from "../../Shared/TextInputLength.js";
 
 export default {
     name: "PlatformFormField",
-    components: {FgField},
+    components: {FgField, LocalizedDateField},
     mixins: [textInputLengthMixin],
     emits: ["update:modelValue"],
     props: {
@@ -43,6 +48,7 @@ export default {
         options: {type: Array, default: () => []}, optionLabels: {type: Object, default: () => ({})}
     },
     computed: {
+        isDateField() { return ["date", "datetime-local", "month"].includes(this.type); },
         unavailable() { return this.disabled || !this.field || this.field.attrs.disabled; },
         maxlength() { return this.field?.attrs.maxlength ?? undefined; },
         lengthUnit() { return this.field?.attrs.lengthUnit || "utf16"; },

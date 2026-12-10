@@ -122,7 +122,7 @@ final class TenantRuntimeArchitectureTest extends TestCase {
         $provisioner = file_get_contents(app_path("Services/System/Tenancy/PlatformTenantProvisioner.php"));
         $command = file_get_contents(app_path("Console/Commands/CreateTenantCompany.php"));
         $migration = file_get_contents(database_path(
-            "migrations/landlord/2026_06_25_000001_create_tenant_registry_tables.php"
+            "migrations/2026_12_10_000000_create_blapos_schema.php"
         ));
 
         $this->assertStringContainsString("PROVISIONING_FAILED", $provisioner);

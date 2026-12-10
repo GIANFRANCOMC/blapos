@@ -4,7 +4,12 @@
         <template #default="{describedBy}">
             <div :class="['fg-field__control', {'fg-field__control--invalid': hasError}]">
                 <slot name="inputGroupPrepend"/>
-                <input ref="inputElement" v-bind="$attrs" :id="resolvedControlId" :type="inputType" :value="displayValue" class="fg-input"
+                <LocalizedDateField v-if="isDateField" ref="inputElement" v-bind="$attrs" :id="resolvedControlId"
+                    :type="inputType" :model-value="modelValue" class="fg-input" :placeholder="placeholder"
+                    :disabled="disabled" :min="min" :max="max" :required="isRequired"
+                    :aria-label="ariaLabel || undefined" :aria-invalid="hasError || undefined" :aria-describedby="describedBy"
+                    @update:modelValue="publishValue" @keyup.enter="handleEnterKey"/>
+                <input v-else ref="inputElement" v-bind="$attrs" :id="resolvedControlId" :type="inputType" :value="displayValue" class="fg-input"
                     :placeholder="placeholder" :disabled="disabled" :maxlength="nativeMaxlength" :min="min" :max="max"
                     :aria-label="ariaLabel || undefined" :aria-required="isRequired || undefined" :aria-invalid="hasError || undefined"
                     :aria-describedby="describedBy" @paste="captureTextPaste" @beforeinput="captureBeforeTextInput" @input="handleTextInput" @compositionstart="startTextComposition" @compositionend="endTextComposition" @keyup.enter="handleEnterKey"/>
@@ -18,12 +23,13 @@
 
 <script>
 import FgField from "./Figma/FgField.vue";
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import {useId} from "vue";
 import { generalConfig } from "../Helpers/Constants.js";
 import {textInputLengthMixin, limitTextEdit, writeTextInputValue} from "../../Shared/TextInputLength.js";
 
 export default {
-    components: {FgField},
+    components: {FgField, LocalizedDateField},
     mixins: [textInputLengthMixin],
     name: "InputBase",
     inheritAttrs: false,
@@ -134,6 +140,9 @@ export default {
         }
     },
     computed: {
+        isDateField() {
+            return ["date", "datetime-local", "month"].includes(this.inputType);
+        },
         resolvedControlId() {
             return this.$attrs.id || this.controlId;
         },
@@ -165,6 +174,9 @@ export default {
             if(this.lengthUnit === "codePoint") writeTextInputValue(input, value, limited.caret);
             else if(input.value !== value) input.value = value;
 
+            this.publishValue(value);
+        },
+        publishValue(value) {
             this.$emit("update:modelValue", value);
             this.$emit("input", value);
             this.$emit("change", value);

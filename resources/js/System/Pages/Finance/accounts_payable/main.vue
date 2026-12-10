@@ -44,10 +44,10 @@
                         </select>
                     </FgField>
                     <FgField class="col-12 col-sm-6 col-lg-2" label="Desde" input-id="payable-from">
-                        <input id="payable-from" v-model="filters.date_from" type="date" class="fg-input">
+                        <LocalizedDateField id="payable-from" v-model="filters.date_from" type="date" class="fg-input"/>
                     </FgField>
                     <FgField class="col-12 col-sm-6 col-lg-2" label="Hasta" input-id="payable-to">
-                        <input id="payable-to" v-model="filters.date_to" type="date" class="fg-input">
+                        <LocalizedDateField id="payable-to" v-model="filters.date_to" type="date" class="fg-input"/>
                     </FgField>
                 </FgResponsiveFilters>
 
@@ -159,6 +159,7 @@
 </template>
 
 <script>
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
@@ -174,7 +175,7 @@ import CreditAccountListMixin from "../CreditAccountListMixin.js";
 
 export default {
     mixins: [CreditAccountListMixin, InitialPageMixin],
-    components: {ListOrderSelect, FgPageHeader, FgEmptyState, FgListLoading, FgResponsiveFilters, FgField, ResponsiveTable, SearchInput},
+    components: {LocalizedDateField, ListOrderSelect, FgPageHeader, FgEmptyState, FgListLoading, FgResponsiveFilters, FgField, ResponsiveTable, SearchInput},
     name: "AccountsPayableMain",
     data() {
         return {

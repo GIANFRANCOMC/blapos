@@ -4,7 +4,7 @@
 
 Controla atenciones con inicio y fin reales para barberías, salones, clínicas, talleres, canchas, alquileres, restaurantes y otros rubros. Una sesión puede tener agenda, cola, tolerancia, estación física, cliente, responsable y varios detalles independientes.
 
-Servicios en curso se encuentra en **Operaciones y clientes → Servicios y asistencias**. La definición de servicios y precios está en **Catálogo comercial → Oferta comercial**.
+Servicios en curso se encuentra en **Operaciones y clientes → Servicios y asistencias**. La definición de servicios y precios está en **Inventario y catálogo → Oferta comercial**.
 
 El listado **Atenciones registradas** permite invertir el orden de registro y conserva los filtros de la consulta al volver a la primera página.
 

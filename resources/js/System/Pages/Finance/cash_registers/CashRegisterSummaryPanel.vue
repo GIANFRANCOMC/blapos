@@ -6,8 +6,8 @@
             <form class="fg-filter-bar fg-filter-bar--compact fg-cash-history__filters" @submit.prevent="applyFilters">
                 <SearchInput v-model="draft.search" title="Búsqueda" placeholder="Responsable o referencia" :id="idPrefix + '-search'" v-bind="systemFieldAttrs('cashRegisterFilters', 'filter.search')" has-text-bottom :text-bottom-info="[filterErrors.search || filterErrors._form].filter(Boolean)"/>
                 <FgField label="Estado" :input-id="idPrefix + '-status'"><FgSelect v-model="draft.status" :options="[{id: '', label: 'Todos los estados'}, ...options.statuses]" :reduce="option => option.id" :clearable="false" :searchable="false"/></FgField>
-                <FgField label="Desde" :input-id="idPrefix + '-from'" :error="filterErrors.date_from"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.date_from" type="date" class="fg-input" :max="draft.date_to || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
-                <FgField label="Hasta" :input-id="idPrefix + '-to'" :error="filterErrors.date_to"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.date_to" type="date" class="fg-input" :min="draft.date_from || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
+                <FgField label="Desde" :input-id="idPrefix + '-from'" :error="filterErrors.date_from"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><LocalizedDateField :id="id" v-model="draft.date_from" type="date" class="fg-input" :max="draft.date_to || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
+                <FgField label="Hasta" :input-id="idPrefix + '-to'" :error="filterErrors.date_to"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><LocalizedDateField :id="id" v-model="draft.date_to" type="date" class="fg-input" :min="draft.date_from || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
                 <FgField label="Método de pago" :input-id="idPrefix + '-payment'"><FgSelect v-model="draft.payment_method_id" :options="paymentOptions" :reduce="option => option.id" :clearable="false" :searchable="paymentOptions.length > 7"/></FgField>
                 <div class="fg-filter-bar__actions"><SearchButton type="submit" :loading="loading"/><FgButton tone="secondary" :disabled="loading" @click="clearFilters">Limpiar filtros</FgButton></div>
             </form>
@@ -33,6 +33,7 @@
     </section>
 </template>
 <script>
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import FgField from '@System/Components/Figma/FgField.vue';
 import FgSelect from '@System/Components/Figma/FgSelect.vue';
 import FgButton from '@System/Components/Figma/FgButton.vue';
@@ -52,7 +53,7 @@ import {emptyCashSummary, fetchCashSummaryOptions, fetchCashSummary} from './cas
 let sequence = 0;
 export default {
     name: 'CashRegisterSummaryPanel', inheritAttrs: false,
-    components: {FgField, FgSelect, FgButton, SearchButton, FgListLoading, FgEmptyState, SearchInput, ListOrderSelect, RecordListSection, RecordListStateRow, ResponsiveTable},
+    components: {LocalizedDateField, FgField, FgSelect, FgButton, SearchButton, FgListLoading, FgEmptyState, SearchInput, ListOrderSelect, RecordListSection, RecordListStateRow, ResponsiveTable},
     props: {registerId: {type: [String, Number], required: true}, baseRoute: {type: String, default: '/cash-registers'}, active: Boolean},
     data() {return {idPrefix: `cash-summary-${++sequence}`, initialized: false, dirty: false, interrupted: false, optionsReady: false, optionsLoading: false, options: {statuses: [], paymentMethods: []}, draft: emptyCashHistoryFilters(), applied: emptyCashHistoryFilters(), filterErrors: {}, summary: emptyCashSummary(), sortDirection: 'asc', loading: false, error: '', request: createLatestRequest(), optionsRequest: createLatestRequest()};},
     computed: {

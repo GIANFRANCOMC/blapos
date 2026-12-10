@@ -19,7 +19,7 @@
                     </FgField>
                     <FgField label="Desde" v-slot="{id}">
                         <div class="fg-field__control">
-                            <input :id="id" v-model="filters.weekStart" class="fg-input" type="date">
+                            <LocalizedDateField :id="id" v-model="filters.weekStart" class="fg-input" type="date"/>
                         </div>
                     </FgField>
                     <div class="fg-filter-grid__actions">
@@ -198,6 +198,7 @@
 </template>
 
 <script>
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import ActionsDropdown from "@System/Components/Generics/ActionsDropdown.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
@@ -226,6 +227,7 @@ const hoursFormatter = new Intl.NumberFormat("es-PE", {maximumFractionDigits: 2}
 
 export default {
     components: {
+        LocalizedDateField,
         ActionsDropdown, FgButton, FgEmptyState, FgField, FgFilterActions, FgListLoading, FgPageHeader, FgSelect,
         ListOrderSelect, Paginator, ResponsiveTable, StaffAttendanceActionModal, StatusBadge
     },

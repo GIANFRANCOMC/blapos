@@ -405,14 +405,14 @@
                 <div class="row g-3">
                     <FgField class="col-md-6" label="Fecha programada" data-validation-field="scheduled_at" :error="sessionErrors.scheduled_at" v-slot="{id, describedBy}">
                         <div class="fg-field__control">
-                            <input :id="id" v-model="sessionForm.scheduledAt" type="datetime-local" class="fg-input" :aria-describedby="describedBy" :aria-invalid="sessionErrors.scheduled_at?.length ? 'true' : undefined">
+                            <LocalizedDateField :id="id" v-model="sessionForm.scheduledAt" type="datetime-local" class="fg-input" :aria-describedby="describedBy" :aria-invalid="sessionErrors.scheduled_at?.length ? 'true' : undefined"/>
                         </div>
                     </FgField>
                     <FgField class="col-md-6" label="Fin esperado" data-validation-field="expected_end_at" :error="sessionErrors.expected_end_at" v-slot="{id, describedBy}">
                         <div class="fg-field__control">
-                            <input :id="id" v-model="sessionForm.expectedEndAt" type="datetime-local" class="fg-input"
+                            <LocalizedDateField :id="id" v-model="sessionForm.expectedEndAt" type="datetime-local" class="fg-input"
                                 :min="systemFieldAttrs('serviceOpen', 'expected_end_at', {values: {scheduled_at: sessionForm.scheduledAt}}).min"
-                                :aria-describedby="describedBy" :aria-invalid="sessionErrors.expected_end_at?.length ? 'true' : undefined">
+                                :aria-describedby="describedBy" :aria-invalid="sessionErrors.expected_end_at?.length ? 'true' : undefined"/>
                         </div>
                     </FgField>
                     <div class="col-md-6" data-validation-field="tolerance_minutes">
@@ -430,6 +430,7 @@
 </template>
 
 <script>
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
 import {emptyCursorPagination, cursorRequest} from "@System/Helpers/CursorPagination.js";
 import {navbarItem} from "@System/Layout/Menu.js";
@@ -463,7 +464,7 @@ const SESSION_STATUS_VARIANTS = {pending: "warning", in_progress: "primary", com
 
 export default {
     mixins: [LatestListRequestMixin, InitialPageMixin, createOptionSearch("customers", "items")],
-    components: {AppTabs, CopyButton, FgButton, FgField, FormModal, ListOrderSelect, StatusBadge, TableActionsDropdown, RestaurantFloorPlan, CatalogImage, CatalogImageGallery, RestaurantItemOption},
+    components: {LocalizedDateField, AppTabs, CopyButton, FgButton, FgField, FormModal, ListOrderSelect, StatusBadge, TableActionsDropdown, RestaurantFloorPlan, CatalogImage, CatalogImageGallery, RestaurantItemOption},
     data() {
         const isRestaurant = window.location.pathname.includes("/restaurant");
 

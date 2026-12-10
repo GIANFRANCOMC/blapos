@@ -12,6 +12,7 @@ use App\Support\System\{NavigationCacheRevision};
 use App\View\Components\System\{SystemGuestLayout};
 use Illuminate\Support\Facades\{Blade, View};
 use Illuminate\Support\{ServiceProvider};
+use Laravel\Sanctum\{Sanctum};
 use Maatwebsite\Excel\Transactions\{TransactionManager};
 
 class AppServiceProvider extends ServiceProvider {
@@ -20,6 +21,9 @@ class AppServiceProvider extends ServiceProvider {
      * Register any application services.
      */
     public function register(): void {
+
+        // La migración inicial del tenant ya crea personal_access_tokens.
+        Sanctum::ignoreMigrations();
 
         $this->app->singleton(TenantContext::class);
         $this->app->scoped(TenantCompanyContext::class);

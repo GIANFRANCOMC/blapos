@@ -6,14 +6,13 @@
             <label v-if="isRequired" v-text="requiredLabel" :class="[...requiredClass]"></label>
             <div class="input-group">
                 <slot name="inputGroupPrepend"></slot>
-                <input
+                <LocalizedDateField
                     type="datetime-local"
-                    :value="modelValue"
-                    @input="updateValue($event.target.value)"
+                    :model-value="modelValue"
+                    @update:modelValue="updateValue"
                     :class="[...inputClass]"
                     :placeholder="placeholder"
                     :disabled="disabled"
-                    :maxlength="maxlength"
                     @keyup.enter="handleEnterKey"/>
                 <slot name="inputGroupAppend"></slot>
             </div>
@@ -28,14 +27,13 @@
         <label v-if="isRequired" v-text="requiredLabel" :class="[...requiredClass]"></label>
         <div class="input-group">
             <slot name="inputGroupPrepend"></slot>
-            <input
+            <LocalizedDateField
                 type="datetime-local"
-                :value="modelValue"
-                @input="updateValue($event.target.value)"
+                :model-value="modelValue"
+                @update:modelValue="updateValue"
                 :class="[...inputClass]"
                 :placeholder="placeholder"
                 :disabled="disabled"
-                :maxlength="maxlength"
                 @keyup.enter="handleEnterKey"/>
             <slot name="inputGroupAppend"></slot>
         </div>
@@ -46,9 +44,11 @@
 </template>
 
 <script>
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import { generalConfig } from "../Helpers/Constants.js";
 
 export default {
+    components: {LocalizedDateField},
     name: "InputDatetime",
     emits: ["enterKeyPressed", "update:modelValue", "input", "change"],
     props: {

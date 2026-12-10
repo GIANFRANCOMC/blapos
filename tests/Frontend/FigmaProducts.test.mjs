@@ -1,3 +1,5 @@
+import * as LocalizedDate from "../../resources/js/Shared/LocalizedDate.js";
+import {getAppLocale} from "../../resources/js/Shared/Locale.js";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
@@ -41,7 +43,8 @@ function options(file, dependencies = {}) {
 }
 const FgField = options('Figma/FgField.vue', {formatValidationDetail});
 const lengthDependencies = {textInputLengthMixin, limitTextEdit, writeTextInputValue};
-const InputBase = options('InputBase.vue', {generalConfig, FgField, ...lengthDependencies});
+const LocalizedDateField = options('../../Shared/LocalizedDateField.vue', {...LocalizedDate, getAppLocale});
+const InputBase = options('InputBase.vue', {generalConfig, FgField, LocalizedDateField, ...lengthDependencies});
 const InputText = options('InputText.vue', {InputBase, countTextLength});
 const InputNumber = options('InputNumber.vue', {generalConfig, FgField, ...Numbers});
 const FgSelect = options('Figma/FgSelect.vue', {VueSelect, positionSelectDropdown});

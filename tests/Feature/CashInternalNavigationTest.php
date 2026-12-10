@@ -11,7 +11,6 @@ use App\Services\System\Organizations\Companies\{CompanySectionService};
 use App\Services\System\Organizations\Roles\{RoleConfigService, RolePermissionService, RoleService};
 use Illuminate\Foundation\Testing\{RefreshDatabase};
 use Illuminate\Support\Facades\{DB, Route};
-use RuntimeException;
 use Tests\Concerns\{ProvisionsSystemDatabase};
 use Tests\{TestCase};
 
@@ -82,90 +81,5 @@ final class CashInternalNavigationTest extends TestCase {
         $this->getJson("/cash-registers/list")->assertOk()->assertJsonMissingPath("data.0.current_amount")->assertJsonMissingPath("data.0.open_session");
         $this->assertSame($saved, DB::table("user_preferences")->where("user_id", $actor->id)->value("value"));
         $this->assertDatabaseMissing("role_sub_sections", ["role_id" => $role->id, "sub_section_id" => 100]);
-    }
-
-    public function test_legacy_group_migration_preserves_local_extensions_grants_preferences_metrics_and_financial_data(): void {
-        $this->legacy();
-        DB::table("sub_sections")->where("id", 100)->update(["description" => "Descripción anterior de Cajas"]);
-        DB::table("sub_sections")->insert([
-            ["id" => 501, "section_id" => 2, "menu_group_id" => 7, "order" => 9, "slug" => "sc_local-cash-a", "name" => "Local A", "dom_route" => "local.cash.a", "status" => "inactive"],
-            ["id" => 502, "section_id" => 2, "menu_group_id" => 8, "order" => 1, "slug" => "sc_local-cash-b", "name" => "Local B", "dom_route" => "local.cash.b", "status" => "active"],
-        ]);
-        DB::table("companies_sub_sections")->insert([["company_id" => 1, "sub_section_id" => 501, "status" => "inactive"], ["company_id" => 1, "sub_section_id" => 502, "status" => "active"]]);
-        DB::table("companies_sub_sections")->where("sub_section_id", 103)->update(["status" => "inactive"]);
-        DB::table("role_sub_sections")->where("sub_section_id", 102)->update(["status" => "inactive"]);
-        DB::table("user_navigation_metrics")->insert(["user_id" => $this->admin->id, "sub_section_id" => 103, "visit_count" => "9007199254740993"]);
-        $before = [];
-        foreach(["roles", "role_sub_sections", "user_preferences", "user_navigation_metrics", "cash_registers", "cash_sessions", "cash_movements", "cash_session_payments", "misc_expenses"] as $table) $before[$table] = DB::table($table)->orderBy("id")->get()->toJson();
-        $companyBefore = DB::table("companies_sub_sections")->orderBy("id")->get()->map(fn($row) => collect((array) $row)->except(["sub_section_order", "updated_at"])->all())->all();
-        $this->migration()->up();
-        CompanySectionService::clearTenantCache();
-        foreach($before as $table => $snapshot) $this->assertSame($snapshot, DB::table($table)->orderBy("id")->get()->toJson(), $table);
-        $this->assertSame($companyBefore, DB::table("companies_sub_sections")->orderBy("id")->get()->map(fn($row) => collect((array) $row)->except(["sub_section_order", "updated_at"])->all())->all());
-        $this->assertDatabaseMissing("menu_groups", ["id" => 8]);
-        foreach([100 => 1, 109 => 2, 102 => 3, 103 => 4, 501 => 5, 502 => 6] as $id => $order) $this->assertDatabaseHas("sub_sections", ["id" => $id, "menu_group_id" => 7, "order" => $order]);
-        $description = DB::table("sub_sections")->where("id", 100)->value("description");
-        foreach(["resumen", "aperturas", "cierres", "movimientos"] as $word) $this->assertStringContainsString($word, $description);
-        $this->get("/cash-registers")->assertOk()->assertSee($description);
-        $layout = DB::table("sub_sections")->orderBy("id")->get()->toJson();
-        $this->migration()->up();
-        $this->migration()->down();
-        $this->assertSame($layout, DB::table("sub_sections")->orderBy("id")->get()->toJson());
-    }
-
-    public function test_legacy_reserved_group_mismatch_fails_without_partial_layout_changes(): void {
-        $this->legacy();
-        DB::table("menu_groups")->where("id", 8)->update(["slug" => "local-reserved-conflict"]);
-        $before = DB::table("sub_sections")->orderBy("id")->get()->toJson();
-        try {
-            $this->migration()->up();
-            $this->fail("An unrelated reserved group must not be removed.");
-        }catch(RuntimeException) {
-            $this->assertSame($before, DB::table("sub_sections")->orderBy("id")->get()->toJson());
-            $this->assertDatabaseHas("menu_groups", ["id" => 8, "slug" => "local-reserved-conflict"]);
-        }
-    }
-
-    public function test_expense_integration_migration_preserves_local_layout_grants_favorites_and_all_cash_data(): void {
-        DB::table("sub_sections")->whereIn("id", [100, 109])->update(["description" => "Descripción anterior"]);
-        DB::table("sub_sections")->where("id", 109)->update(["order" => 19]);
-        DB::table("companies_sub_sections")->where("sub_section_id", 109)->update(["status" => "inactive"]);
-        DB::table("user_preferences")->insert(["user_id" => $this->admin->id, "slug" => "config_companies_sub_sections", "value" => json_encode(["sub_sections" => [["sub_section_id" => 109, "is_favorite" => true]]]), "status" => "active"]);
-        DB::table("user_navigation_metrics")->insert(["user_id" => $this->admin->id, "sub_section_id" => 109, "visit_count" => 37]);
-        $before = [];
-        foreach(["roles", "role_sub_sections", "companies_sub_sections", "menu_groups", "user_preferences", "user_navigation_metrics", "cash_registers", "cash_sessions", "cash_movements", "cash_session_payments", "misc_expenses"] as $table) $before[$table] = DB::table($table)->orderBy("id")->get()->toJson();
-        $modules = DB::table("sub_sections")->orderBy("id")->get()->map(fn($row) => collect((array) $row)->except(["description", "updated_at"])->all())->all();
-        $migration = require database_path("migrations/2026_12_04_000008_integrate_expenses_into_cash_movements_navigation.php");
-        $migration->up();
-        foreach($before as $table => $snapshot) $this->assertSame($snapshot, DB::table($table)->orderBy("id")->get()->toJson(), $table);
-        $this->assertSame($modules, DB::table("sub_sections")->orderBy("id")->get()->map(fn($row) => collect((array) $row)->except(["description", "updated_at"])->all())->all());
-        $this->assertStringContainsString("gastos con caja o sin caja", DB::table("sub_sections")->where("id", 100)->value("description"));
-        $layout = DB::table("sub_sections")->orderBy("id")->get()->toJson();
-        $migration->up();
-        $migration->down();
-        $this->assertSame($layout, DB::table("sub_sections")->orderBy("id")->get()->toJson());
-    }
-
-    public function test_expense_integration_migration_rejects_reserved_identity_conflicts_atomically(): void {
-        DB::table("sub_sections")->where("id", 100)->update(["description" => "Descripción anterior"]);
-        DB::table("sub_sections")->where("id", 109)->update(["dom_route" => "local.expense.index"]);
-        $before = DB::table("sub_sections")->orderBy("id")->get()->toJson();
-        try {
-            (require database_path("migrations/2026_12_04_000008_integrate_expenses_into_cash_movements_navigation.php"))->up();
-            $this->fail("A different local identity must remain untouched.");
-        }catch(RuntimeException) {
-            $this->assertSame($before, DB::table("sub_sections")->orderBy("id")->get()->toJson());
-        }
-    }
-
-    private function legacy(): void {
-        DB::table("menu_groups")->where("id", 7)->update(["name" => "Operación de caja"]);
-        DB::table("menu_groups")->insert(["id" => 8, "section_id" => 2, "slug" => "financial_control", "name" => "Resumen y gastos", "order" => 4, "status" => "active"]);
-        DB::table("sub_sections")->where("id", 103)->update(["menu_group_id" => 8, "order" => 1]);
-        DB::table("sub_sections")->where("id", 109)->update(["menu_group_id" => 8, "order" => 2]);
-    }
-
-    private function migration(): \Illuminate\Database\Migrations\Migration {
-        return require database_path("migrations/2026_12_03_000007_consolidate_cash_and_expenses_navigation.php");
     }
 }

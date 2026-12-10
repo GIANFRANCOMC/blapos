@@ -86,12 +86,7 @@ El resultado de drenaje distingue `delivered`, `failed`, `invalid`, `segments` e
 
 ## Migraciones y operación
 
-Las dos migraciones son Laravel normales:
-
-- `database/migrations/2026_12_01_000001_create_http_exceptions_table.php`: crea tabla e índices en la conexión tenant de esa ejecución.
-- `database/migrations/landlord/2026_12_01_000001_create_http_exceptions_table.php`: crea la tabla central en el flujo normal de migraciones landlord.
-
-Un `php artisan migrate` normal crea la tabla en la conexión/path que se está migrando. No migra automáticamente todas las bases: se conserva el flujo de despliegue/aprovisionamiento ya existente para cada contexto. No hay un comando nuevo para habilitar, activar índices, copiar o replicar la tabla, ni DDL durante una solicitud.
+La [migración inicial](../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) crea la tabla `http_exceptions` y sus índices tanto en landlord como en cada tenant. Cada ejecución de `php artisan migrate` usa la conexión seleccionada. El despliegue aplica el esquema por separado en la central y en cada tenant. La captura y el drenaje usan las tablas ya creadas.
 
 Publicar código, assets y build; aplicar las migraciones en sus contextos y mantener el scheduler habitual de Laravel activo en cada nodo. El drenaje usa [tareas programadas con closures](https://laravel.com/docs/10.x/scheduling), sin una cola nueva ni un worker específico.
 

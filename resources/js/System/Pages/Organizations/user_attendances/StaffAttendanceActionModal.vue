@@ -13,8 +13,8 @@
                 <FgField v-for="{key, label} in scheduleFields" :key="key" :label="label"
                     :error="fieldErrors[key]" :data-validation-field="key" v-slot="{id, invalid, describedBy}">
                     <div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}">
-                        <input :id="id" v-model="draft[key]" type="datetime-local" class="fg-input"
-                            :disabled="saving" :aria-invalid="invalid || undefined" :aria-describedby="describedBy">
+                        <LocalizedDateField :id="id" v-model="draft[key]" type="datetime-local" class="fg-input"
+                            :disabled="saving" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/>
                     </div>
                 </FgField>
             </div>
@@ -44,6 +44,7 @@
 </template>
 
 <script setup>
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from "vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import FgField from "@System/Components/Figma/FgField.vue";

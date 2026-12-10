@@ -109,18 +109,14 @@ final class PlatformHttpErrorExportTest extends TestCase {
             DB::purge('landlord');
             DB::setDefaultConnection('landlord');
             $this->assertSame(0, Artisan::call('migrate', [
-                '--database' => 'landlord', '--path' => [
-                    'database/migrations/landlord/2026_06_25_000001_create_tenant_registry_tables.php',
-                    'database/migrations/landlord/2026_12_01_000001_create_http_exceptions_table.php',
-                    'database/migrations/landlord/2026_12_01_000002_create_http_error_exports_table.php',
-                ], '--force' => true, '--no-interaction' => true,
+                '--database' => 'landlord', '--path' => 'database/migrations/2026_12_10_000000_create_blapos_schema.php', '--force' => true, '--no-interaction' => true,
             ]));
 
             foreach(['a', 'b'] as $source) {
 
                 $this->assertSame(0, Artisan::call('migrate', [
                     '--database' => 'platform_export_test_'.$source,
-                    '--path' => 'database/migrations/2026_12_01_000001_create_http_exceptions_table.php',
+                    '--path' => 'database/migrations/2026_12_10_000000_create_blapos_schema.php',
                     '--force' => true, '--no-interaction' => true,
                 ]));
 

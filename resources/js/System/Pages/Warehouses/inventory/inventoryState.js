@@ -4,6 +4,7 @@ import {systemFieldAttrs, systemFormBound, systemFormLimitErrors} from "@System/
 import {presentFormErrors} from "@System/Helpers/EntityFormFeedback.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Constants from "@System/Helpers/Constants.js";
+import {getStatusLabel} from "@System/Helpers/ModuleConstants.js";
 import * as Requests from "@System/Helpers/Requests.js";
 import {cursorRequest, emptyCursorPagination, hasListCursor} from "@System/Helpers/CursorPagination.js";
 import * as Utils from "@System/Helpers/Utils.js";
@@ -1138,7 +1139,7 @@ export default {
             return MOVEMENT_TYPES.find(record => record.code === type)?.label || "Tipo no identificado";
         },
         originLabel(origin) {
-            return {
+            const labels = {
                 product_opening: "Creación de producto",
                 commercial_catalog_seeder: "Stock inicial de demostración",
                 manual: "Operación manual",
@@ -1154,9 +1155,11 @@ export default {
                 customer_return: "Devolución de cliente",
                 supplier_return: "Devolución a proveedor",
                 physical_count: "Toma física",
+                inventory_guide: "Guía de almacén",
                 recipe_sale: "Venta de receta",
                 recipe_waste: "Merma de receta"
-            }[origin] || origin;
+            };
+            return Object.hasOwn(labels, origin) ? labels[origin] : "Origen sin identificar";
         },
         formatDate(value) {
             if(!value) return "";
@@ -1164,6 +1167,10 @@ export default {
         },
         formatTransferDate(value) {
             return value ? Utils.legibleFormatDate({dateString: value, type: "datetime"}) : "";
+        },
+        guideStatusLabel(status) {
+            const labels = {confirmed: "Confirmada", canceled: "Anulada"};
+            return getStatusLabel(status, Object.hasOwn(labels, status) ? labels[status] : null);
         },
         formatSimpleDate(value) {
             if(!value) return "";

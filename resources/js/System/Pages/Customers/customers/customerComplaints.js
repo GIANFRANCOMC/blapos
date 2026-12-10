@@ -1,8 +1,11 @@
+import {getStatusLabel} from "../../../Helpers/ModuleConstants.js";
 import {createCustomerRelatedResource, customerRelatedId, customerRelatedEndpoint} from "./customerRelatedRecords.js";
 
 const fields = ["id", "tracking_code", "type", "formatted_type", "status", "formatted_status", "created_at", "responded_at"];
 const statusLabels = Object.freeze({pending: "Pendiente", in_progress: "En atención", resolved: "Cerrada"});
-export function customerComplaintStatusLabel(row) {return statusLabels[row.status] || row.formatted_status || row.status;}
+export function customerComplaintStatusLabel(row) {
+    return getStatusLabel(row.status, Object.hasOwn(statusLabels, row.status) ? statusLabels[row.status] : row.formatted_status);
+}
 export function customerComplaintStatusOptions(options) {return (options || []).map(option => ({...option, label: customerComplaintStatusLabel({status: option.code, formatted_status: option.label})}));}
 export function customerComplaintRow(row) {
     customerRelatedId(row?.id);

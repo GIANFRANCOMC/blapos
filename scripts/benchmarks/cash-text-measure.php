@@ -22,7 +22,7 @@ final class CashTextScaleMeasurement {
         "app/Services/System/Finance/CashMovementSearch.php",
         "app/Services/System/Finance/CashMovementService.php",
         "app/Services/System/Finance/CashCursorPagination.php",
-        "database/migrations/2024_02_11_223124_create_init_companies_table.php",
+        "database/migrations/2026_12_10_000000_create_blapos_schema.php",
     ];
 
     private int $actorId;

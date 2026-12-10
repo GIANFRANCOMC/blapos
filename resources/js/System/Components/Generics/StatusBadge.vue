@@ -3,7 +3,7 @@
 </template>
 
 <script>
-import { getStatusLabelClasses } from "@System/Helpers/ModuleConstants.js";
+import { getStatusLabel, getStatusLabelClasses } from "@System/Helpers/ModuleConstants.js";
 
 export default {
     name: "StatusBadge",
@@ -13,7 +13,7 @@ export default {
             type: String,
             default: null
         },
-        /** Texto mostrado; si no se envía, se muestra `status`. */
+        /** Etiqueta del módulo. Cuando falta, se usa la etiqueta de estado común. */
         formattedStatus: {
             type: String,
             default: null
@@ -29,7 +29,7 @@ export default {
             return getStatusLabelClasses(this.status, this.customVariants);
         },
         displayStatus() {
-            return this.formattedStatus || this.status;
+            return getStatusLabel(this.status, this.formattedStatus);
         }
     }
 };

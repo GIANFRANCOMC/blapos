@@ -97,17 +97,14 @@ final class HttpErrorEndToEndTest extends TestCase {
             DB::purge('tenant');
             DB::setDefaultConnection('landlord');
             $this->assertSame(0, Artisan::call('migrate', [
-                '--database' => 'landlord', '--path' => [
-                    'database/migrations/landlord/2026_06_25_000001_create_tenant_registry_tables.php',
-                    'database/migrations/landlord/2026_12_01_000001_create_http_exceptions_table.php',
-                ], '--force' => true, '--no-interaction' => true,
+                '--database' => 'landlord', '--path' => 'database/migrations/2026_12_10_000000_create_blapos_schema.php', '--force' => true, '--no-interaction' => true,
             ]));
 
             foreach(['a', 'b'] as $source) {
 
                 $this->assertSame(0, Artisan::call('migrate', [
                     '--database' => 'error_flow_test_'.$source,
-                    '--path' => 'database/migrations/2026_12_01_000001_create_http_exceptions_table.php',
+                    '--path' => 'database/migrations/2026_12_10_000000_create_blapos_schema.php',
                     '--force' => true, '--no-interaction' => true,
                 ]));
 

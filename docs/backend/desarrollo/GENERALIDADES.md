@@ -64,6 +64,8 @@ Blapos usa español (`es`) como idioma activo y de respaldo. `resources/lang/es/
 
 Las páginas, plantillas PDF y correos declaran el idioma activo mediante el atributo HTML `lang`. Vue lee ese atributo para ordenar nombres y configurar los controles que muestran sus propios mensajes. Los formatos de fechas e importes usan `es-PE` y las fechas de operación usan `America/Lima` donde corresponde.
 
+Los reportes y las plantillas XLSX usan títulos de hoja breves en español. Define el título de cada exportación de Maatwebsite con `WithTitle`. Las importaciones identifican las columnas por sus encabezados y admiten las plantillas anteriores con otro título de hoja. Verifica los títulos en los archivos generados con `ExcelWorksheetTitlesTest`.
+
 Para incorporar otro idioma, añade su directorio con las mismas claves, traslada los mensajes de interfaz que corresponda y selecciona ese idioma en la configuración de Laravel. Conserva `es` como respaldo hasta que el nuevo catálogo esté completo. Mantén las claves de API, nombres de reglas y códigos de estado como parte de sus contratos.
 
 ### Terminología de membresías

@@ -59,7 +59,7 @@ La propia ruta `home.index`, los endpoints AJAX, las respuestas JSON y los error
 - `routes/System/Essentials/Workspace.php`
 - `resources/views/system/page.blade.php` monta Inicio con la URL de `home.data`.
 - `resources/css/System/fg/modules/workspace.css`
-- `database/migrations/2024_01_11_223124_create_init_masters_table.php`
+- `database/migrations/2026_12_10_000000_create_blapos_schema.php`
 - `database/seeders/SystemNavigationSeeder.php`
 
 ## Validaciones cubiertas

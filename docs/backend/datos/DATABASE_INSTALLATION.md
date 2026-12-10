@@ -6,16 +6,16 @@
 
 La creación de tablas, el catálogo global del sistema y los datos de cada organización tienen responsabilidades separadas:
 
-1. Las migraciones crean únicamente el esquema y sus restricciones.
+1. La migración inicial crea el esquema y sus restricciones en la conexión seleccionada.
 2. `SystemNavigationSeeder` inicializa el catálogo global de navegación en una base vacía.
 3. `CompanyProvisioningService` crea los datos operativos de una organización.
 4. Los comandos Artisan orquestan estos servicios sin duplicar definiciones.
 
-Las migraciones no insertan empresas. El aprovisionador reserva el ID local `1` para la única empresa raíz del tenant y rechaza la existencia de una segunda raíz.
+La migración inicial define la estructura de las tablas. El aprovisionador reserva el ID local `1` para la única empresa raíz del tenant y rechaza la existencia de una segunda raíz.
 
 ## Fuentes canónicas
 
-- Esquema: `database/migrations`.
+- [Esquema inicial único](../../../database/migrations/2026_12_10_000000_create_blapos_schema.php).
 - Navegación en ejecución: tablas `menu_categories`, `sections`, `menu_groups` y `sub_sections`.
 - Catálogo inicial para una base vacía: `database/seeders/SystemNavigationSeeder.php`.
 - Proyección hacia organizaciones y permisos: `app/Services/System/Database/SystemCatalogSyncService.php`.
@@ -23,7 +23,9 @@ Las migraciones no insertan empresas. El aprovisionador reserva el ID local `1` 
 - Instalación: `app/Console/Commands/InstallSystemDatabase.php`.
 - Diagnóstico: `app/Console/Commands/DoctorSystemDatabase.php`.
 
-Las migraciones antiguas que insertaban empresas, menús, tributos, pagos o configuraciones fueron retiradas. Estos datos no deben volver a distribuirse entre migraciones correctivas.
+La misma migración se registra una vez en landlord y una vez en cada tenant. La conexión landlord crea solo las tablas de Platform. Las conexiones tenant crean las tablas de System y Guest.
+
+La tabla `personal_access_tokens` de Sanctum se define en el esquema tenant. El proveedor de la aplicación desactiva el registro de la migración que incluye el paquete.
 
 ## Instalación desde una base vacía
 
@@ -120,11 +122,13 @@ No usar identificadores aleatorios como criterio de búsqueda de datos base. Pue
 
 - Una migración define esquema, claves foráneas, índices y transformación histórica estrictamente necesaria.
 - Los catálogos vigentes y defaults organizacionales pertenecen a servicios de sincronización o aprovisionamiento.
-- Durante la etapa reiniciable se modifica la migración base propietaria de la tabla.
+- Durante la etapa reiniciable, modifica la definición de la tabla en la migración inicial.
 - No crear una migración para añadir una opción de menú, un medio de pago o una configuración por empresa.
 - Cuando existan datos persistentes, las transformaciones históricas deben ser explícitas, reversibles cuando sea razonable y no deben inventar información.
 
 ## Validación automatizada
+
+La consolidación se comprobó en bases MySQL aisladas. Los esquemas anterior y consolidado coincidieron en tablas, columnas, índices y claves foráneas. La instalación, el aprovisionamiento, la reversión y la reinstalación se ejecutaron en landlord y en un tenant.
 
 Flujo mínimo antes de entregar cambios:
 

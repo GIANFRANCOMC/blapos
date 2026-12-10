@@ -10,19 +10,35 @@ import {createLatestRequest} from "../../resources/js/System/Helpers/LatestReque
 import {emptyCursorPagination} from "../../resources/js/System/Helpers/CursorPagination.js";
 import {legibleFormatDate} from "../../resources/js/System/Helpers/DateUtils.js";
 import {separatorNumber, formatCurrencyAmount} from "../../resources/js/Shared/Numbers.js";
-import {getStatusLabelClasses, STATUS_BADGE_CUSTOM_SUBSCRIPTION, STATUS_BADGE_CUSTOM_ATTENDANCE_TIMELINE} from "../../resources/js/System/Helpers/ModuleConstants.js";
+import {getStatusLabel, getStatusLabelClasses, STATUS_BADGE_CUSTOM_SUBSCRIPTION, STATUS_BADGE_CUSTOM_ATTENDANCE_TIMELINE} from "../../resources/js/System/Helpers/ModuleConstants.js";
 import {CUSTOMER_HISTORY_PERIODS, defaultCustomerHistoryFilters, customerHistoryIdentity, customerHistoryFilters, customerHistoryFilterErrors, customerHistoryError, fetchCustomerHistory, fetchCustomerHistorySummary} from "../../resources/js/System/Pages/Customers/customers/customerHistory.js";
 import {canOpenCustomerWorkspace} from "../../resources/js/System/Pages/Customers/customers/customerWorkspace.js";
 
 const root = "resources/js/System/Pages/Customers/customers/";
 const read = file => readFileSync(new URL("../../" + file, import.meta.url), "utf8");
+
+test("la insignia presenta las etiquetas en español incluso si solo recibe el código", async () => {
+    const Badge = renderedComponent("resources/js/System/Components/Generics/StatusBadge.vue");
+    const examples = [
+        [{status: "active"}, "Activo"],
+        [{status: "pending", formattedStatus: "pending"}, "Pendiente"],
+        [{status: "inactive", formattedStatus: "Vencida"}, "Vencida"],
+        [{status: "unknown_state", formattedStatus: "UNKNOWN_STATE"}, "Estado desconocido"],
+        [{status: "constructor"}, "Estado desconocido"],
+        [{}, "Sin estado"]
+    ];
+    for(const [props, expected] of examples) {
+        const html = await renderToString(Vue.createSSRApp(Badge, props));
+        assert.match(html, new RegExp(`>${expected}</span>`));
+    }
+});
 const panelSource = read(root + "CustomerHistoryPanel.vue");
 
 function renderedComponent(file, dependencies = {}) {
     const {descriptor, errors} = parse(read(file), {filename: file}); assert.deepEqual(errors, []);
     let script = descriptor.scriptSetup ? compileScript(descriptor, {id: file, inlineTemplate: true}).content : descriptor.script.content;
     const imports = parseJs(script, {sourceType: "module"}).program.body.filter(node => node.type === "ImportDeclaration");
-    const scope = {legibleFormatDate, separatorNumber, formatCurrencyAmount, getStatusLabelClasses, STATUS_BADGE_CUSTOM_SUBSCRIPTION, STATUS_BADGE_CUSTOM_ATTENDANCE_TIMELINE, ...dependencies};
+    const scope = {legibleFormatDate, separatorNumber, formatCurrencyAmount, getStatusLabel, getStatusLabelClasses, STATUS_BADGE_CUSTOM_SUBSCRIPTION, STATUS_BADGE_CUSTOM_ATTENDANCE_TIMELINE, ...dependencies};
     for(const declaration of imports) for(const binding of declaration.specifiers) {
         if(binding.local.name in scope) continue;
         if(declaration.source.value === "vue") scope[binding.local.name] = Vue[binding.imported.name];

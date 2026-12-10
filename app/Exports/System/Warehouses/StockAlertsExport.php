@@ -8,12 +8,12 @@ use App\Helpers\System\{Numbers, StockStatus};
 use App\Services\System\Warehouses\StockManagement\StockManagementService;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
-use Maatwebsite\Excel\Concerns\{FromQuery, WithColumnFormatting, WithColumnWidths, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison};
+use Maatwebsite\Excel\Concerns\{FromQuery, WithColumnFormatting, WithColumnWidths, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison, WithTitle};
 use PhpOffice\PhpSpreadsheet\Cell\{Cell, DataType, DefaultValueBinder};
 use PhpOffice\PhpSpreadsheet\Style\{Alignment, Fill, NumberFormat};
 use PhpOffice\PhpSpreadsheet\Worksheet\{Worksheet};
 
-final class StockAlertsExport extends DefaultValueBinder implements FromQuery, WithColumnFormatting, WithColumnWidths, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison {
+final class StockAlertsExport extends DefaultValueBinder implements FromQuery, WithColumnFormatting, WithColumnWidths, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison, WithTitle {
 
     public function __construct(
         private readonly int $warehouseId,
@@ -21,6 +21,12 @@ final class StockAlertsExport extends DefaultValueBinder implements FromQuery, W
         private readonly string $minimumStatus = "",
         private readonly string $direction = "desc"
     ) {
+    }
+
+    public function title(): string {
+
+        return "Alertas de stock";
+
     }
 
     public function query(): Builder {

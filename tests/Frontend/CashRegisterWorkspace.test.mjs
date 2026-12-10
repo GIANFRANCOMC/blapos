@@ -1,3 +1,5 @@
+import * as LocalizedDate from "../../resources/js/Shared/LocalizedDate.js";
+import {getAppLocale} from "../../resources/js/Shared/Locale.js";
 import assert from 'node:assert/strict';
 import {cashFormValidation} from './support/cashFormValidation.mjs';
 import test, {beforeEach, afterEach} from 'node:test';
@@ -47,10 +49,11 @@ function actual(path,dependencies={}){
 function renderer(){return Vue.createRenderer({createComment:text=>({text,children:[]}),createText:text=>({text}),createElement:tag=>({tag,children:[],style:{},scrollTop:0,querySelector:()=>null,focus(options){this.focusOptions=options;globalThis.document.activeElement=this;}}),insert(node,parent){parent.children.push(node);node.parent=parent;},remove(node){const list=node.parent?.children;if(list)list.splice(list.indexOf(node),1);},setText(){},setElementText(){},parentNode:node=>node.parent,nextSibling:()=>null,patchProp(){}});}
 function present(){
  const FgButton=actual(components+'Figma/FgButton.vue'), FgField=actual(components+'Figma/FgField.vue',{formatValidationDetail}), FgSelect=actual(components+'Figma/FgSelect.vue',{VueSelect,positionSelectDropdown});
+ const LocalizedDateField=actual('resources/js/Shared/LocalizedDateField.vue',{...LocalizedDate,getAppLocale});
  const SearchButton=actual('resources/js/Shared/SearchButton.vue',{tooltipOptionsFor:()=>({}),window:{}});
  const FgEmptyIllustration=actual(components+'Figma/FgEmptyIllustration.vue'),FgEmptyState=actual(components+'Figma/FgEmptyState.vue',{FgEmptyIllustration}),FgListLoading=actual(components+'Figma/FgListLoading.vue',{loadingIcon:'/loading.svg'});
  const ListOrderSelect=actual(components+'Generics/ListOrderSelect.vue',{FgField,FgSelect});
- return {ListOrderSelect,FgButton,SearchButton,FgField,FgSelect,FgEmptyState,FgListLoading,SearchInput:Pass,CashMovementFields:Pass,CashExpenseFields:Pass,CashTransactionModal:Pass,
+ return {ListOrderSelect,FgButton,SearchButton,FgField,FgSelect,FgEmptyState,FgListLoading,LocalizedDateField,SearchInput:Pass,CashMovementFields:Pass,CashExpenseFields:Pass,CashTransactionModal:Pass,
  RecordListSection:actual(components+'Generics/RecordListSection.vue',{separatorNumber}),RecordListStateRow:actual(components+'Generics/RecordListStateRow.vue',{FgButton,FgEmptyState,FgListLoading}),ResponsiveTable:actual('resources/js/Shared/ResponsiveTable.vue'),CursorPaginator:actual(components+'CursorPaginator.vue',{FgButton,separatorNumber})};
 }
 function recordComponent(overrides={}){return actual(dir+'CashRegisterRecordsPanel.vue',{...present(),...Records,...Forms,emptyCursorPagination,createLatestRequest,separatorNumber,formatCurrencyAmount,cashHistoryError,cashHistoryFilterErrors,

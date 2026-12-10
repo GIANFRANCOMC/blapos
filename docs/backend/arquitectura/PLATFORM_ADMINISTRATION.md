@@ -87,7 +87,7 @@ php artisan platform:install
 php artisan tenant:create demo --admin-password="una-clave-segura"
 ```
 
-`platform:install` crea la base landlord cuando falta, ejecuta todas las migraciones de `database/migrations/landlord` y crea el administrador configurado. Debe ejecutarse antes de cualquier `tenant:create`.
+`platform:install` crea la base landlord cuando falta, ejecuta la [migración inicial](../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) en la conexión central y crea el administrador configurado. Debe ejecutarse antes de cualquier `tenant:create`.
 
 ## Convenciones futuras
 

@@ -1,6 +1,6 @@
 # Tablas y relaciones
 
-Este documento describe la organización vigente del esquema. Las migraciones son la fuente exacta de columnas, índices y claves foráneas.
+Este documento describe la organización vigente del esquema. La [migración inicial](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) define las columnas, índices y claves foráneas según la conexión seleccionada.
 
 ## Traslados de inventario
 
@@ -51,13 +51,13 @@ Landlord no guarda el ID local de `companies`. El tenant se identifica extername
 
 ## Incidentes HTTP
 
-Cada base tenant tiene su propia tabla `http_exceptions`, creada por `2026_12_01_000001_create_http_exceptions_table.php`. La migración del directorio `landlord` crea la tabla equivalente para errores centrales. No hay FK, `company_id` ni dependencia de usuarios o transacciones del negocio.
+La migración inicial crea `http_exceptions` en cada base tenant y en la base central. No hay FK, `company_id` ni dependencia de usuarios o transacciones del negocio.
 
 La PK `id` es BIGINT creciente; `error_uuid` y `tenant_uuid` son BINARY(16), con el primero único. `occurred_at` guarda UTC con microsegundos; `status`, `method`, plantilla/nombre de ruta, clase de excepción y archivo/línea son metadatos acotados. Hay PK, UUID único, índice temporal `(occurred_at, id)` e índice `(status, occurred_at, id)` para la [consulta Platform por código y fecha](../../seguridad/PLATFORM_HTTP_ERRORS.md). No se guardan mensaje, traza, cuerpo, URL real, querystring, IP ni credenciales.
 
 La petición captura el evento en un diario privado; el scheduler inserta lotes con PDO independientes. La deduplicación usa el mismo UUID y la retención aplica siempre el predicado de fecha, incluso ante eventos antiguos entregados después de registros recientes. Los incidentes de un tenant no se redirigen a la base de otro tenant ni a la central cuando falla su BD. Consulta [el contrato de persistencia y disponibilidad](../../seguridad/ERROR_REFERENCES.md).
 
-La migración landlord `2026_12_01_000002_create_http_error_exports_table.php` crea los metadatos de [exportación CSV](../../seguridad/PLATFORM_HTTP_ERROR_EXPORTS.md), sin copiar los incidentes a otra tabla. Guarda el UUID de tarea, propietario/versión, origen público, filtros y huella, techo/tupla de avance, filas/bytes/reserva/límite, estado, lease, fallo seguro y fechas UTC. Los índices cubren propietario/estado, preparación pendiente y vencimiento. El contenido se escribe en un volumen privado acotado y vence junto a sus metadatos; no existe tabla de exportaciones por tenant.
+El bloque landlord de la migración inicial crea los metadatos de [exportación CSV](../../seguridad/PLATFORM_HTTP_ERROR_EXPORTS.md), sin copiar los incidentes a otra tabla. Guarda el UUID de tarea, propietario/versión, origen público, filtros y huella, techo/tupla de avance, filas/bytes/reserva/límite, estado, lease, fallo seguro y fechas UTC. Los índices cubren propietario/estado, preparación pendiente y vencimiento. El contenido se escribe en un volumen privado acotado y vence junto a sus metadatos; no existe tabla de exportaciones por tenant.
 
 ## Empresa, configuración y navegación
 
@@ -69,7 +69,7 @@ La migración landlord `2026_12_01_000002_create_http_error_exports_table.php` c
 | `company_socials_media` | Enlaces públicos del perfil empresarial. |
 | `companies_sub_sections` | Módulos habilitados y ordenados para la empresa. |
 | `menu_categories`, `sections`, `menu_groups`, `sub_sections` | Catálogo de navegación. |
-| `roles`, `role_sub_sections` | Perfiles y permisos por módulo. `roles.module_action_limits` conserva límites internos por ruta/acción de perfiles totales legados al consolidar módulos; es JSON nullable, oculto y no modificable desde payloads de roles. La migración normal `2026_12_03_000005` agrega la columna y protege su rollback cuando contiene restricciones. |
+| `roles`, `role_sub_sections` | Perfiles y permisos por módulo. `roles.module_action_limits` conserva límites internos por ruta/acción de perfiles totales legados al consolidar módulos; es JSON nullable, oculto y no modificable desde payloads de roles. La migración inicial declara la columna. |
 | `role_branches`, `role_cash_registers`, `role_warehouses` | Alcances operativos de perfiles. |
 | `users` | Colaboradores autenticables del tenant. |
 | `user_branches`, `user_cash_registers`, `user_warehouses` | Restricciones adicionales del usuario. |
@@ -84,7 +84,7 @@ La migración landlord `2026_12_01_000002_create_http_error_exports_table.php` c
 - `taxes`, `payment_methods`, `payment_method_variants`;
 - `loyalty_point_rules`, `loyalty_point_rule_items`.
 
-`items.image_urls`, `brands.image_urls` y `categories.image_urls` guardan arreglos JSON opcionales de enlaces en orden de presentación. El primer enlace es la portada. `recipe_dishes.item_id` referencia la misma galería del catálogo. El límite compartido se lee de `company_settings.catalog.max_images_per_item` para la empresa del tenant actual: admite valores de 1 a 10 y usa 10 como predeterminado. Omitir `image_urls` conserva una galería existente; `[]` la vacía. Las columnas de Marcas y Categorías se agregan con `2026_12_07_000001_add_image_urls_to_catalog_references.php`, sin recrear tablas ni modificar sus datos anteriores.
+`items.image_urls`, `brands.image_urls` y `categories.image_urls` guardan arreglos JSON opcionales de enlaces en orden de presentación. El primer enlace es la portada. `recipe_dishes.item_id` referencia la misma galería del catálogo. El límite compartido se lee de `company_settings.catalog.max_images_per_item` para la empresa del tenant actual: admite valores de 1 a 10 y usa 10 como predeterminado. Omitir `image_urls` conserva una galería existente; `[]` la vacía. La migración inicial declara las tres columnas como JSON opcional.
 
 Estos catálogos pertenecen implícitamente al tenant actual. Las reglas HTTP usan `ExistsInTenant` y `UniqueInTenant`.
 
@@ -174,7 +174,7 @@ Con una transacción externa se mantiene la selección por una sola CTE y no se 
 
 ### Derivadas de búsqueda de misc_expenses
 
-`2026_07_14_000001_create_expenses_industries_and_quotations_tables.php` fija `utf8mb4_unicode_ci` en referencia, concepto, descripción y observación y define ocho columnas VIRTUAL:
+La migración inicial fija `utf8mb4_unicode_ci` en referencia, concepto, descripción y observación y define ocho columnas VIRTUAL:
 
 | Columna | Definición y uso |
 | --- | --- |
@@ -247,7 +247,7 @@ Las bitácoras operativas ya están físicamente aisladas por tenant. No almacen
 
 ## Reembolsos de ventas de restaurante
 
-La migración estructural `2026_12_04_000012_create_sale_refunds_tables.php` incorpora dos tablas operativas sin `company_id`; la conexión tenant determina su aislamiento.
+La migración inicial declara dos tablas operativas de reembolsos en la conexión tenant. El aislamiento depende de esa conexión.
 
 | Tabla | Responsabilidad y relaciones |
 | --- | --- |
@@ -258,7 +258,7 @@ Los movimientos compensatorios de `cash_movements` usan `origin_type=sale_refund
 
 ## Reglas para migraciones
 
-- Corregir la migración de origen mientras el proyecto siga sin producción.
+- Modificar la definición correspondiente en la migración inicial mientras el proyecto se instale desde cero.
 - Declarar claves foráneas hacia la relación funcional inmediata.
 - Diseñar índices según filtros y ordenamientos reales; no anteponer una columna de empresa inexistente.
 - Mantener unicidad tenant-wide para códigos y documentos que antes dependían de `company_id`.

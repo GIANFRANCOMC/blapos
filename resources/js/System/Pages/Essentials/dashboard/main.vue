@@ -17,7 +17,7 @@
                 @submit.prevent="applyFilters">
                 <FgField label="Fecha" class="fg-filter-grid__field" v-slot="{id}">
                     <div class="fg-field__control">
-                        <input :id="id" v-model="draftFilters.date" type="date" class="fg-input"
+                        <LocalizedDateField :id="id" v-model="draftFilters.date" type="date" class="fg-input"
                             :max="dashboardConsultDateMax" :disabled="loading" required/>
                     </div>
                 </FgField>
@@ -143,6 +143,7 @@
 </template>
 
 <script>
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import {showFiltersCleared} from "@System/Helpers/Alerts.js";
@@ -195,7 +196,7 @@ let dashboardSalesChartInstance = null;
 export default {
     mixins: [InitialPageMixin],
     name: "DashboardMain",
-    components: {FgButton, FgEmptyState, FgField, FgFilterActions, FgListLoading, FgSelect},
+    components: {LocalizedDateField, FgButton, FgEmptyState, FgField, FgFilterActions, FgListLoading, FgSelect},
     data() {
         return {
             forms: {

@@ -15,6 +15,9 @@ import {formatValidationDetail} from "../../resources/js/Shared/ValidationFeedba
 import {positionSelectDropdown} from "../../resources/js/System/Helpers/SelectOverlay.js";
 import {emptyCashHistoryFilters, cashHistoryFilters, cashHistoryFilterErrors, fetchCashHistoryOptions, fetchCashHistory, cashHistoryError} from "../../resources/js/System/Pages/Finance/cash_registers/cashRegisterHistory.js";
 import {cashRegisterTabs} from "../../resources/js/System/Pages/Finance/cash_registers/cashRegisterWorkspace.js";
+import {getStatusLabel} from "../../resources/js/System/Helpers/ModuleConstants.js";
+import * as localizedDate from "../../resources/js/Shared/LocalizedDate.js";
+import {getAppLocale} from "../../resources/js/Shared/Locale.js";
 
 const folder = "resources/js/System/Pages/Finance/cash_registers/";
 const root = "resources/js/System/Components/";
@@ -58,12 +61,13 @@ function presentation() {
     // SearchInput's interaction is covered by SearchInput.test; retain its real field semantics here.
     const SearchInput = {props: ["modelValue", "title"], render() {return Vue.h(FgField, {label: this.title}, {default: () => Vue.h("input", {value: this.modelValue, type: "text"})});}};
     const ListOrderSelect = component(root + "Generics/ListOrderSelect.vue", {FgField, FgSelect});
-    return {ListOrderSelect, FgField, FgSelect, FgButton, SearchButton, FgListLoading, FgEmptyState, SearchInput, RecordListStateRow, RecordListSection, ResponsiveTable, CursorPaginator};
+    const LocalizedDateField = component("resources/js/Shared/LocalizedDateField.vue", {...localizedDate, getAppLocale});
+    return {ListOrderSelect, FgField, FgSelect, FgButton, SearchButton, FgListLoading, FgEmptyState, SearchInput, RecordListStateRow, RecordListSection, ResponsiveTable, CursorPaginator, LocalizedDateField};
 }
 
 function panel(dependencies = {}) {
     return component(folder + "CashRegisterHistoryPanel.vue", {...presentation(), emptyCursorPagination, createLatestRequest, separatorNumber, compareNumbers,
-        emptyCashHistoryFilters, cashHistoryFilters, cashHistoryFilterErrors, fetchCashHistoryOptions: async () => ({paymentMethods: [{id: 1, name: "Efectivo"}], statuses: [{id: "closed", label: "Cerrada"}]}), fetchCashHistory, cashHistoryError, ...dependencies});
+        emptyCashHistoryFilters, cashHistoryFilters, cashHistoryFilterErrors, fetchCashHistoryOptions: async () => ({paymentMethods: [{id: 1, name: "Efectivo"}], statuses: [{id: "closed", label: "Cerrada"}]}), fetchCashHistory, cashHistoryError, getStatusLabel, ...dependencies});
 }
 
 function mountedPanel(fetch = async () => page([record]), fetchOptions = async () => ({paymentMethods: [{id: 1, name: "Efectivo"}], statuses: [{id: "closed", label: "Cerrada"}]})) {
@@ -176,10 +180,12 @@ test("historial: mensajes de permiso, tenant, sesión y cursor son comprensibles
 });
 
 test("historial: render real conserva tabla responsive, importes, responsables y cursor fuera", async () => {
-    const Component = panel(), Preview = {...Component, watch: {}, data() {return {...Component.data.call(this), page: page([record])};}};
+    const rows = [record, {...record, id: 11, status: "future_state"}];
+    const Component = panel(), Preview = {...Component, watch: {}, data() {return {...Component.data.call(this), page: page(rows)};}};
     const warnings = [], app = Vue.createSSRApp(Preview, {registerId: 7, active: false}); app.config.warnHandler = warning => warnings.push(warning);
     const html = await renderToString(app); assert.deepEqual(warnings, []);
     assert.match(html, /fg-table-scroll/); assert.match(html, /<thead/); assert.match(html, /Ágata 李/); assert.match(html, /125\.50/); assert.match(html, /text-danger/); assert.match(html, /Anterior/); assert.match(html, /Siguiente/);
+    assert.match(html, />Cerrada<\/span>/); assert.match(html, />Estado desconocido<\/span>/); assert.doesNotMatch(html, /future_state/);
     assert.ok(html.indexOf('fg-record-list__footer') > html.indexOf('</table>')); assert.ok(!html.includes('Caja de trabajo'));
 });
 

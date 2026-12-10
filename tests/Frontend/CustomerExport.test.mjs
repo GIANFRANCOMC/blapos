@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
+import {getStatusLabel} from "../../resources/js/System/Helpers/ModuleConstants.js";
 import {parse} from "@babel/parser";
 import {customerFilters, customerSort} from "../../resources/js/System/Pages/Customers/customers/customerDirectory.js";
 
@@ -63,7 +64,7 @@ function customerHarness(downloadCatalogList) {
         filterByOptions: [{code: "all", label: "Todos los filtros"}, {code: "name", label: "Nombre"}],
         routeActions: {export: "/customers/export"}
     };
-    const dependencies = {customerFilters, customerSort, downloadCatalogList};
+    const dependencies = {customerFilters, customerSort, downloadCatalogList, getStatusLabel};
     Object.defineProperty(vm, "customerExportScope", {get: () => optionFunction(customerSource, "computed", "customerExportScope", dependencies).call(vm)});
     vm.downloadRecords = optionFunction(customerSource, "methods", "downloadRecords", dependencies).bind(vm);
     return vm;

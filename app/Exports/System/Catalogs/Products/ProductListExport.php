@@ -8,13 +8,13 @@ use App\Helpers\System\{Numbers, StockStatus};
 use App\Models\System\Catalogs\{Item};
 use App\Services\System\Catalogs\Products\{ProductService};
 use Illuminate\Database\Eloquent\{Builder};
-use Maatwebsite\Excel\Concerns\{FromQuery, WithColumnWidths, WithCustomValueBinder, WithEvents, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison};
+use Maatwebsite\Excel\Concerns\{FromQuery, WithColumnWidths, WithCustomValueBinder, WithEvents, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison, WithTitle};
 use Maatwebsite\Excel\Events\{AfterSheet};
 use PhpOffice\PhpSpreadsheet\Cell\{Cell, DataType, DefaultValueBinder};
 use PhpOffice\PhpSpreadsheet\Style\{Alignment, Border, Fill};
 use PhpOffice\PhpSpreadsheet\Worksheet\{Worksheet};
 
-final class ProductListExport extends DefaultValueBinder implements FromQuery, WithColumnWidths, WithCustomValueBinder, WithEvents, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison {
+final class ProductListExport extends DefaultValueBinder implements FromQuery, WithColumnWidths, WithCustomValueBinder, WithEvents, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison, WithTitle {
 
     private const LAST_COLUMN = "R";
 
@@ -27,6 +27,12 @@ final class ProductListExport extends DefaultValueBinder implements FromQuery, W
     public function __construct(
         private readonly array $filters = []
     ) {
+    }
+
+    public function title(): string {
+
+        return "Productos";
+
     }
 
     public function query(): Builder {

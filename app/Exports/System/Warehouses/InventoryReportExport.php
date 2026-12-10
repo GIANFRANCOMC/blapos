@@ -9,13 +9,13 @@ use App\Models\System\Warehouses\{Warehouse};
 use App\Services\System\Warehouses\Inventory\{InventoryGuideService, InventoryTransferService};
 use App\Services\System\Warehouses\StockManagement\{StockManagementService};
 use Illuminate\Support\{Collection};
-use Maatwebsite\Excel\Concerns\{FromCollection, ShouldAutoSize, WithCustomValueBinder, WithEvents, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison};
+use Maatwebsite\Excel\Concerns\{FromCollection, ShouldAutoSize, WithCustomValueBinder, WithEvents, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison, WithTitle};
 use Maatwebsite\Excel\Events\{AfterSheet};
 use PhpOffice\PhpSpreadsheet\Cell\{Cell, DataType, DefaultValueBinder};
 use PhpOffice\PhpSpreadsheet\Style\{Alignment, Fill};
 use PhpOffice\PhpSpreadsheet\Worksheet\{Worksheet};
 
-final class InventoryReportExport extends DefaultValueBinder implements FromCollection, ShouldAutoSize, WithCustomValueBinder, WithEvents, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison {
+final class InventoryReportExport extends DefaultValueBinder implements FromCollection, ShouldAutoSize, WithCustomValueBinder, WithEvents, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison, WithTitle {
 
     private int $currentRow = 1;
 
@@ -25,6 +25,18 @@ final class InventoryReportExport extends DefaultValueBinder implements FromColl
         private readonly string $view,
         private readonly array $filters
     ) {
+    }
+
+    public function title(): string {
+
+        return match ($this->view) {
+            "stock" => "Control de stock",
+            "guides" => "Guías de almacén",
+            "transfers" => "Traslados",
+            "valued" => "Kardex valorizado",
+            default => "Kardex",
+        };
+
     }
 
     public function collection(): Collection {
@@ -235,7 +247,11 @@ final class InventoryReportExport extends DefaultValueBinder implements FromColl
                 })->implode("; "),
                 $record->reference,
                 $record->reason,
-                $record->status === "confirmed" ? "Confirmada" : $record->status,
+                match ($record->status) {
+                    "confirmed" => "Confirmada",
+                    "canceled" => "Anulada",
+                    default => null,
+                },
                 $record->confirmedBy?->name,
             ];
 
@@ -389,7 +405,7 @@ final class InventoryReportExport extends DefaultValueBinder implements FromColl
             "entry" => "Entrada",
             "exit" => "Salida",
             "correction" => "Corrección",
-        ][$type] ?? $type;
+        ][$type] ?? "Movimiento de inventario";
 
     }
 
@@ -403,8 +419,10 @@ final class InventoryReportExport extends DefaultValueBinder implements FromColl
 
         return [
             "product_opening" => "Creación de producto",
+            "commercial_catalog_seeder" => "Stock inicial de demostración",
             "manual" => "Operación manual",
             "sale" => "Venta",
+            "sale_delivery" => "Despacho de venta",
             "sale_cancellation" => "Devolución automática por anulación",
             "purchase" => "Compra",
             "purchase_cancellation" => "Anulación de compra",
@@ -415,7 +433,10 @@ final class InventoryReportExport extends DefaultValueBinder implements FromColl
             "customer_return" => "Devolución de cliente",
             "supplier_return" => "Devolución a proveedor",
             "physical_count" => "Toma física",
-        ][$origin] ?? $origin;
+            "inventory_guide" => "Guía de almacén",
+            "recipe_sale" => "Venta de receta",
+            "recipe_waste" => "Merma de receta",
+        ][$origin] ?? "Origen sin identificar";
 
     }
 

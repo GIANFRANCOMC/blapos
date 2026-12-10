@@ -10,6 +10,7 @@ use App\Services\System\Organizations\Branches\{SerieService};
 use App\Services\System\Organizations\Companies\{CompanyProvisioningService};
 use App\Services\System\Tenancy\{TenantCompanyContext};
 use App\Services\System\Warehouses\Warehouses\{WarehouseItemService};
+use App\Support\System\{NavigationOrder};
 use Database\Seeders\{SystemNavigationSeeder};
 use Illuminate\Foundation\Testing\{RefreshDatabase};
 use Illuminate\Support\Facades\{Auth, DB, Hash, Route};
@@ -36,8 +37,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
             "sc_operations" => "Operaciones y clientes",
             "sc_sales" => "Ventas",
             "sc_purchases" => "Compras",
-            "sc_inventory" => "Inventario",
-            "sc_items" => "Catálogo comercial",
+            "sc_inventory" => "Inventario y catálogo",
             "sc_people" => "Equipo y activos",
             "sc_analytics" => "Analítica",
             "sc_configuration" => "Configuración",
@@ -146,58 +146,6 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
     }
 
-    public function test_customers_order_migration_places_it_after_local_pages_and_preserves_access(): void {
-        $localPage = DB::table("sub_sections")->insertGetId([
-            "section_id" => 2, "menu_group_id" => 11, "order" => 4, "slug" => "local_customer_notes",
-            "name" => "local-customer-notes", "dom_route" => "local_customer_notes.index",
-        ]);
-        foreach([40 => 1, 42 => 2, 45 => 3] as $id => $order) {
-            DB::table("sub_sections")->where("id", $id)->update(["order" => $order]);
-            DB::table("companies_sub_sections")->where("sub_section_id", $id)->update(["sub_section_order" => 4000 + $order]);
-        }
-        DB::table("companies_sub_sections")->insert([
-            "company_id" => 1, "sub_section_id" => $localPage, "section_order" => 201, "sub_section_order" => 4004,
-        ]);
-        DB::table("companies_sub_sections")->where("sub_section_id", 42)->update(["status" => "inactive"]);
-        $grants = fn() => DB::table("role_sub_sections")->whereIn("sub_section_id", [40, 42, 45])->orderBy("id")->get()->toJson();
-        $before = $grants();
-
-        $migration = require database_path("migrations/2026_12_05_000003_move_customers_to_end_of_management_group.php");
-        $migration->up();
-        $migration->up();
-
-        $this->assertSame([42, 45, $localPage, 40], DB::table("sub_sections")->where("menu_group_id", 11)->orderBy("order")->pluck("id")->all());
-        $this->assertSame([42 => 4001, 45 => 4002, $localPage => 4003, 40 => 4004],
-            DB::table("companies_sub_sections")->whereIn("sub_section_id", [40, 42, 45, $localPage])
-                ->orderBy("sub_section_order")->pluck("sub_section_order", "sub_section_id")->all());
-        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 42, "status" => "inactive"]);
-        $this->assertSame($before, $grants());
-    }
-
-    public function test_navigation_migration_enables_all_active_modules_and_keeps_grants_and_existing_order(): void {
-
-        DB::table("sub_sections")->whereIn("id", [59, 61, 62, 104])->update(["is_enabled_by_default" => false]);
-        DB::table("sub_sections")->where("id", 59)->update(["status" => "inactive"]);
-        DB::table("companies_sub_sections")->whereIn("sub_section_id", [59, 61, 104])->update(["status" => "inactive"]);
-        DB::table("companies_sub_sections")->where("sub_section_id", 61)->update(["sub_section_order" => 999]);
-        DB::table("companies_sub_sections")->where("sub_section_id", 62)->delete();
-        $grants = fn() => DB::table("role_sub_sections")->orderBy("id")->get()->toJson();
-        $before = $grants();
-
-        $migration = require database_path("migrations/2026_12_05_000004_enable_system_modules.php");
-        $migration->up();
-        $migration->up();
-
-        foreach([61, 62, 104] as $id) {
-            $this->assertDatabaseHas("sub_sections", ["id" => $id, "is_enabled_by_default" => true]);
-            $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => $id, "company_id" => 1, "status" => "active"]);
-        }
-        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 61, "sub_section_order" => 999]);
-        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 59, "status" => "inactive"]);
-        $this->assertDatabaseHas("sub_sections", ["id" => 59, "is_enabled_by_default" => false]);
-        $this->assertSame($before, $grants());
-    }
-
     public function test_new_company_uses_catalog_defaults_and_keeps_the_admin_role_complete(): void {
 
         $catalogCount = DB::table("sub_sections")->where("status", "active")->count();
@@ -241,19 +189,6 @@ final class SystemNavigationProvisioningTest extends TestCase {
             }
             $this->assertTrue((bool) $module->is_enabled_by_default, $module->dom_route);
         }
-
-    }
-
-    public function test_legacy_navigation_migration_preserves_existing_module_preferences(): void {
-
-        $moduleId = DB::table("sub_sections")->where("dom_route", "sales.index")->value("id");
-        DB::table("companies_sub_sections")->where("sub_section_id", $moduleId)->update(["status" => "inactive"]);
-
-        $migration = require database_path("migrations/2026_11_11_000001_enable_sales_navigation.php");
-        $migration->up();
-        $migration->down();
-
-        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => $moduleId, "status" => "inactive"]);
 
     }
 
@@ -641,7 +576,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertDatabaseHas("sub_sections", ["id" => 10, "dom_route" => "favorites.index"]);
         $this->assertDatabaseHas("sections", ["id" => 4, "status" => "inactive"]);
         $this->assertDatabaseHas("sections", ["id" => 12, "status" => "inactive"]);
-        $this->assertSame(9, DB::table("sections")->where("status", "active")->count());
+        $this->assertSame(8, DB::table("sections")->where("status", "active")->count());
         $this->assertDatabaseHas("menu_groups", ["id" => 12, "status" => "inactive"]);
         $this->assertDatabaseHas("menu_groups", ["id" => 31, "status" => "active"]);
         $this->assertDatabaseHas("sub_sections", ["id" => 40, "section_id" => 2, "menu_group_id" => 11, "dom_route" => "customers.index"]);
@@ -1008,24 +943,27 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
     }
 
-    public function test_catalog_masters_have_classification_and_kitchen_groups(): void {
+    public function test_catalog_masters_share_the_commercial_offer_and_classification_groups(): void {
 
         $this->assertSame("Oferta comercial", DB::table("menu_groups")->where("id", 13)->value("name"));
         $this->assertDatabaseHas("sub_sections", ["id" => 52, "dom_label" => "Planes de membresía"]);
         $this->assertDatabaseHas("sub_sections", ["id" => 42, "dom_label" => "Membresías de clientes"]);
         $this->assertDatabaseMissing("menu_groups", ["id" => 14]);
+        $this->assertDatabaseMissing("menu_groups", ["id" => 29]);
 
-        foreach([59 => [29, 1, 1], 50 => [13, 2, 1], 53 => [28, 3, 1], 55 => [28, 3, 2]] as $id => [$groupId, $groupOrder, $order]) {
+        foreach([59 => [13, 4, 1], 50 => [13, 4, 2], 51 => [13, 4, 3], 52 => [13, 4, 4], 53 => [28, 5, 1], 55 => [28, 5, 2]] as $id => [$groupId, $groupOrder, $order]) {
 
             $this->assertDatabaseHas("sub_sections", [
                 "id" => $id,
+                "section_id" => 6,
                 "menu_group_id" => $groupId,
                 "order" => $order,
             ]);
 
             $this->assertDatabaseHas("companies_sub_sections", [
                 "sub_section_id" => $id,
-                "sub_section_order" => \App\Support\System\NavigationOrder::item($groupOrder, $order),
+                "section_order" => NavigationOrder::section(2, 5),
+                "sub_section_order" => NavigationOrder::item($groupOrder, $order),
             ]);
 
         }
@@ -1049,73 +987,35 @@ final class SystemNavigationProvisioningTest extends TestCase {
             \App\Http\Middleware\EnsureOperationalScope::class,
         ])->get(route("products.index"))
             ->assertOk()
-            ->assertSee("data-navigation-world=\"Catálogo comercial\"", false)
-            ->assertSee("data-navigation-group=\"Oferta comercial\"", false);
+            ->assertSee("data-navigation-world=\"Inventario y catálogo\"", false)
+            ->assertSee("data-navigation-group=\"Oferta comercial\"", false)
+            ->assertSee('data-search-label="Productos" data-search-world="Inventario y catálogo"', false)
+            ->assertSee('data-navigation-section="6" aria-current="page"', false);
 
     }
 
-    public function test_inventory_routes_have_a_separate_world_and_operational_groups(): void {
+    public function test_inventory_and_catalog_share_one_world_with_inventory_first(): void {
 
-        $this->assertDatabaseHas("sections", ["slug" => "sc_inventory"]);
-
-        $groups = DB::table("menu_groups")
-            ->where("section_id", 5)
-            ->orderBy("order")
-            ->pluck("name")
-            ->all();
-
-        $this->assertSame(["Cocina", "Oferta comercial", "Clasificación"], $groups);
+        $this->assertDatabaseHas("sections", ["id" => 6, "slug" => "sc_inventory", "dom_label" => "Inventario y catálogo"]);
+        $this->assertDatabaseMissing("sections", ["slug" => "sc_items"]);
         $this->assertDatabaseMissing("menu_groups", ["id" => 16]);
 
-        $masterRoutes = DB::table("sub_sections")
-            ->where("menu_group_id", 13)
-            ->orderBy("order")
-            ->pluck("dom_route")
-            ->all();
-
-        $this->assertSame([
-            "products.index",
-            "services.index",
-            "subscriptions.index",
-        ], $masterRoutes);
-
-        $routes = DB::table("sub_sections")
-            ->join("sections", "sections.id", "=", "sub_sections.section_id")
-            ->join("menu_groups", "menu_groups.id", "=", "sub_sections.menu_group_id")
-            ->whereIn("sub_sections.dom_route", [
-                "stocks_management.stock.index",
-                "stocks_management.transfers.index",
-                "stocks_management.guides.index",
-                "stocks_management.kardex.index",
-                "stocks_management.valued.index",
-            ])
-            ->orderBy("menu_groups.order")
-            ->orderBy("sub_sections.order")
-            ->get(["sections.dom_label as world", "menu_groups.name as group_name", "sub_sections.dom_route"]);
-
-        $this->assertCount(5, $routes);
-        $this->assertSame(["Inventario"], $routes->pluck("world")->unique()->values()->all());
-        $this->assertSame(["Existencias", "Traslados y guías", "Movimientos y costos"], $routes->pluck("group_name")->unique()->values()->all());
-        $this->assertSame([
-            "stocks_management.stock.index",
-            "stocks_management.transfers.index",
-            "stocks_management.guides.index",
-            "stocks_management.kardex.index",
-            "stocks_management.valued.index",
-        ], $routes->pluck("dom_route")->all());
-
-        $orderedGroups = DB::table("companies_sub_sections as company_modules")
+        $routes = DB::table("companies_sub_sections as company_modules")
             ->join("sub_sections as modules", "modules.id", "=", "company_modules.sub_section_id")
             ->join("menu_groups as groups", "groups.id", "=", "modules.menu_group_id")
             ->where("company_modules.company_id", 1)
             ->where("modules.section_id", 6)
+            ->where("groups.section_id", 6)
             ->orderBy("company_modules.sub_section_order")
-            ->pluck("groups.name")
-            ->unique()
-            ->values()
-            ->all();
+            ->get(["groups.name as group_name", "modules.dom_route"]);
 
-        $this->assertSame(["Existencias", "Traslados y guías", "Movimientos y costos"], $orderedGroups);
+        $this->assertSame([
+            "Existencias" => ["stocks_management.stock.index"],
+            "Traslados y guías" => ["stocks_management.transfers.index", "stocks_management.guides.index"],
+            "Movimientos y costos" => ["stocks_management.kardex.index", "stocks_management.valued.index"],
+            "Oferta comercial" => ["recipes.index", "products.index", "services.index", "subscriptions.index"],
+            "Clasificación" => ["categories.index", "brands.index"],
+        ], $routes->groupBy("group_name")->map(fn($group) => $group->pluck("dom_route")->all())->all());
 
     }
 
@@ -1153,10 +1053,12 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $response->assertDontSee("br-navigation__brand", false);
         $response->assertDontSee("Volver a Inicio", false);
         $response->assertSee("id=\"brNavigationContext\"", false);
-        $response->assertSee("data-navigation-panel=\"5\"", false);
+        $response->assertSee("data-navigation-panel=\"6\"", false);
+        $response->assertDontSee("data-navigation-panel=\"5\"", false);
         $response->assertSee('class="fg-context__page-icon fa-solid fa-chart-line" aria-hidden="true"', false);
         $response->assertSee('class="fg-context__page-icon fa-solid fa-utensils" aria-hidden="true"', false);
-        $response->assertSee("id=\"menu-parent-items\"", false);
+        $response->assertSee("id=\"menu-parent-inventory\"", false);
+        $response->assertDontSee("id=\"menu-parent-items\"", false);
         $response->assertSee("id=\"menu-parent-sales\"", false);
         $response->assertSee("id=\"menu-parent-purchases\"", false);
         $response->assertDontSee("id=\"menu-parent-cash\"", false);
@@ -1302,7 +1204,6 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 111, "status" => "inactive"]);
     }
 
-
     public function test_cash_pages_use_independent_routes_without_legacy_page_paths(): void {
 
         $expectedPaths = [
@@ -1441,75 +1342,6 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
     }
 
-    public function test_people_navigation_migration_reorders_the_existing_modules_and_preserves_access(): void {
-
-        DB::table("menu_groups")->where("id", 19)->update(["name" => "Activos"]);
-        DB::table("menu_groups")->insert([
-            "id" => 33, "section_id" => 11, "slug" => "access_devices", "name" => "Control de acceso",
-            "dom_icon" => "fa-solid fa-fingerprint", "order" => 3, "status" => "active",
-        ]);
-
-        $previousLayout = [71 => [30, 1, 1001], 104 => [30, 2, 1002], 61 => [19, 1, 2001], 62 => [19, 2, 2002], 63 => [33, 1, 3001]];
-        foreach($previousLayout as $id => [$group, $order, $companyOrder]) {
-            DB::table("sub_sections")->where("id", $id)->update(["menu_group_id" => $group, "order" => $order]);
-            DB::table("companies_sub_sections")->where("company_id", 1)->where("sub_section_id", $id)
-                ->update(["sub_section_order" => $companyOrder]);
-        }
-        DB::table("companies_sub_sections")->where("company_id", 1)->where("sub_section_id", 63)->update(["status" => "inactive"]);
-
-        $localId = DB::table("sub_sections")->insertGetId([
-            "section_id" => 11, "menu_group_id" => 33, "order" => 2, "slug" => "sc_local-access-audit",
-            "name" => "local-access-audit", "dom_route" => "local.access.audit", "status" => "active",
-        ]);
-
-        $roleId = DB::table("roles")->insertGetId([
-            "slug" => "people-reader", "name" => "Lector de equipo", "is_full_access" => false, "status" => "active",
-        ]);
-        DB::table("role_sub_sections")->insert([
-            "role_id" => $roleId, "sub_section_id" => 62, "actions" => json_encode(["view"]), "status" => "active",
-        ]);
-        $userId = DB::table("users")->where("email", "admin@example.test")->value("id");
-        DB::table("user_preferences")->updateOrInsert(["user_id" => $userId, "slug" => "config_companies_sub_sections"], [
-            "status" => "active", "value" => json_encode(["sub_sections" => [["sub_section_id" => 63, "is_favorite" => true]]]),
-        ]);
-
-        $grants = DB::table("role_sub_sections")->whereIn("sub_section_id", array_keys($previousLayout))->orderBy("id");
-        $preferences = DB::table("user_preferences")->where("user_id", $userId)->orderBy("id");
-        $previousGrants = $grants->get()->toJson();
-        $previousPreferences = $preferences->get()->toJson();
-
-        $migration = require database_path("migrations/2026_12_08_000001_reorganize_people_navigation.php");
-        $migration->up();
-
-        $currentLayout = [
-            104 => ["user_attendances.index", 30, 1, 1001],
-            71 => ["users.index", 30, 2, 1002],
-            62 => ["assets_management.index", 19, 1, 2001],
-            61 => ["assets.index", 19, 2, 2002],
-            63 => ["biometric_devices.index", 19, 3, 2003],
-        ];
-        foreach($currentLayout as $id => [$route, $group, $order, $companyOrder]) {
-            $this->assertDatabaseHas("sub_sections", [
-                "id" => $id, "section_id" => 11, "menu_group_id" => $group, "order" => $order, "dom_route" => $route,
-            ]);
-            $this->assertDatabaseHas("companies_sub_sections", [
-                "company_id" => 1, "sub_section_id" => $id, "sub_section_order" => $companyOrder,
-                "status" => $id === 63 ? "inactive" : "active",
-            ]);
-        }
-        $this->assertDatabaseHas("menu_groups", ["id" => 19, "name" => "Activos y dispositivos"]);
-        $this->assertSame($previousGrants, $grants->get()->toJson());
-        $this->assertSame($previousPreferences, $preferences->get()->toJson());
-        $this->assertDatabaseHas("menu_groups", ["id" => 33, "status" => "active"]);
-        $this->assertDatabaseHas("sub_sections", ["id" => $localId, "menu_group_id" => 33, "order" => 2]);
-
-        DB::table("sub_sections")->where("id", $localId)->delete();
-        $migration->up();
-
-        $this->assertDatabaseHas("menu_groups", ["id" => 33, "status" => "inactive"]);
-
-    }
-
     public function test_configuration_access_is_inserted_in_its_final_group(): void {
 
         $this->assertDatabaseHas("menu_groups", [
@@ -1549,64 +1381,6 @@ final class SystemNavigationProvisioningTest extends TestCase {
             "sub_section_id" => 10,
             "status" => "active",
         ]);
-
-    }
-
-    public function test_configuration_navigation_migration_preserves_access_and_local_dependencies(): void {
-
-        DB::table("menu_groups")->insert([
-            "id" => 32,
-            "section_id" => 7,
-            "slug" => "security_access",
-            "name" => "Seguridad y acceso",
-            "order" => 3,
-            "status" => "active",
-        ]);
-        DB::table("sub_sections")->where("id", 72)->update(["menu_group_id" => 32]);
-        DB::table("sub_sections")->where("id", 73)->update(["order" => 1]);
-        $localModuleId = DB::table("sub_sections")->insertGetId([
-            "section_id" => 7,
-            "menu_group_id" => 32,
-            "slug" => "sc_local-access-help",
-            "name" => "local-access-help",
-            "dom_route" => "local.access.help",
-            "status" => "active",
-        ]);
-
-        $roleId = DB::table("roles")->insertGetId([
-            "slug" => "configuration-reader",
-            "name" => "Lector de configuración",
-            "is_full_access" => false,
-            "status" => "active",
-        ]);
-        DB::table("role_sub_sections")->insert([
-            "role_id" => $roleId,
-            "sub_section_id" => 72,
-            "actions" => json_encode(["view"]),
-            "status" => "active",
-        ]);
-        $permissions = DB::table("role_sub_sections")->whereIn("sub_section_id", [72, 73])->orderBy("id");
-        $originalPermissions = $permissions->get()->toJson();
-
-        DB::table("companies_sub_sections")->where("company_id", 1)->where("sub_section_id", 72)
-            ->update(["sub_section_order" => 3001]);
-        DB::table("companies_sub_sections")->where("company_id", 1)->where("sub_section_id", 73)
-            ->update(["sub_section_order" => 4001, "status" => "inactive"]);
-
-        $migration = require database_path("migrations/2026_12_05_000002_group_roles_and_master_data_navigation.php");
-        $migration->up();
-
-        $this->assertDatabaseHas("sub_sections", ["id" => 72, "section_id" => 7, "menu_group_id" => 21, "order" => 1, "dom_route" => "roles.index"]);
-        $this->assertDatabaseHas("sub_sections", ["id" => 73, "section_id" => 7, "menu_group_id" => 21, "order" => 2, "dom_route" => "master_data.index"]);
-        $this->assertDatabaseHas("companies_sub_sections", ["company_id" => 1, "sub_section_id" => 72, "sub_section_order" => 4001, "status" => "active"]);
-        $this->assertDatabaseHas("companies_sub_sections", ["company_id" => 1, "sub_section_id" => 73, "sub_section_order" => 4002, "status" => "inactive"]);
-        $this->assertSame($originalPermissions, $permissions->get()->toJson());
-        $this->assertDatabaseHas("menu_groups", ["id" => 32, "status" => "active"]);
-        $this->assertDatabaseHas("sub_sections", ["id" => $localModuleId, "menu_group_id" => 32]);
-
-        DB::table("sub_sections")->where("id", $localModuleId)->delete();
-        $migration->up();
-        $this->assertDatabaseHas("menu_groups", ["id" => 32, "status" => "inactive"]);
 
     }
 
@@ -1680,5 +1454,4 @@ final class SystemNavigationProvisioningTest extends TestCase {
             ->assertJsonPath("summary.accounts", 0);
 
     }
-
 }

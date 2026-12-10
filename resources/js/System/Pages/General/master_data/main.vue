@@ -177,8 +177,16 @@
                                         :disabled="saving"/>
 
                                     <template v-else-if="field.type === 'file'">
-                                        <input :id="'master-data-' + field.key" ref="imageInput" class="form-control" type="file" :accept="paymentImageExtensions"
-                                            :aria-invalid="Boolean(errors.image)" aria-describedby="master-data-image-help" @change="onImageChange">
+                                        <div class="fg-import__picker">
+                                            <input :id="'master-data-' + field.key" ref="imageInput" class="fg-sr-only" type="file" :accept="paymentImageExtensions" :disabled="saving"
+                                                :aria-invalid="Boolean(errors.image)" :aria-describedby="['master-data-image-status', paymentImageValidation && 'master-data-image-help', errors.image && 'master-data-image-error'].filter(Boolean).join(' ')" @change="onImageChange">
+                                            <label :for="'master-data-' + field.key" class="fg-button fg-button--secondary" :aria-disabled="saving">
+                                                <i class="fa-solid fa-folder-open" aria-hidden="true"/>{{ imageFile ? 'Cambiar archivo' : 'Seleccionar archivo' }}
+                                            </label>
+                                            <span id="master-data-image-status" class="fg-import__filename" :class="{'fg-import__filename--selected': imageFile}" aria-live="polite">
+                                                {{ imageFile?.name || 'Ningún archivo seleccionado' }}
+                                            </span>
+                                        </div>
                                         <small v-if="paymentImageValidation" id="master-data-image-help" class="fg-master-data-help">{{ paymentImageValidation.messages.max }}</small>
                                         <small v-if="form.image_path" class="fg-master-data-help">Imagen actual: {{ form.image_path }}</small>
                                     </template>
@@ -199,7 +207,7 @@
                                             :disabled="((isCatalogImageLimit || (isEditing && isDecimalPrecision)) && ['group', 'key'].includes(field.key)) || field.disabled?.(form) || false">
                                     </template>
 
-                                    <small v-if="!usesTextControl(field) && (!isCatalogImageLimit || field.key !== 'value')" class="fg-form-error">{{ firstError(field.key) }}</small>
+                                    <small v-if="!usesTextControl(field) && (!isCatalogImageLimit || field.key !== 'value')" :id="field.type === 'file' ? 'master-data-image-error' : null" class="fg-form-error">{{ firstError(field.key) }}</small>
                                     <small v-if="field.help && field.type !== 'checkbox'" class="fg-master-data-help">{{ field.help }}</small>
                                 </div>
                             </template>

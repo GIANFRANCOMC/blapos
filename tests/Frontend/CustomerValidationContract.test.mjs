@@ -235,7 +235,7 @@ function actualComponent(path, dependencies = {}) {
 test("real input counter follows the DTO and filter inputs never inherit a character counter", async () => {
     const FgField = actualComponent("resources/js/System/Components/Figma/FgField.vue", {formatValidationDetail});
     const generalConfig = {forms: {inputs: {required: "*", maxlength: 999}, errors: {styles: {default: "text-danger"}}}};
-    const InputBase = actualComponent("resources/js/System/Components/InputBase.vue", {FgField, generalConfig, textInputLengthMixin, limitTextEdit, writeTextInputValue});
+    const InputBase = actualComponent("resources/js/System/Components/InputBase.vue", {FgField, LocalizedDateField: {}, generalConfig, textInputLengthMixin, limitTextEdit, writeTextInputValue});
     const InputText = actualComponent("resources/js/System/Components/InputText.vue", {InputBase, countTextLength});
     const SearchInput = actualComponent("resources/js/System/Components/Generics/SearchInput.vue", {InputText});
     const contract = fixture(); contract.fields.name.maxLength = 73;

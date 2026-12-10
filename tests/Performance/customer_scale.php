@@ -102,25 +102,6 @@ if($operation === 'legacy-search') {
     file_put_contents($directory.'/legacy-search-attempts.json', json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     exit;
 }
-if($operation === 'upgrade-export') {
-    foreach(['a', 'b'] as $source) {
-        $fixture->connect($source);
-        Illuminate\Support\Facades\Artisan::call('migrate', ['--database' => 'tenant', '--path' => 'database/migrations/2026_12_02_000001_create_customer_exports_table.php', '--force' => true]);
-        echo $source.': '.Illuminate\Support\Facades\Artisan::output();
-    }
-    exit;
-}
-if($operation === 'upgrade-search') {
-    $started = hrtime(true);
-    foreach(['a', 'b'] as $source) {
-        $fixture->connect($source);
-        if(Illuminate\Support\Facades\Artisan::call('migrate', ['--database' => 'tenant', '--path' => 'database/migrations/2026_12_02_000002_customer_directory_search_indexes.php', '--force' => true]) !== 0)throw new RuntimeException('Owned search migration failed.');
-        Illuminate\Support\Facades\DB::statement('ANALYZE TABLE customers');
-        fwrite(STDERR, $source.': '.Illuminate\Support\Facades\Artisan::output());
-    }
-    file_put_contents($directory.'/search-migration.json', json_encode(['seconds' => (hrtime(true) - $started) / 1e9, 'tenants' => 2, 'normal_migration' => true], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
-    exit;
-}
 if($operation === 'export') {
     config(['customer-exports.path' => $directory.'/artifacts']);
     $case = new Tests\Performance\CustomerScaleHttpCase('scenario');
@@ -205,4 +186,4 @@ if($operation === 'legacy-export') {
     echo json_encode(['bytes' => strlen($bytes), 'seconds' => (hrtime(true) - $started) / 1e9]).PHP_EOL;
     exit;
 }
-throw new RuntimeException('Expected prepare, seed, measure, inspect, upgrade-export, export, legacy-export or cleanup.');
+throw new RuntimeException('Expected prepare, seed, measure, inspect, export, legacy-export or cleanup.');

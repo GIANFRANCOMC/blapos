@@ -23,9 +23,13 @@
                     <FgSelect v-if="field.options" v-model="forms.entity.createUpdate.data[selectedReportCode][field.name]"
                         :input-id="id" :options="field.options" :disabled="isExporting" :searchable="false" :clearable="false"/>
                     <div v-else class="fg-field__control" :class="{'fg-field__control--invalid': invalid}">
-                        <input :id="id" v-model="forms.entity.createUpdate.data[selectedReportCode][field.name]"
-                            class="fg-input" :type="field.type" :disabled="isExporting"
+                        <LocalizedDateField v-if="field.type === 'date' || field.type === 'month'"
+                            :id="id" v-model="forms.entity.createUpdate.data[selectedReportCode][field.name]"
+                            class="fg-input" :type="field.type" :disabled="isExporting" :required="field.required"
                             :min="field.min" :max="field.max"
+                            :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/>
+                        <input v-else :id="id" v-model="forms.entity.createUpdate.data[selectedReportCode][field.name]"
+                            class="fg-input" :type="field.type" :disabled="isExporting"
                             :aria-required="field.required || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/>
                     </div>
                 </FgField>
@@ -119,6 +123,7 @@
 
 
 <script>
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
@@ -182,7 +187,7 @@ function defaultReportFilters() {
 }
 
 export default {
-    components: {FgButton, FgEmptyState, FgField, FgListLoading, FgPageHeader, FgSelect, ListOrderSelect, ResponsiveTable},
+    components: {LocalizedDateField, FgButton, FgEmptyState, FgField, FgListLoading, FgPageHeader, FgSelect, ListOrderSelect, ResponsiveTable},
     mixins: [InitialPageMixin],
     mounted: async function() {
         navbarItem(this.config.entity.page.menu.id, {});

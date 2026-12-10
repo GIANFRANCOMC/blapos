@@ -227,7 +227,7 @@ El flujo se centraliza en InventoryTransferService. Crear una cabecera no implic
 
 #### Esquema inicial y datos anteriores
 
-- El esquema está en el create inicial del tenant, 2024_02_11_223124_create_init_companies_table.php. No se agregan migraciones incrementales para este cambio de desarrollo.
+- La [migración única](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) crea las tablas de inventario al instalar la base tenant.
 - La demo fue convertida sin modificar warehouse_items ni inventory_movements. Los antiguos Aceptado pasan a Recibido y sus recepciones se respaldan con los movimientos de entrada existentes. Se preservan los vínculos de posiciones, autores y fechas de esa evidencia.
 - Los antiguos Enviado sin salida en Kardex quedan Por enviar: el flujo anterior no había descontado stock. Su evento se identifica como envío anterior sin salida. Requieren confirmar el envío con la lógica nueva; no se fabrican salidas retroactivas.
 - Una anulación histórica posterior a recepción conserva su recepción y reverso como documentos respaldados por Kardex. Es una excepción histórica de solo lectura; el nuevo flujo impide cancelar después de enviar. Los datos no evidenciados se indican como no registrados.

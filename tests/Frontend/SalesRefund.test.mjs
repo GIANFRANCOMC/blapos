@@ -173,7 +173,7 @@ async function renderModal(state) {
     function textControl(file, dependencies = {}) {
         const {descriptor} = parse(readFileSync(new URL(`../../resources/js/System/Components/${file}.vue`, import.meta.url), 'utf8'));
         const code = descriptor.script.content.replace(/^import .*;\s*$/gm, '').replace('export default', 'return');
-        const deps = {FgField: field, useId: Vue.useId, generalConfig, countTextLength, textInputLengthMixin, limitTextEdit, writeTextInputValue, ...dependencies};
+        const deps = {FgField: field, LocalizedDateField: blank, useId: Vue.useId, generalConfig, countTextLength, textInputLengthMixin, limitTextEdit, writeTextInputValue, ...dependencies};
         const options = new Function(...Object.keys(deps), code)(...Object.values(deps));
         return {...options, render: new Function('Vue', compile(descriptor.template.content, {mode: 'function', prefixIdentifiers: true}).code)(Vue)};
     }

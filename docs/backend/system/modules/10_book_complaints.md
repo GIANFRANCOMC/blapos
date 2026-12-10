@@ -46,7 +46,9 @@ El listado de System ordena los casos por fecha de registro antes de paginar. Ca
 
 ## Vínculo estable con Clientes
 
-La migración normal `2026_12_03_000003_link_customer_complaints` añade `customer_id` nullable con FK a `customers`, `nullOnDelete` e índices `(customer_id,id)` y `(customer_id,branch_id,id)`. También indexa la consulta por cliente de `subscriptions`. Su backfill usa una única operación SQL y sólo vincula candidatos únicos con el mismo tipo y documento comparado byte a byte; conserva ceros iniciales y Unicode, no equipara variantes por la intercalación y no usa nombre o correo. Excluye documento vacío y el cliente genérico identificado por el tipo `doc.trib.no.dom.sin.ruc` y número `999999999`. No cambia snapshots, estados, fechas ni respuestas. Sin coincidencia o ante ambigüedad, el vínculo permanece `null`.
+La [migración única](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) crea `customer_id` nullable con FK a `customers`, `nullOnDelete` e índices `(customer_id,id)` y `(customer_id,branch_id,id)`. También indexa la consulta por cliente de `subscriptions`.
+
+`CustomerComplaintLink` resuelve el vínculo al registrar un caso. Exige una coincidencia única del tipo y número de documento, comparado byte a byte, y excluye el cliente genérico con tipo `doc.trib.no.dom.sin.ruc` y número `999999999`. Si no hay coincidencia única, `customer_id` queda vacío.
 
 Los modelos de Guest y System comparten `LinksComplaintCustomer` y `CustomerComplaintLink`: al crear fijan el vínculo con la misma regla y no aceptan un `customer_id` como autoridad de pertenencia. La edición del cliente o de la atención y las lecturas no recalculan este vínculo. Cambiar el documento del cliente no traslada sus reclamaciones a otra persona; crear después un cliente con el documento antiguo tampoco las reasigna. Un caso no vinculado no se atribuye automáticamente durante la consulta. La baja física del cliente pone el FK en `null` y conserva la declaración legal.
 
@@ -63,7 +65,7 @@ Los filtros de estado, tipo, sucursal y fecha de creación conservan el contexto
 - `book_complaint_attachments` admite evidencia múltiple sin sobrecargar la cabecera.
 - Cada transición genera un registro inmutable en `book_complaint_status_histories`.
 - La consulta interna incluye adjuntos, historial, autor de cambios y responsable de respuesta.
-- `book_complaints.branch_id` es obligatorio en nuevas migraciones; el formulario público carga las sucursales activas para que el cliente indique dónde ocurrió el caso.
+- `book_complaints.branch_id` es obligatorio en el esquema inicial; el formulario público carga las sucursales activas para que el cliente indique dónde ocurrió el caso.
 - La configuración interna usa caché por usuario porque las sucursales disponibles dependen del alcance operativo del colaborador.
 
 ## Estado UI Implementado

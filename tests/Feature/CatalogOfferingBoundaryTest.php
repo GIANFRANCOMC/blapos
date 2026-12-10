@@ -20,6 +20,7 @@ use Illuminate\Validation\{ValidationException};
 use Maatwebsite\Excel\{Excel as ExcelFormat};
 use Maatwebsite\Excel\Facades\{Excel};
 use Maatwebsite\Excel\Imports\{HeadingRowFormatter};
+use PhpOffice\PhpSpreadsheet\{IOFactory};
 use Tests\Concerns\{ProvisionsSystemDatabase};
 use Tests\{TestCase};
 
@@ -275,6 +276,8 @@ final class CatalogOfferingBoundaryTest extends TestCase {
             "currency_id" => $this->currencyId(),
             "duration_value" => 1,
             "duration_type" => "month",
+            "commission_type" => "percentage",
+            "commission_value" => 10,
             "status" => "active",
         ], $this->userId());
 
@@ -282,21 +285,37 @@ final class CatalogOfferingBoundaryTest extends TestCase {
 
             $templateExport = new OfferingImportTemplateExport($type);
             $template = Excel::raw($templateExport, ExcelFormat::XLSX);
-            $listing = Excel::raw(new OfferingListExport($type), ExcelFormat::XLSX);
             $headings = HeadingRowFormatter::format($templateExport->headings());
 
             $this->assertStringStartsWith("PK", $template);
-            $this->assertStringStartsWith("PK", $listing);
             $this->assertContains("codigo_interno", $headings);
+
+            $exportPath = tempnam(sys_get_temp_dir(), "blapos-xlsx-");
+            try {
+
+                file_put_contents($exportPath, Excel::raw(new OfferingListExport($type), ExcelFormat::XLSX));
+                $workbook = IOFactory::load($exportPath);
+                $cells = $workbook->getActiveSheet()->toArray();
+                $listing = array_combine($cells[0], $cells[1]);
+                $workbook->disconnectWorksheets();
+
+            }finally {
+
+                unlink($exportPath);
+
+            }
 
             if($type === Item::TYPE_SERVICE) {
 
                 $this->assertContains("duracion_estimada_minutos", $headings);
+                $this->assertSame("Sin comisión", $listing["Tipo de comisión"]);
 
             }else {
 
                 $this->assertContains("duracion_valor", $headings);
                 $this->assertContains("duracion_tipo", $headings);
+                $this->assertSame("Mes", $listing["Duración (tipo)"]);
+                $this->assertSame("Porcentaje", $listing["Tipo de comisión"]);
 
             }
 

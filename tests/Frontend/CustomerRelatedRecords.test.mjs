@@ -103,5 +103,6 @@ test("complaint labels are compact and shared with selector options without chan
     const snapshot = structuredClone(options);
     assert.deepEqual(customerComplaintStatusOptions(options).map(option => option.label), ["Todos los estados", "Pendiente", "En atención", "Cerrada", "Estado original"]);
     for(const option of options) assert.equal(customerComplaintStatusLabel({status: option.code, formatted_status: option.label}), customerComplaintStatusOptions([option])[0].label);
+    assert.equal(customerComplaintStatusLabel({status: "unknown", formatted_status: "unknown"}), "Estado desconocido");
     assert.deepEqual(options, snapshot);
 });

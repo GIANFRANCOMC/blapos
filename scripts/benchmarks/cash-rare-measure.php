@@ -807,7 +807,7 @@ final class CashRareScaleMeasurement {
         if($this->phase === "candidate") {
 
             array_push($paths, "app/Services/System/Finance/CashSessionService.php", "app/Services/System/Finance/MiscExpenseService.php", "app/Services/System/Finance/CashMovementService.php");
-            array_push($paths, "database/migrations/2024_02_11_223124_create_init_companies_table.php", "database/migrations/2026_07_14_000001_create_expenses_industries_and_quotations_tables.php");
+            $paths[] = "database/migrations/2026_12_10_000000_create_blapos_schema.php";
             array_push($paths, "app/Services/System/Finance/CashLikePattern.php", "app/Services/System/Finance/CashTextCandidates.php");
 
             foreach(glob(base_path("app/Services/System/Finance/*Search*.php")) ?: [] as $path) $paths[] = str_replace("\\", "/", substr($path, strlen(base_path()) + 1));

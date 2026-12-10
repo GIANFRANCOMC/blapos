@@ -9,12 +9,12 @@ use App\Models\System\Catalogs\{Item};
 use App\Services\System\Catalogs\Services\{ServiceService};
 use App\Services\System\Catalogs\Subscriptions\{SubscriptionService};
 use Illuminate\Database\Eloquent\{Builder};
-use Maatwebsite\Excel\Concerns\{FromQuery, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison};
+use Maatwebsite\Excel\Concerns\{FromQuery, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison, WithTitle};
 use PhpOffice\PhpSpreadsheet\Cell\{Cell, DataType, DefaultValueBinder};
 use PhpOffice\PhpSpreadsheet\Style\{Alignment, Fill};
 use PhpOffice\PhpSpreadsheet\Worksheet\{Worksheet};
 
-final class OfferingListExport extends DefaultValueBinder implements FromQuery, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison {
+final class OfferingListExport extends DefaultValueBinder implements FromQuery, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison, WithTitle {
 
     public function __construct(
         private readonly string $type,
@@ -26,6 +26,12 @@ final class OfferingListExport extends DefaultValueBinder implements FromQuery, 
             throw new \InvalidArgumentException("Tipo de oferta no compatible.");
 
         }
+
+    }
+
+    public function title(): string {
+
+        return $this->type === Item::TYPE_SERVICE ? "Servicios" : "Planes de membresía";
 
     }
 
@@ -76,7 +82,7 @@ final class OfferingListExport extends DefaultValueBinder implements FromQuery, 
             ? [$item->estimated_duration_minutes]
             : [
                 $item->duration_value,
-                $item->duration_type,
+                Item::getDurationTypes("first", $item->duration_type)["label"] ?? null,
                 $item->attendance_limit_per_day,
                 implode(", ", $item->benefits ?? []),
                 implode(", ", $item->restrictions ?? []),
@@ -87,7 +93,12 @@ final class OfferingListExport extends DefaultValueBinder implements FromQuery, 
             $item->capacity_control_enabled ? $item->capacity_limit : null,
             $item->capacity_control_enabled ? $item->available_capacity : null,
             $item->expires_at?->format("Y-m-d"),
-            $item->commission_type ?? "none",
+            match ($item->commission_type ?? "none") {
+                "none" => "Sin comisión",
+                "percentage" => "Porcentaje",
+                "fixed" => "Monto fijo por unidad",
+                default => null,
+            },
             $item->commission_value !== null ? Numbers::spreadsheetNumber($item->commission_value) : null,
             $this->yesNo($item->igv_exempt),
             $this->yesNo($item->price_includes_tax),

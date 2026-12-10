@@ -31,13 +31,13 @@
                     </FgField>
                     <FgField label="Desde" v-slot="{id}">
                         <div class="fg-field__control">
-                            <input :id="id" v-model="lists.entity.filters.start_date" class="fg-input" type="date"
+                            <LocalizedDateField :id="id" v-model="lists.entity.filters.start_date" class="fg-input" type="date"
                                 :max="lists.entity.filters.end_date || undefined"/>
                         </div>
                     </FgField>
                     <FgField label="Hasta" v-slot="{id}">
                         <div class="fg-field__control">
-                            <input :id="id" v-model="lists.entity.filters.end_date" class="fg-input" type="date"
+                            <LocalizedDateField :id="id" v-model="lists.entity.filters.end_date" class="fg-input" type="date"
                                 :min="lists.entity.filters.start_date || undefined"/>
                         </div>
                     </FgField>
@@ -294,6 +294,8 @@
 </template>
 
 <script>
+import { mountLocalizedDateFields } from "@/Shared/mountLocalizedDateField.js";
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
@@ -318,7 +320,7 @@ import {submitTrackingForm, trackingReasonError} from "../trackingFormValidation
 
 export default {
     mixins: [InitialPageMixin],
-    components: {ListOrderSelect, ActionsDropdown, AttendanceModeTabs, FgButton, FgEmptyState, FgField, FgFilterActions, FgListLoading, FgPageHeader, FgSelect, FormModal, ResponsiveTable},
+    components: {LocalizedDateField, ListOrderSelect, ActionsDropdown, AttendanceModeTabs, FgButton, FgEmptyState, FgField, FgFilterActions, FgListLoading, FgPageHeader, FgSelect, FormModal, ResponsiveTable},
     props: {publicAttendanceUrl: {type: String, default: ""}},
     mounted() {
         navbarItem("menu-parent-operations", {addClass: "open"});
@@ -653,6 +655,7 @@ export default {
         },
         async requestCorrectionEntity(record) {
             const contract = "trackingAttendanceCorrection";
+            let dates;
             const route = this.config.entity.routes.consult + "/" + record.id + "/corrections";
             const result = await Swal.fire({
                 allowEscapeKey: false,
@@ -662,11 +665,11 @@ export default {
                            <div class="row g-2">
                                <div class="col-12 col-md-6">
                                    <label class="form-label" for="attendanceCorrectionStart">Ingreso corregido</label>
-                                   <input type="datetime-local" class="form-control" id="attendanceCorrectionStart">
+                                   <input data-localized-date="datetime-local" class="form-control" id="attendanceCorrectionStart">
                                </div>
                                <div class="col-12 col-md-6">
                                    <label class="form-label" for="attendanceCorrectionEnd">Salida corregida</label>
-                                   <input type="datetime-local" class="form-control" id="attendanceCorrectionEnd">
+                                   <input data-localized-date="datetime-local" class="form-control" id="attendanceCorrectionEnd">
                                </div>
                                <div class="col-12">
                                    <label class="form-label" for="attendanceCorrectionReason">Motivo</label>
@@ -685,12 +688,17 @@ export default {
                     confirmButton: "fg-button",
                     cancelButton: "fg-button fg-button--secondary ms-3"
                 },
-                didOpen() {
+                didOpen(popup) {
+                    dates = mountLocalizedDateFields(popup);
                     bindSystemTextLimit(document.getElementById("attendanceCorrectionReason"), contract, "reason");
                 },
+                didDestroy() {
+                    dates?.destroy();
+                },
                 preConfirm() {
-                    const startDate = document.getElementById("attendanceCorrectionStart")?.value;
-                    const endDate = document.getElementById("attendanceCorrectionEnd")?.value;
+                    if(!dates?.reportValidity("attendanceCorrectionStart") || !dates.reportValidity("attendanceCorrectionEnd")) return false;
+                    const startDate = dates.get("attendanceCorrectionStart");
+                    const endDate = dates.get("attendanceCorrectionEnd");
                     const reason = document.getElementById("attendanceCorrectionReason")?.value?.trim();
                     if(startDate && endDate && startDate >= endDate) {
                         Swal.showValidationMessage("La salida corregida debe ser posterior al ingreso corregido.");

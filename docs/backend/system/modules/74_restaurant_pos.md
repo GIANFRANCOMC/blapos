@@ -4,7 +4,7 @@
 
 Atiende las mesas configuradas en Sucursales y administra pedidos y tiempos antes del cobro. La atención operativa no reemplaza la venta: al cobrar se genera una venta normal con comprobante, tributos, pagos, caja e inventario.
 
-Se accede desde **Operaciones y clientes → Punto de venta → POS restaurante**, junto a POS venta y antes de Servicios y asistencias. Conserva el ID105, `restaurant_pos.index`, la URL y los permisos vigentes. La migración normal `2026_12_04_000010_move_points_of_sale_to_operations` mueve el grupo existente y recalcula su proyección por empresa dentro del tenant migrado; el seeder ya incluye el nuevo orden. Favoritos, buscador y selección del mundo utilizan las mismas identidades.
+Se accede desde **Operaciones y clientes → Punto de venta → POS restaurante**, junto a POS venta y antes de Servicios y asistencias. Conserva el ID105, `restaurant_pos.index`, la URL y los permisos vigentes. El [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php) define el grupo y su orden al instalar el tenant. Favoritos, buscador y selección del mundo utilizan las mismas identidades.
 
 ## Estructura
 

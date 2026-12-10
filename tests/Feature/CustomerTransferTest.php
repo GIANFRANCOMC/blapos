@@ -152,6 +152,7 @@ final class CustomerTransferTest extends TestCase {
         $template = $this->download("customers.import.template", [], "plantilla_clientes.xlsx");
         $book = IOFactory::load($template);
         $sheet = $book->getActiveSheet();
+        $this->assertSame("Plantilla de clientes", $sheet->getTitle());
         $this->assertSame((new CustomerImportTemplateExport())->headings(), $sheet->rangeToArray("A1:K1")[0]);
         $this->assertSame("@", $sheet->getStyle("B2")->getNumberFormat()->getFormatCode());
         $rows = [
@@ -294,6 +295,7 @@ final class CustomerTransferTest extends TestCase {
         $path = $this->download("customers.export", $filters + ["page" => 2, "per_page" => 1], "clientes_filtrados.xlsx");
         $book = IOFactory::load($path);
         $sheet = $book->getActiveSheet();
+        $this->assertSame("Clientes", $sheet->getTitle());
         $values = $sheet->toArray(null, true, false);
         $this->assertSame((new CustomerListExport())->headings(), array_shift($values));
         $expected = Customer::query()->where("name", "like", "%Transfer Ñandú%")

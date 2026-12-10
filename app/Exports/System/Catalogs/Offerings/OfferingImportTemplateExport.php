@@ -6,11 +6,11 @@ namespace App\Exports\System\Catalogs\Offerings;
 
 use App\Helpers\System\{Numbers};
 use App\Models\System\Catalogs\{Item};
-use Maatwebsite\Excel\Concerns\{FromArray, ShouldAutoSize, WithHeadings, WithStyles};
+use Maatwebsite\Excel\Concerns\{FromArray, ShouldAutoSize, WithHeadings, WithStyles, WithTitle};
 use PhpOffice\PhpSpreadsheet\Style\{Alignment, Fill, NumberFormat};
 use PhpOffice\PhpSpreadsheet\Worksheet\{Worksheet};
 
-final class OfferingImportTemplateExport implements FromArray, ShouldAutoSize, WithHeadings, WithStyles {
+final class OfferingImportTemplateExport implements FromArray, ShouldAutoSize, WithHeadings, WithStyles, WithTitle {
 
     public function __construct(private readonly string $type) {
 
@@ -19,6 +19,12 @@ final class OfferingImportTemplateExport implements FromArray, ShouldAutoSize, W
             throw new \InvalidArgumentException("Tipo de oferta no compatible.");
 
         }
+
+    }
+
+    public function title(): string {
+
+        return $this->type === Item::TYPE_SERVICE ? "Plantilla de servicios" : "Plantilla de membresías";
 
     }
 

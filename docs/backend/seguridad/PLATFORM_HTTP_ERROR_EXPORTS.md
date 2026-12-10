@@ -63,7 +63,7 @@ Al reintentar se trunca la cola posterior al último offset confirmado. Una caí
 
 ## Esquema y despliegue normal
 
-La migración landlord `2026_12_01_000002_create_http_error_exports_table.php` crea `http_error_exports`. Guarda UUID de tarea, administrador/versión, UUID público tenant, filtros/contexto, huella de fuente, techo y tupla de avance, bytes/reserva/límite, estado, lease, referencia/código de fallo y fechas UTC con microsegundos. Sus índices cubren propietario/estado, trabajo disponible y vencimiento. No crea tablas de exportación dentro de los tenants.
+El bloque central de la migración inicial crea `http_error_exports`. Guarda UUID de tarea, administrador/versión, UUID público tenant, filtros/contexto, huella de fuente, techo y tupla de avance, bytes/reserva/límite, estado, lease, referencia/código de fallo y fechas UTC con microsegundos. Sus índices cubren propietario/estado, trabajo disponible y vencimiento. No crea tablas de exportación dentro de los tenants.
 
 Se aplica mediante el flujo **normal de migraciones landlord** del proyecto, sin comandos nuevos de activación o réplica. La preparación funciona con `QUEUE_CONNECTION=sync`: mientras la página está abierta realiza avances HTTP pequeños. El scheduler Laravel ya existente continúa las tareas cada minuto y limpia cada cinco minutos mediante closures del Kernel; no requiere un worker nuevo. Si se cierra la pestaña, la continuidad depende de que ese scheduler esté funcionando.
 

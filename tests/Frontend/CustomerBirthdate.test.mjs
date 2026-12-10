@@ -1,3 +1,5 @@
+import * as LocalizedDate from "../../resources/js/Shared/LocalizedDate.js";
+import {getAppLocale} from "../../resources/js/Shared/Locale.js";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
@@ -136,7 +138,8 @@ test("real InputDate SSR receives the backend contract maximum and FG help and a
     const date = projection.fields.birthdate;
     const FgField = actualVueComponent("resources/js/System/Components/Figma/FgField.vue", {formatValidationDetail});
     const generalConfig = {forms: {inputs: {required: "*", maxlength: 999}, errors: {styles: {default: "text-danger"}}}};
-    const InputBase = actualVueComponent("resources/js/System/Components/InputBase.vue", {FgField, generalConfig, ...TextLength, ...TextInputLength});
+    const LocalizedDateField = actualVueComponent("resources/js/Shared/LocalizedDateField.vue", {...LocalizedDate, getAppLocale});
+    const InputBase = actualVueComponent("resources/js/System/Components/InputBase.vue", {FgField, LocalizedDateField, generalConfig, ...TextLength, ...TextInputLength});
     const InputDate = actualVueComponent("resources/js/System/Components/InputDate.vue", {InputBase});
     const render = (value, errors = []) => renderToString(Vue.createSSRApp({
         render: () => Vue.h(InputDate, {id: "customer-birthdate", title: "Fecha de nacimiento", modelValue: value, ...date.attrs, help: CUSTOMER_BIRTHDATE_HELP, hasTextBottom: true, textBottomInfo: errors})
@@ -145,9 +148,9 @@ test("real InputDate SSR receives the backend contract maximum and FG help and a
     const html = await render(date.attrs.max);
     const input = html.match(/<input\b[^>]*>/)?.[0];
     assert.ok(input);
-    assert.match(input, /type="date"/);
-    assert.match(input, /max="2026-12-02"/);
-    assert.match(input, /value="2026-12-02"/);
+    assert.match(input, /type="text"/);
+    assert.match(html, /aria-label="Calendario"/);
+    assert.match(input, /value="02\/12\/2026"/);
     assert.match(input, /aria-describedby="customer-birthdate-help"/);
     assert.doesNotMatch(input, /\srequired(?:[\s=>])/);
     assert.match(html, /id="customer-birthdate-help"[^>]*>Opcional\. Hoy o una fecha anterior\./);

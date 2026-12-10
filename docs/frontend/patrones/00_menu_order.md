@@ -25,7 +25,7 @@ Para una instalación ya poblada, `php artisan tenant:navigation-sync demo --app
 
 ## Mapa de mundos
 
-La distribución base tiene nueve destinos, con Inicio en el isotipo del navbar y ocho mundos en el riel lateral. **Operaciones y clientes** es el primer mundo; empieza por **Punto de venta**, con POS venta y POS restaurante, e incorpora únicamente Gestión de cajas en el grupo **Caja y gastos**. El isotipo lleva a `/home`, donde se muestran los accesos frecuentes y la ficha de la empresa. Los mundos agrupan las tareas por propósito. [Ubicación de Inicio y controles del panel](TENANT_NAVIGATION.md#modelo-visual).
+La distribución base tiene ocho destinos, con Inicio en el isotipo del navbar y siete mundos en el riel lateral. **Operaciones y clientes** es el primer mundo; empieza por **Punto de venta**, con POS venta y POS restaurante, e incorpora únicamente Gestión de cajas en el grupo **Caja y gastos**. El isotipo lleva a `/home`, donde se muestran los accesos frecuentes y la ficha de la empresa. Los mundos agrupan las tareas por propósito. [Ubicación de Inicio y controles del panel](TENANT_NAVIGATION.md#modelo-visual).
 
 | Mundo | Grupo | Páginas |
 | --- | --- | --- |
@@ -40,11 +40,10 @@ La distribución base tiene nueve destinos, con Inicio en el isotipo del navbar 
 | Compras | Registro de compras | Nueva compra, Compras registradas |
 | | Recepción y pagos | Ingresos pendientes, Cuentas por pagar |
 | | Proveedores | Proveedores |
-| Inventario | Existencias | Control de stock |
+| Inventario y catálogo | Existencias | Control de stock |
 | | Traslados y guías | Traslados, Guías |
 | | Movimientos y costos | Kardex, Kardex valorizado |
-| Catálogo comercial | Cocina | Recetas y platillos |
-| | Oferta comercial | Productos, Servicios, Planes de membresía |
+| | Oferta comercial | Recetas y platillos, Productos, Servicios, Planes de membresía |
 | | Clasificación | Categorías, Marcas |
 | Equipo y activos | Personal | Asistencia del personal, Colaboradores |
 | | Activos y dispositivos | Gestión de activos, Activos, Dispositivos biométricos |
@@ -55,19 +54,17 @@ La distribución base tiene nueve destinos, con Inicio en el isotipo del navbar 
 
 **Operaciones y clientes** prioriza **Punto de venta**, con POS venta y POS restaurante, seguido por las tareas del día en **Servicios y asistencias**. Después, **Caja y gastos** contiene únicamente Gestión de cajas, por encima de **Gestión de clientes**. Gestión de cajas ofrece Cajas y Movimientos; la ficha de una caja reúne Resumen, Aperturas y cierres y Movimientos. Dentro de Movimientos se elige Movimientos de caja o Gastos, según permisos. **Gestión de clientes** reúne Clientes, Membresías de clientes y Libro de reclamaciones. Dentro de **Clientes → Ver ficha**, Actividad y Notificaciones conservan sus permisos propios, sin accesos independientes en el menú, buscador o favoritos. Caja deja de ser un mundo independiente. **Equipo y activos** agrupa el trabajo con personal, bienes y dispositivos biométricos.
 
-En **Gestión de clientes**, la migración `2026_12_05_000003_move_customers_to_end_of_management_group` coloca **Clientes** al final del grupo y conserva el orden relativo de las otras páginas. Actualiza su proyección de orden para la empresa y conserva las rutas, los permisos y las preferencias.
+El seeder crea directamente los grupos y opciones de la tabla. **Inventario y catálogo (6)** incluye **Oferta comercial (13)** y **Clasificación (28)** después de existencias y movimientos. **Recetas y platillos (59)** abre Oferta comercial. El mundo **Catálogo comercial (5)** y el grupo **Cocina (29)** quedan reservados para reconocer catálogos anteriores.
 
-**Configuración → Configuración del negocio** reúne **Perfiles de acceso** y **Maestros internos** en ese orden. La migración `2026_12_05_000002_group_roles_and_master_data_navigation` conserva las páginas 72 y 73 y actualiza su orden en el grupo 21. El grupo 32 queda inactivo si está vacío. La operación conserva las habilitaciones, los permisos y las preferencias asociados a cada página.
-
-La migración `2026_12_08_000001_reorganize_people_navigation` reordena los accesos de **Personal (30)** y **Activos y dispositivos (19)** en **Equipo y activos (11)**. Conserva las páginas **104/71** y **62/61/63** con sus rutas, permisos, habilitaciones y preferencias. El grupo anterior **Control de acceso (33)** se desactiva si queda vacío. Las bases nuevas reciben el orden vigente desde el seeder.
+En un tenant de prueba, el menú mostró los 11 accesos del mundo en Chrome a 1440 y 390 px. Las 11 rutas respondieron correctamente y Recetas y platillos quedó resaltado al abrirlo. La cuenta limitada solo vio Control de stock y Recetas y platillos en el menú y Favoritos. El buscador mostró el mundo nuevo y ocultó los resultados sin permiso.
 
 La demo local se verificó a 1280 y 390 px. Los grupos muestran el mismo orden en ambos tamaños. Gestión de activos y Dispositivos biométricos conservaron su ruta y estado activo, y el buscador encontró los accesos de Equipo y activos.
 
-El 2026-12-02 se retiró el antiguo ID **41** (`sc_customers-history`) y se mantuvo Clientes en el **40**. El ID retirado queda reservado en `removed_items`; no se recicla ni se crea otra opción con la misma ruta. Una migración normal traslada el permiso efectivo a `customers.history`, fusiona favoritos/visibilidad con OR y suma métricas antes de borrar las proyecciones anteriores. Un perfil de historial sólo conserva acceso al directorio mínimo y al historial, sin heredar CRUD. [Contrato del historial integrado](../../backend/system/modules/06_customers_history.md).
+El 2026-12-02 se retiró el antiguo ID **41** (`sc_customers-history`) y se mantuvo Clientes en el **40**. El ID retirado queda reservado en `removed_items`; no se recicla ni se crea otra opción con la misma ruta. La consolidación histórica trasladó el permiso efectivo a `customers.history` y fusionó favoritos, visibilidad y métricas. Un perfil de historial sólo conserva acceso al directorio mínimo y al historial, sin heredar CRUD. [Contrato del historial integrado](../../backend/system/modules/06_customers_history.md).
 
 Se aplicó el cambio de grupos de Operaciones y clientes en la demo local. Se comprobó el orden del menú en escritorio y a 320 px y se abrieron Asistencias de clientes y Membresías de clientes. La comparación del catálogo y su proyección confirmó que los IDs, rutas, permisos y estados de habilitación de estas opciones se conservaron.
 
-Ambos POS se encuentran en **Operaciones y clientes → Punto de venta**. **Ventas** conserva el registro de ventas, las cotizaciones, las entregas y los cobros. **Catálogo comercial** define la oferta, incluidos los planes de membresía. Las vigencias asignadas se consultan en **Operaciones y clientes → Gestión de clientes → Membresías de clientes**. **Inventario** registra existencias, traslados y costos. **Analítica** reúne indicadores y reportes del negocio.
+Ambos POS se encuentran en **Operaciones y clientes → Punto de venta**. **Ventas** conserva el registro de ventas, las cotizaciones, las entregas y los cobros. **Inventario y catálogo** reúne existencias, traslados, costos y la definición de la oferta. Las vigencias asignadas se consultan en **Operaciones y clientes → Gestión de clientes → Membresías de clientes**. **Analítica** reúne indicadores y reportes del negocio.
 
 El riel utiliza iconos y etiquetas de la base de datos. El panel contextual muestra grupos compactos y resalta la página actual. Mundo, grupo y página permanecen en la navegación; ningún apartado añade un breadcrumb al contenido. Los submódulos sin grupo aparecen primero. El riel se centra cuando cabe y usa desplazamiento vertical cuando debe mostrar más mundos.
 
@@ -91,15 +88,9 @@ El grupo **Indicadores** ubica **Rendimiento comercial** en el orden 2 y **Rotac
 
 ## Permisos y preferencias
 
-Las notificaciones de membresías se consultan desde **Clientes → Ver ficha → Notificaciones**. El apartado independiente y su ruta `tracking_notifications` se retiraron. La consolidación traslada sus permisos efectivos, favoritos y métricas a Clientes sin conceder acceso a su CRUD. Libro de reclamaciones conserva el ID45, sus rutas y permisos al cambiar al grupo Gestión de clientes. La migración normal del catálogo y el seeder aplican esta composición; no hay un comando nuevo de activación.
+Las notificaciones de membresías se consultan desde **Clientes → Ver ficha → Notificaciones**. El apartado independiente y su ruta `tracking_notifications` se retiraron. La consolidación histórica trasladó sus permisos efectivos, favoritos y métricas a Clientes. Libro de reclamaciones conserva el ID45, sus rutas y permisos al cambiar al grupo Gestión de clientes. El seeder aplica esta composición en las instalaciones nuevas.
 
-La composición vigente de **Operaciones y clientes**, sección **2**, usa el grupo **2 · Punto de venta** primero, seguido por **9 · Servicios y asistencias**, **7 · Caja y gastos** y **11 · Gestión de clientes**, en los órdenes 1, 2, 3 y 4. Caja y gastos tiene una sola entrada: **Gestión de cajas (100)**. Su activador abre `menu-parent-operations` y conserva `/cash-registers`. La migración normal `2026_12_04_000008_integrate_expenses_into_cash_movements_navigation` conserva las identidades 100/109, los grants, las preferencias y los datos financieros; 109 se resuelve como módulo interno, sin otro enlace público. `2026_12_04_000009_move_cash_register_configuration_to_branches` actualiza el nombre de 100 sin cambiar esos permisos. No se añade un comando nuevo.
-
-La migración normal `2026_12_04_000010_move_points_of_sale_to_operations` traslada el grupo **2** y los POS **32/105**, recalcula el orden empresarial y renueva la caché del tenant migrado. Conserva rutas, IDs, habilitaciones, permisos, favoritos y métricas. Los grupos locales mantienen su orden relativo después de Punto de venta. Si el mundo Ventas estaba inactivo, sus POS permanecen inactivos para no ampliar el acceso. El seeder crea directamente esta composición en bases nuevas; los activadores Vue resaltan Operaciones y clientes.
-
-La migración normal `2026_12_04_000011_reorder_cash_before_customer_management` coloca **Caja y gastos** inmediatamente antes de **Gestión de clientes** y recalcula el orden empresarial de los grupos afectados. Conserva el orden relativo de los demás grupos, incluidas las extensiones locales, sin cambiar identidades, rutas, estados, grants, favoritos o métricas. Sólo renueva la caché de la base migrada; las bases nuevas reciben el orden vigente desde el seeder. La migración010 ya aplicada permanece intacta.
-
-Se aplicó la migración010 a Demo y se comprobó el menú calculado, las identidades y 21 tablas protegidas. La revisión visual queda pendiente por acceso del navegador. [Pruebas y límites del traslado de POS](../calidad/POINT_OF_SALE_NAVIGATION_REVIEW.md).
+El seeder define los grupos de **Operaciones y clientes (2)** en el orden **Punto de venta (2)**, **Servicios y asistencias (9)**, **Caja y gastos (7)** y **Gestión de clientes (11)**. **Caja y gastos** muestra **Gestión de cajas (100)** en `/cash-registers`. Los gastos (109) siguen disponibles desde el flujo de Cajas con el permiso correspondiente. Los POS conservan las identidades **32** y **105**. [Pruebas del traslado de POS](../calidad/POINT_OF_SALE_NAVIGATION_REVIEW.md).
 
 **Cajas → Ver ficha** reúne **Resumen → Aperturas y cierres → Movimientos**. Se abre la primera pestaña autorizada y cada sección consulta sólo la caja elegida, bajo demanda. Movimientos permite consultar los movimientos de caja y sus gastos con fuentes, filtros y cursores independientes. Los gastos sin caja permanecen en **Cajas → Movimientos → Gastos**, con el filtro de afectación. El ID101 queda reservado como retirado en el catálogo; su migración anterior preservó los permisos efectivos del historial.
 
@@ -113,7 +104,7 @@ No existen archivos `.sql` de Caja en el repositorio ni en sus archivos ignorado
 - `role_sub_sections` restringe opciones y acciones para perfiles sin acceso total.
 - `user_preferences`, mediante `config_companies_sub_sections`, conserva favoritos y visibilidad individual.
 - Una preferencia nunca puede habilitar un módulo que la organización o el rol no tengan permitido.
-- Los módulos vigentes se habilitan por defecto. La migración `2026_12_05_000004_enable_system_modules` habilita los módulos del catálogo activo en la empresa del tenant migrado y conserva su orden, los permisos de los perfiles y las preferencias. Platform permite cambiar la selección después de aplicar la migración.
+- El aprovisionamiento habilita los módulos vigentes por defecto. Platform permite cambiar su selección después de la instalación.
 
 ## Incorporación de una opción
 
@@ -165,7 +156,7 @@ Pasaron 75 pruebas dirigidas de Laravel con 6411 aserciones y 298 pruebas de fro
 
 ## Verificación de la distribución de diez accesos
 
-Esta evidencia precede al traslado de Caja a Operaciones y clientes. Sus cantidades describen la revisión histórica, no la composición vigente de ocho mundos en el riel.
+Esta evidencia precede al traslado de Caja a Operaciones y clientes y a la unión de Inventario y Catálogo comercial. Sus cantidades corresponden a la revisión histórica.
 
 Se aplicó `php artisan tenant:navigation-sync demo --apply-layout` al tenant local `demo`. La base resultante tiene diez mundos activos, 28 grupos y 51 submódulos. La comparación antes y después confirmó que se conservaron los IDs y rutas de los submódulos, la habilitación por empresa, los permisos de perfiles y las preferencias, incluidos los favoritos.
 

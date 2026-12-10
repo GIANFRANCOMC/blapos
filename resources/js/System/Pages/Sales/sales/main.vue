@@ -1022,11 +1022,11 @@
                             </label>
                             <label class="fg-sale-credit-terms__field">
                                 <span>Vencimiento de la primera cuota</span>
-                                <input
+                                <LocalizedDateField
                                     v-model="forms[entity].createUpdate.data.first_due_date"
                                     type="date"
                                     class="fg-native-input"
-                                    :min="forms[entity].createUpdate.data.issue_date">
+                                    :min="forms[entity].createUpdate.data.issue_date"/>
                             </label>
                         </div>
                         <div class="fg-sale-credit-preview">
@@ -1513,6 +1513,7 @@
 </template>
 
 <script>
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import {systemFieldAttrs, systemFormBound, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
 import {paymentAssetUrl, paymentVariantOptions, syncPaymentVariant, paymentRequiresReference} from "@System/Helpers/CommercialPayments.js";
 import PaymentSelectOption from "@System/Components/Generics/PaymentSelectOption.vue";
@@ -1606,7 +1607,7 @@ const MODULE = {
 
 export default {
     mixins: [InitialPageMixin, createOptionSearch("customers", "items")],
-    components: {FgEmptyState, TableActionsDropdown, CustomerHistoryModal, PaymentSelectOption},
+    components: {LocalizedDateField, FgEmptyState, TableActionsDropdown, CustomerHistoryModal, PaymentSelectOption},
     name: "SalesMain",
     data() {
 

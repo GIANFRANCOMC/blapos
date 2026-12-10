@@ -15,7 +15,7 @@
                             <td role="cell"><span class="fg-record-table__label" aria-hidden="true">Registro</span><time class="fg-customer-related__date fg-record-table__value" :datetime="record.created_at">{{ date(record.created_at, 'date') }}<small>{{ date(record.created_at, 'time') }}</small></time></td>
                             <td role="cell" class="fg-record-table__identity"><span class="fg-entity-table__name">{{ record.formatted_type || 'Solicitud' }}</span><small>{{ record.tracking_code }}</small></td>
                             <td role="cell"><span class="fg-record-table__label" aria-hidden="true">Sucursal</span><span class="fg-record-table__value">{{ record.branch?.name || 'No registrada' }}</span></td>
-                            <td role="cell" class="fg-record-table__state"><StatusBadge :status="record.status" :formatted-status="statusLabel(record)" :title="record.formatted_status"/></td>
+                            <td role="cell" class="fg-record-table__state"><StatusBadge :status="record.status" :formatted-status="statusLabel(record)" :title="statusTitle(record)"/></td>
                             <td role="cell" class="fg-record-table__actions"><FgButton tone="link" class="fg-button--small" :data-customer-related-detail="record.id" :aria-label="'Ver detalle de la solicitud ' + record.tracking_code" @click="openDetail(record)">Ver detalle</FgButton></td>
                         </tr>
                     </CustomerRelatedTable></template>
@@ -27,7 +27,7 @@
                 <FgListLoading v-if="detailLoading" label="Cargando el detalle de la solicitud…"/>
                 <FgEmptyState v-else-if="detailError" state="error" title="No se pudo consultar la solicitud" :description="detailError"><FgButton tone="secondary" @click="loadDetail">Volver a intentar</FgButton></FgEmptyState>
                 <article v-else-if="detail" class="fg-customer-related__detail">
-                    <header class="fg-customer-related__heading"><div><h3>{{ detail.formatted_type || 'Solicitud' }}</h3><p class="fg-help">{{ detail.tracking_code }}</p></div><StatusBadge :status="detail.status" :formatted-status="statusLabel(detail)" :title="detail.formatted_status"/></header>
+                    <header class="fg-customer-related__heading"><div><h3>{{ detail.formatted_type || 'Solicitud' }}</h3><p class="fg-help">{{ detail.tracking_code }}</p></div><StatusBadge :status="detail.status" :formatted-status="statusLabel(detail)" :title="statusTitle(detail)"/></header>
                     <dl class="fg-customer-related__facts"><div><dt>Registrada el</dt><dd>{{ date(detail.created_at) }}</dd></div><div><dt>Sucursal</dt><dd>{{ detail.branch?.name || 'No registrada' }}</dd></div><div v-if="detail.responded_at"><dt>Respondida el</dt><dd>{{ date(detail.responded_at) }}</dd></div><div v-if="detail.responded_by"><dt>Respondida por</dt><dd>{{ detail.responded_by.name }}</dd></div></dl>
                     <section class="fg-customer-related__message"><h4 class="fg-section-title">Descripción de la solicitud</h4><p class="fg-customer-related__text">{{ detail.description || 'Sin descripción registrada.' }}</p></section>
                     <section v-if="detail.request"><h4 class="fg-section-title">Pedido del cliente</h4><p class="fg-customer-related__text">{{ detail.request }}</p></section>
@@ -58,6 +58,7 @@ import CustomerRelatedFilters from "./CustomerRelatedFilters.vue";
 import CustomerRelatedTable from "./CustomerRelatedTable.vue";
 import {createCustomerReadOnlyPanel} from "./customerReadOnlyPanel.js";
 import {fetchCustomerComplaints, fetchCustomerComplaint, customerComplaintStatusLabel, customerComplaintStatusOptions} from "./customerComplaints.js";
+import {getStatusLabel} from "@System/Helpers/ModuleConstants.js";
 import "../../../../../css/System/fg/modules/customer-related.css";
 
 export default {
@@ -65,6 +66,10 @@ export default {
     components: {ListOrderSelect, FgButton, FgEmptyState, FgListLoading, StatusBadge, RecordListSection, CursorPaginator, CustomerRelatedFilters, CustomerRelatedTable},
     mixins: [createCustomerReadOnlyPanel({resource: "complaints", label: "las reclamaciones", fetchPage: fetchCustomerComplaints, fetchDetail: fetchCustomerComplaint})],
     computed: {statusOptions() {return customerComplaintStatusOptions(this.statuses);}},
-    methods: {statusLabel: customerComplaintStatusLabel, date(value, type = "datetime") {return value ? legibleFormatDate({dateString: value, type}) : "No registrado";}}
+    methods: {
+        statusLabel: customerComplaintStatusLabel,
+        statusTitle(record) {return getStatusLabel(record.status, record.formatted_status);},
+        date(value, type = "datetime") {return value ? legibleFormatDate({dateString: value, type}) : "No registrado";}
+    }
 };
 </script>

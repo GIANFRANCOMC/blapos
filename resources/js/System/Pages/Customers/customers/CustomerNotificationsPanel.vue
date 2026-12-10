@@ -10,8 +10,8 @@
                 <form class="fg-filter-bar fg-customer-notifications__filters" :class="{'fg-filter-bar--compact': embedded}" @submit.prevent="applyFilters">
                     <FgField label="Estado" :input-id="idPrefix + '-status'"><FgSelect :input-id="idPrefix + '-status'" v-model="draft.status" :options="statuses" :reduce="option => option.code" :clearable="false" :searchable="false"/></FgField>
                     <FgField label="Tipo de notificación" :input-id="idPrefix + '-type'"><FgSelect :input-id="idPrefix + '-type'" v-model="draft.type" :options="types" :reduce="option => option.code" :clearable="false" :searchable="false"/></FgField>
-                    <FgField class="fg-customer-notifications__date-filter" label="Desde" :input-id="idPrefix + '-from'" :error="filterErrors.start_date"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.start_date" type="date" class="fg-input" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
-                    <FgField class="fg-customer-notifications__date-filter" label="Hasta" :input-id="idPrefix + '-to'" :error="filterErrors.end_date"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.end_date" type="date" class="fg-input" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
+                    <FgField class="fg-customer-notifications__date-filter" label="Desde" :input-id="idPrefix + '-from'" :error="filterErrors.start_date"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><LocalizedDateField :id="id" v-model="draft.start_date" type="date" class="fg-input" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
+                    <FgField class="fg-customer-notifications__date-filter" label="Hasta" :input-id="idPrefix + '-to'" :error="filterErrors.end_date"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><LocalizedDateField :id="id" v-model="draft.end_date" type="date" class="fg-input" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
                     <div class="fg-filter-bar__actions"><SearchButton ref="searchButton" type="submit" :loading="loading"/><FgButton tone="secondary" @click="clearFilters">Limpiar filtros</FgButton></div>
                 </form>
                 <RecordListSection title="Notificaciones registradas">
@@ -33,6 +33,7 @@
     </section>
 </template>
 <script>
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import SearchButton from "@/Shared/SearchButton.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
@@ -54,7 +55,7 @@ import "../../../../../css/System/fg/modules/customer-notifications.css";
 let notificationSequence = 0;
 export default {
     name: "CustomerNotificationsPanel",
-    components: {ListOrderSelect, FgButton, SearchButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, CustomerNotificationsTable, CustomerNotificationDetail},
+    components: {LocalizedDateField, ListOrderSelect, FgButton, SearchButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, CustomerNotificationsTable, CustomerNotificationDetail},
     props: {customerId: {type: [Number, String], required: true}, customer: {type: Object, default: null}, baseRoute: {type: String, default: "/customers"}, canRetry: Boolean, active: {type: Boolean, default: true}, embedded: Boolean},
     data() {return {
         idPrefix: `customer-notifications-${++notificationSequence}`, identity: null, initialized: false, pageInterrupted: false, detailInterrupted: false,

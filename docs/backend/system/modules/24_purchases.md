@@ -81,7 +81,7 @@ El método inicial es promedio ponderado por producto y almacén. Los impuestos 
 ## Productos disponibles
 
 - Compras solo lista productos con estado `active`.
-- Un producto `inactive` debe reactivarse desde Catálogo comercial → Productos antes de seleccionarlo en una nueva compra.
+- Un producto `inactive` debe reactivarse desde Inventario y catálogo → Oferta comercial → Productos antes de seleccionarlo en una nueva compra.
 - Los almacenes disponibles respetan las sucursales permitidas del colaborador.
 
 ## Ingresos pendientes

@@ -9,7 +9,7 @@ import * as Vue from "vue";
 import {renderToString} from "@vue/server-renderer";
 import {emptyCursorPagination} from "../../resources/js/System/Helpers/CursorPagination.js";
 import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
-import {getStatusLabelClasses} from "../../resources/js/System/Helpers/ModuleConstants.js";
+import {getStatusLabel, getStatusLabelClasses} from "../../resources/js/System/Helpers/ModuleConstants.js";
 import {legibleFormatDate} from "../../resources/js/System/Helpers/DateUtils.js";
 import {customerHistoryIdentity} from "../../resources/js/System/Pages/Customers/customers/customerHistory.js";
 import {defaultCustomerNotificationFilters, customerNotificationFilters, customerNotificationFilterErrors, customerNotificationError, fetchCustomerNotifications, fetchCustomerNotification, retryCustomerNotification} from "../../resources/js/System/Pages/Customers/customers/customerNotifications.js";
@@ -216,7 +216,7 @@ function notificationPresentation() {
     const FgEmptyState = actualComponent("resources/js/System/Components/Figma/FgEmptyState.vue", {FgEmptyIllustration});
     const RecordListStateRow = actualComponent("resources/js/System/Components/Generics/RecordListStateRow.vue", {FgListLoading, FgEmptyState, FgButton});
     const ResponsiveTable = actualComponent("resources/js/Shared/ResponsiveTable.vue");
-    const StatusBadge = actualComponent("resources/js/System/Components/Generics/StatusBadge.vue", {getStatusLabelClasses});
+    const StatusBadge = actualComponent("resources/js/System/Components/Generics/StatusBadge.vue", {getStatusLabel, getStatusLabelClasses});
     const CustomerNotificationRow = actualComponent(root + "CustomerNotificationRow.vue", {FgButton, StatusBadge, legibleFormatDate});
     const Table = actualComponent(root + "CustomerNotificationsTable.vue", {ResponsiveTable, RecordListStateRow, FgButton, StatusBadge, CustomerNotificationRow, legibleFormatDate});
     const Detail = actualComponent(root + "CustomerNotificationDetail.vue", {FgButton, StatusBadge, legibleFormatDate});

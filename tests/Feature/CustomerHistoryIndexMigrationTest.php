@@ -30,7 +30,7 @@ final class CustomerHistoryIndexMigrationTest extends TestCase {
 
     }
 
-    public function test_index_rollback_cycles_preserve_data_and_active_customer_foreign_keys(): void {
+    public function test_empty_database_receives_history_indexes_and_enforces_customer_foreign_keys(): void {
 
         $this->provisionSystemDatabase();
         $customer = (int) DB::table("customers")->value("id");
@@ -44,48 +44,28 @@ final class CustomerHistoryIndexMigrationTest extends TestCase {
         }
         $foreignKeys = $this->customerForeignKeys();
         $this->assertCount(3, $foreignKeys);
-        $migration = require database_path("migrations/2026_12_02_000004_customer_history_indexes.php");
-        $applied = true;
-        $this->assertHistoryIndexes(true);
+        $this->assertHistoryIndexes();
+        $this->assertSame(1, (int) DB::selectOne("SELECT @@FOREIGN_KEY_CHECKS AS enabled")->enabled);
 
-        try {
-            for($cycle = 0; $cycle < 2; $cycle++) {
-                $migration->down();
-                $applied = false;
-                $this->assertHistoryIndexes(false);
-                $this->assertSame($foreignKeys, $this->customerForeignKeys());
-                $this->assertSame(1, (int) DB::selectOne("SELECT @@FOREIGN_KEY_CHECKS AS enabled")->enabled);
-                foreach($records as $table => $id) {
-                    $this->assertSame($customer, (int) DB::table($table)->where("id", $id)->value("customer_id"));
-                    $this->assertContains($table."_customer_id_foreign", $this->indexNames($table));
-                    try {
-                        DB::table($table)->where("id", $id)->update(["customer_id" => PHP_INT_MAX]);
-                        $this->fail("Rollback must retain the customer foreign key on ".$table);
-                    }catch(QueryException $failure) {
-                        $this->assertSame(1452, (int) $failure->errorInfo[1]);
-                        $this->assertStringContainsString($table."_customer_id_foreign", $failure->getMessage());
-                    }
-                }
-                if($cycle === 0) {
-                    $migration->up();
-                    $applied = true;
-                    $this->assertHistoryIndexes(true);
-                }
+        foreach($records as $table => $id) {
+            $this->assertSame($customer, (int) DB::table($table)->where("id", $id)->value("customer_id"));
+            try {
+                DB::table($table)->where("id", $id)->update(["customer_id" => PHP_INT_MAX]);
+                $this->fail("Customer foreign key must be enforced on ".$table);
+            }catch(QueryException $failure) {
+                $this->assertSame(1452, (int) $failure->errorInfo[1]);
+                $this->assertStringContainsString($table."_customer_id_foreign", $failure->getMessage());
             }
-        }finally {
-            // DatabaseMigrations will perform the final normal batch rollback at teardown.
-            if(!$applied) $migration->up();
         }
 
     }
 
-    private function assertHistoryIndexes(bool $present): void {
+    private function assertHistoryIndexes(): void {
 
         foreach(self::INDEXES as $table => $expected) {
             $actual = $this->indexNames($table);
             foreach($expected as $index) {
-                if($present) $this->assertContains($index, $actual);
-                else $this->assertNotContains($index, $actual);
+                $this->assertContains($index, $actual);
             }
         }
 

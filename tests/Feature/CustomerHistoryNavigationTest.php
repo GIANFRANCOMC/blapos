@@ -56,87 +56,6 @@ final class CustomerHistoryNavigationTest extends TestCase {
 
     }
 
-    public function test_catalog_migration_transfers_only_history_unions_preferences_and_keeps_exact_visit_counts(): void {
-
-        $role = $this->role("History only");
-        $viewRole = $this->role("Customer view only");
-        $dormant = $this->role("Dormant customer rights");
-        $companyDormant = $this->role("Company disabled customer rights");
-        $this->legacyHistory();
-        DB::table("sub_sections")->where("id", 40)->update(["description" => "Descripción anterior"]);
-        DB::table("companies_sub_sections")->where("sub_section_id", 40)->update(["status" => "inactive"]);
-        DB::table("companies_sub_sections")->insert(["company_id" => 1, "sub_section_id" => 41, "section_order" => 2001, "sub_section_order" => 2003, "status" => "active"]);
-        DB::table("role_sub_sections")->insert([
-            ["role_id" => $role, "sub_section_id" => 41, "actions" => '["view"]', "status" => "active"],
-            ["role_id" => $viewRole, "sub_section_id" => 40, "actions" => null, "status" => "active"],
-            ["role_id" => $dormant, "sub_section_id" => 40, "actions" => '["view","create","update","delete"]', "status" => "inactive"],
-            ["role_id" => $dormant, "sub_section_id" => 41, "actions" => '["view"]', "status" => "active"],
-            ["role_id" => $companyDormant, "sub_section_id" => 40, "actions" => '["view","create","update","delete"]', "status" => "active"],
-            ["role_id" => $companyDormant, "sub_section_id" => 41, "actions" => '["view"]', "status" => "active"],
-        ]);
-        $permissionActor = User::query()->where("email", "admin@example.test")->firstOrFail();
-        foreach([$viewRole, $companyDormant] as $roleId) {
-            $permissionActor->role_id = $roleId;
-            foreach([["customers.index", "GET"], ["customers.show", "GET"], ["customers.store", "POST"]] as [$route, $method]) $this->assertFalse(RolePermissionService::canAccessRoute($permissionActor, $route, $method), "Disabled company module: {$roleId} {$route}");
-        }
-        $this->assertTrue(RolePermissionService::canAccessRoute($permissionActor, "tracking_customers.index"));
-        $user = User::query()->where("email", "admin@example.test")->firstOrFail();
-        $second = $user->replicate();
-        $second->email = "history-favorite@example.test";
-        $second->document_number = "88888123";
-        $second->save();
-        $third = $user->replicate();
-        $third->email = "history-hidden@example.test";
-        $third->document_number = "88888124";
-        $third->save();
-        DB::table("user_preferences")->insert([
-            ["user_id" => $user->id, "slug" => "config_companies_sub_sections", "value" => json_encode(["show_actions" => true, "sub_sections" => [["sub_section_id" => 41, "is_favorite" => true], ["sub_section_id" => 40, "is_favorite" => false, "visible_in_menu" => false]]]), "status" => "active"],
-            ["user_id" => $second->id, "slug" => "config_companies_sub_sections", "value" => json_encode(["show_descriptions" => false, "sub_sections" => [["sub_section_id" => 41, "is_favorite" => true, "visible_in_menu" => true]]]), "status" => "active"],
-            ["user_id" => $third->id, "slug" => "config_companies_sub_sections", "value" => json_encode(["sub_sections" => [["sub_section_id" => 41, "is_favorite" => false, "visible_in_menu" => false], ["sub_section_id" => 40, "is_favorite" => false, "visible_in_menu" => false, "metadata" => "keep"]]]), "status" => "active"],
-        ]);
-        DB::table("user_navigation_metrics")->insert([
-            ["user_id" => $user->id, "sub_section_id" => 40, "visit_count" => 4],
-            ["user_id" => $user->id, "sub_section_id" => 41, "visit_count" => 7],
-            ["user_id" => $second->id, "sub_section_id" => 41, "visit_count" => "9007199254740993"],
-        ]);
-        $migration = require database_path("migrations/2026_12_02_000005_merge_customer_history_navigation.php");
-        $migration->up();
-        CompanySectionService::clearTenantCache(); // A fresh request under the migrated cache version.
-
-        $this->assertDatabaseMissing("sub_sections", ["id" => 41]);
-        $this->assertDatabaseHas("sub_sections", ["id" => 40, "description" => "Administra clientes y consulta su historial de ventas, membresías y asistencias."]);
-        foreach(["role_sub_sections", "companies_sub_sections", "user_navigation_metrics"] as $table) $this->assertDatabaseMissing($table, ["sub_section_id" => 41]);
-        $this->assertSame(["history"], json_decode(DB::table("role_sub_sections")->where("role_id", $role)->where("sub_section_id", 40)->value("actions"), true));
-        $this->assertSame(["history"], json_decode(DB::table("role_sub_sections")->where("role_id", $dormant)->where("sub_section_id", 40)->value("actions"), true));
-        $this->assertSame(["history"], json_decode(DB::table("role_sub_sections")->where("role_id", $companyDormant)->where("sub_section_id", 40)->value("actions"), true));
-        $this->assertNotContains("history", json_decode(DB::table("role_sub_sections")->where("role_id", $viewRole)->where("sub_section_id", 40)->value("actions"), true));
-        $this->assertDatabaseHas("role_sub_sections", ["role_id" => $viewRole, "sub_section_id" => 40, "status" => "inactive"]);
-        $permissionActor->role_id = $viewRole;
-        foreach([["customers.index", "GET"], ["customers.show", "GET"], ["customers.store", "POST"], ["customers.history", "GET"]] as [$route, $method]) $this->assertFalse(RolePermissionService::canAccessRoute($permissionActor, $route, $method), "No prior effective access: {$route}");
-        $permissionActor->role_id = $companyDormant;
-        $this->assertTrue(RolePermissionService::canAccessRoute($permissionActor, "customers.index"));
-        $this->assertTrue(RolePermissionService::canAccessRoute($permissionActor, "customers.history"));
-        foreach([["customers.show", "GET"], ["customers.store", "POST"], ["customers.update", "PATCH"], ["customers.delete", "DELETE"]] as [$route, $method]) $this->assertFalse(RolePermissionService::canAccessRoute($permissionActor, $route, $method), "History must not revive CRUD: {$route}");
-        $this->assertDatabaseHas("companies_sub_sections", ["sub_section_id" => 40, "status" => "active"]);
-        $this->assertSame("11", (string) DB::table("user_navigation_metrics")->where("user_id", $user->id)->where("sub_section_id", 40)->value("visit_count"));
-        $this->assertSame("9007199254740993", (string) DB::table("user_navigation_metrics")->where("user_id", $second->id)->where("sub_section_id", 40)->value("visit_count"));
-        $first = json_decode(DB::table("user_preferences")->where("user_id", $user->id)->where("slug", "config_companies_sub_sections")->value("value"), true);
-        $other = json_decode(DB::table("user_preferences")->where("user_id", $second->id)->where("slug", "config_companies_sub_sections")->value("value"), true);
-        $hidden = json_decode(DB::table("user_preferences")->where("user_id", $third->id)->where("slug", "config_companies_sub_sections")->value("value"), true);
-        $this->assertSame([["sub_section_id" => 40, "is_favorite" => true, "visible_in_menu" => true]], $first["sub_sections"]);
-        $this->assertTrue($first["show_actions"]);
-        $this->assertSame([["sub_section_id" => 40, "visible_in_menu" => true, "is_favorite" => true]], $other["sub_sections"]);
-        $this->assertFalse($other["show_descriptions"]);
-        $this->assertSame([["sub_section_id" => 40, "is_favorite" => false, "visible_in_menu" => false, "metadata" => "keep"]], $hidden["sub_sections"]);
-        $before = DB::table("role_sub_sections")->orderBy("id")->get()->toJson();
-        $migration->up();
-        $this->assertSame($before, DB::table("role_sub_sections")->orderBy("id")->get()->toJson());
-        $migration->down();
-        $this->assertDatabaseMissing("sub_sections", ["id" => 41]);
-        $this->assertSame($before, DB::table("role_sub_sections")->orderBy("id")->get()->toJson());
-
-    }
-
     public function test_history_only_permission_opens_directory_without_gaining_details_or_crud_and_can_be_saved(): void {
 
         $admin = User::query()->where("email", "admin@example.test")->firstOrFail();
@@ -151,51 +70,6 @@ final class CustomerHistoryNavigationTest extends TestCase {
         $this->assertSame([40], $sections->flatMap->subSections->pluck("id")->all());
         $this->assertNotContains("history", RolePermissionService::actionCodesForModule("products.index"));
         $this->assertContains("history", RolePermissionService::actionCodesForModule("customers.index"));
-
-    }
-
-    public function test_a_company_disabled_history_grant_is_not_activated_by_the_merge(): void {
-
-        $this->legacyHistory();
-        $role = $this->role("Disabled history");
-        DB::table("companies_sub_sections")->insert(["company_id" => 1, "sub_section_id" => 41, "status" => "inactive"]);
-        DB::table("role_sub_sections")->insert([
-            ["role_id" => $role, "sub_section_id" => 40, "actions" => '["view"]', "status" => "active"],
-            ["role_id" => $role, "sub_section_id" => 41, "actions" => '["view"]', "status" => "active"],
-        ]);
-        $migration = require database_path("migrations/2026_12_02_000005_merge_customer_history_navigation.php");
-        $migration->up();
-        $this->assertSame(["view"], json_decode(DB::table("role_sub_sections")->where("role_id", $role)->where("sub_section_id", 40)->value("actions"), true));
-        $this->assertDatabaseMissing("sub_sections", ["id" => 41]);
-        $actor = User::query()->where("email", "admin@example.test")->firstOrFail();
-        $actor->role_id = $role;
-        $this->assertFalse(RolePermissionService::canAccessRoute($actor, "customers.history"));
-        $this->assertTrue(RolePermissionService::canAccessRoute($actor, "customers.index"));
-
-    }
-
-    public function test_an_inactive_customer_catalog_is_enabled_for_history_without_reviving_its_previous_crud(): void {
-
-        $this->legacyHistory();
-        DB::table("sub_sections")->where("id", 40)->update(["status" => "inactive"]);
-        DB::table("companies_sub_sections")->insert(["company_id" => 1, "sub_section_id" => 41, "status" => "active"]);
-        $role = $this->role("Catalog disabled customer rights");
-        DB::table("role_sub_sections")->insert([
-            ["role_id" => $role, "sub_section_id" => 40, "actions" => '["view","create","update","delete"]', "status" => "active"],
-            ["role_id" => $role, "sub_section_id" => 41, "actions" => '["view"]', "status" => "active"],
-        ]);
-        $actor = User::query()->where("email", "admin@example.test")->firstOrFail();
-        $actor->role_id = $role;
-        $this->assertFalse(RolePermissionService::canAccessRoute($actor, "customers.show"));
-        $this->assertTrue(RolePermissionService::canAccessRoute($actor, "tracking_customers.index"));
-        $migration = require database_path("migrations/2026_12_02_000005_merge_customer_history_navigation.php");
-        $migration->up();
-        CompanySectionService::clearTenantCache();
-        $this->assertDatabaseHas("sub_sections", ["id" => 40, "status" => "active"]);
-        $this->assertSame(["history"], json_decode(DB::table("role_sub_sections")->where("role_id", $role)->where("sub_section_id", 40)->value("actions"), true));
-        $this->assertTrue(RolePermissionService::canAccessRoute($actor, "customers.index"));
-        $this->assertTrue(RolePermissionService::canAccessRoute($actor, "customers.history"));
-        foreach([["customers.show", "GET"], ["customers.store", "POST"], ["customers.update", "PATCH"], ["customers.delete", "DELETE"]] as [$route, $method]) $this->assertFalse(RolePermissionService::canAccessRoute($actor, $route, $method), "Catalog activation must not revive CRUD: {$route}");
 
     }
 
@@ -241,12 +115,6 @@ final class CustomerHistoryNavigationTest extends TestCase {
     private function role(string $name): int {
 
         return (int) DB::table("roles")->insertGetId(["name" => $name, "slug" => strtolower(str_replace(" ", "-", $name)), "is_full_access" => false, "status" => "active"]);
-
-    }
-
-    private function legacyHistory(): void {
-
-        DB::table("sub_sections")->insert(["id" => 41, "section_id" => 2, "menu_group_id" => 11, "slug" => "sc_customers-history", "name" => "customers-history", "dom_route" => "tracking_customers.index", "dom_label" => "Historial", "dom_id" => "menu-customers-history", "dom_icon" => "fa-solid fa-clock-rotate-left", "order" => 3, "status" => "active"]);
 
     }
 }

@@ -42,7 +42,7 @@
             </td>
             <td role="cell" class="fg-record-table__state">
                 <span class="fg-badge fg-badge--success">
-                    {{ guide.status === "confirmed" ? "Confirmada" : guide.status }}
+                    {{ guideStatusLabel(guide.status) }}
                 </span>
             </td>
         </tr>

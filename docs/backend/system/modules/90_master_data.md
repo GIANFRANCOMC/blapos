@@ -47,7 +47,7 @@ Cada maestro aplica los límites del FormRequest de su recurso en los campos y e
 - Inactivar se bloquea cuando existen referencias operativas.
 - Las mutaciones invalidan maestros cacheados y todos los `initParams` dependientes.
 - `MasterDataCodes` centraliza DNI, RUC, CE, boleta, factura y PEN para evitar literales dispersos.
-- Los datos iniciales permanecen versionados en la migración exclusiva de inserts.
+- El aprovisionamiento de la empresa carga los datos maestros iniciales. La [migración única](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) define sus tablas.
 - `AutomaticMasterDataService` declara los datos condicionados. Actualmente `customer_fingerprint_registration` vale `true` solo cuando el módulo `tracking_attendances.index` está activo para el tenant. `CompanySectionService::isModuleEnabled()` consulta la asignación vigente de la empresa sin depender de la caché del formulario.
 - Clientes recibe este valor en `initParams` y solo muestra **Registrar huella** cuando está activo. Sin el módulo, tampoco expone la lista de dispositivos biométricos en esa respuesta. El `RegisterCustomerFingerprintRequest` vuelve a comprobarlo en el servidor antes de validar o guardar; una llamada directa con el módulo inactivo devuelve 403.
 - `GET /master-data/automatic` resuelve los valores al consultar. `POST` y `PATCH` sobre ese recurso están prohibidos. Para añadir otra condición se define una nueva clave y su fuente en `AutomaticMasterDataService`; no se debe almacenar una copia manual de un valor calculable.

@@ -13,10 +13,12 @@ import {customerSubscriptionDisplayStatus, customerSubscriptionSecondaryLabel} f
 import {customerComplaintStatusLabel, customerComplaintStatusOptions} from "../../resources/js/System/Pages/Customers/customers/customerComplaints.js";
 import {defaultCustomerRelatedFilters} from "../../resources/js/System/Pages/Customers/customers/customerRelatedRecords.js";
 import {legibleFormatDate} from "../../resources/js/System/Helpers/DateUtils.js";
-import {getStatusLabelClasses} from "../../resources/js/System/Helpers/ModuleConstants.js";
+import {getStatusLabel, getStatusLabelClasses} from "../../resources/js/System/Helpers/ModuleConstants.js";
 import {separatorNumber} from "../../resources/js/Shared/Numbers.js";
 import {formatValidationDetail} from "../../resources/js/Shared/ValidationFeedback.js";
 import {positionSelectDropdown} from "../../resources/js/System/Helpers/SelectOverlay.js";
+import * as localizedDate from "../../resources/js/Shared/LocalizedDate.js";
+import {getAppLocale} from "../../resources/js/Shared/Locale.js";
 
 const directory = "resources/js/System/Pages/Customers/customers/";
 const customer = id => ({id, name: `Ágata 李 ${id}`, document_number: "00000123"});
@@ -60,10 +62,11 @@ function presentation() {
     const RecordListStateRow = actualComponent("resources/js/System/Components/Generics/RecordListStateRow.vue", {FgListLoading, FgEmptyState, FgButton});
     const RecordListSection = actualComponent("resources/js/System/Components/Generics/RecordListSection.vue", {separatorNumber});
     const CursorPaginator = actualComponent("resources/js/System/Components/CursorPaginator.vue", {separatorNumber, FgButton});
-    const StatusBadge = actualComponent("resources/js/System/Components/Generics/StatusBadge.vue", {getStatusLabelClasses});
-    const CustomerRelatedFilters = actualComponent(directory + "CustomerRelatedFilters.vue", {FgField, FgSelect, FgButton, SearchButton});
+    const StatusBadge = actualComponent("resources/js/System/Components/Generics/StatusBadge.vue", {getStatusLabel, getStatusLabelClasses});
+    const LocalizedDateField = actualComponent("resources/js/Shared/LocalizedDateField.vue", {...localizedDate, getAppLocale});
+    const CustomerRelatedFilters = actualComponent(directory + "CustomerRelatedFilters.vue", {FgField, FgSelect, FgButton, SearchButton, LocalizedDateField});
     const CustomerRelatedTable = actualComponent(directory + "CustomerRelatedTable.vue", {ResponsiveTable, RecordListStateRow, FgButton});
-    return {FgButton, FgListLoading, FgEmptyState, RecordListSection, ListOrderSelect, CursorPaginator, StatusBadge, CustomerRelatedFilters, CustomerRelatedTable, createCustomerReadOnlyPanel, legibleFormatDate, customerSubscriptionDisplayStatus, customerSubscriptionSecondaryLabel, customerComplaintStatusLabel, customerComplaintStatusOptions};
+    return {FgButton, FgListLoading, FgEmptyState, RecordListSection, ListOrderSelect, CursorPaginator, StatusBadge, CustomerRelatedFilters, CustomerRelatedTable, createCustomerReadOnlyPanel, legibleFormatDate, customerSubscriptionDisplayStatus, customerSubscriptionSecondaryLabel, customerComplaintStatusLabel, customerComplaintStatusOptions, getStatusLabel};
 }
 
 function panel(kind, dependencies = {}) {

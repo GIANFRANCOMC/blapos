@@ -42,10 +42,10 @@
                 <template #default="field"><input :id="field.id" v-model="filters.code" class="form-control" :class="{'is-invalid': field.invalid}" type="text" inputmode="numeric" :maxlength="filterValidation.fields.code.attrs.maxlength" placeholder="Todos" :aria-invalid="field.invalid || undefined" :aria-describedby="field.describedBy"></template>
             </FgField>
             <FgField data-validation-field="date_from" label="Desde" :error="fieldErrors.date_from">
-                <template #default="field"><input :id="field.id" v-model="filters.date_from" class="form-control" :class="{'is-invalid': field.invalid}" type="date" :aria-invalid="field.invalid || undefined" :aria-describedby="field.describedBy"></template>
+                <template #default="field"><LocalizedDateField :id="field.id" v-model="filters.date_from" class="form-control" :class="{'is-invalid': field.invalid}" type="date" :aria-invalid="field.invalid || undefined" :aria-describedby="field.describedBy"/></template>
             </FgField>
             <FgField data-validation-field="date_to" label="Hasta" :error="fieldErrors.date_to">
-                <template #default="field"><input :id="field.id" v-model="filters.date_to" class="form-control" :class="{'is-invalid': field.invalid}" type="date" :min="filterValidation.fields.date_to.attrs.min || undefined" :aria-invalid="field.invalid || undefined" :aria-describedby="field.describedBy"></template>
+                <template #default="field"><LocalizedDateField :id="field.id" v-model="filters.date_to" class="form-control" :class="{'is-invalid': field.invalid}" type="date" :min="filterValidation.fields.date_to.attrs.min || undefined" :aria-invalid="field.invalid || undefined" :aria-describedby="field.describedBy"/></template>
             </FgField>
             <div class="platform-error-filters__actions">
                 <SearchButton class="platform-error-search-button" type="submit" :loading="loading" :disabled="sessionExpired || !filterValidation.ready"/>
@@ -140,6 +140,7 @@
 </template>
 
 <script>
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import api from "../api";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import SearchButton from "@/Shared/SearchButton.vue";
@@ -164,7 +165,7 @@ const sortOptions = [{code: "desc", label: "Más recientes primero"}, {code: "as
 
 export default {
     name: "HttpErrorIndex",
-    components: {FgButton, SearchButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, ResponsiveTable, HttpErrorReference, HttpErrorExport, HttpErrorStatus, HttpErrorDetail},
+    components: {LocalizedDateField, FgButton, SearchButton, FgField, FgSelect, FgListLoading, FgEmptyState, RecordListSection, CursorPaginator, ResponsiveTable, HttpErrorReference, HttpErrorExport, HttpErrorStatus, HttpErrorDetail},
     props: {
         apiBase: {type: String, required: true}, tenantErrorApi: {type: String, required: true}, tenantOptionsApi: {type: String, required: true},
         pageUrl: {type: String, required: true}, loginUrl: {type: String, default: "/login"}, initialContext: {type: Object, default: null}, profileOpen: Boolean, validation: Object

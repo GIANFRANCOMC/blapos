@@ -12,7 +12,6 @@ use App\Services\System\Organizations\Roles\{RoleConfigService, RolePermissionSe
 use App\Services\System\Organizations\{AccessScopeService};
 use Illuminate\Foundation\Testing\{RefreshDatabase};
 use Illuminate\Support\Facades\{DB, Route};
-use RuntimeException;
 use Tests\Concerns\{ProvisionsSystemDatabase};
 use Tests\{TestCase};
 
@@ -124,27 +123,6 @@ final class BranchCashRegisterTest extends TestCase {
         $this->getJson($this->path())->assertOk()->assertJsonCount(1, "data.records");
         $this->patchJson($this->path((int) $created->json("data.id")), $this->payload("No asignada"))->assertNotFound();
         $this->assertDatabaseMissing("role_cash_registers", ["role_id" => $role, "cash_register_id" => $created->json("data.id")]);
-    }
-
-    public function test_label_migration_preserves_ids_grants_local_layout_and_all_business_rows(): void {
-        DB::table("sub_sections")->where("id", 100)->update(["name" => "cash-registers", "dom_label" => "Cajas", "order" => 23]);
-        $before = [];
-        foreach(["roles", "role_sub_sections", "companies_sub_sections", "menu_groups", "user_preferences", "user_navigation_metrics", "branches", "cash_registers", "cash_sessions", "cash_movements", "misc_expenses"] as $table) $before[$table] = DB::table($table)->orderBy("id")->get()->toJson();
-        $migration = require database_path("migrations/2026_12_04_000009_move_cash_register_configuration_to_branches.php");
-        $migration->up();
-        $this->assertDatabaseHas("sub_sections", ["id" => 100, "name" => "cash-management", "dom_label" => "Gestión de cajas", "dom_route" => "cash_registers.index", "order" => 23]);
-        foreach($before as $table => $snapshot) $this->assertSame($snapshot, DB::table($table)->orderBy("id")->get()->toJson(), $table);
-        $current = DB::table("sub_sections")->where("id", 100)->first();
-        $migration->up();
-        $migration->down();
-        $this->assertEquals($current, DB::table("sub_sections")->where("id", 100)->first());
-        DB::table("sub_sections")->where("id", 100)->update(["slug" => "local-identity"]);
-        try {
-            $migration->up();
-            $this->fail("Reserved identities must be checked.");
-        }catch(RuntimeException) {
-            $this->assertDatabaseHas("sub_sections", ["id" => 100, "slug" => "local-identity"]);
-        }
     }
 
     private function role(array $grants): int {

@@ -6,8 +6,8 @@
         <form class="fg-filter-bar fg-filter-bar--compact fg-cash-history__filters" @submit.prevent="applyFilters">
             <SearchInput v-model="draft.search" title="Búsqueda" placeholder="Responsable o referencia" :id="idPrefix + '-search'" v-bind="systemFieldAttrs('cashRegisterFilters', 'filter.search')" has-text-bottom :text-bottom-info="[filterErrors.search || filterErrors._form].filter(Boolean)"/>
             <FgField label="Estado" :input-id="idPrefix + '-status'"><FgSelect v-model="draft.status" :options="statusOptions" :reduce="option => option.id" :clearable="false" :searchable="false"/></FgField>
-            <FgField label="Desde" :input-id="idPrefix + '-from'" :error="filterErrors.date_from"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.date_from" type="date" class="fg-input" :max="draft.date_to || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
-            <FgField label="Hasta" :input-id="idPrefix + '-to'" :error="filterErrors.date_to"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><input :id="id" v-model="draft.date_to" type="date" class="fg-input" :min="draft.date_from || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
+            <FgField label="Desde" :input-id="idPrefix + '-from'" :error="filterErrors.date_from"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><LocalizedDateField :id="id" v-model="draft.date_from" type="date" class="fg-input" :max="draft.date_to || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
+            <FgField label="Hasta" :input-id="idPrefix + '-to'" :error="filterErrors.date_to"><template #default="{id, describedBy, invalid}"><div class="fg-field__control" :class="{'fg-field__control--invalid': invalid}"><LocalizedDateField :id="id" v-model="draft.date_to" type="date" class="fg-input" :min="draft.date_from || undefined" :aria-invalid="invalid || undefined" :aria-describedby="describedBy"/></div></template></FgField>
             <FgField label="Método de pago" :input-id="idPrefix + '-payment'"><FgSelect v-model="draft.payment_method_id" :options="paymentOptions" :reduce="option => option.id" :clearable="false" :searchable="paymentOptions.length > 7"/></FgField>
             <div class="fg-filter-bar__actions"><SearchButton ref="searchButton" type="submit" :loading="loading"/><FgButton tone="secondary" :disabled="loading" @click="clearFilters">Limpiar filtros</FgButton></div>
         </form>
@@ -28,7 +28,7 @@
                                 <td class="text-end fg-money__value">S/ {{ separatorNumber(session.expected_amount) }}</td>
                                 <td class="text-end fg-money__value">{{ session.status === 'closed' ? 'S/ ' + separatorNumber(session.counted_amount) : '—' }}</td>
                                 <td class="text-end fg-money__value"><span v-if="session.status === 'closed'" :class="differenceClass(session.difference_amount)">S/ {{ separatorNumber(session.difference_amount) }}</span><span v-else>—</span></td>
-                                <td class="text-center"><span class="fg-badge" :class="session.status === 'open' ? 'fg-status-active' : session.status === 'canceled' ? 'fg-badge--danger' : 'fg-status-inactive'">{{ statusOptions.find(option => option.id === session.status)?.label || session.status }}</span></td>
+                                <td class="text-center"><span class="fg-badge" :class="session.status === 'open' ? 'fg-status-active' : session.status === 'canceled' ? 'fg-badge--danger' : 'fg-status-inactive'">{{ sessionStatusLabel(session.status) }}</span></td>
                             </tr></template>
                         </tbody>
                     </table>
@@ -40,6 +40,7 @@
     </section>
 </template>
 <script>
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
@@ -54,18 +55,20 @@ import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import CursorPaginator from "@System/Components/CursorPaginator.vue";
 import {emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import {createLatestRequest} from "@System/Helpers/LatestRequest.js";
+import {getStatusLabel} from "@System/Helpers/ModuleConstants.js";
 import {separatorNumber, compareNumbers} from "@/Shared/Numbers.js";
 import {emptyCashHistoryFilters, cashHistoryFilters, cashHistoryFilterErrors, fetchCashHistoryOptions, fetchCashHistory, cashHistoryError} from "./cashRegisterHistory.js";
 import {systemFieldAttrs, systemFormLimitErrors} from '@System/Helpers/SystemFormLimits.js';
+const CASH_SESSION_STATUS_OPTIONS = [{id: "open", label: "Abierta"}, {id: "closed", label: "Cerrada"}, {id: "canceled", label: "Anulada"}];
 let panelSequence = 0;
 export default {
     name: "CashRegisterHistoryPanel",
     inheritAttrs: false,
-    components: {ListOrderSelect, FgField, FgSelect, FgButton, SearchButton, FgListLoading, FgEmptyState, SearchInput, RecordListSection, RecordListStateRow, ResponsiveTable, CursorPaginator},
+    components: {LocalizedDateField, ListOrderSelect, FgField, FgSelect, FgButton, SearchButton, FgListLoading, FgEmptyState, SearchInput, RecordListSection, RecordListStateRow, ResponsiveTable, CursorPaginator},
     props: {registerId: {type: [String, Number], required: true}, baseRoute: {type: String, default: "/cash-registers"}, active: Boolean},
     data() {return {sortDirection: "desc", sortOptions: [{code: "desc", label: "Más recientes primero"}, {code: "asc", label: "Más antiguos primero"}], idPrefix: `cash-history-${++panelSequence}`, initialized: false, dirty: false, pageInterrupted: false, draft: emptyCashHistoryFilters(), applied: emptyCashHistoryFilters(), filterErrors: {}, paymentMethods: [], statuses: [], optionsReady: false, optionsLoading: false, page: emptyCursorPagination(), lastLink: null, loading: false, error: "", errorStatus: null, request: createLatestRequest(), optionsRequest: createLatestRequest()};},
     computed: {
-        statusOptions() {return [{id: "", label: "Todos los estados"}, ...(this.statuses.length ? this.statuses : [{id: "open", label: "Abierta"}, {id: "closed", label: "Cerrada"}, {id: "canceled", label: "Anulada"}])];},
+        statusOptions() {return [{id: "", label: "Todos los estados"}, ...(this.statuses.length ? this.statuses : CASH_SESSION_STATUS_OPTIONS)];},
         paymentOptions() {return [{id: null, label: "Todos los métodos"}, ...this.paymentMethods.map(method => ({id: method.id, label: method.name || method.label}))];},
         showPagination() {return !this.error && (this.page.data.length > 0 || (this.loading && Boolean(this.lastLink)));},
         hasFilters() {return Object.values(this.applied).some(value => value !== null && value !== "");}
@@ -74,6 +77,11 @@ export default {
     beforeUnmount() {this.cancelRequests();},
     methods: {
         systemFieldAttrs,
+        sessionStatusLabel(status) {
+            const provided = this.statuses.find(option => option.id === status)?.label;
+            const fallback = CASH_SESSION_STATUS_OPTIONS.find(option => option.id === status)?.label;
+            return getStatusLabel(status, provided || fallback);
+        },
         async initialize() {
             this.cancelRequests(); this.draft = emptyCashHistoryFilters(); this.applied = emptyCashHistoryFilters(); this.filterErrors = {}; this.page = emptyCursorPagination(); this.lastLink = null; this.error = ""; this.errorStatus = null;
             this.paymentMethods = []; this.statuses = []; this.optionsReady = false;

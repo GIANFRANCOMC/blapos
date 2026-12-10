@@ -451,7 +451,7 @@
                         <div class="row g-3 mt-1">
                             <div class="col-md-5">
                                 <label for="purchase-receipt-date" class="form-label">Fecha y hora de recepción</label>
-                                <input id="purchase-receipt-date" v-model="receiptForm.receivedAt" type="datetime-local" class="form-control">
+                                <LocalizedDateField id="purchase-receipt-date" v-model="receiptForm.receivedAt" type="datetime-local" class="form-control"/>
                             </div>
                             <div class="col-md-7">
                                 <InputTextArea id="purchase-receipt-observation" v-model.trim="receiptForm.observation" title="Observación"
@@ -470,6 +470,7 @@
 </template>
 
 <script>
+import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import {systemFieldAttrs, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
 import {paymentVariantOptions, syncPaymentVariant, paymentRequiresReference} from "@System/Helpers/CommercialPayments.js";
 import PaymentSelectOption from "@System/Components/Generics/PaymentSelectOption.vue";
@@ -496,7 +497,7 @@ import FgSelect from "@System/Components/Figma/FgSelect.vue";
 
 export default {
     mixins: [LatestListRequestMixin, InitialPageMixin],
-    components: {ListOrderSelect, FgPageHeader, FgResponsiveFilters, FgListLoading, FgEmptyState, ResponsiveTable, ProductIdentity, SearchInput, FgField, FgSelect, PaymentSelectOption},
+    components: {LocalizedDateField, ListOrderSelect, FgPageHeader, FgResponsiveFilters, FgListLoading, FgEmptyState, ResponsiveTable, ProductIdentity, SearchInput, FgField, FgSelect, PaymentSelectOption},
     async mounted() {
         navbarItem("menu-parent-purchases", {addClass: "open"});
         navbarItem({

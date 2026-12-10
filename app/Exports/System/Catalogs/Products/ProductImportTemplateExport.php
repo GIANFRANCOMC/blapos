@@ -5,11 +5,17 @@ declare(strict_types=1);
 namespace App\Exports\System\Catalogs\Products;
 
 use App\Helpers\System\{Numbers};
-use Maatwebsite\Excel\Concerns\{FromArray, ShouldAutoSize, WithHeadings, WithStyles};
+use Maatwebsite\Excel\Concerns\{FromArray, ShouldAutoSize, WithHeadings, WithStyles, WithTitle};
 use PhpOffice\PhpSpreadsheet\Style\{Alignment, Fill, NumberFormat};
 use PhpOffice\PhpSpreadsheet\Worksheet\{Worksheet};
 
-final class ProductImportTemplateExport implements FromArray, ShouldAutoSize, WithHeadings, WithStyles {
+final class ProductImportTemplateExport implements FromArray, ShouldAutoSize, WithHeadings, WithStyles, WithTitle {
+
+    public function title(): string {
+
+        return "Plantilla de productos";
+
+    }
 
     public function array(): array {
 

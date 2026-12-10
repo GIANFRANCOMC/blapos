@@ -15,6 +15,39 @@ export const STATUS = {
     RETIRED: "retired"
 };
 
+const STATUS_LABELS = Object.freeze({
+    [STATUS.ACTIVE]: "Activo",
+    [STATUS.INACTIVE]: "Inactivo",
+    [STATUS.PENDING]: "Pendiente",
+    [STATUS.CANCELED]: "Anulado",
+    [STATUS.SENT]: "Enviado",
+    [STATUS.FAILED]: "Fallido",
+    [STATUS.MAINTENANCE]: "En mantenimiento",
+    [STATUS.RETIRED]: "Retirado",
+    approved: "Aprobado",
+    closed: "Cerrado",
+    completed: "Completado",
+    confirmed: "Confirmado",
+    draft: "Borrador",
+    expired: "Vencido",
+    finalized: "Finalizado",
+    in_progress: "En curso",
+    open: "Abierto",
+    paid: "Pagado",
+    rejected: "Rechazado",
+    resolved: "Resuelto",
+    suspended: "Suspendido"
+});
+
+export function getStatusLabel(status, formattedStatus) {
+    const code = typeof status === "string" ? status.trim().toLowerCase() : "";
+    const label = typeof formattedStatus === "string" ? formattedStatus.trim() : "";
+    if(label && label.toLowerCase() !== code) return label;
+    if(!code) return "Sin estado";
+
+    return Object.hasOwn(STATUS_LABELS, code) ? STATUS_LABELS[code] : "Estado desconocido";
+}
+
 /**
  * Modificador visual para .fg-badge--{valor} (estándar de plataforma).
  * Valores: success | info | warning | danger | primary | secondary | neutral | dark

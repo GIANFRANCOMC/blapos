@@ -39,7 +39,7 @@ function environment(get = async () => success(), patch = async () => ({bool: tr
         Alerts: {modals: value => modals.push(value), toastrs: value => notifications.push(value), loading() {}, close() {}}, Utils: {separatorNumber: value => Number(value).toFixed(2)}, navbarItem() {},
         createRestaurantBoardSync, restaurantStationMetadata, systemFieldAttrs: () => ({}), systemFormLimitErrors: () => ({}), presentFormErrors: async () => {}
     };
-    for(const name of ["AppTabs", "CopyButton", "FgButton", "FgField", "FormModal", "ListOrderSelect", "StatusBadge", "TableActionsDropdown", "RestaurantFloorPlan", "CatalogImage", "CatalogImageGallery", "RestaurantItemOption"]) dependencies[name] = {};
+    for(const name of ["AppTabs", "CopyButton", "FgButton", "FgField", "FormModal", "ListOrderSelect", "LocalizedDateField", "StatusBadge", "TableActionsDropdown", "RestaurantFloorPlan", "CatalogImage", "CatalogImageGallery", "RestaurantItemOption"]) dependencies[name] = {};
     const component = new Function(...Object.keys(dependencies), script)(...Object.values(dependencies));
     const vm = {...component.data(), entityListRequest: createLatestRequest(), beginEntityListRequest() {return this.entityListRequest.start();}, $refs: {}, $nextTick: async callback => callback?.(), selectedBranch: {id: 1}, selectedFloor: {id: 2, name: "Salón"}};
     for(const [key, method] of Object.entries(component.methods)) vm[key] = method.bind(vm);

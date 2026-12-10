@@ -246,7 +246,7 @@ export default {
     },
     mounted: async function() {
 
-        navbarItem("menu-parent-items", {addClass: "open"});
+        navbarItem("menu-parent-inventory", {addClass: "open"});
         navbarItem(this.config.entity.page.menu.id, {});
 
         let initialized;

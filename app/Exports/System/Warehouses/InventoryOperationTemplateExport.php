@@ -8,18 +8,24 @@ use App\Models\System\Catalogs\{Item};
 use App\Helpers\System\{Numbers};
 use App\Support\System\Warehouses\{InventoryOperationTemplate};
 use Illuminate\Database\Eloquent\{Builder};
-use Maatwebsite\Excel\Concerns\{FromQuery, WithColumnFormatting, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison};
+use Maatwebsite\Excel\Concerns\{FromQuery, WithColumnFormatting, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison, WithTitle};
 use PhpOffice\PhpSpreadsheet\Cell\{Cell, DataType, DefaultValueBinder};
 use PhpOffice\PhpSpreadsheet\Style\{Alignment, Fill, NumberFormat};
 use PhpOffice\PhpSpreadsheet\Worksheet\{Worksheet};
 
-class InventoryOperationTemplateExport extends DefaultValueBinder implements FromQuery, WithColumnFormatting, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison {
+class InventoryOperationTemplateExport extends DefaultValueBinder implements FromQuery, WithColumnFormatting, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison, WithTitle {
 
     private readonly array $operation;
 
     public function __construct(private readonly int $warehouseId, string $operationCode) {
 
         $this->operation = InventoryOperationTemplate::for($operationCode);
+
+    }
+
+    public function title(): string {
+
+        return $this->operation["label"];
 
     }
 

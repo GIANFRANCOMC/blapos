@@ -195,7 +195,7 @@ El acceso global se encuentra dentro de la navbar de `resources/views/system/lay
 - Actualización inmediata del menú global después de guardar preferencias.
 - Limpieza de la navegación duplicada y oculta del sidebar.
 - Campo `sub_sections.description` incorporado al maestro y al modelo.
-- Descripciones iniciales para todos los módulos registrados por la migración base.
+- Descripciones iniciales para todos los módulos registrados por el seeder de navegación.
 - Grilla compacta 2/1 y búsqueda sobre descripciones.
 - Tooltips de favoritos sincronizados después de cada cambio.
 - Estrellas amarillas en Favoritos sin cambios a negro durante hover; la navbar usa un icono azul más discreto.
@@ -230,4 +230,4 @@ La tabla `sub_sections` contiene la información funcional de cada acceso:
 - `dom_id`: identificador usado para marcar navegación activa.
 - `dom_icon`: icono opcional del acceso.
 
-Las descripciones se crean en `2024_01_11_223124_create_init_masters_table.php`. Como el proyecto está en una etapa que permite reiniciar migraciones, el cambio se incorporó directamente a la migración base. En una base de datos persistente futura deberá utilizarse una migración incremental.
+Las descripciones se definen en [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php). La [migración única](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) crea las columnas de navegación al instalar la base tenant.

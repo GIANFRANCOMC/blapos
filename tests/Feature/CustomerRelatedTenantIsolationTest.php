@@ -53,10 +53,8 @@ final class CustomerRelatedTenantIsolationTest extends TestCase {
         }
     }
 
-    public function test_backfill_and_read_only_sections_preserve_exact_document_links_and_real_tenant_context(): void {
+    public function test_read_only_sections_and_new_complaints_keep_exact_documents_and_tenant_context(): void {
         $this->fixture->connect("a");
-        $migration = require database_path("migrations/2026_12_03_000003_link_customer_complaints.php");
-        $migration->down();
         $type = (int) DB::table("identity_document_types")->where("code", "dni")->value("id");
         $branch = (int) DB::table("branches")->value("id");
         DB::statement("ALTER TABLE customers ADD INDEX related_test_document_type_idx (identity_document_type_id)");
@@ -65,15 +63,12 @@ final class CustomerRelatedTenantIsolationTest extends TestCase {
         $generic = DB::table("customers")->where("name", "Cliente varios")->sole();
         $ids = [];
         foreach(["ambiguous" => [$type, "08819999"], "leading_zero_mismatch" => [$type, "1234"], "unicode_exact" => [$type, "Ñ東京001"], "unicode_fold_mismatch" => [$type, "N東京001"], "empty" => [$type, ""], "generic" => [$generic->identity_document_type_id, $generic->document_number]] as $case => [$documentType, $document]) {
-            $ids[$case] = DB::table("book_complaints")->insertGetId(["branch_id" => $branch, "identity_document_type_id" => $documentType, "document_number" => $document, "name" => "Same name must not link", "email" => "same@example.test", "type" => "claim", "description" => "Immutable ".$case, "tracking_code" => "LEGACY-".$case, "status" => "pending"]);
+            $ids[$case] = BookComplaint::create(["branch_id" => $branch, "identity_document_type_id" => $documentType, "document_number" => $document, "name" => "Same name must not link", "email" => "same@example.test", "type" => "claim", "description" => "Immutable ".$case, "tracking_code" => "EXACT-".$case, "status" => "pending"])->id;
         }
-        $snapshots = DB::table("book_complaints")->orderBy("id")->get()->map(static fn($row) => (array) $row)->all();
-        $migration->up();
         foreach($ids as $case => $id) {
             $linked = DB::table("book_complaints")->where("id", $id)->value("customer_id");
             $case === "unicode_exact" ? $this->assertNotNull($linked) : $this->assertNull($linked, $case);
         }
-        foreach(DB::table("book_complaints")->orderBy("id")->get() as $i => $row) $this->assertSame($snapshots[$i], array_diff_key((array) $row, ["customer_id" => true]));
         $this->assertNull(CustomerComplaintLink::resolve($type, "08819999"));
         $this->assertNull(CustomerComplaintLink::resolve((int) $generic->identity_document_type_id, $generic->document_number));
         $this->assertSame($this->customers["a"], CustomerComplaintLink::resolve($type, "08812001"));

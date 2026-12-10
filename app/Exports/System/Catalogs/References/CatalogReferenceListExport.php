@@ -8,12 +8,12 @@ use App\Services\System\Catalogs\Brands\{BrandService};
 use App\Services\System\Catalogs\Categories\{CategoryService};
 use Illuminate\Database\Eloquent\{Builder};
 use InvalidArgumentException;
-use Maatwebsite\Excel\Concerns\{FromQuery, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles};
+use Maatwebsite\Excel\Concerns\{FromQuery, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithTitle};
 use PhpOffice\PhpSpreadsheet\Cell\{Cell, DataType, DefaultValueBinder};
 use PhpOffice\PhpSpreadsheet\Style\{Alignment, Fill};
 use PhpOffice\PhpSpreadsheet\Worksheet\{Worksheet};
 
-final class CatalogReferenceListExport extends DefaultValueBinder implements FromQuery, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles {
+final class CatalogReferenceListExport extends DefaultValueBinder implements FromQuery, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithTitle {
 
     public function __construct(
         private readonly string $type,
@@ -25,6 +25,12 @@ final class CatalogReferenceListExport extends DefaultValueBinder implements Fro
             throw new InvalidArgumentException("Tipo de catálogo no válido.");
 
         }
+
+    }
+
+    public function title(): string {
+
+        return $this->type === "brands" ? "Marcas" : "Categorías";
 
     }
 

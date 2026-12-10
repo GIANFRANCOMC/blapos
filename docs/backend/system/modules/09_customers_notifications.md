@@ -14,7 +14,7 @@ El alcance es **System → Operaciones y clientes → Gestión de clientes → C
 - `CustomerNotificationService` usa el mismo codificador de cursor que las demás secciones relacionadas de Clientes. El contexto sigue identificando el recurso `customer_notifications` y conserva la compatibilidad con enlaces vigentes.
 - Modelo y tabla conservados: `SubscriptionEmail`, `subscription_emails`.
 - Generación y envío conservados: `LogSubscriptionEmail`, `TrackingSubscriptionService`, `NotificationService`, `SendPendingSubscriptionEmails`.
-- Migraciones normales: `2026_12_03_000001_customer_notification_indexes.php`, `2026_12_03_000002_merge_customer_notifications_navigation.php`.
+- Índices en la [migración única](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) y menú inicial en [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php).
 - Interfaz: pestaña Notificaciones del detalle de Clientes, con contenido de correo solicitado bajo demanda.
 
 ## Pertenencia y permisos
@@ -29,7 +29,7 @@ Ver ficha se ofrece con `view || history || notifications` y elige la primera pe
 
 En la ficha simplificada, la navegación es vertical y el panel incrustado de Notificaciones no añade un botón Actualizar. Conserva carga bajo demanda, filtros, cursor de diez filas, recuperación de errores y detalle de correo separado, con los mismos permisos y alcance tenant. Historial tampoco muestra resumen del periodo dentro de Clientes; su endpoint de resumen sigue disponible para Ventas y otros consumidores autorizados. Son ajustes de presentación, sin cambios en las rutas de notificaciones ni en el procesamiento del envío.
 
-La migración de navegación retira el ID 44 y traslada sus asignaciones activas al ID 40: `view` se convierte en `notifications` y `operate` en `retryNotification`. Antes congela los permisos históricos `NULL`/`[]` de Clientes en sus siete acciones anteriores, sin conceder las nuevas capacidades. Si habilitar Clientes para las antiguas notificaciones reactivaría permisos CRUD ocultos por un módulo inactivo, esas asignaciones permanecen desactivadas. Se fusionan preferencias, favoritos y métricas sin cambiar los datos de correo. Libro de reclamaciones conserva ID 45, rutas y permisos y pasa al grupo Gestión de clientes (11); el grupo anterior sólo se inactiva si queda vacío. El seeder inicial usa el mismo catálogo final, sin crear de nuevo el ID 44.
+El [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php) registra Notificaciones dentro de Clientes (40) y reserva el ID 44 del antiguo módulo. Libro de reclamaciones conserva el ID 45 y pertenece a Gestión de clientes (11). Los permisos `notifications` y `retryNotification` se conceden por separado en Clientes.
 
 ## API de consulta
 
@@ -49,7 +49,7 @@ Cada fila contiene únicamente `id`, `to`, `subject`, `type`, `status`, `attempt
 
 El listado ordena por ID descendente de forma predeterminada y acepta `sort_direction=asc` para invertir el orden de registro. La consulta lee hasta once filas para devolver diez y prescinde de `COUNT`, `OFFSET` y lecturas de la colección completa. El cursor cifrado vence en una hora y vincula tenant, cliente, actor, versión de sesión, filtros, orden, sucursales y tamaño. Cambiar ese contexto, alterar o vencer el cursor responde 422. Anterior y siguiente conservan el orden y los filtros. Un reintento cambia el estado y puede retirar la fila de un filtro de fallidos.
 
-La migración de índices agrega `(model_type, model_id, id)` y `(model_type, model_id, status, id)` a `subscription_emails`. Se aplican por las migraciones normales de cada conexión tenant, sin DDL en solicitudes, comandos de activación ni comprobaciones de existencia.
+La [migración única](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) crea `(model_type, model_id, id)` y `(model_type, model_id, status, id)` en `subscription_emails` al instalar cada base tenant.
 
 ## Reintento y disponibilidad del envío
 

@@ -227,7 +227,7 @@ Si un almacén activo no tiene valores explícitos, se crea con cantidad y míni
 - Cuando se crea o modifica una marca, la dependencia `BRANDS` elimina la caché de Marcas y Productos para actualizar el selector sin esperar el TTL.
 - `ProductRequest` extiende `CompanyFormRequest`, normaliza cadenas y usa `ExistsInTenant` para sus relaciones directas; el almacén se valida además por alcance de sucursal.
 - `items.barcode` tiene unicidad tenant-wide en backend y base de datos cuando el valor no es nulo.
-- La tabla `items`, su relación opcional con `brands` y el menú de Marcas se definen directamente en las migraciones iniciales. Mientras el proyecto permita reiniciar el esquema, no se crean migraciones incrementales para modificar estas tablas existentes.
+- La [migración única](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) crea `items` y su relación opcional con `brands`. El [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php) registra los accesos de Productos y Marcas.
 - `UniqueInTenant` cuenta con pruebas para duplicados, exclusión durante edición y filtros adicionales como `type`.
 
 - Código de barras generado, editable y validado con formato EAN-13.
@@ -394,7 +394,7 @@ El editor, el listado y la ficha utilizan `items.image_urls`. En alta o edición
 
 Las pruebas de Productos cubren la ficha de solo lectura, el retorno del foco, el orden por ubicación y los datos que entrega el listado, incluidos el inventario y la marca de platillo. La prueba de permisos comprueba el permiso de consulta y que los enlaces correspondan al tenant autenticado.
 
-El 5 de diciembre de 2026 se corrigió un 500 al editar una galería en la demo local. La base del tenant todavía no tenía `items.image_urls`. Se aplicó la migración puntual y se confirmó que el catálogo conservó sus 20 100 ítems. Productos, Servicios, Planes de membresía y Recetas y platillos requieren esa migración antes de habilitar la versión que escribe galerías. [Orden de actualización](../../despliegue/INSTALACION.md#actualización-posterior)
+El 5 de diciembre de 2026 se corrigió un 500 al editar una galería en la demo local. La base del tenant todavía no tenía `items.image_urls`. Se aplicó la migración puntual y se confirmó que el catálogo conservó sus 20 100 ítems. La [migración única](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) instala ahora `items.image_urls` desde cero para los cuatro módulos.
 
 
 ## Filtro de estado · 2026-12-07

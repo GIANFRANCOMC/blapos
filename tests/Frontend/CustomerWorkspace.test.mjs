@@ -6,7 +6,7 @@ import {parse as parseJs} from "@babel/parser";
 import {compile} from "@vue/compiler-dom";
 import * as Vue from "vue";
 import {renderToString} from "@vue/server-renderer";
-import {getStatusLabelClasses} from "../../resources/js/System/Helpers/ModuleConstants.js";
+import {getStatusLabel, getStatusLabelClasses} from "../../resources/js/System/Helpers/ModuleConstants.js";
 import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
 import {customerHistoryIdentity} from "../../resources/js/System/Pages/Customers/customers/customerHistory.js";
 import {fetchCustomerDetail, customerQueryError} from "../../resources/js/System/Pages/Customers/customers/customerDirectory.js";
@@ -378,7 +378,7 @@ test("la tabla real muestra un solo acceso a la ficha y reserva el menú para ed
     const ActionsButton = actualComponent(base + "ActionsButton.vue", {createTooltip() {}});
     const ActionsDropdown = actualComponent(base + "ActionsDropdown.vue", {ActionsButton});
     const TableActionsDropdown = actualComponent(base + "TableActionsDropdown.vue", {ActionsDropdown});
-    const StatusBadge = actualComponent(base + "StatusBadge.vue", {getStatusLabelClasses});
+    const StatusBadge = actualComponent(base + "StatusBadge.vue", {getStatusLabel, getStatusLabelClasses});
     const FgListLoading = actualComponent("resources/js/System/Components/Figma/FgListLoading.vue", {loadingIcon: "/loading.svg"});
     const FgEmptyIllustration = actualComponent("resources/js/System/Components/Figma/FgEmptyIllustration.vue", {});
     const FgEmptyState = actualComponent("resources/js/System/Components/Figma/FgEmptyState.vue", {FgEmptyIllustration});

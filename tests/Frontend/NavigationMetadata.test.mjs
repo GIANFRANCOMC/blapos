@@ -4,7 +4,7 @@ import test from "node:test";
 
 test("descripciones de mundos e iconos de grupos provienen del catálogo de navegación", () => {
 
-    const migration = readFileSync(new URL("../../database/migrations/2024_01_11_223124_create_init_masters_table.php", import.meta.url), "utf8");
+    const migration = readFileSync(new URL("../../database/migrations/2026_12_10_000000_create_blapos_schema.php", import.meta.url), "utf8");
     const seeder = readFileSync(new URL("../../database/seeders/SystemNavigationSeeder.php", import.meta.url), "utf8");
     const service = readFileSync(new URL("../../app/Services/System/Organizations/Companies/CompanySectionService.php", import.meta.url), "utf8");
     const layout = readFileSync(new URL("../../resources/views/system/layouts/app.blade.php", import.meta.url), "utf8");
@@ -13,12 +13,13 @@ test("descripciones de mundos e iconos de grupos provienen del catálogo de nave
     assert.match(migration, /Schema::create\("menu_groups"[\s\S]*?\$table->string\("dom_icon", 255\)->default\(""\)/);
     const worlds = seeder.match(/"sections" => \[([\s\S]*?)\n            \],/)?.[1]?.split("\n").filter(line => line.includes('"menu_category_id" =>')) ?? [];
     const groups = seeder.match(/"groups" => \[([\s\S]*?)\n            \],/)?.[1]?.split("\n").filter(line => line.includes('"section_id" =>')) ?? [];
-    assert.equal(worlds.length, 9);
+    assert.equal(worlds.length, 8);
     assert.ok(worlds.every(line => !line.includes('"slug" => "sc_cash"') && !line.includes('"dom_id" => "menu-parent-cash"')));
     assert.ok(worlds.some(line => line.includes('"dom_label" => "Operaciones y clientes"')));
     assert.ok(worlds.some(line => line.includes('"dom_label" => "Equipo y activos"')));
     assert.ok(worlds.some(line => line.includes('"dom_label" => "Analítica"')));
-    assert.ok(worlds.some(line => line.includes('"dom_label" => "Inventario"')));
+    assert.ok(worlds.some(line => line.includes('"dom_id" => "menu-parent-inventory"') && line.includes('"dom_label" => "Inventario y catálogo"')));
+    assert.ok(worlds.every(line => !line.includes('"dom_id" => "menu-parent-items"')));
     assert.ok(worlds.every(line => /"description" => "[^"]+"/.test(line)));
     assert.ok(groups.length > 0);
     assert.ok(groups.every(line => /"dom_icon" => "fa-(?:solid|regular) fa-[a-z-]+"/.test(line)));

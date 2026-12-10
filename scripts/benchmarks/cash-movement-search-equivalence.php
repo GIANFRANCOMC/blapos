@@ -513,7 +513,7 @@ $sourcePaths = [
     "app/Models/System/Finance/CashSession.php", "app/Models/System/Finance/CashSessionPayment.php", "app/Models/System/Finance/CashMovement.php", "app/Models/System/Finance/MiscExpense.php",
     "app/Models/System/Finance/CashRegister.php", "app/Models/System/Finance/PaymentMethod.php", "app/Models/System/Finance/MiscExpenseCategory.php",
     "app/Models/System/Organizations/User.php", "app/Models/System/Organizations/Branch.php", "app/Models/System/General/Currency.php",
-    "database/migrations/2024_02_11_223124_create_init_companies_table.php", "database/migrations/2026_07_14_000001_create_expenses_industries_and_quotations_tables.php",
+    "database/migrations/2026_12_10_000000_create_blapos_schema.php",
 ];
 $sourceHashes = static function() use ($root, $sourcePaths): array {
 

@@ -72,14 +72,14 @@ final class CustomerTransferTenantFixture {
             }
 
             $this->configure();
-            $this->migrate('landlord', ['database/migrations/landlord/2026_06_25_000001_create_tenant_registry_tables.php']);
+            $this->migrate('landlord');
 
             foreach(['a' => 'alpha', 'b' => 'beta'] as $source => $slug) {
 
                 $tenant = TenantDatabase::query()->create(['public_id' => (string) Str::uuid(), 'slug' => $slug, 'database_name' => $this->databases[$source], 'status' => 'active']);
                 DB::connection('landlord')->table('tenant_domains')->insert(['tenant_database_id' => $tenant->id, 'domain' => $slug.'.'.$this->baseDomain, 'type' => 'subdomain', 'is_primary' => true, 'status' => 'active']);
                 $this->tenants[$source] = ['id' => $tenant->id, 'public_id' => $tenant->public_id, 'slug' => $slug];
-                $this->migrate('customer_transfer_'.$source, ['database/migrations']);
+                $this->migrate('customer_transfer_'.$source);
                 $this->connect($source);
                 $this->provisionSystemDatabase();
                 $this->tenants[$source]['admin_id'] = (int) User::query()->where('email', 'admin@example.test')->value('id');
@@ -189,9 +189,14 @@ final class CustomerTransferTenantFixture {
 
     }
 
-    private function migrate(string $connection, array $paths): void {
+    private function migrate(string $connection): void {
 
-        if(Artisan::call('migrate', ['--database' => $connection, '--path' => $paths, '--force' => true, '--no-interaction' => true]) !== 0) throw new RuntimeException('Could not migrate a private customer transfer database.');
+        if(Artisan::call('migrate', [
+            '--database' => $connection,
+            '--path' => 'database/migrations/2026_12_10_000000_create_blapos_schema.php',
+            '--force' => true,
+            '--no-interaction' => true,
+        ]) !== 0) throw new RuntimeException('Could not migrate a private customer transfer database.');
 
     }
 

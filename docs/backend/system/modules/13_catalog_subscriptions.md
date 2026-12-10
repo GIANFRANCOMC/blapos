@@ -2,7 +2,7 @@
 
 ## Qué hace
 
-Planes de membresía se encuentra en **Catálogo comercial → Oferta comercial**. Las vigencias asignadas a personas se consultan en **Operaciones y clientes → Gestión de clientes → Membresías de clientes**.
+Planes de membresía se encuentra en **Inventario y catálogo → Oferta comercial**. Las vigencias asignadas a personas se consultan en **Operaciones y clientes → Gestión de clientes → Membresías de clientes**.
 
 Administra ítems `subscription` que, al venderse, generan una membresía real para cliente y sucursal.
 

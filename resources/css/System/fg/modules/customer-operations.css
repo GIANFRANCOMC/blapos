@@ -572,8 +572,18 @@
         align-items: stretch;
         flex-direction: column;
     }
+    .fg-master-data,
+    .fg-master-data__workspace,
     .fg-master-data__grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .fg-master-data > .fg-tabs .fg-tabs__list {
+        overflow-x: auto;
+    }
+    .fg-master-data > .fg-tabs .fg-tabs__item {
+        flex: 0 0 auto;
+        width: auto;
+        white-space: nowrap;
     }
     .fg-master-data__header,
   .fg-master-data__records-head,

@@ -231,12 +231,13 @@ $stats = static function(array $values): array {
 
 };
 
+$schemaPath = "database/migrations/2026_12_10_000000_create_blapos_schema.php";
 $sourcePaths = [
     "app/Services/Security/HttpErrors/HttpErrorDestination.php", "app/Services/Security/HttpErrors/HttpErrorSpool.php",
     "app/Services/Security/HttpErrors/HttpErrorPersistenceService.php", "app/Services/Security/HttpErrors/HttpErrorDatabaseWriter.php",
     "app/Services/Security/ErrorReferenceService.php", "app/Exceptions/ErrorReference.php", "app/Listeners/PersistHttpError.php",
     "app/Http/Middleware/CorrelateHttpErrors.php", "app/Http/Middleware/ResolveTenant.php", "app/Console/Kernel.php", "config/error-persistence.php",
-    "database/migrations/2026_12_01_000001_create_http_exceptions_table.php", "database/migrations/landlord/2026_12_01_000001_create_http_exceptions_table.php",
+    $schemaPath,
     "app/Services/Security/HttpErrors/HttpErrorConnectionFactory.php",
 ];
 
@@ -249,7 +250,7 @@ if(isset($options["platform-exports"])) $sourcePaths = array_values(array_unique
     "app/Services/Platform/HttpErrors/HttpErrorQueryService.php", "app/Services/Platform/HttpErrors/HttpErrorCsvFile.php",
     "app/Services/Platform/HttpErrors/HttpErrorCsvDownloadResponse.php",
     "app/Services/Platform/HttpErrors/HttpErrorExportService.php", "app/Models/System/Tenancy/HttpErrorExport.php",
-    "config/http-error-exports.php", "database/migrations/landlord/2026_12_01_000002_create_http_error_exports_table.php",
+    "config/http-error-exports.php",
     "scripts/benchmarks/http-error-platform-exports.php",
 ]));
 
@@ -446,8 +447,8 @@ try {
     DB::purge("landlord");
     DB::purge("tenant");
     DB::purge("http_error_benchmark_tenant");
-    $assert(Artisan::call("migrate", ["--database" => "landlord", "--path" => "database/migrations/landlord", "--force" => true, "--no-interaction" => true]) === 0, "normal_landlord_migrations_failed");
-    $assert(Artisan::call("migrate", ["--database" => "http_error_benchmark_tenant", "--path" => "database/migrations/2026_12_01_000001_create_http_exceptions_table.php", "--force" => true, "--no-interaction" => true]) === 0, "normal_tenant_migration_failed");
+    $assert(Artisan::call("migrate", ["--database" => "landlord", "--path" => $schemaPath, "--force" => true, "--no-interaction" => true]) === 0, "normal_landlord_migrations_failed");
+    $assert(Artisan::call("migrate", ["--database" => "http_error_benchmark_tenant", "--path" => $schemaPath, "--force" => true, "--no-interaction" => true]) === 0, "normal_tenant_migration_failed");
 
     foreach(["central" => $pdo, "tenant" => $tenantPdo] as $role => $schemaConnection) {
 
@@ -512,7 +513,7 @@ try {
     $drainTotals = ["delivered" => 0, "failed" => 0, "invalid" => 0, "io_failed" => 0];
     $centralPdo = $pdo;
     $pdo = $tenantPdo;
-    $report["environment"] += ["mysql_version" => $pdo->query("SELECT VERSION()")->fetchColumn(), "table" => "http_exceptions", "fresh_normal_migrations" => ["central" => "database/migrations/landlord", "tenant" => "database/migrations/2026_12_01_000001_create_http_exceptions_table.php"], "php_mysql_driver" => $pdo->getAttribute(PDO::ATTR_CLIENT_VERSION)];
+    $report["environment"] += ["mysql_version" => $pdo->query("SELECT VERSION()")->fetchColumn(), "table" => "http_exceptions", "fresh_normal_migrations" => ["central" => $schemaPath, "tenant" => $schemaPath], "php_mysql_driver" => $pdo->getAttribute(PDO::ATTR_CLIENT_VERSION)];
     $report["environment"]["mysql_durability_and_cache"] = $pdo->query("SELECT @@innodb_flush_log_at_trx_commit AS innodb_flush_log_at_trx_commit,@@sync_binlog AS sync_binlog,@@log_bin AS log_bin,@@innodb_buffer_pool_size AS innodb_buffer_pool_size")->fetch(PDO::FETCH_ASSOC);
     $report["configuration"] = array_intersect_key(config("error-persistence"), array_flip(["shards", "segments_per_shard", "segment_bytes", "record_bytes", "batch_size", "drain_seconds", "connect_timeout_seconds", "read_timeout_seconds", "cooldown_seconds", "retention_days", "retention_batch_size", "retention_batches_per_destination"]));
     $lookupTargets = [];

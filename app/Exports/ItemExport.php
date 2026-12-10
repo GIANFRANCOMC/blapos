@@ -3,15 +3,21 @@
 namespace App\Exports;
 
 use App\Helpers\System\{Numbers};
-use Maatwebsite\Excel\Concerns\{FromCollection, WithColumnFormatting, WithColumnWidths, WithHeadings};
+use Maatwebsite\Excel\Concerns\{FromCollection, WithColumnFormatting, WithColumnWidths, WithHeadings, WithTitle};
 
-class ItemExport implements FromCollection, WithColumnFormatting, WithColumnWidths, WithHeadings {
+class ItemExport implements FromCollection, WithColumnFormatting, WithColumnWidths, WithHeadings, WithTitle {
 
     protected $data;
 
     public function __construct($data) {
 
         $this->data = $data;
+
+    }
+
+    public function title(): string {
+
+        return "Catálogo comercial";
 
     }
 

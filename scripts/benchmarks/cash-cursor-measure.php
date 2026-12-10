@@ -41,8 +41,7 @@ final class CashCursorScaleMeasurement {
         "app/Models/System/Organizations/User.php",
         "app/Models/System/Organizations/Branch.php",
         "app/Models/System/General/Currency.php",
-        "database/migrations/2024_02_11_223124_create_init_companies_table.php",
-        "database/migrations/2026_07_14_000001_create_expenses_industries_and_quotations_tables.php",
+        "database/migrations/2026_12_10_000000_create_blapos_schema.php",
     ];
 
     private array $manifest;
@@ -100,7 +99,7 @@ final class CashCursorScaleMeasurement {
                 "coverage" => "API date/ID cursor pages are sampled. A separate raw SQL primary-key-descending sweep visits every seeded row and verifies contiguous IDs, nonincreasing seeded dates, count, sum and SHA-256. This does not claim a complete API or date/ID-index walk.",
                 "text_search" => "Unbounded text scenarios use common terms; selective terms are sampled with a date filter. Rare unbounded contains searches are not sampled in this workload; see the separate textSearch run for its completed samples and percentiles.",
                 "indexes" => "Migrations define the schema. SHOW INDEX records actual indexes and cardinality as evidence; this measurement does not inspect compatibility, reconcile coverage or apply DDL.",
-                "source_integrity" => "SHA-256 fingerprints are captured before and after measurement, including list services, search, cursor DTO, projection, related models, access logic and both schema migrations. A changed fingerprint rejects the run; hashes are independently revalidatable from the listed repository paths.",
+                "source_integrity" => "SHA-256 fingerprints are captured before and after measurement, including list services, search, cursor DTO, projection, related models, access logic and the schema migration. A changed fingerprint rejects the run; hashes are independently revalidatable from the listed repository paths.",
             ],
             "coverage_limits" => [
                 "rare_unbounded_text_search" => [

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Exports\System\Catalogs\References;
 
 use InvalidArgumentException;
-use Maatwebsite\Excel\Concerns\{FromArray, ShouldAutoSize, WithHeadings, WithStyles};
+use Maatwebsite\Excel\Concerns\{FromArray, ShouldAutoSize, WithHeadings, WithStyles, WithTitle};
 use PhpOffice\PhpSpreadsheet\Style\{Alignment, Fill, NumberFormat};
 use PhpOffice\PhpSpreadsheet\Worksheet\{Worksheet};
 
-final class CatalogReferenceTemplateExport implements FromArray, ShouldAutoSize, WithHeadings, WithStyles {
+final class CatalogReferenceTemplateExport implements FromArray, ShouldAutoSize, WithHeadings, WithStyles, WithTitle {
 
     public function __construct(private readonly string $type) {
 
@@ -18,6 +18,12 @@ final class CatalogReferenceTemplateExport implements FromArray, ShouldAutoSize,
             throw new InvalidArgumentException("Tipo de catálogo no válido.");
 
         }
+
+    }
+
+    public function title(): string {
+
+        return $this->type === "brands" ? "Plantilla de marcas" : "Plantilla de categorías";
 
     }
 

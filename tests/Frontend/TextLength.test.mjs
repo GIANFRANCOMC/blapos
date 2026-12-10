@@ -32,7 +32,7 @@ function component(file, dependencies = {}) {
 }
 
 const FgField = component("Figma/FgField.vue");
-const InputBase = component("InputBase.vue", {FgField});
+const InputBase = component("InputBase.vue", {FgField, LocalizedDateField: {}});
 const InputText = component("InputText.vue", {InputBase});
 const InputTextArea = component("InputTextArea.vue", {FgField});
 

@@ -77,7 +77,7 @@ final class StreamingXlsxWriterTest extends TestCase {
         $book = IOFactory::load($this->directory.'/customers.xlsx');
         try {
 
-            self::assertSame(3, $book->getSheetCount());
+            self::assertSame(['Clientes 1', 'Clientes 2', 'Clientes 3'], $book->getSheetNames());
             foreach([0 => array_slice($rows, 0, 2), 1 => array_slice($rows, 2, 2), 2 => array_slice($rows, 4)] as $index => $batch) {
 
                 self::assertSame([['Código', 'Nombre'], ...$batch], $book->getSheet($index)->toArray(null, false, false, false));

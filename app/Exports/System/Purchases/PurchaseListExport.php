@@ -6,16 +6,22 @@ namespace App\Exports\System\Purchases;
 
 use App\Helpers\System\{Numbers};
 use App\Services\System\Purchases\{PurchaseService};
-use Maatwebsite\Excel\Concerns\{FromQuery, ShouldAutoSize, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison};
+use Maatwebsite\Excel\Concerns\{FromQuery, ShouldAutoSize, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison, WithTitle};
 use PhpOffice\PhpSpreadsheet\Style\{Alignment, Fill};
 use PhpOffice\PhpSpreadsheet\Worksheet\{Worksheet};
 
-final class PurchaseListExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison {
+final class PurchaseListExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping, WithStyles, WithStrictNullComparison, WithTitle {
 
     public function __construct(
         private readonly array $filters = [],
         private readonly ?int $userId = null
     ) {
+    }
+
+    public function title(): string {
+
+        return "Compras";
+
     }
 
     public function query() {

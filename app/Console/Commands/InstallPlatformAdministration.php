@@ -25,7 +25,7 @@ final class InstallPlatformAdministration extends Command {
 
         $migrationResult = Artisan::call("migrate", [
             "--database" => (string) config("tenancy.landlord_connection", "landlord"),
-            "--path" => "database/migrations/landlord",
+            "--path" => "database/migrations",
             "--force" => true,
         ]);
 

@@ -122,7 +122,7 @@ php artisan platform:install
 Este único comando:
 
 1. crea `LANDLORD_DB_DATABASE` cuando no existe;
-2. ejecuta las migraciones de `database/migrations/landlord`;
+2. aplica la migración inicial en la conexión landlord;
 3. ejecuta `LandlordPlatformSeeder`;
 4. crea o conserva el administrador central configurado.
 
@@ -131,10 +131,12 @@ El usuario MySQL necesita permiso `CREATE DATABASE` únicamente para crear una b
 Este comando alternativo solo migra las tablas y exige que la base ya exista:
 
 ```bash
-php artisan migrate --database=landlord --path=database/migrations/landlord
+php artisan migrate --database=landlord --path=database/migrations
 ```
 
 Por tanto, usar `platform:install` en instalaciones nuevas y `migrate` únicamente para mantenimiento explícito del esquema.
+
+La [migración inicial de Blapos](../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) contiene el esquema central y el esquema de System y Guest. Laravel aplica solo el esquema de la conexión seleccionada y registra la migración en esa base. Para pasar del historial anterior al esquema consolidado en desarrollo, regenerar las bases locales que se quieran reinstalar y ejecutar el flujo de instalación desde cero.
 
 Para crear o rotar otro administrador sin mostrar la contraseña en el historial:
 
@@ -237,7 +239,7 @@ composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 npm ci
 npm run build
 php artisan optimize:clear
-php artisan migrate --database=landlord --path=database/migrations/landlord --force
+php artisan migrate --database=landlord --path=database/migrations --force
 ```
 
 Antes de reabrir la aplicación, migrar cada base tenant de forma explícita. El proyecto no tiene un comando global `tenant:migrate-all`.
@@ -267,9 +269,9 @@ php artisan optimize
 php artisan up
 ```
 
-Para diagnosticar un error 500 al guardar en el catálogo justo después de actualizar, busca el `tenant_id` del registro de error en `tenant_databases.public_id` de landlord y comprueba el historial de migraciones en la base indicada por `database_name`. Los editores de Productos, Servicios, Planes de membresía y Recetas y platillos comparten `items.image_urls`, incorporada por `2026_12_05_000001_add_image_urls_to_catalog_items`.
+Para diagnosticar un error 500 al guardar en el catálogo, busca el `tenant_id` del registro de error en `tenant_databases.public_id` de landlord y comprueba el historial de migraciones en la base indicada por `database_name`. La migración inicial crea `items.image_urls`, que comparten los editores de Productos, Servicios, Planes de membresía y Recetas y platillos.
 
-Categorías y Marcas usan `categories.image_urls` y `brands.image_urls`, incorporadas por `2026_12_07_000001_add_image_urls_to_catalog_references` en cada base tenant.
+Categorías y Marcas usan `categories.image_urls` y `brands.image_urls`, creadas en cada base tenant por la misma migración.
 
 ## 7. Comandos del proyecto
 

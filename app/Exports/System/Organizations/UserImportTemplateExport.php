@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace App\Exports\System\Organizations;
 
-use Maatwebsite\Excel\Concerns\{FromArray, ShouldAutoSize, WithHeadings, WithStyles};
+use Maatwebsite\Excel\Concerns\{FromArray, ShouldAutoSize, WithHeadings, WithStyles, WithTitle};
 use PhpOffice\PhpSpreadsheet\Style\{Alignment, Fill, NumberFormat};
 use PhpOffice\PhpSpreadsheet\Worksheet\{Worksheet};
 
-final class UserImportTemplateExport implements FromArray, ShouldAutoSize, WithHeadings, WithStyles {
+final class UserImportTemplateExport implements FromArray, ShouldAutoSize, WithHeadings, WithStyles, WithTitle {
+
+    public function title(): string {
+
+        return "Plantilla de colaboradores";
+
+    }
 
     public function array(): array {
 

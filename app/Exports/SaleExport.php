@@ -3,15 +3,21 @@
 namespace App\Exports;
 
 use App\Helpers\System\{Numbers};
-use Maatwebsite\Excel\Concerns\{FromCollection, WithColumnFormatting, WithColumnWidths, WithHeadings, WithStrictNullComparison};
+use Maatwebsite\Excel\Concerns\{FromCollection, WithColumnFormatting, WithColumnWidths, WithHeadings, WithStrictNullComparison, WithTitle};
 
-class SaleExport implements FromCollection, WithColumnFormatting, WithColumnWidths, WithHeadings, WithStrictNullComparison {
+class SaleExport implements FromCollection, WithColumnFormatting, WithColumnWidths, WithHeadings, WithStrictNullComparison, WithTitle {
 
     protected $data;
 
     public function __construct($data) {
 
         $this->data = $data;
+
+    }
+
+    public function title(): string {
+
+        return "Ventas";
 
     }
 

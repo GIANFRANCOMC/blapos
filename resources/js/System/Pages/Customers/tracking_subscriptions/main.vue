@@ -209,6 +209,7 @@
 </template>
 
 <script>
+import { mountLocalizedDateFields } from "@/Shared/mountLocalizedDateField.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import ClearFiltersButton from "@System/Components/Generics/ClearFiltersButton.vue";
@@ -409,6 +410,7 @@ export default {
 
             const self = this;
             const contract = "trackingSubscriptionManual";
+            let dates;
 
             Swal.fire({
                 allowEscapeKey: false,
@@ -431,11 +433,11 @@ export default {
                                </div>
                                <div class="col-12 col-md-6">
                                    <label class="form-label" for="manualStartDate">Fecha inicial</label>
-                                   <input type="datetime-local" class="form-control" id="manualStartDate">
+                                   <input data-localized-date="datetime-local" class="form-control" id="manualStartDate" required>
                                </div>
                                <div class="col-12 col-md-6">
                                    <label class="form-label" for="manualEndDate">Fecha final</label>
-                                   <input type="datetime-local" class="form-control" id="manualEndDate">
+                                   <input data-localized-date="datetime-local" class="form-control" id="manualEndDate" required>
                                </div>
                                <div class="col-12 col-md-6">
                                    <label class="form-label" for="manualAttendanceLimit">Límite diario</label>
@@ -465,19 +467,24 @@ export default {
                     confirmButton: "fg-button",
                     cancelButton: "fg-button fg-button--secondary ms-3"
                 },
-                didOpen() {
+                didOpen(popup) {
+                    dates = mountLocalizedDateFields(popup);
                     self.fillSwalSelect("manualBranch", self.branches, self.lists.entity.filters.branch?.code);
                     self.fillSwalSelect("manualCustomer", self.customers, self.lists.entity.filters.customer?.code);
                     self.fillSwalSelect("manualItem", [{code: "", label: "Sin plan de catálogo"}].concat(self.subscriptionItems), "");
                     bindTrackingNumberLimits(document.getElementById("manualAttendanceLimit"), contract, "attendance_limit_per_day");
                     bindSystemTextLimit(document.getElementById("manualObservation"), contract, "observation");
                 },
+                didDestroy() {
+                    dates?.destroy();
+                },
                 preConfirm() {
+                    if(!dates?.reportValidity("manualStartDate") || !dates.reportValidity("manualEndDate")) return false;
                     const branchId = document.getElementById("manualBranch")?.value;
                     const customerId = document.getElementById("manualCustomer")?.value;
                     const itemId = document.getElementById("manualItem")?.value;
-                    const startDate = document.getElementById("manualStartDate")?.value;
-                    const endDate = document.getElementById("manualEndDate")?.value;
+                    const startDate = dates.get("manualStartDate");
+                    const endDate = dates.get("manualEndDate");
                     const attendanceLimit = document.getElementById("manualAttendanceLimit")?.value;
                     const observation = document.getElementById("manualObservation")?.value;
                     const sendWelcomeEmail = document.getElementById("manualWelcomeEmail")?.checked;
@@ -541,6 +548,7 @@ export default {
 
             const self = this;
             const contract = "trackingSubscriptionRenew";
+            let dates;
 
             Swal.fire({
                 allowEscapeKey: false,
@@ -550,11 +558,11 @@ export default {
                            <div class="row g-2">
                                <div class="col-12 col-md-6">
                                    <label class="form-label" for="renewStartDate">Fecha inicial</label>
-                                   <input type="datetime-local" class="form-control" id="renewStartDate">
+                                   <input data-localized-date="datetime-local" class="form-control" id="renewStartDate" required>
                                </div>
                                <div class="col-12 col-md-6">
                                    <label class="form-label" for="renewEndDate">Fecha final</label>
-                                   <input type="datetime-local" class="form-control" id="renewEndDate">
+                                   <input data-localized-date="datetime-local" class="form-control" id="renewEndDate" required>
                                </div>
                                <div class="col-12">
                                    <label class="form-label" for="renewAttendanceLimit">Límite diario de asistencias</label>
@@ -577,14 +585,19 @@ export default {
                     confirmButton: "btn btn-primary waves-effect",
                     cancelButton: "btn btn-secondary waves-effect ms-3"
                 },
-                didOpen() {
+                didOpen(popup) {
+                    dates = mountLocalizedDateFields(popup);
                     bindTrackingNumberLimits(document.getElementById("renewAttendanceLimit"), contract, "attendance_limit_per_day");
                     bindSystemTextLimit(document.getElementById("renewObservation"), contract, "observation");
                 },
+                didDestroy() {
+                    dates?.destroy();
+                },
                 preConfirm() {
+                    if(!dates?.reportValidity("renewStartDate") || !dates.reportValidity("renewEndDate")) return false;
 
-                    const startDate = document.getElementById("renewStartDate")?.value;
-                    const endDate = document.getElementById("renewEndDate")?.value;
+                    const startDate = dates.get("renewStartDate");
+                    const endDate = dates.get("renewEndDate");
                     const attendanceLimit = document.getElementById("renewAttendanceLimit")?.value;
                     const observation = document.getElementById("renewObservation")?.value;
 

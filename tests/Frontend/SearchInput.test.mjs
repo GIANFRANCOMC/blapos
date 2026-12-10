@@ -81,7 +81,7 @@ test("los atributos del buscador llegan al input nativo en el único diseño glo
     assert.match(search, /<InputText[\s\S]*?v-bind="\$attrs"/);
     assert.match(text, /<InputBase[\s\S]*?v-bind="\$attrs"/);
     assert.match(base, /name: "InputBase",\s*inheritAttrs: false/);
-    assert.equal((base.match(/<input\s+ref="inputElement"\s+v-bind="\$attrs"/g) || []).length, 1);
+    assert.equal((base.match(/<input\s+v-else\s+ref="inputElement"\s+v-bind="\$attrs"/g) || []).length, 1);
     assert.match(modal, /<SearchInput id="inventoryAlertProduct" title="Producto"/);
 
 });

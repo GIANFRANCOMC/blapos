@@ -26,8 +26,8 @@ La relación elegida es uno a muchos:
 - Entrada Vite: `resources/js/System/Pages/Catalogs/brands/main.js`
 - La entrada se monta desde `resources/views/system/page.blade.php`.
 - Traducciones: `resources/lang/es/System/Catalogs/brand.php`
-- Migración base: `database/migrations/2024_02_11_223124_create_init_companies_table.php`
-- Registro de menú: `database/migrations/2024_01_11_223124_create_init_masters_table.php`
+- Esquema de marcas en la [migración única](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php).
+- Registro de menú en [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php).
 - Tablas: `brands`, `items`
 
 ## Tabla `brands`
@@ -47,7 +47,7 @@ Restricciones estructurales:
 
 - `internal_code` es único dentro de la base tenant.
 
-La tabla `brands`, la relación `items.brand_id`, la subsección de menú y su habilitación inicial se consolidan en las migraciones base. La galería por enlaces se incorpora con la migración incremental `2026_12_07_000001_add_image_urls_to_catalog_references.php`, conservando los registros y relaciones existentes.
+La [migración única](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) crea `brands` y la relación `items.brand_id`. El [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php) incluye el acceso de Marcas y su habilitación inicial.
 
 ## Relación con Productos
 
@@ -144,7 +144,7 @@ Este apartado adopta los patrones aplicables de Clientes: feedback de campos, co
 - `company_settings.catalog.max_images_per_item` controla el máximo compartido del catálogo entre 1 y 10, con 10 como predeterminado. `GET /brands/init-params` expone el valor vigente en `config.catalog_image_limit`.
 - Omitir `image_urls` en una edición conserva la galería. Enviar `[]` la vacía; enviar una lista la reemplaza en el orden indicado. Bajar el máximo no recorta galerías guardadas y permite otras ediciones que omitan el campo. Toda lista enviada se valida con el máximo vigente.
 - Las altas rápidas y la importación existente siguen aceptando la omisión de imágenes. El listado y las respuestas de alta/edición incluyen la galería del registro; las referencias de Productos se actualizan mediante la invalidación vigente de caché.
-- La migración `2026_12_07_000001_add_image_urls_to_catalog_references.php` agrega la columna nullable sin recrear la tabla. Las escrituras mantienen los permisos actuales y la conexión tenant como límite de acceso.
+- La [migración única](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) crea `brands.image_urls` como columna opcional. Las escrituras mantienen los permisos actuales y la conexión tenant como límite de acceso.
 
 Pruebas dirigidas: `CatalogReferenceImagesTest` cubre persistencia, orden, omisión, vaciado, metadatos del máximo, cachés y permisos. `CatalogImageLinksTest` incluye los cuatro FormRequests de Marcas/Categorías en la matriz de protocolos, duplicados, archivos y forma de la lista. `CatalogImageLinksTenantIsolationTest` comprueba galerías y límites distintos con IDs coincidentes en dos bases tenant, incluyendo el rechazo de escrituras con sesión de otro tenant. `CatalogReferenceTransferTest` conserva la regresión de importación/exportación. Las nuevas mediciones de escala permanecen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).
 
