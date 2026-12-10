@@ -168,7 +168,7 @@ class StoreSaleRequest extends CompanyFormRequest {
 
         // Throw exception with renamed errors
         throw new HttpResponseException(
-            ApiResponse::validationError($renamedErrors, "Validation failed")
+            ApiResponse::validationError($renamedErrors)
         );
 
     }

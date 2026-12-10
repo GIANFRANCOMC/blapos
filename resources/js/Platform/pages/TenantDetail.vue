@@ -6,7 +6,7 @@
                 <div class="platform-heading platform-heading--detail">
                     <div class="d-flex align-items-start gap-3">
                         <button class="platform-icon-button" type="button" title="Volver a clientes" @click="$emit('back')"><i class="fa-solid fa-arrow-left"></i></button>
-                        <div><span class="platform-eyebrow">Cliente tenant</span><h1 class="platform-title">{{ tenant.slug }}</h1><p class="platform-subtitle"><a v-if="tenant.url" :href="tenant.url" target="_blank" rel="noopener">{{ tenant.domain }}</a><span v-if="tenant.domain"> · </span>{{ tenant.database_name }}</p></div>
+                        <div><span class="platform-eyebrow">Cliente de la plataforma</span><h1 class="platform-title">{{ tenant.slug }}</h1><p class="platform-subtitle"><a v-if="tenant.url" :href="tenant.url" target="_blank" rel="noopener">{{ tenant.domain }}</a><span v-if="tenant.domain"> · </span>{{ tenant.database_name }}</p></div>
                     </div>
                     <button v-if="canViewErrors" class="btn platform-btn-subtle platform-action-button" type="button" @click="$emit('errors', tenant)"><i class="fa-solid fa-bug" aria-hidden="true"></i><span>Consultar errores</span></button>
                 </div>
@@ -48,7 +48,7 @@
                         </div>
 
                         <div class="platform-card mb-4">
-                            <div class="platform-card__head"><div><strong>Publicar aviso</strong><p class="platform-subtitle">Comunicación visible para los usuarios del tenant.</p></div></div>
+                            <div class="platform-card__head"><div><strong>Publicar aviso</strong><p class="platform-subtitle">Comunicación visible para los usuarios de esta organización.</p></div></div>
                             <form ref="announcementEditor" class="platform-card__body" novalidate @submit.prevent="publishAnnouncement">
                                 <PlatformFormField v-model="announcementForm.title" class="mb-3" v-bind="announcementField('title')"/>
                                 <PlatformFormField v-model="announcementForm.message" class="mb-3" v-bind="announcementField('message')" type="textarea"/>

@@ -1,4 +1,4 @@
-<html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
         <title>{{ $saleHeader->serie_sequential }}</title>
@@ -663,9 +663,9 @@
             </tr>
             <tr>
                 <td class="text-center py-1">
-                    <p class="m-0 uppercase desc">Dirección: {{ $company->address ?? "N/A" }}</p>
-                    <p class="m-0 uppercase desc">Teléfono: {{ $company->telephone ?? "N/A" }}</p>
-                    <p class="m-0 uppercase desc">Correo e.: {{ $company->email ?? "N/A" }}</p>
+                    <p class="m-0 uppercase desc">Dirección: {{ $company->address ?? "Sin registrar" }}</p>
+                    <p class="m-0 uppercase desc">Teléfono: {{ $company->telephone ?? "Sin registrar" }}</p>
+                    <p class="m-0 uppercase desc">Correo e.: {{ $company->email ?? "Sin registrar" }}</p>
                 </td>
             </tr>
             <tr>
@@ -723,7 +723,7 @@
         <table class="full-width mt-4">
             <tr>
                 <td width="100px" class="font-bold desc-9">• OBSERVACIONES :</td>
-                <td class="desc-9">{{ empty($saleHeader->observation) ? "N/A" : $saleHeader->observation }}</td>
+                <td class="desc-9">{{ empty($saleHeader->observation) ? "Sin observaciones" : $saleHeader->observation }}</td>
             </tr>
         </table>
         <table class="full-width mt-2">

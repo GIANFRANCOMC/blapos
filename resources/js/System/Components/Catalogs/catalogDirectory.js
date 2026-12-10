@@ -26,7 +26,7 @@ export async function fetchCatalogPage({route, link, filters, perPage = 10}, sig
     const page = response?.data;
     if(page?.pagination_type !== "cursor" || !Array.isArray(page.data)) {
         const expired = typeof page === "string" && /<html|<!doctype/i.test(page);
-        throw Object.assign(new Error("Invalid catalog page"), {code: expired ? "SESSION_EXPIRED" : "INVALID_RESPONSE"});
+        throw Object.assign(new Error("La página del catálogo no es válida."), {code: expired ? "SESSION_EXPIRED" : "INVALID_RESPONSE"});
     }
     return page;
 }

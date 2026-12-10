@@ -3,6 +3,8 @@ import {readFileSync, readdirSync} from "node:fs";
 import {join} from "node:path";
 import test from "node:test";
 import {parse} from "@babel/parser";
+import {requestErrorMessage} from "../../resources/js/Shared/RequestError.js";
+import {escapeFeedbackText} from "../../resources/js/System/Helpers/Feedback.js";
 
 const root = process.cwd();
 const read = path => readFileSync(join(root, path), "utf8");
@@ -44,6 +46,25 @@ function confirmationOptions() {
     );
     return {action, calls};
 }
+
+test("las alertas ocultan las excepciones técnicas y conservan las explicaciones públicas", () => {
+    const {source, tree} = scriptTree("resources/js/System/Helpers/Alerts.js");
+    const functions = tree.program.body.map(node => node.declaration ?? node)
+        .filter(node => ["generateAlert", "generateTableAlert"].includes(node.id?.name))
+        .map(node => source.slice(node.start, node.end)).join("\n");
+    const alert = new Function("Swal", "SWAL_INSTANT_TRANSITION", "feedbackIconHtml", "escapeFeedbackText", "requestErrorMessage", `${functions}\nreturn generateAlert;`)(
+        {fire: options => options}, {}, () => "", escapeFeedbackText, requestErrorMessage
+    );
+
+    const unexpected = alert({messages: [new Error("Network Error")], msgContent: "Revisa la conexión."});
+    assert.match(unexpected.html, /Revisa la conexión/);
+    assert.doesNotMatch(unexpected.html, /Network Error|<table/);
+
+    const known = Object.assign(new Error("Request failed"), {publicMessage: "Consulta <Detalle>."});
+    const failure = alert({messages: [known], msgContent: "Revisa el registro."});
+    assert.match(failure.html, /Consulta &lt;Detalle&gt;/);
+    assert.doesNotMatch(failure.html, /Request failed|<Detalle>/);
+});
 
 test("Escape conserva las decisiones y sólo cierra el diálogo recuperable de validación", () => {
     const scripts = [

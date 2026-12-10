@@ -19,7 +19,7 @@
     ];
 @endphp
 
-<html lang="es" dir="ltr">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="ltr">
     <head>
         @include('guest.layouts.partials.head')
         @vite(['resources/css/Guest/app.css', 'resources/js/Shared/disabled-controls.js'])

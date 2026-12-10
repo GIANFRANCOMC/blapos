@@ -867,7 +867,7 @@ export default {
             return {sale: "Ventas", purchase: "Compras", both: "Ventas y compras"}[scope] || "Empresa";
         },
         valueTypeLabel(type) {
-            return OPTION.valueTypes.find(option => option.code === type)?.label || type || "-";
+            return OPTION.valueTypes.find(option => option.code === type)?.label || (type ? "Tipo no identificado" : "-");
         },
         calculationLabel(record) {
             if(record.calculation_type === "percentage") return `${record.rate}%`;

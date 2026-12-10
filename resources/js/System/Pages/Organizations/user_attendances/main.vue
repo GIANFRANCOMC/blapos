@@ -493,7 +493,7 @@ export default {
             return Math.floor(minutes / 60) + " h " + (minutes % 60) + " min";
         },
         statusLabel(status) {
-            return {active: "En curso", finalized: "Finalizada", canceled: "Cancelada"}[status] || status;
+            return {active: "En curso", finalized: "Finalizada", canceled: "Cancelada"}[status] || "Estado no identificado";
         },
         activeBreak(record) {
             return (record?.breaks || []).find(item => item.status === "active") || null;

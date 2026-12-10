@@ -81,7 +81,7 @@ final class PlatformValidationContractTest extends TestCase {
     public function test_login_checks_the_published_limit_before_any_credential_lookup(): void {
 
         $url = "http://app.blapos.test/login";
-        $this->get($url)->assertOk()->assertSee("platform-login-form")->assertSee("maxLength");
+        $this->get($url)->assertOk()->assertSee('<html lang="es">', false)->assertSee("platform-login-form")->assertSee("maxLength");
         $limit = PlatformFormFields::forClient(PlatformFormFields::LOGIN)["fields"]["password"]["maxLength"];
         $this->postJson($url, ["email" => "correo@example.test", "password" => str_repeat("a", $limit + 1)])
             ->assertUnprocessable()->assertJsonPath("errors.password.0", "Usa ".$limit." caracteres o menos.");

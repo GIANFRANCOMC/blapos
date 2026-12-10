@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {parse} from "@vue/compiler-sfc";
 import {requestErrorMessage} from "../../resources/js/Shared/RequestError.js";
+import {getAppLocale} from "../../resources/js/Shared/Locale.js";
 
 const read = path => readFileSync(new URL(`../../resources/js/Guest/${path}`, import.meta.url), "utf8");
 const withoutImports = script => script.replace(/^import .*;\r?$/gm, "");
@@ -10,13 +11,14 @@ const withoutImports = script => script.replace(/^import .*;\r?$/gm, "");
 function complaintComponent(requests, alerts) {
     const {descriptor} = parse(read("Pages/book_complaints/main.vue"));
     const script = withoutImports(descriptor.script.content).replace("export default", "return");
-    return new Function("FgSelect", "SearchButton", "FgEmptyState", "InitialPageMixin", "Requests", "Alerts", script)({}, {}, {}, {}, requests, alerts);
+    return new Function("FgSelect", "SearchButton", "FgEmptyState", "InitialPageMixin", "Requests", "Alerts", "getAppLocale", script)({}, {}, {}, {}, requests, alerts, getAppLocale);
 }
 
 test("el selector y la ayuda de adjuntos usan los límites recibidos del servidor", () => {
     const component = complaintComponent();
     const context = {formLimits: {attachments: {count: 2, extensions: ["pdf", "jpg", "jpeg", "png"], sizeKb: 3072}}};
 
+    assert.match(read("Pages/book_complaints/main.vue"), /type="file"[^>]*\bhidden\b[\s\S]*?>Seleccionar archivos<\/button>/);
     assert.equal(component.computed.attachmentAccept.call(context), ".pdf,.jpg,.jpeg,.png");
     assert.equal(component.computed.attachmentHelp.call(context), "Puedes adjuntar hasta 2 archivos PDF, JPG o PNG de máximo 3 MB cada uno.");
     const files = [{name: "a.pdf"}, {name: "b.jpg"}, {name: "c.png"}];
@@ -24,6 +26,29 @@ test("el selector y la ayuda de adjuntos usan los límites recibidos del servido
     assert.deepEqual(context.attachments, files.slice(0, 2));
     context.formLimits.attachments.sizeKb = 1025;
     assert.match(component.computed.attachmentHelp.call(context), /1025 KB/);
+});
+
+test("el CAPTCHA usa el idioma del documento y conserva un solo verificador por elemento", () => {
+    const previous = {window: globalThis.window, document: globalThis.document};
+    const turnstile = {dataset: {}};
+    const rendered = [];
+    globalThis.document = {documentElement: {lang: "es"}};
+    globalThis.window = {turnstile: {render(target, options) {rendered.push({target, options}); return "verificador";}}};
+
+    try {
+        const context = {$refs: {turnstile}, $nextTick: callback => callback(), captchaSiteKey: "demo"};
+        const {renderCaptcha} = complaintComponent().methods;
+        renderCaptcha.call(context);
+        renderCaptcha.call(context);
+        assert.deepEqual(rendered, [{target: turnstile, options: {sitekey: "demo", size: "flexible", language: "es"}}]);
+        assert.equal(context.captchaWidgetId, "verificador");
+        globalThis.document.documentElement.lang = "es-MX";
+        assert.equal(getAppLocale(), "es-MX");
+        globalThis.document.documentElement.lang = "";
+        assert.equal(getAppLocale(), "es");
+    } finally {
+        Object.assign(globalThis, previous);
+    }
 });
 
 test("las escrituras de Guest conservan el cuerpo multipart y los errores de campos", async () => {

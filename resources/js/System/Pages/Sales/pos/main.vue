@@ -1136,7 +1136,9 @@ export default {
             state.term = term;
             await this.loadOptions("items", 1);
             if(requestSequence !== this.scanRequestSequence || this.posDisposed || this.search.trim() !== term || state.term !== term || state.error || state.loading || this.saving) return;
-            const matches = this.options.items.records.filter(item => [item.barcode, item.internal_code].some(code => code != null && String(code).trim().toLocaleLowerCase() === term.toLocaleLowerCase()));
+            const normalizedTerm = term.toLowerCase();
+            const matches = this.options.items.records.filter(item => [item.barcode, item.internal_code]
+                .some(code => code != null && String(code).trim().toLowerCase() === normalizedTerm));
             if(matches.length === 1 && !state.hasMore) {
                 this.addItem(matches[0]);
                 this.search = "";

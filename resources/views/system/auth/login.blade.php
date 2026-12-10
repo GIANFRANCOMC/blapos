@@ -61,7 +61,7 @@
                             @endif
                         </div>
                         <div class="fg-auth-verification" role="group" aria-label="Verificación de seguridad">
-                            <div class="cf-turnstile" data-sitekey="{{ config('app.CAPTCHA_KEY_FRONTEND') }}" data-size="flexible" data-language="es"></div>
+                            <div class="cf-turnstile" data-sitekey="{{ config('app.CAPTCHA_KEY_FRONTEND') }}" data-size="flexible" data-language="{{ str_replace('_', '-', app()->getLocale()) }}"></div>
                             @if($errors->has('captcha'))
                                 <p class="fg-auth-field-error" role="alert">{{ $errors->first('captcha') }}</p>
                             @endif

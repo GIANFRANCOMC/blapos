@@ -5,6 +5,9 @@
         </template>
         <template v-for="(_, name) in $slots" #[name]="scope"><slot :name="name" v-bind="scope || {}"/></template>
         <template v-if="!$slots['no-options']" #no-options><span>No hay opciones disponibles.</span></template>
+        <template v-if="!$slots.spinner" #spinner="{loading}">
+            <div v-show="loading" class="vs__spinner" role="status">Cargando opciones…</div>
+        </template>
     </VueSelect>
 </template>
 <script setup>
@@ -19,10 +22,22 @@ const select = ref(null);
 const label = computed(() => props.ariaLabel || field?.label || 'Selecciona una opción');
 const inputId = computed(() => props.inputId || field?.id);
 defineExpose({focus: options => select.value?.searchEl?.focus(options), isOpen: () => select.value?.open});
-// Unifica el nombre accesible del selector y su acción de limpiar.
+// Conserva los controles del selector y adapta los nombres de la biblioteca.
 watchPostEffect(() => {
-    const root = select.value?.$el;
+    const component = select.value;
+    const selected = component?.selectedValue ?? [];
+    const root = component?.$el;
     root?.querySelector('[role="combobox"]')?.setAttribute('aria-label', label.value);
-    root?.querySelector('.vs__clear')?.setAttribute('aria-label', 'Limpiar selección');
+
+    const clear = root?.querySelector('.vs__clear');
+    clear?.setAttribute('aria-label', 'Limpiar selección');
+    clear?.setAttribute('title', 'Limpiar selección');
+
+    root?.querySelectorAll('.vs__deselect').forEach((button, index) => {
+        const optionLabel = selected[index] == null ? '' : component.getOptionLabel(selected[index]);
+        const removeLabel = optionLabel ? `Quitar ${optionLabel}` : 'Quitar opción';
+        button.setAttribute('aria-label', removeLabel);
+        button.setAttribute('title', removeLabel);
+    });
 });
 </script>

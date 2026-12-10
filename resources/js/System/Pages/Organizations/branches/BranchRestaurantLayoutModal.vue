@@ -113,7 +113,7 @@ export default {
         systemFieldAttrs,
         sameId(left, right) {return left == null || right == null ? left == null && right == null : String(left) === String(right);},
         tableCount(id) {return this.tables.filter(row => this.sameId(row.service_floor_id, id)).length;},
-        typeLabel(code) {return this.options.stationTypes?.find(row => row.code === code)?.label || code;},
+        typeLabel(code) {return this.options.stationTypes?.find(row => row.code === code)?.label || 'Tipo no identificado';},
         open(branch, opener = null) {
             if(!this.allowed || this.saving || !/^[1-9]\d{0,19}$/.test(String(branch?.id))) return;
             this.readRequest.cancel(); this.writeRequest.cancel(); this.$refs.floorPlan?.cancelDrag(); this.branch = {id: branch.id, name: branch.name, status: branch.status}; this.floors = []; this.tables = []; this.actions = emptyActions(); this.options = {}; this.selectedFloorId = undefined; this.editor = null; this.form = {}; this.errors = {}; this.error = ''; this.view = 'plan'; this.visible = true;

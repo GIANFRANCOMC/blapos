@@ -235,7 +235,7 @@ export default {
         money(record) {return formatCurrencyAmount(record.amount, record.currency);},
         formatDate(value) {return value ? new Date(`${String(value).slice(0, 10)}T00:00:00`).toLocaleDateString('es-PE') : '—';},
         formatDateTime(value) {return value ? new Date(value).toLocaleString('es-PE') : '—';},
-        movementLabel(type) {return this.movementTypes.find(row => row.id === type)?.label || type;}
+        movementLabel(type) {return this.movementTypes.find(row => row.id === type)?.label || "Tipo no identificado";}
     }
 };
 </script>

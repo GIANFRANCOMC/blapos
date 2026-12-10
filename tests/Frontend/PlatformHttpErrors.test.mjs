@@ -4,6 +4,7 @@ import test from "node:test";
 import {parse} from "@babel/parser";
 import {parse as parseSfc} from "@vue/compiler-sfc";
 import {createLatestRequest} from "../../resources/js/System/Helpers/LatestRequest.js";
+import {tenantStatusLabel} from "../../resources/js/Platform/tenantStatus.js";
 import {
     centralErrorContext, emptyErrorFilters, normalizeErrorFilters, errorEndpoint, errorLocationState, errorLocationUrl,
     resolvePlatformPage, ensureErrorResponse, isExpiredPlatformSession,
@@ -45,6 +46,9 @@ test("el listado toma las URLs de consulta de la configuración de Platform", ()
     const tenantErrorApi = "/api/tenants/__tenant__/eventos";
 
     assert.equal(errorEndpoint(centralErrorContext(), centralApi, tenantErrorApi), centralApi);
+    assert.equal(centralErrorContext().label, "Plataforma central");
+    assert.equal(tenantStatusLabel("maintenance"), "Mantenimiento");
+    assert.equal(tenantStatusLabel("pending"), "Estado desconocido");
     assert.equal(errorEndpoint(tenantA, centralApi, tenantErrorApi), `/api/tenants/${tenantA.id}/eventos`);
 });
 

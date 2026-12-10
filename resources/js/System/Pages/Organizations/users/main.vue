@@ -246,7 +246,7 @@
                                         </td>
                                         <td>
                                             <span class="fg-entity-table__meta">IP {{ event.ip_address || "No registrada" }}</span>
-                                            <span class="fg-entity-table__meta">Tenant {{ event.tenant_key || "Actual" }}</span>
+                                            <span class="fg-entity-table__meta">Entorno {{ event.tenant_key || "actual" }}</span>
                                         </td>
                                         <td>
                                             <span class="fg-entity-table__meta">{{ event.reason || "Sin observación" }}</span>
@@ -1257,12 +1257,12 @@ export default {
         },
         authEventLabel(value) {
 
-            return AUTHENTICATION_EVENT_TYPES.find(option => option.code === value)?.label || value || "Sin evento";
+            return AUTHENTICATION_EVENT_TYPES.find(option => option.code === value)?.label || (value ? "Evento no identificado" : "Sin evento");
 
         },
         authResultLabel(value) {
 
-            return AUTHENTICATION_RESULTS.find(option => option.code === value)?.label || value || "Sin resultado";
+            return AUTHENTICATION_RESULTS.find(option => option.code === value)?.label || (value ? "Resultado no identificado" : "Sin resultado");
 
         },
         branchAccessLabel(record) {

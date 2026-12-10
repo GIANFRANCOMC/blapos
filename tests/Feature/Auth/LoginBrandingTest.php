@@ -55,7 +55,9 @@ final class LoginBrandingTest extends TestCase {
             (int) User::where("email", "admin@example.test")->firstOrFail()->getKey()
         );
 
-        $page = $this->get("/login")->assertOk();
+        $page = $this->get("/login")->assertOk()
+            ->assertSee('<html lang="es"', false)
+            ->assertSee('data-language="es"', false);
         $content = ["login_image" => $cover, "combinationmark" => $brand];
 
         foreach(self::ASSETS as $field => [$viewField, $routeName, $fileName]) {

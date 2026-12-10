@@ -70,15 +70,15 @@ export function customerHistoryError(error) {
 }
 
 function endpoint(baseRoute, id, action) {
-    if(!/^[1-9]\d{0,19}$/.test(String(id))) throw new TypeError("Invalid customer history identity");
+    if(!/^[1-9]\d{0,19}$/.test(String(id))) throw new TypeError("El cliente del historial no es válido.");
     return `${String(baseRoute).replace(/\/$/, "")}/${encodeURIComponent(id)}/${action}`;
 }
 
 function historyPayload(response, id) {
     const payload = response?.data;
-    if(typeof payload === "string" && /<!doctype|<html/i.test(payload)) throw Object.assign(new Error("Session expired"), {code: "SESSION_EXPIRED"});
+    if(typeof payload === "string" && /<!doctype|<html/i.test(payload)) throw Object.assign(new Error("La sesión venció."), {code: "SESSION_EXPIRED"});
     const data = payload?.data;
-    if(payload?.bool !== true || !data || typeof data !== "object" || String(data.customer?.id) !== String(id)) throw new Error("Invalid customer history response");
+    if(payload?.bool !== true || !data || typeof data !== "object" || String(data.customer?.id) !== String(id)) throw new Error("La respuesta del historial del cliente no es válida.");
     return data;
 }
 
@@ -90,13 +90,13 @@ export async function fetchCustomerHistory({baseRoute, id, filters, sortDirectio
     const payload = historyPayload(response, id);
     const page = payload.page;
     if(page?.pagination_type !== "cursor" || !Array.isArray(page.data) || page.data.length > 10
-        || page.data.some(event => !["sales", "subscriptions", "attendances"].includes(event.type))) throw new Error("Invalid customer history page");
+        || page.data.some(event => !["sales", "subscriptions", "attendances"].includes(event.type))) throw new Error("La página del historial del cliente no es válida.");
     return payload;
 }
 
 export async function fetchCustomerHistorySummary({baseRoute, id, filters}, signal, transport = axios) {
     const response = await transport.get(endpoint(baseRoute, id, "history-summary"), {params: customerHistoryFilters(filters), signal, timeout: 20000, headers: {Accept: "application/json"}});
     const payload = historyPayload(response, id);
-    if(!payload.summary || typeof payload.summary !== "object" || Array.isArray(payload.summary)) throw new Error("Invalid customer history summary");
+    if(!payload.summary || typeof payload.summary !== "object" || Array.isArray(payload.summary)) throw new Error("El resumen del historial del cliente no es válido.");
     return payload.summary;
 }

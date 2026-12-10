@@ -19,7 +19,7 @@ export async function writeClipboard(text) {
 
     try {
 
-        if(!document.execCommand("copy")) throw new Error("Clipboard copy failed");
+        if(!document.execCommand("copy")) throw new Error("No se pudo copiar al portapapeles.");
 
     }finally {
 

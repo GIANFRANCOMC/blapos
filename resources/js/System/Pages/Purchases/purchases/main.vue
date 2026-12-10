@@ -482,6 +482,7 @@ import FgResponsiveFilters from "@System/Components/Figma/FgResponsiveFilters.vu
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
+import {getAppLocale} from "@/Shared/Locale.js";
 import {navbarItem} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts from "@System/Helpers/Alerts.js";
@@ -805,7 +806,8 @@ export default {
             const exists = this.options.suppliers.some(record => Number(record.id) === Number(supplier.id));
             if(!exists) {
                 this.options.suppliers.push(supplier);
-                this.options.suppliers.sort((a, b) => `${a.name}`.localeCompare(`${b.name}`));
+                const locale = getAppLocale();
+                this.options.suppliers.sort((a, b) => `${a.name}`.localeCompare(`${b.name}`, locale));
             }
 
             this.purchaseForm.supplier = this.suppliers.find(record => Number(record.code) === Number(supplier.id)) || this.purchaseForm.supplier;

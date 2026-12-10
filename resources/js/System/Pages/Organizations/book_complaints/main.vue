@@ -719,7 +719,7 @@ export default {
             const status = history?.new_status || history?.status;
             const found = (this.statuses ?? []).find(e => e.code === status);
 
-            return found?.label ?? status ?? this.MODULE.texts.card.notSpecified;
+            return found?.label ?? this.MODULE.texts.card.notSpecified;
 
         },
         bookComplaintAttachmentUrl(attachment) {

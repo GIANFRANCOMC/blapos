@@ -158,7 +158,7 @@ export default {
 
                     }else {
 
-                        reject(new Error("PNG generation failed"));
+                        reject(new Error("No se pudo generar la imagen PNG."));
 
                     }
 

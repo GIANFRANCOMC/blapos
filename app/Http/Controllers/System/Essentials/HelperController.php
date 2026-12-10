@@ -54,7 +54,7 @@ class HelperController extends BaseController {
 
             return ApiResponse::success([
                 "external_request_usage" => $this->getExternalApiMonthlyUsage(),
-            ], "Debe ingresar el Token API - Misc.");
+            ], $this->trans("document_lookup_unconfigured"));
 
         }
 
@@ -163,12 +163,12 @@ class HelperController extends BaseController {
         ]);
 
         $responseApi = curl_exec($curlApi);
-        $errorApi = curl_error($curlApi);
+        $status = (int) curl_getinfo($curlApi, CURLINFO_RESPONSE_CODE);
         curl_close($curlApi);
 
-        if($errorApi) {
+        if($responseApi === false || $status >= 500) {
 
-            return [false, $errorApi, []];
+            return [false, $this->trans("document_lookup_unavailable"), []];
 
         }
 
@@ -178,13 +178,20 @@ class HelperController extends BaseController {
 
         if(!$success) {
 
-            return [false, $dataApi->message ?? "No se encontró información para el documento.", []];
+            $key = match ($status) {
+                401, 403 => "document_lookup_rejected",
+                429 => "document_lookup_limited",
+                default => is_object($dataApi) || $status === 404
+                    ? "document_lookup_no_match"
+                    : "document_lookup_unavailable",
+            };
+            return [false, $this->trans($key), []];
 
         }
 
         return [
             true,
-            "La búsqueda se ha efectuado correctamente.",
+            $this->trans("document_lookup_success"),
             $this->formatDocumentLookupData($type, $dataApi->data ?? null),
         ];
 

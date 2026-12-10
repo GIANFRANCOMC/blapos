@@ -391,7 +391,7 @@ export default {
             return result;
         },
         scopeLabel(scope) {
-            return this.settlementScope.find(option => option.code === scope)?.label || scope;
+            return this.settlementScope.find(option => option.code === scope)?.label || "Origen no identificado";
         },
         settlementCalculationLabel(record) {
             const calculation = record.calculation_type === "percentage" ? "Porcentaje" : "Monto fijo";

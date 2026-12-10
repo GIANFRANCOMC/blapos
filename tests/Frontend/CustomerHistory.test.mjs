@@ -150,9 +150,9 @@ test("el cursor sólo aporta su token y nunca modifica cliente, filtros o tamañ
 test("el contrato rechaza HTML de sesión, otra identidad y respuestas sin límite", async () => {
     const run = data => fetchCustomerHistory({baseRoute: "/customers", id: 7, filters: {}}, undefined, {get: async () => ({data})});
     await assert.rejects(run("<!DOCTYPE html><html>login</html>"), error => error.code === "SESSION_EXPIRED");
-    await assert.rejects(run({bool: true, data: historyData(8)}), /Invalid customer history response/);
-    await assert.rejects(run({bool: true, data: historyData(7, Array.from({length: 11}, (_, id) => ({id, type: "sales"})))}), /Invalid customer history page/);
-    await assert.rejects(run({bool: true, data: historyData(7, [{id: 1, type: "private"}])}), /Invalid customer history page/);
+    await assert.rejects(run({bool: true, data: historyData(8)}), /La respuesta del historial del cliente no es válida/);
+    await assert.rejects(run({bool: true, data: historyData(7, Array.from({length: 11}, (_, id) => ({id, type: "sales"})))}), /La página del historial del cliente no es válida/);
+    await assert.rejects(run({bool: true, data: historyData(7, [{id: 1, type: "private"}])}), /La página del historial del cliente no es válida/);
 });
 
 test("los totales se solicitan de forma independiente, sin cursor ni cálculo de la página", async () => {

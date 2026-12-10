@@ -25,7 +25,7 @@ export function customerQueryError(error, operation = "consultar los clientes") 
 
 function assertJson(response) {
     if(!response?.data || typeof response.data !== "object" || Array.isArray(response.data)) {
-        throw Object.assign(new Error("Invalid customer response"), {code: typeof response?.data === "string" && /<html|<!doctype/i.test(response.data) ? "SESSION_EXPIRED" : "INVALID_RESPONSE"});
+        throw Object.assign(new Error("La respuesta de clientes no es válida."), {code: typeof response?.data === "string" && /<html|<!doctype/i.test(response.data) ? "SESSION_EXPIRED" : "INVALID_RESPONSE"});
     }
     return response.data;
 }
@@ -34,7 +34,7 @@ export async function fetchCustomerPage({route, link, filters, sortDirection = "
     const request = cursorRequest(route, link, {...customerFilters(filters), ...customerSort(sortDirection), pagination: "cursor", per_page: perPage});
     const response = await transport.get(request.route, {params: request.data, signal, timeout: 20000, headers: {Accept: "application/json"}});
     const page = assertJson(response);
-    if(!Array.isArray(page.data) || page.pagination_type !== "cursor") throw new Error("Invalid customer page");
+    if(!Array.isArray(page.data) || page.pagination_type !== "cursor") throw new Error("La página de clientes no es válida.");
     return page;
 }
 
@@ -42,6 +42,6 @@ export async function fetchCustomerDetail(route, id, signal, transport = axios) 
     const response = await transport.get(`${route}/${encodeURIComponent(id)}`, {signal, timeout: 20000, headers: {Accept: "application/json"}});
     const payload = assertJson(response);
     const record = payload?.data?.customer;
-    if(payload.bool !== true || !record || String(record.id) !== String(id)) throw new Error("Invalid customer detail");
+    if(payload.bool !== true || !record || String(record.id) !== String(id)) throw new Error("El detalle del cliente no es válido.");
     return record;
 }

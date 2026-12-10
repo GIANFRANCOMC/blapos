@@ -26,7 +26,7 @@
         <div v-if="notice.message" :class="['platform-notice', `is-${notice.type}`]" role="status">
             <i :class="notice.type === 'success' ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'"></i>
             <span>{{ notice.message }}</span>
-            <button type="button" @click="notice.message = ''"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" aria-label="Cerrar aviso" @click="notice.message = ''"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
 
         <main ref="content" class="platform-main" tabindex="-1">

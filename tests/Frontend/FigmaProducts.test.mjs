@@ -129,6 +129,25 @@ test('fg selects retain vue-select models and expose the Spanish field name on t
     assert.match(html, /aria-label="Marca"/);
     assert.match(html, /Andes/);
     assert.doesNotMatch(html, /aria-labelledby="vs\d+__combobox"/);
+    assert.match(html, /role="status"[^>]*>Cargando opciones…/);
+    assert.doesNotMatch(html, /Loading\.\.\./);
+});
+
+test('los selectores adaptan los nombres accesibles de limpiar y quitar opciones', () => {
+    const source = readFileSync(new URL('Figma/FgSelect.vue', root), 'utf8');
+    const effect = parse(source).descriptor.scriptSetup.content.match(/watchPostEffect\(\(\) => \{[\s\S]+?\n\}\);/)[0];
+    const node = () => ({attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }});
+    const combobox = node(), clear = node(), remove = node();
+    const select = {value: {
+        selectedValue: [{label: 'Alimentos'}], getOptionLabel: option => option.label,
+        $el: {querySelector: selector => selector === '.vs__clear' ? clear : combobox, querySelectorAll: () => [remove]}
+    }};
+
+    new Function('watchPostEffect', 'select', 'label', effect)(callback => callback(), select, {value: 'Categorías'});
+
+    assert.equal(combobox.attributes['aria-label'], 'Categorías');
+    assert.deepEqual(clear.attributes, {'aria-label': 'Limpiar selección', title: 'Limpiar selección'});
+    assert.deepEqual(remove.attributes, {'aria-label': 'Quitar Alimentos', title: 'Quitar Alimentos'});
 });
 
 test('shared controls keep help after the validation error and associate both descriptions', async () => {

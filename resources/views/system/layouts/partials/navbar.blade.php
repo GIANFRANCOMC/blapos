@@ -108,7 +108,7 @@
                             <h3><span class="visually-hidden">{{ $noticeLabel }}. </span>{{ $announcement->title }}</h3>
                             <p>{{ $announcement->message }}</p>
                             @if($announcement->created_at)
-                                <time datetime="{{ $announcement->created_at->toIso8601String() }}">{{ $announcement->created_at->diffForHumans() }}</time>
+                                <time datetime="{{ $announcement->created_at->toIso8601String() }}">{{ $announcement->created_at->locale(app()->getLocale())->diffForHumans() }}</time>
                             @endif
                         </div>
                     </article>

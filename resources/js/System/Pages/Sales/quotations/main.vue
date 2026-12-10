@@ -898,7 +898,7 @@ export default {
             }
         },
         statusLabel(status) {
-            return this.statusOptions.find(option => option.code === status)?.label || status;
+            return this.statusOptions.find(option => option.code === status)?.label || "Estado no identificado";
         },
         statusClass(status) {
             return {

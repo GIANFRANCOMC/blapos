@@ -15,7 +15,7 @@ function loadSection(loader) {
     if(sectionLoads.has(loader)) return sectionLoads.get(loader);
     const pending = Promise.resolve().then(loader).then(module => {
         const component = module?.default || module;
-        if(!component || !["object", "function"].includes(typeof component)) throw new TypeError("Invalid section component");
+        if(!component || !["object", "function"].includes(typeof component)) throw new TypeError("No se pudo identificar el componente de la sección.");
         return markRaw(component);
     }).catch(error => {sectionLoads.delete(loader); throw error;});
     sectionLoads.set(loader, pending);

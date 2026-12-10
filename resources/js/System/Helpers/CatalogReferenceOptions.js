@@ -1,3 +1,5 @@
+import {getAppLocale} from "../../Shared/Locale.js";
+
 export function upsertCatalogOption(options, reference, record) {
 
     if(!record?.id) return null;
@@ -18,8 +20,9 @@ export function upsertCatalogOption(options, reference, record) {
 
     }
 
+    const locale = getAppLocale();
     records.sort((first, second) =>
-        String(first.name ?? "").localeCompare(String(second.name ?? ""), "es", {sensitivity: "base"})
+        String(first.name ?? "").localeCompare(String(second.name ?? ""), locale, {sensitivity: "base"})
     );
 
     return {code: record.id, label: record.name, data: record};

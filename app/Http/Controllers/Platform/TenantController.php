@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Platform;
 use App\Http\Controllers\{Controller};
 use App\Http\Requests\Platform\{ListPlatformTenantsRequest, ProvisionPlatformTenantRequest, StorePlatformAnnouncementRequest, UpdatePlatformAnnouncementStatusRequest, UpdatePlatformTenantModulesRequest, UpdatePlatformTenantStatusRequest};
 use App\Models\System\Tenancy\{TenantAnnouncement, TenantDatabase};
-use App\Services\System\Tenancy\{PlatformTenantProvisioner, PlatformTenantService, TenantAdministrationService, TenantAnnouncementService};
+use App\Services\System\Tenancy\{PlatformTenantProvisioner, PlatformTenantService, TenantAdministrationService, TenantAnnouncementService, TenantProvisioningException};
 use Illuminate\Http\{JsonResponse};
 use Illuminate\Validation\{ValidationException};
 use RuntimeException;
@@ -56,11 +56,15 @@ final class TenantController extends Controller {
 
             $administration->audit(null, "tenant_provision_failed", "failure", [
                 "slug" => $data["slug"],
-                "reason" => $exception->getMessage(),
+                "reason" => $exception instanceof TenantProvisioningException
+                    ? ($exception->getPrevious()?->getMessage() ?? $exception->getMessage())
+                    : $exception->getMessage(),
             ], $actor?->email, $request->getHost(), $request->ip());
 
             throw ValidationException::withMessages([
-                "tenant" => $exception->getMessage(),
+                "tenant" => $exception instanceof TenantProvisioningException
+                    ? $exception->getMessage()
+                    : __("Platform/tenancy.provision_failed"),
             ]);
 
         }

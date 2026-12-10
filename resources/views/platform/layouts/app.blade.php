@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="referrer" content="same-origin">
     <meta name="theme-color" content="#0b63a9">
-    <title>@yield('title', 'Clientes | Blapos')</title>
+    <title>@yield('title', 'Clientes de la plataforma | Blapos')</title>
     <link rel="icon" type="image/png" href="{{ asset('System/assets/img/utils/owner_app/logomark.png') }}">
     <link rel="shortcut icon" type="image/png" href="{{ asset('System/assets/img/utils/owner_app/logomark.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('System/assets/img/utils/owner_app/logomark.png') }}">

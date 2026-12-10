@@ -7,6 +7,6 @@ export const tenantStatusLabels = Object.freeze({
     provisioning_failed: "Preparación fallida"
 });
 
-export function tenantStatusLabel(status, fallback = status) {
+export function tenantStatusLabel(status, fallback = "Estado desconocido") {
     return Object.hasOwn(tenantStatusLabels, status) ? tenantStatusLabels[status] : fallback;
 }

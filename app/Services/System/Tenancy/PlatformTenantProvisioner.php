@@ -21,7 +21,7 @@ final class PlatformTenantProvisioner {
 
         if(!$lock->get()) {
 
-            throw new RuntimeException("Este cliente ya se está aprovisionando. Espera a que finalice el proceso actual.");
+            throw new TenantProvisioningException(__("Platform/tenancy.provision_in_progress"));
 
         }
 
@@ -34,7 +34,7 @@ final class PlatformTenantProvisioner {
                 TenantStatus::PROVISIONING_FAILED->value,
             ], true)) {
 
-                throw new RuntimeException("El cliente ya existe y no se encuentra en un estado reintentable.");
+                throw new TenantProvisioningException(__("Platform/tenancy.provision_already_exists"));
 
             }
 
@@ -59,7 +59,11 @@ final class PlatformTenantProvisioner {
 
         if($exitCode !== 0) {
 
-            throw new RuntimeException(trim(Artisan::output()) ?: "No se pudo crear el tenant.");
+            $diagnostic = trim(Artisan::output());
+            throw new TenantProvisioningException(
+                __("Platform/tenancy.provision_failed"),
+                previous: $diagnostic !== "" ? new RuntimeException($diagnostic) : null
+            );
 
         }
 

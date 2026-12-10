@@ -1076,13 +1076,13 @@ export default {
             return station.active_session.status === "in_progress" ? "is-progress" : "is-pending";
         },
         statusLabel(status) {
-            return {pending: "Pendiente", in_progress: "En curso", completed: "Finalizada", canceled: "Cancelada"}[status] || status;
+            return {pending: "Pendiente", in_progress: "En curso", completed: "Finalizada", canceled: "Cancelada"}[status] || "Estado no identificado";
         },
         itemStatusLabel(status) {
             return status === "canceled" ? "Cancelado" : status === "completed" ? "Finalizado" : this.statusLabel(status);
         },
         preparationStatusLabel(status) {
-            return {pending: "Por preparar", preparing: "En preparación", ready: "Listo", delivered: "Entregado"}[status || "pending"] || status;
+            return {pending: "Por preparar", preparing: "En preparación", ready: "Listo", delivered: "Entregado"}[status || "pending"] || "Estado no identificado";
         },
         preparationStatusClass(status) {
             return {

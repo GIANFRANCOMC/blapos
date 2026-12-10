@@ -576,12 +576,12 @@ export default {
             return Alerts.showFiltersCleared();
         },
         findExactProduct(value) {
-            const search = String(value || "").trim().toLocaleLowerCase();
+            const search = String(value || "").trim().toLowerCase();
             if(!search) return null;
             return this.products.find(product =>
                 [product.barcode, product.internalCode, product.name]
                     .filter(Boolean)
-                    .some(candidate => String(candidate).trim().toLocaleLowerCase() === search)
+                    .some(candidate => String(candidate).trim().toLowerCase() === search)
             ) || null;
         },
         focusProductSearch() {
@@ -1135,7 +1135,7 @@ export default {
             return {label: StockStatus.stockStatusLabels()[code], tone: inventoryBadgeTones[code]};
         },
         movementTypeLabel(type) {
-            return MOVEMENT_TYPES.find(record => record.code === type)?.label || type;
+            return MOVEMENT_TYPES.find(record => record.code === type)?.label || "Tipo no identificado";
         },
         originLabel(origin) {
             return {

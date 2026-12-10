@@ -14,7 +14,7 @@ const id = "cee35c90-2a39-4686-a122-8ddc5094b8b9";
 const otherId = "40d4d06e-23c0-4de1-a40d-35e2e4a54bf0";
 const tenantA = {type: "tenant", id: "2945c2a1-a32c-459d-b586-dbdc5da8b759", label: "Cliente A", status: "active"};
 const tenantB = {type: "tenant", id: "4c1d8dd1-cffe-4ab8-b393-3a1c77db81a7", label: "Cliente B", status: "suspended"};
-const central = {type: "central", id: null, label: "Platform central", status: null};
+const central = {type: "central", id: null, label: "Plataforma central", status: null};
 const filters = {uuid: "", code: "503", date_from: "2026-11-01", date_to: "2026-12-01"};
 const snapshot = (context = tenantA, values = filters) => errorExportSnapshot(context, values, context.type === "tenant" ? `${tenantApi}/${context.id}/http-errors` : "/api/http-errors");
 const job = (values = {}) => ({

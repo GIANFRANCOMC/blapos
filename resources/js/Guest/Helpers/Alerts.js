@@ -86,6 +86,7 @@ export function toastrs({type = "success", options = null, code = null, title = 
 
         toastrOptions = {
             closeButton: true,
+            closeHtml: '<button type="button" aria-label="Cerrar aviso">&times;</button>',
             progressBar: true,
             positionClass: "toast-top-right",
             showMethod: "slideDown",

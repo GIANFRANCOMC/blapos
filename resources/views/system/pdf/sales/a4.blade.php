@@ -1,4 +1,4 @@
-<html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
         <title>{{ $saleHeader->serie_sequential }}</title>
@@ -661,9 +661,9 @@
                 <td width="50%">
                     <p class="m-0 font-xlg font-bold">{{ $company->commercial_name }}</p>
                     <p class="m-0 font-lg font-bold">{{ $company->identityDocumentType->name }} {{ $company->document_number }}</p>
-                    <p class="m-0 uppercase">• Dirección: {{ $company->address ?? "N/A" }}</p>
-                    <p class="m-0 uppercase">• Teléfono: {{ $company->telephone ?? "N/A" }}</p>
-                    <p class="m-0 uppercase">• Correo electrónico: {{ $company->email ?? "N/A" }}</p>
+                    <p class="m-0 uppercase">• Dirección: {{ $company->address ?? "Sin registrar" }}</p>
+                    <p class="m-0 uppercase">• Teléfono: {{ $company->telephone ?? "Sin registrar" }}</p>
+                    <p class="m-0 uppercase">• Correo electrónico: {{ $company->email ?? "Sin registrar" }}</p>
                 </td>
                 <td width="30%" class="border-box text-center">
                     <p class="m-0 font-xlg font-bold">{{ $saleHeader->serie->documentType->name }}</p>
@@ -723,7 +723,7 @@
         <table class="full-width mt-4">
             <tr>
                 <td width="130px" class="font-bold">• OBSERVACIONES :</td>
-                <td>{{ empty($saleHeader->observation) ? "N/A" : $saleHeader->observation }}</td>
+                        <td>{{ empty($saleHeader->observation) ? "Sin observaciones" : $saleHeader->observation }}</td>
             </tr>
         </table>
         <table class="full-width mt-4">

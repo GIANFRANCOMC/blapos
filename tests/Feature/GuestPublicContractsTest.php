@@ -178,6 +178,8 @@ final class GuestPublicContractsTest extends TestCase {
             ->assertViewIs("guest.page")
             ->assertViewHas("entry", "resources/js/Guest/Pages/book_complaints/main.js")
             ->assertSee('<title>Libro de reclamaciones | Empresa pública</title>', false)
+            ->assertSee('<html lang="es"', false)
+            ->assertSee('turnstile/v0/api.js?render=explicit', false)
             ->assertSee('data-form-limits="'.e($limits).'"', false);
     }
 

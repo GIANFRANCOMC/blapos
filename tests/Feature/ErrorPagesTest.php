@@ -27,6 +27,7 @@ final class ErrorPagesTest extends TestCase {
 
             $this->assertStringContainsString("Error {$code}", $html);
             $this->assertStringContainsString("<title>Error {$code}</title>", $html);
+            $this->assertStringContainsString('<html lang="es">', $html);
             $this->assertStringContainsString("class=\"fg-error-page\"", $html);
             $this->assertDoesNotMatchRegularExpression('/<(?:a|form|header|footer)\b/', $html);
             $this->assertStringNotContainsString("fg-error-tip", $html);

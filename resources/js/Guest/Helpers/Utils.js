@@ -1,6 +1,7 @@
 import { requestRoute } from "./Constants.js";
 import * as Requests from "./Requests.js";
 import { toastrs } from "./Alerts.js";
+import {getAppLocale} from "../../Shared/Locale.js";
 export {calculateTotal, fixedNumber, isNumber, normalizeNumber, resolveDecimals, separatorNumber} from "../../Shared/Numbers.js";
 
 import axios from "axios";
@@ -269,13 +270,13 @@ export function legibleFormatDate({dateString = null, type = "datetime"}) {
 
         }else if(type === "weekday_date") {
 
-            const weekday = new Intl.DateTimeFormat("es", {weekday: "long"}).format(date);
+            const weekday = new Intl.DateTimeFormat(getAppLocale(), {weekday: "long"}).format(date);
             const weekdayCap = weekday.charAt(0).toUpperCase() + weekday.slice(1);
             return `${weekdayCap}, ${formattedDay}-${formattedMonth}-${year}`;
 
         }else if(type === "weekday_datetime") {
 
-            const weekday = new Intl.DateTimeFormat("es", {weekday: "long"}).format(date);
+            const weekday = new Intl.DateTimeFormat(getAppLocale(), {weekday: "long"}).format(date);
             const weekdayCap = weekday.charAt(0).toUpperCase() + weekday.slice(1);
             return `${weekdayCap}, ${formattedDay}-${formattedMonth}-${year} · ${formattedHours}:${formattedMinutes} ${ampm}`;
 

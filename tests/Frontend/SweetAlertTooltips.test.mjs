@@ -9,6 +9,9 @@ test("SweetAlert usa Cerrar en el botón secundario incluso sin Bootstrap", () =
     const alert = Swal.fire({showCancelButton: true, cancelButtonText: "Cancelar", confirmButtonText: "Guardar"});
     assert.equal(alert.cancelButtonText, "Cerrar");
     assert.equal(alert.confirmButtonText, "Guardar");
+    assert.equal(Swal.fire({}).confirmButtonText, "Aceptar");
+    assert.equal(Swal.fire({showCloseButton: true}).closeButtonAriaLabel, "Cerrar aviso");
+    assert.equal(Swal.fire({closeButtonAriaLabel: "Cerrar validación"}).closeButtonAriaLabel, "Cerrar validación");
 });
 
 test("SweetAlert oculta tooltips durante la apertura y el retorno de foco", async () => {

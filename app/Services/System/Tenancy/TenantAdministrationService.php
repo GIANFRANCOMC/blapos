@@ -97,7 +97,13 @@ final class TenantAdministrationService {
             "slug" => (string) $tenant->slug,
             "database_name" => (string) $tenant->database_name,
             "status" => (string) $tenant->status,
-            "status_reason" => $tenant->status_reason,
+            "status_reason" => match (true) {
+                $tenant->status === TenantStatus::PROVISIONING_FAILED->value => __("Platform/tenancy.provision_failed"),
+                // Las restauraciones anteriores guardaban el detalle de MySQL en el motivo.
+                $tenant->status === TenantStatus::MAINTENANCE->value
+                    && str_starts_with((string) $tenant->status_reason, "La restauración falló: ") => __("Platform/tenancy.restore_failed"),
+                default => $tenant->status_reason,
+            },
             "status_changed_at" => $tenant->status_changed_at?->toIso8601String(),
             "domain" => $primaryDomain?->domain,
             "url" => $primaryDomain ? "//{$primaryDomain->domain}" : null,

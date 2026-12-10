@@ -45,8 +45,8 @@ final class PlatformAdministrationArchitectureTest extends TestCase {
         $router = app("router")->getRoutes();
 
         foreach([
-            ["platform.tenants.index", null, "tenants", "Clientes"],
-            ["platform.tenants.show", $tenant, "tenants", "Clientes"],
+            ["platform.tenants.index", null, "tenants", "Clientes de la plataforma"],
+            ["platform.tenants.show", $tenant, "tenants", "Clientes de la plataforma"],
             ["platform.httpErrors.index", null, "httpErrors", "Errores HTTP"],
         ] as [$routeName, $currentTenant, $section, $title]) {
             $parameters = $currentTenant ? ["tenant" => $currentTenant] : [];
@@ -63,6 +63,7 @@ final class PlatformAdministrationArchitectureTest extends TestCase {
             $this->assertSame(["name" => $actor->name, "email" => $actor->email], $config["user"]);
             $this->assertSame(route("platform.api.tenants.httpErrors.index", ["tenant" => "__tenant__"]), $config["routes"]["httpErrorTenantApi"]);
             $this->assertStringContainsString("<title>".$title." | Blapos</title>", $html);
+            $this->assertStringContainsString('<html lang="es">', $html);
             $this->assertStringContainsString($script, $html);
             $this->assertStringContainsString($bootstrap, $html);
             $this->assertStringNotContainsString($actor->name, $html);

@@ -25,23 +25,23 @@ export function cashHistoryError(error, label = 'las aperturas y cierres') {
 }
 
 export async function fetchCashHistoryOptions({baseRoute = "/cash-registers", id}, signal, transport = axios) {
-    if(!/^[1-9]\d{0,19}$/.test(String(id))) throw new TypeError("Invalid cash register");
+    if(!/^[1-9]\d{0,19}$/.test(String(id))) throw new TypeError("La caja no es válida.");
     const response = await transport.get(`${baseRoute.replace(/\/$/, "")}/${encodeURIComponent(id)}/sessions/init-params`, {signal, timeout: 20000, headers: {Accept: "application/json"}});
     const payload = response?.data;
-    if(typeof payload === "string" && /<html|<!doctype/i.test(payload)) throw Object.assign(new Error("Expired session"), {code: "SESSION_EXPIRED"});
-    if(payload?.bool === false || !Array.isArray(payload?.data?.paymentMethods) || !Array.isArray(payload?.data?.statuses)) throw new Error("Invalid cash history options");
+    if(typeof payload === "string" && /<html|<!doctype/i.test(payload)) throw Object.assign(new Error("La sesión venció."), {code: "SESSION_EXPIRED"});
+    if(payload?.bool === false || !Array.isArray(payload?.data?.paymentMethods) || !Array.isArray(payload?.data?.statuses)) throw new Error("Las opciones del historial de caja no son válidas.");
     return payload.data;
 }
 
 /** The selected register owns the route; a pagination link contributes only its opaque cursor. */
 export async function fetchCashHistory({baseRoute = "/cash-registers", id, filters, link = null}, signal, transport = axios) {
-    if(!/^[1-9]\d{0,19}$/.test(String(id))) throw new TypeError("Invalid cash register");
+    if(!/^[1-9]\d{0,19}$/.test(String(id))) throw new TypeError("La caja no es válida.");
     const route = `${baseRoute.replace(/\/$/, "")}/${encodeURIComponent(id)}/sessions`;
     const request = cursorRequest(route, link, {filter: cashHistoryFilters(filters), per_page: 10});
     const response = await transport.get(request.route, {params: request.data, signal, timeout: 20000, headers: {Accept: "application/json"}});
     const payload = response?.data, page = payload?.data;
-    if(typeof payload === "string" && /<html|<!doctype/i.test(payload)) throw Object.assign(new Error("Expired session"), {code: "SESSION_EXPIRED"});
+    if(typeof payload === "string" && /<html|<!doctype/i.test(payload)) throw Object.assign(new Error("La sesión venció."), {code: "SESSION_EXPIRED"});
     if(payload?.bool === false || page?.pagination_type !== "cursor" || !Array.isArray(page?.data)
-        || page.data.some(row => row.cash_register_id != null && String(row.cash_register_id) !== String(id))) throw new Error("Invalid cash history response");
+        || page.data.some(row => row.cash_register_id != null && String(row.cash_register_id) !== String(id))) throw new Error("La respuesta del historial de caja no es válida.");
     return page;
 }

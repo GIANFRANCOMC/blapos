@@ -12,7 +12,7 @@ export function customerComplaintDetail(row, options) {
     const endpoint = customerRelatedEndpoint(options, "complaints");
     const attachments = (Array.isArray(row.attachments) ? row.attachments : []).map(attachment => {
         const url = new URL(String(attachment.download_url), endpoint);
-        if(url.origin !== endpoint.origin || url.username || url.password || url.search || url.hash || url.pathname !== `${endpoint.pathname}/attachments/${customerRelatedId(attachment.id)}/download`) throw new Error("Invalid complaint attachment origin");
+        if(url.origin !== endpoint.origin || url.username || url.password || url.search || url.hash || url.pathname !== `${endpoint.pathname}/attachments/${customerRelatedId(attachment.id)}/download`) throw new Error("El origen del adjunto de la reclamación no es válido.");
         return {id: attachment.id, file_name: String(attachment.file_name || "Archivo adjunto"), mime_type: attachment.mime_type, file_size: attachment.file_size, download_url: url.href};
     });
     const declared = row.declared_customer;

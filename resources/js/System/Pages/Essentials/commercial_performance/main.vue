@@ -147,7 +147,7 @@ const hasCursor = ref(false);
 const failureMessage = ref("");
 let lastQuery;
 
-const typeLabel = code => types.value.find(option => option.code === code)?.label ?? code;
+const typeLabel = code => types.value.find(option => option.code === code)?.label ?? "Tipo no identificado";
 const displayedFilters = computed(() => {
     if (!applied.value || !evolution.value) return "";
     const {from, to, branch_id, type} = applied.value;

@@ -44,6 +44,8 @@ export function initializeSweetAlertTooltips({Swal, bootstrap, document}) {
         let popup;
 
         const preparedOptions = {
+            confirmButtonText: "Aceptar",
+            closeButtonAriaLabel: "Cerrar aviso",
             ...swalOptions,
             ...(modalResult ? {target: document.body, returnFocus: false} : {}),
             cancelButtonText: "Cerrar",

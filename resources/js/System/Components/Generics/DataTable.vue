@@ -138,7 +138,7 @@ export default {
                 return value;
             }
 
-            return value ?? "N/A";
+            return value ?? "—";
         }
     }
 };

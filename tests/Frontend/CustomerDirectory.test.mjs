@@ -43,7 +43,7 @@ test("el orden actual acompaña al cursor y a los filtros sin aceptar el orden d
 
 test("una redirección HTML de sesión no se convierte en un directorio vacío", async () => {
     await assert.rejects(fetchCustomerPage({route: "/customers/list"}, undefined, {get: async () => ({data: "<!DOCTYPE html><html>login</html>"})}), error => error.code === "SESSION_EXPIRED");
-    await assert.rejects(fetchCustomerPage({route: "/customers/list"}, undefined, {get: async () => ({data: {data: []}})}), /Invalid customer page/);
+    await assert.rejects(fetchCustomerPage({route: "/customers/list"}, undefined, {get: async () => ({data: {data: []}})}), /La página de clientes no es válida/);
 });
 
 test("el detalle exige la identidad solicitada y el sobre de éxito antes de poblar una ficha", async () => {
@@ -51,8 +51,8 @@ test("el detalle exige la identidad solicitada y el sobre de éxito antes de pob
     const transport = {get: async route => {url = route; return {data: {bool: true, data: {customer: {id: 8, name: "Ana", medical_notes: "Dato de la ficha"}}}};}};
     assert.equal((await fetchCustomerDetail("/customers", "8", undefined, transport)).name, "Ana");
     assert.equal(url, "/customers/8");
-    await assert.rejects(fetchCustomerDetail("/customers", 9, undefined, transport), /Invalid customer detail/);
-    await assert.rejects(fetchCustomerDetail("/customers", 8, undefined, {get: async () => ({data: {bool: false, data: {customer: {id: 8}}}})}), /Invalid customer detail/);
+    await assert.rejects(fetchCustomerDetail("/customers", 9, undefined, transport), /El detalle del cliente no es válido/);
+    await assert.rejects(fetchCustomerDetail("/customers", 8, undefined, {get: async () => ({data: {bool: false, data: {customer: {id: 8}}}})}), /El detalle del cliente no es válido/);
 });
 
 test("los errores usan mensajes seguros para sesión, permisos, retención y origen", () => {

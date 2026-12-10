@@ -822,7 +822,7 @@ export default {
                 processed: "Procesado",
                 failed: "Fallido",
                 ignored: "Ignorado"
-            }[status] || status || "-";
+            }[status] || (status ? "Estado no identificado" : "-");
 
         },
         eventStatusClass(status) {
@@ -840,10 +840,10 @@ export default {
             return {
                 check_in: "Ingreso",
                 check_out: "Salida",
-                fingerprint_sync: "Sincronizacion de huella",
+                fingerprint_sync: "Sincronización de huella",
                 heartbeat: "Contacto",
                 error: "Error"
-            }[type] || type || "-";
+            }[type] || (type ? "Tipo no identificado" : "-");
 
         },
     },

@@ -1,7 +1,7 @@
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const dateFormatters = new Map();
 
-export const centralErrorContext = () => ({type: "central", id: null, label: "Platform central", status: null});
+export const centralErrorContext = () => ({type: "central", id: null, label: "Plataforma central", status: null});
 export const emptyErrorFilters = () => ({uuid: "", code: "", date_from: "", date_to: "", per_page: 25});
 
 export function errorEndpoint(context, centralApi, tenantErrorApi) {

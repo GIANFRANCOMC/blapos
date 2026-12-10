@@ -63,11 +63,11 @@ class ApiResponse {
     /**
      * Not found response
      *
-     * @param  string  $message Error message
+     * @param  string|null  $message Error message
      */
-    public static function notFound(string $message = "Resource not found"): JsonResponse {
+    public static function notFound(?string $message = null): JsonResponse {
 
-        return self::error($message, Response::HTTP_NOT_FOUND);
+        return self::error($message ?? __("http.404"), Response::HTTP_NOT_FOUND);
 
     }
 
@@ -75,11 +75,11 @@ class ApiResponse {
      * Validation error response
      *
      * @param  array  $errors Validation errors
-     * @param  string  $message Error message
+     * @param  string|null  $message Error message
      */
-    public static function validationError(array $errors, string $message = "Validation failed"): JsonResponse {
+    public static function validationError(array $errors, ?string $message = null): JsonResponse {
 
-        return self::error($message, Response::HTTP_UNPROCESSABLE_ENTITY, $errors);
+        return self::error($message ?? __("http.422"), Response::HTTP_UNPROCESSABLE_ENTITY, $errors);
 
     }
 
@@ -87,14 +87,14 @@ class ApiResponse {
      * Created response (legacy format for frontend compatibility)
      *
      * @param  mixed  $resource Created resource data
-     * @param  string  $message Success message
+     * @param  string|null  $message Success message
      * @param  string  $resourceKey Resource key name (e.g., "branch", "item")
      */
-    public static function created($resource = null, string $message = "Resource created successfully", string $resourceKey = "data"): JsonResponse {
+    public static function created($resource = null, ?string $message = null, string $resourceKey = "data"): JsonResponse {
 
         $response = [
             "bool" => true,
-            "msg" => $message,
+            "msg" => $message ?? __("http.resource_created"),
         ];
 
         if($resource !== null) {
@@ -111,14 +111,14 @@ class ApiResponse {
      * Updated response (legacy format for frontend compatibility)
      *
      * @param  mixed  $resource Updated resource data
-     * @param  string  $message Success message
+     * @param  string|null  $message Success message
      * @param  string  $resourceKey Resource key name (e.g., "branch", "item")
      */
-    public static function updated($resource = null, string $message = "Resource updated successfully", string $resourceKey = "data"): JsonResponse {
+    public static function updated($resource = null, ?string $message = null, string $resourceKey = "data"): JsonResponse {
 
         $response = [
             "bool" => true,
-            "msg" => $message,
+            "msg" => $message ?? __("http.resource_updated"),
         ];
 
         if($resource !== null) {

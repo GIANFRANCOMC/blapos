@@ -1,3 +1,5 @@
+import {getAppLocale} from "../../Shared/Locale.js";
+
 /**
  * Utilidades para manejo de fechas
  */
@@ -47,14 +49,14 @@ export function parseISOToDatetimeLocal(isoString) {
  */
 export function legibleFormatDate({dateString = null, type = "datetime", separator = "/"}) {
     try {
-        if (!dateString) throw new Error("Invalid date string");
+        if (!dateString) throw new Error("La fecha está vacía.");
 
         let date;
         let year, month, day, hours = 0, minutes = 0;
 
         if (dateString.includes("T")) {
             date = new Date(dateString);
-            if (isNaN(date.getTime())) throw new Error("Invalid ISO date format.");
+            if (isNaN(date.getTime())) throw new Error("El formato de fecha ISO no es válido.");
             year = date.getFullYear();
             month = date.getMonth() + 1;
             day = date.getDate();
@@ -70,7 +72,7 @@ export function legibleFormatDate({dateString = null, type = "datetime", separat
 
         date = new Date(year, month - 1, day, hours, minutes);
         if (isNaN(date.getTime())) {
-            throw new Error("Invalid date format. Use 'YYYY-MM-DD' or 'YYYY-MM-DD HH:mm'.");
+            throw new Error("El formato de fecha no es válido. Usa AAAA-MM-DD o AAAA-MM-DD HH:mm.");
         }
 
         const formattedDay = String(day).padStart(2, "0");
@@ -82,11 +84,11 @@ export function legibleFormatDate({dateString = null, type = "datetime", separat
         if (type === "date") {
             return `${formattedDay}${separator}${formattedMonth}${separator}${year}`;
         } else if (type === "weekday_date") {
-            const weekday = new Intl.DateTimeFormat("es", {weekday: "long"}).format(date);
+            const weekday = new Intl.DateTimeFormat(getAppLocale(), {weekday: "long"}).format(date);
             const weekdayCap = weekday.charAt(0).toUpperCase() + weekday.slice(1);
             return `${weekdayCap}, ${formattedDay}${separator}${formattedMonth}${separator}${year}`;
         } else if (type === "weekday_datetime") {
-            const weekday = new Intl.DateTimeFormat("es", {weekday: "long"}).format(date);
+            const weekday = new Intl.DateTimeFormat(getAppLocale(), {weekday: "long"}).format(date);
             const weekdayCap = weekday.charAt(0).toUpperCase() + weekday.slice(1);
             return `${weekdayCap}, ${formattedDay}${separator}${formattedMonth}${separator}${year} · ${formattedHours}:${formattedMinutes} ${ampm}`;
         } else if (type === "datetime") {

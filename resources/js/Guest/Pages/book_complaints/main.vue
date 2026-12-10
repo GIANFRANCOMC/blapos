@@ -82,7 +82,8 @@
                     </div>
                     <div class="fg-guest-field fg-guest-field--full">
                         <label for="guest-complaint-attachments">Adjuntos</label>
-                        <input id="guest-complaint-attachments" ref="attachmentsInput" class="form-control" type="file" multiple :accept="attachmentAccept" aria-describedby="guest-complaint-attachments-help" @change="setAttachments">
+                        <input id="guest-complaint-attachments" ref="attachmentsInput" type="file" multiple :accept="attachmentAccept" hidden @change="setAttachments">
+                        <button type="button" class="fg-guest-btn fg-guest-btn-secondary" aria-describedby="guest-complaint-attachments-help" @click="$refs.attachmentsInput?.click()">Seleccionar archivos</button>
                         <small id="guest-complaint-attachments-help" class="fg-guest-help">{{ attachmentHelp }}</small>
                         <div class="fg-guest-files" v-if="attachments.length">
                             <span v-for="file in attachments" :key="file.name">{{ file.name }}</span>
@@ -141,6 +142,7 @@
 <script>
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import SearchButton from "@/Shared/SearchButton.vue";
+import {getAppLocale} from "@/Shared/Locale.js";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Alerts from "../../Helpers/Alerts.js";
@@ -224,7 +226,9 @@ export default {
                 }
 
                 this.captchaWidgetId = window.turnstile.render(this.$refs.turnstile, {
-                    sitekey: this.captchaSiteKey
+                    sitekey: this.captchaSiteKey,
+                    size: "flexible",
+                    language: getAppLocale()
                 });
                 this.$refs.turnstile.dataset.rendered = "true";
             });
@@ -336,7 +340,7 @@ export default {
         attachmentHelp() {
             const {count, extensions, sizeKb} = this.formLimits.attachments;
             const uniqueLabels = new Set(extensions.map(extension => extension === "jpeg" ? "JPG" : extension.toUpperCase()));
-            const formats = new Intl.ListFormat("es-PE", {type: "disjunction"}).format([...uniqueLabels]);
+            const formats = new Intl.ListFormat(getAppLocale(), {type: "disjunction"}).format([...uniqueLabels]);
             const limit = sizeKb % 1024 === 0 ? `${sizeKb / 1024} MB` : `${sizeKb} KB`;
             return `Puedes adjuntar hasta ${count} archivos ${formats} de máximo ${limit} cada uno.`;
         },

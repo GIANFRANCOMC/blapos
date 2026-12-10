@@ -26,6 +26,7 @@
 <script>
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
+import {requestErrorMessage} from "@/Shared/RequestError.js";
 import InputText from "@System/Components/InputText.vue";
 import InputTextArea from "@System/Components/InputTextArea.vue";
 import * as Alerts from "@System/Helpers/Alerts.js";
@@ -327,7 +328,7 @@ export default {
 
                 await feedback?.close();
                 if(this.entityFeedbackAbort?.signal.aborted) return;
-                this.generalError = error?.message || "No fue posible completar el registro.";
+                this.generalError = requestErrorMessage(error, "No fue posible completar el registro.");
 
             }finally {
                 await feedback?.close();

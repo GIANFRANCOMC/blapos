@@ -122,7 +122,7 @@ final class TenantBackupService {
             $this->administration->setSystemStatus(
                 $tenant,
                 TenantStatus::MAINTENANCE,
-                "La restauración falló: ".mb_substr($exception->getMessage(), 0, 1500),
+                __("Platform/tenancy.restore_failed"),
                 $actor
             );
 

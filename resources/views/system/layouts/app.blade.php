@@ -113,7 +113,7 @@
 @endphp
 
 <html
-    lang="es"
+    lang="{{ str_replace('_', '-', app()->getLocale()) }}"
     class="fg-app"
     dir="ltr"
     data-assets-path="{{ $systemAssetsPath }}"

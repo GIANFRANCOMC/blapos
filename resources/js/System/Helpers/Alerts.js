@@ -3,6 +3,7 @@ import {tooltipOptionsFor} from "./TooltipOptions.js";
 import {feedbackIconHtml, escapeFeedbackText} from "./Feedback.js";
 import {showExportReady as showSharedExportReady, SWAL_INSTANT_TRANSITION} from "../../Shared/feedback.js";
 import {bindTextLength} from "../../Shared/TextInputLength.js";
+import {requestErrorMessage} from "../../Shared/RequestError.js";
 
 
 function prepareModal(modalElement) {
@@ -330,6 +331,7 @@ export function toastrs({type = "success", options = null, code = null, title = 
 
     toastr.options = {
         closeButton: true,
+        closeHtml: '<button type="button" aria-label="Cerrar notificación">&times;</button>',
         progressBar: true,
         positionClass: "toast-top-right",
         showMethod: "fadeIn",
@@ -555,7 +557,13 @@ export function showStackedModal({id, parent, onHidden}) {
  */
 export function generateAlert({messages = [], type = "warning", headerTitle = null, msgContent = null, keys = [], width = null} = {}) {
 
-	let tableAlertHtml = messages.length > 0 ? generateTableAlert({messages, type, keys}) : "";
+	const fallback = msgContent ? "" : "No se pudo completar la operación.";
+	const publicMessages = messages.flatMap(message => {
+		if(!(message instanceof Error)) return [message];
+		const detail = requestErrorMessage(message, fallback);
+		return detail ? [escapeFeedbackText(detail)] : [];
+	});
+	const tableAlertHtml = generateTableAlert({messages: publicMessages, keys});
 
 	// Envolver msgContent automáticamente con div fw-semibold si es un string simple (sin HTML)
 	let formattedMsgContent = msgContent;

@@ -95,7 +95,7 @@ export default {
             return projectFormValidationContract({contract: this.validationContract, expectedFields, values: this.form});
         },
         genderOptions() {
-            return (this.validationContract?.fields?.gender?.allowedValues || []).map(code => ({code, label: genderLabels[code] || code}));
+            return (this.validationContract?.fields?.gender?.allowedValues || []).map(code => ({code, label: genderLabels[code] || "No especificado"}));
         }
     },
     mounted() {

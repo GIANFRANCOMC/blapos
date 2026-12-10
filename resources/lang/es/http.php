@@ -14,4 +14,6 @@ return [
     500 => "Ocurrió un error interno. Inténtalo de nuevo.",
     "invalid_signature" => "El enlace no es válido o ya venció.",
     "request_failed" => "No se pudo atender la solicitud.",
+    "resource_created" => "Registro creado correctamente.",
+    "resource_updated" => "Registro actualizado correctamente.",
 ];

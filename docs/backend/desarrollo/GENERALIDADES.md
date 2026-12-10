@@ -62,6 +62,8 @@ Criterios esperados:
 
 Blapos usa español (`es`) como idioma activo y de respaldo. `resources/lang/es/` contiene los catálogos de validación, autenticación, paginación y mensajes HTTP. `resources/lang/es.json` traduce las frases que Laravel busca por su texto original.
 
+Las páginas, plantillas PDF y correos declaran el idioma activo mediante el atributo HTML `lang`. Vue lee ese atributo para ordenar nombres y configurar los controles que muestran sus propios mensajes. Los formatos de fechas e importes usan `es-PE` y las fechas de operación usan `America/Lima` donde corresponde.
+
 Para incorporar otro idioma, añade su directorio con las mismas claves, traslada los mensajes de interfaz que corresponda y selecciona ese idioma en la configuración de Laravel. Conserva `es` como respaldo hasta que el nuevo catálogo esté completo. Mantén las claves de API, nombres de reglas y códigos de estado como parte de sus contratos.
 
 ### Terminología de membresías

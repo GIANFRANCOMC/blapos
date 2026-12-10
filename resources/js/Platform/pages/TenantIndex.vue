@@ -6,7 +6,7 @@
                 <div class="platform-heading">
                     <div>
                         <span class="platform-eyebrow">Administración central</span>
-                        <h1 class="platform-title">Clientes tenant</h1>
+                        <h1 class="platform-title">Clientes de la plataforma</h1>
                         <p class="platform-subtitle">Controla el acceso, estado y configuración de cada organización.</p>
                     </div>
                     <button class="btn platform-btn-primary platform-action-button text-white" type="button" @click="openCreateModal">
@@ -21,7 +21,7 @@
                     </button>
                 </div>
 
-                <form ref="filtersEditor" class="fg-filters fg-filter-bar--compact platform-tenant-filters" role="search" aria-label="Filtros de clientes tenant" novalidate @submit.prevent="searchTenants">
+                <form ref="filtersEditor" class="fg-filters fg-filter-bar--compact platform-tenant-filters" role="search" aria-label="Filtros de clientes" novalidate @submit.prevent="searchTenants">
                     <SearchInput ref="tenantSearch" v-model="filters.search" title="Búsqueda" placeholder="Cliente, dominio o base de datos" :maxlength="filtersValidation.fields.search.attrs.maxlength" :length-unit="filtersValidation.fields.search.attrs.lengthUnit" :disabled="!filtersValidation.ready" has-text-bottom :text-bottom-info="filterErrors.search || []" data-validation-field="search"/>
                     <FgField label="Estado" :error="filterErrors.status" data-validation-field="status">
                         <FgSelect v-model="filters.status" :options="statusOptions" :reduce="option => option.code" :clearable="false" :searchable="false"/>
@@ -106,7 +106,7 @@
                 <header class="platform-modal__head">
                     <div class="platform-modal__title-wrap">
                         <span class="platform-modal__icon"><i class="fa-solid fa-building-circle-check"></i></span>
-                        <div><span class="platform-eyebrow">Nuevo cliente</span><h2 id="createTenantTitle">Crear organización tenant</h2><p>Aprovisiona una base aislada, la empresa y su administrador.</p></div>
+                        <div><span class="platform-eyebrow">Nuevo cliente</span><h2 id="createTenantTitle">Crear organización</h2><p>Aprovisiona una base aislada, la empresa y su administrador.</p></div>
                     </div>
                     <button class="platform-icon-button" type="button" aria-label="Cerrar" :disabled="creating" @click="closeCreateModal"><i class="fa-solid fa-xmark"></i></button>
                 </header>

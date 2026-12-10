@@ -762,7 +762,7 @@ export default {
             return options.map(option => Number(option?.code ?? option)).filter(Boolean);
         },
         statusLabel(status) {
-            return this.statusOptions.find(option => option.code === status)?.label || status;
+            return this.statusOptions.find(option => option.code === status)?.label || "Estado no identificado";
         },
         roleAccessType(role) {
             return role.is_full_access ? "Acceso total" : "Permisos configurados";

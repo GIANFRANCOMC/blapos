@@ -378,7 +378,7 @@ const TEXTS = {
         combinationmark: "Marca combinada",
         loginImage: "Imagen de login",
         slug: "Acceso MI WEB",
-        tokenApiMisc: "Token API - Misc",
+        tokenApiMisc: "Clave de la API de consultas",
     },
     actions: {
         save: "Guardar información"
