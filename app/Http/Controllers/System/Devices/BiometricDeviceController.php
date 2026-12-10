@@ -52,7 +52,7 @@ class BiometricDeviceController extends BaseController {
      */
     public function index() {
 
-        return view("System/general/Devices/biometric_devices/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Devices/biometric_devices/main.js"]);
 
     }
 

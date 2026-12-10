@@ -28,19 +28,20 @@ test("inventory submodules have independent pages without internal tabs", () => 
 
     const routes = read("routes/System/Warehouses/InventoryPages.php");
     const legacyRoutes = read("routes/System/Warehouses/StockManagement.php");
+    const controller = read("app/Http/Controllers/System/Warehouses/InventoryPageController.php");
     const component = readInventory();
     const vite = read("vite.config.js");
 
-    for(const [path, file, page] of [
+    for(const [file, action, page] of [
         ["stock", "stock", "stock"],
         ["transfers", "transfers", "transfers"],
         ["guides", "guides", "guides"],
         ["kardex", "kardex", "kardex"],
-        ["valued-kardex", "valued-kardex", "valued"]
+        ["valued-kardex", "valuedKardex", "valued"]
     ]) {
 
-        assert.match(routes, new RegExp(`Route::get\\("/${path}"`));
-        assert.match(read(`resources/views/System/general/Warehouses/inventory/${file}.blade.php`), new RegExp(`inventory/${file}\\.js`));
+        assert.match(routes, new RegExp(`Route::get\\("/${file}", \\[InventoryPageController::class, "${action}"\\]\\)`));
+        assert.match(controller, new RegExp(`function ${action}\\(\\): View \\{\\s*return view\\("System\\.page", \\["entry" => "${inventoryPath}${file}\\.js"\\]\\);`));
         const entry = read(`resources/js/System/Pages/Warehouses/inventory/${file}.js`);
         assert.match(entry, new RegExp(`import App from "\\./${file}\\.vue"`));
         assert.match(entry, new RegExp(`mountInventoryPage\\(App, "${page}"\\)`));

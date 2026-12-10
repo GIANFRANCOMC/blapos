@@ -17,13 +17,19 @@ final class QuotationController extends BaseController {
 
     public function index() {
 
-        return view("System/general/Sales/quotations/main", ["pageMode" => "list"]);
+        return view("System.page", [
+            "entry" => "resources/js/System/Pages/Sales/quotations/main.js",
+            "pageGlobals" => ["__BR_QUOTATIONS_PAGE__" => "list"],
+        ]);
 
     }
 
     public function create() {
 
-        return view("System/general/Sales/quotations/main", ["pageMode" => "create"]);
+        return view("System.page", [
+            "entry" => "resources/js/System/Pages/Sales/quotations/main.js",
+            "pageGlobals" => ["__BR_QUOTATIONS_PAGE__" => "create"],
+        ]);
 
     }
 

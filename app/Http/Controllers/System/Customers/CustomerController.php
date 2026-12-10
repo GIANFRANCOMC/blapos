@@ -155,7 +155,7 @@ class CustomerController extends BaseController {
      */
     public function index() {
 
-        return view("System/general/Customers/customers/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Customers/customers/main.js"]);
 
     }
 

@@ -37,7 +37,8 @@ final class SystemPublicAttendanceLinkTest extends TestCase {
     public function test_attendance_operator_can_issue_a_signed_link_for_the_selected_branch_without_access_to_branches(): void {
         $selected = $this->branch("SUC-PUBLICA", "Sucursal seleccionada");
         $this->grant([43 => ["view", "create"]], [$selected]);
-        $this->get("/tracking-attendances")->assertOk()->assertViewHas("canOpenPublicAttendance", true);
+        $this->get("/tracking-attendances")->assertOk()
+            ->assertSee('data-public-attendance-url="/tracking-attendances/public-access/__branch__"', false);
         $this->getJson("/branches/{$selected}/public-attendance-link")->assertForbidden();
         $before = DB::table("attendances")->count();
         $tenantHost = "attendance-fixture.blapos.test";
@@ -83,7 +84,8 @@ final class SystemPublicAttendanceLinkTest extends TestCase {
     public function test_read_only_attendance_role_cannot_issue_links_from_attendance(): void {
         $selected = $this->branch("SUC-CONSULTA", "Sucursal de consulta");
         $this->grant([43 => ["view"], 60 => ["view"]], [$selected]);
-        $this->get("/tracking-attendances")->assertOk()->assertViewHas("canOpenPublicAttendance", false);
+        $this->get("/tracking-attendances")->assertOk()
+            ->assertDontSee("data-public-attendance-url=", false);
         $this->getJson("/tracking-attendances/public-access/{$selected}")->assertForbidden();
 
         foreach([1 => 5, 11000 => 10080] as $requested => $minutes) {

@@ -185,9 +185,37 @@ final class UserWorkspaceTest extends TestCase {
             route("service_sessions.index"),
             route("tracking_attendances.index"),
             route("cash_registers.index"),
-            route("customers.index"),
+            route("tracking_subscriptions.index"),
         ], $workspace["actions"]->pluck("url")->all());
         $this->assertTrue($workspace["actions"]->every(fn(array $item) => !array_key_exists("visit_count", $item)));
+
+    }
+
+    public function test_workspace_uses_menu_group_order_and_company_order_within_groups(): void {
+
+        $companyOrders = [
+            "cash_registers.index" => 10,
+            "restaurant_pos.index" => 901,
+            "sales.pos" => 902,
+        ];
+        $subSectionIds = DB::table("sub_sections")->whereIn("dom_route", array_keys($companyOrders))->pluck("id", "dom_route");
+        foreach($companyOrders as $routeName => $order) {
+            DB::table("companies_sub_sections")
+                ->where("company_id", 1)
+                ->where("sub_section_id", $subSectionIds[$routeName])
+                ->update(["sub_section_order" => $order]);
+        }
+        CompanySectionService::clearCache((int) $this->user->role_id);
+
+        $actions = $this->navigationService->getWorkspace($this->user)["actions"];
+        $this->assertSame([
+            route("restaurant_pos.index"),
+            route("sales.pos"),
+            route("service_sessions.index"),
+            route("tracking_attendances.index"),
+            route("cash_registers.index"),
+            route("tracking_subscriptions.index"),
+        ], $actions->pluck("url")->all());
 
     }
 
@@ -298,7 +326,9 @@ final class UserWorkspaceTest extends TestCase {
 
     public function test_workspace_excludes_disabled_modules_from_accesses(): void {
 
-        $productsId = DB::table("sub_sections")->where("dom_route", "products.index")->value("id");
+        $productsId = (int) DB::table("sub_sections")->where("dom_route", "products.index")->value("id");
+        $this->navigationService->record($this->user, "products.index");
+        $this->assertSame($productsId, $this->navigationService->getWorkspace($this->user)["actions"]->first()["id"]);
 
         DB::table("companies_sub_sections")
             ->where("sub_section_id", $productsId)
@@ -321,6 +351,7 @@ final class UserWorkspaceTest extends TestCase {
 
             $response->assertOk();
             $this->assertNotContains($productsId, $workspace["actions"]->pluck("id"));
+            $this->assertNotContains($productsId, collect($response->json("actions"))->pluck("id"));
             $this->assertSame("Empresa de pruebas", $response->json("company.commercial_name"));
 
         }finally {

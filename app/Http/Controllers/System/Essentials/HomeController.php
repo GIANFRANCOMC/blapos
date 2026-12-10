@@ -49,7 +49,7 @@ class HomeController extends BaseController {
      */
     public function index() {
 
-        return view("System/general/Essentials/home/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Essentials/home/main.js"]);
 
     }
 

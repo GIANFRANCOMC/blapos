@@ -56,7 +56,7 @@ class AssetController extends BaseController {
      */
     public function index() {
 
-        return view("System/general/Assets/assets/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Assets/assets/main.js"]);
 
     }
 

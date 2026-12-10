@@ -4,7 +4,7 @@
 
 Inicio es la pantalla de entrada de System. Saluda por el primer nombre y ofrece un botón que enfoca el buscador de módulos de la barra superior.
 
-«Accesos frecuentes» muestra hasta seis destinos con su icono y descripción del catálogo. Prioriza el uso acumulado del usuario y completa con otros destinos permitidos. La interfaz presenta los accesos sin exponer los contadores. Los registros del catálogo sin una URL navegable quedan fuera de Inicio.
+«Accesos frecuentes» muestra hasta seis destinos con su icono y descripción del catálogo. Prioriza el uso acumulado del usuario. Para resolver empates y completar la lista, usa el orden del menú lateral, incluidos sus grupos y el orden de las páginas dentro de cada grupo. Solo considera destinos habilitados para la empresa y permitidos para el rol. La interfaz presenta los accesos sin exponer los contadores. Los registros del catálogo sin una URL navegable quedan fuera de Inicio.
 
 «Favoritos» muestra hasta tres accesos de las preferencias existentes. Comparte el catálogo autorizado y la condición de visibilidad del navbar. «Configurar favoritos» abre el directorio existente.
 
@@ -57,7 +57,7 @@ La propia ruta `home.index`, los endpoints AJAX, las respuestas JSON y los error
 - `app/Models/System/Organizations/UserNavigationMetric.php`
 - `app/Services/System/Essentials/UserNavigationService.php`
 - `routes/System/Essentials/Workspace.php`
-- `resources/views/System/general/Essentials/workspace/main.blade.php`
+- `resources/views/System/page.blade.php` monta Inicio con la URL de `home.data`.
 - `resources/css/System/fg/modules/workspace.css`
 - `database/migrations/2024_01_11_223124_create_init_masters_table.php`
 - `database/seeders/SystemNavigationSeeder.php`

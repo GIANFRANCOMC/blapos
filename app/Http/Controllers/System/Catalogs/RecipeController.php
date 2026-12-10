@@ -24,7 +24,7 @@ class RecipeController extends BaseController {
 
     public function index() {
 
-        return view("System/general/Catalogs/recipes/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Catalogs/recipes/main.js"]);
 
     }
 

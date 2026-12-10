@@ -16,7 +16,7 @@ final class ServiceOperationController extends BaseController {
 
     public function index() {
 
-        return view("System/general/Operations/service_operations/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Operations/service_operations/main.js"]);
 
     }
 

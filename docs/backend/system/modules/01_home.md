@@ -16,7 +16,7 @@ Inicio y el propio directorio quedan fuera de la lista de favoritos. Las página
 - Controlador: `HomeController`
 - Request: `app/Http/Requests/System/Essentials/Home/UpdateHomePreferenceRequest.php`
 - Modelo de preferencias: `UserPreference`
-- Vista: `resources/views/System/general/Essentials/home/main.blade.php`
+- La página monta Favoritos desde `resources/views/System/page.blade.php`.
 - Vue: `resources/js/System/Pages/Essentials/home`
 - Estilos: `resources/css/Shared/ui.css`, parcial `resources/css/System/fg/modules/organization.css`
 - Layout global: `resources/views/System/layouts/main.blade.php`

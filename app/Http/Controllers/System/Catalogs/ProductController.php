@@ -170,7 +170,7 @@ class ProductController extends BaseController {
      */
     public function index() {
 
-        return view("System/general/Catalogs/products/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Catalogs/products/main.js"]);
 
     }
 

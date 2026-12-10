@@ -116,8 +116,14 @@ class TrackingAttendanceController extends BaseController {
      */
     public function index() {
 
-        return view("System/general/Customers/tracking_attendances/main", [
-            "canOpenPublicAttendance" => RolePermissionService::canAccessRoute($this->getAuthUser(), "tracking_attendances.public-access"),
+        $mountData = [];
+        if(RolePermissionService::canAccessRoute($this->getAuthUser(), "tracking_attendances.public-access")) {
+            $mountData["public-attendance-url"] = route("tracking_attendances.public-access", ["branchId" => "__branch__"], false);
+        }
+
+        return view("System.page", [
+            "entry" => "resources/js/System/Pages/Customers/tracking_attendances/main.js",
+            "mountData" => $mountData,
         ]);
 
     }

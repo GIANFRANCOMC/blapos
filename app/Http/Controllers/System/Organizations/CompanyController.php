@@ -37,7 +37,13 @@ class CompanyController extends BaseController {
      */
     public function index() {
 
-        return view("System/general/Organizations/companies/main");
+        return view("System.page", [
+            "entry" => "resources/js/System/Pages/Organizations/companies/main.js",
+            "mountData" => [
+                "login-image-url" => route("login.image", [], false),
+                "combination-mark-url" => route("login.brand", [], false),
+            ],
+        ]);
 
     }
 

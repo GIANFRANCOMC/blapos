@@ -14,7 +14,10 @@ final class MasterDataController extends BaseController {
 
     public function index() {
 
-        return view("System/general/General/master_data/main", ["paymentImageValidation" => SaveMasterDataRequest::paymentImageValidation()]);
+        return view("System.page", [
+            "entry" => "resources/js/System/Pages/General/master_data/main.js",
+            "pageGlobals" => ["masterDataPaymentImageValidation" => SaveMasterDataRequest::paymentImageValidation()],
+        ]);
 
     }
 

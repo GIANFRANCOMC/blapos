@@ -14,7 +14,13 @@ final class CommercialPerformanceController extends Controller {
 
     public function index(): View {
 
-        return view("System/general/Essentials/commercial_performance/main");
+        return view("System.page", [
+            "entry" => "resources/js/System/Pages/Essentials/commercial_performance/main.js",
+            "mountData" => [
+                "params-url" => route("analytics.commercial_performance.initParams"),
+                "list-url" => route("analytics.commercial_performance.list"),
+            ],
+        ]);
 
     }
 

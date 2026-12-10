@@ -5,12 +5,14 @@ import test from "node:test";
 const readSharedSkeleton = () => readFileSync(new URL("../../resources/css/Shared/skeleton.css", import.meta.url), "utf8");
 
 test("Mi cuenta monta Vue y mantiene el Blade sin presentación", () => {
-    const view = readFileSync(new URL("../../resources/views/System/general/Essentials/account/main.blade.php", import.meta.url), "utf8");
+    const view = readFileSync(new URL("../../resources/views/System/page.blade.php", import.meta.url), "utf8");
+    const controller = readFileSync(new URL("../../app/Http/Controllers/System/Essentials/AccountController.php", import.meta.url), "utf8");
     const entry = readFileSync(new URL("../../resources/js/System/Pages/Essentials/account/main.js", import.meta.url), "utf8");
     const vite = readFileSync(new URL("../../vite.config.js", import.meta.url), "utf8");
 
-    assert.match(view, /<div id="app" data-endpoint="\{\{ route\('account\.data'\) \}\}"><\/div>/);
-    assert.match(view, /@vite\("resources\/js\/System\/Pages\/Essentials\/account\/main\.js"\)/);
+    assert.match(view, /id="app"/);
+    assert.match(view, /@vite\(\$entry\)/);
+    assert.match(controller, /view\("System\.page", \[\s*"entry" => "resources\/js\/System\/Pages\/Essentials\/account\/main\.js",\s*"mountData" => \["endpoint" => route\("account\.data"\)\]/);
     assert.doesNotMatch(view, /br-account-page|Mi cuenta|Guardar cambios/);
     assert.match(entry, /import App from "\.\/main\.vue"/);
     assert.doesNotMatch(entry, /Components\/Breadcrumb\.vue/);

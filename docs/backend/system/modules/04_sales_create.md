@@ -10,7 +10,7 @@ Permite crear una venta con productos, servicios o membresias. Una venta puede g
 - Controlador: `SaleController`
 - Request: `StoreSaleRequest`
 - Servicio: `SaleService`
-- Vista: `resources/views/System/general/Sales/sales/main.blade.php`
+- El formulario se monta desde `resources/views/System/page.blade.php`.
 - Vue: `resources/js/System/Pages/Sales/sales/main.vue`
 - Tablas: `sales_header`, `sales_body`, `items`, `warehouse_items`, `warehouses`, `subscriptions`
 

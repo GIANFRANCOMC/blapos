@@ -20,7 +20,7 @@ final class UserAttendanceController extends BaseController {
 
     public function index() {
 
-        return view("System/general/Organizations/user_attendances/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Organizations/user_attendances/main.js"]);
 
     }
 

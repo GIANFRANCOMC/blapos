@@ -10,7 +10,7 @@ Lista ventas realizadas, permite filtrar y acceder a detalle, anulacion o impres
 - Controlador: `SaleController`
 - Servicios: `SaleService`, `SaleConfigService`
 - Modelos: `SaleHeader`, `SaleBody`
-- Vista: `resources/views/System/general/Sales/sales/list.blade.php`
+- El listado se monta desde `resources/views/System/page.blade.php`.
 - Vue: `resources/js/System/Pages/Sales/sales/list.vue`
 - Tablas: `sales_header`, `sales_body`, `series`, `branches`, `customers`, `currencies`
 

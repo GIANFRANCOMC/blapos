@@ -116,7 +116,7 @@ class SubscriptionController extends BaseController {
      */
     public function index() {
 
-        return view("System/general/Catalogs/subscriptions/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Catalogs/subscriptions/main.js"]);
 
     }
 

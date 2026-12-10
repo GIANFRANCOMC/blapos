@@ -2,11 +2,7 @@
 
 ## Entradas y superficies
 
-Cada módulo interno suele tener:
-
-- Vista Blade: `resources/views/System/general/<Module>/<page>/main.blade.php`.
-- Entrada JS: `resources/js/System/Pages/<Module>/<page>/main.js`.
-- Componente Vue: `resources/js/System/Pages/<Module>/<page>/main.vue`.
+Las rutas autenticadas de System montan las páginas Vue en [System.page](../../../resources/views/System/page.blade.php). El controlador elige su entrada de Vite y entrega los datos iniciales requeridos. Cada módulo conserva su entrada JS y su página Vue en `resources/js/System/Pages/<Module>/<page>/`. El [layout de System](../../../resources/views/System/layouts/main.blade.php) reúne la navegación y los recursos comunes.
 
 Consulta [vite.config.js](../../../vite.config.js) para localizar la entrada real y los alias. System usa `@System`; Guest monta sus páginas desde `resources/js/Guest/Pages` y Platform usa su [shell de administración](PLATFORM_PRESENTACION.md). Conserva las entradas de cada área y usa `resources/js/Shared` para utilidades compartidas cuyo contrato sea el mismo.
 

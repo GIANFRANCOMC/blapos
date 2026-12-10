@@ -8,6 +8,7 @@ use App\Models\System\General\{SubSection};
 use App\Models\System\Organizations\{User, UserNavigationMetric};
 use App\Services\System\Organizations\Companies\{CompanySectionService};
 use App\Services\System\Tenancy\{TenantCompanyContext};
+use App\Support\System\{NavigationMenuGroups};
 use Illuminate\Support\Facades\{DB, Route, Schema};
 use Illuminate\Support\{Collection};
 
@@ -142,8 +143,10 @@ final class UserNavigationService {
         return CompanySectionService::getNavigationSections((int) $user->role_id)
             ->mapWithKeys(function($section) {
 
-                return $section->subSections
-                    ->where("dom_route", "!=", self::WORKSPACE_ROUTE)
+                $pages = $section->subSections->where("dom_route", "!=", self::WORKSPACE_ROUTE);
+
+                return NavigationMenuGroups::ordered($pages)
+                    ->collapse()
                     ->mapWithKeys(fn($subSection) => [
                         (int) $subSection->id => [
                             "id" => (int) $subSection->id,

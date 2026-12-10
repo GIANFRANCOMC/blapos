@@ -19,7 +19,7 @@ El módulo separa dos conceptos:
 - Consulta y compatibilidad: `StockManagementService`
 - Núcleo transaccional: `InventoryMovementService`
 - Modelo de kardex: `InventoryMovement`
-- Vistas Blade: `resources/views/System/general/Warehouses/inventory/`
+- `resources/views/System/page.blade.php` monta la entrada de cada ruta de Inventario.
 - Entradas frontend: `resources/js/System/Pages/Warehouses/inventory/`
 - Presentación: `stock.vue`, `transfers.vue`, `guides.vue`, `kardex.vue` y `valued-kardex.vue`, cada una con su entrada `.js` y una página fija; no hay tabs ni cambio de submódulo dentro de la vista.
 - Estado y operaciones reutilizadas: `inventoryState.js`; montaje y registro de componentes: `mount.js`.

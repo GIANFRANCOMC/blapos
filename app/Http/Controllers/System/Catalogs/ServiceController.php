@@ -116,7 +116,7 @@ class ServiceController extends BaseController {
      */
     public function index() {
 
-        return view("System/general/Catalogs/services/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Catalogs/services/main.js"]);
 
     }
 

@@ -85,7 +85,7 @@ class ReportController extends BaseController {
      */
     public function index() {
 
-        return view("System/general/Essentials/reports/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Essentials/reports/main.js"]);
 
     }
 

@@ -24,7 +24,7 @@ final class CashRegisterController extends BaseController {
 
     public function index() {
 
-        return view("System/general/Finance/cash_registers/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Finance/cash_registers/main.js"]);
 
     }
 

@@ -42,7 +42,7 @@ La invalidación comparte una revisión por identidad física de base entre CLI,
 
 ## Inicio y accesos frecuentes
 
-Después de autenticarse, el usuario llega a `/home`. Esta pantalla muestra hasta seis acciones. Prioriza las páginas más visitadas y completa el espacio con otros accesos permitidos. `/workspace` sigue disponible como enlace anterior a Inicio.
+Después de autenticarse, el usuario llega a `/home`. Esta pantalla muestra hasta seis acciones. Prioriza las páginas más visitadas. Para empatar y completar la lista, aplica el orden de los grupos del menú lateral y el orden de las páginas dentro de cada grupo. `/workspace` sigue disponible como enlace anterior a Inicio.
 
 `UserNavigationService` contabiliza peticiones `GET` HTML exitosas que coincidan exactamente con una opción activa. La propia pantalla `home.index`, las consultas AJAX, las respuestas JSON y los errores quedan fuera del contador.
 
@@ -137,10 +137,10 @@ El seguimiento captura el nombre de ruta y la URL solicitada antes de ejecutar e
 - `database/seeders/SystemNavigationSeeder.php`: catálogo de módulos, secciones y páginas.
 - `app/Services/System/Essentials/UserNavigationService.php`: contadores y accesos frecuentes.
 - `app/Http/Middleware/TrackUserNavigation.php`: registro no intrusivo de navegación.
-- `resources/views/System/general/Essentials/workspace/main.blade.php`: página de Inicio.
+- `resources/js/System/Pages/Essentials/workspace/main.vue` compone Inicio desde el montaje `System.page`.
 - `resources/css/System/fg/modules/workspace.css`: presentación responsive de Inicio.
 - `app/Http/Controllers/System/Essentials/AccountController.php`: edición segura de la cuenta autenticada.
-- `resources/views/System/general/Essentials/account/main.blade.php`: formulario de datos personales.
+- `resources/js/System/Pages/Essentials/account/main.vue` presenta el formulario de datos personales desde `System.page`.
 - `resources/css/System/fg/modules/index.css`: presentación responsive de Mi cuenta.
 
 Después de modificar estilos ejecutar:

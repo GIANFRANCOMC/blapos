@@ -111,7 +111,7 @@ class SaleController extends BaseController {
      */
     public function index() {
 
-        return view("System/general/Sales/sales/list");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Sales/sales/list.js"]);
 
     }
 
@@ -122,19 +122,19 @@ class SaleController extends BaseController {
      */
     public function create() {
 
-        return view("System/general/Sales/sales/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Sales/sales/main.js"]);
 
     }
 
     public function deliveriesPage() {
 
-        return view("System/general/Sales/sales/deliveries");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Sales/sales/deliveries.js"]);
 
     }
 
     public function pos() {
 
-        return view("System/general/Sales/pos/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Sales/pos/main.js"]);
 
     }
 

@@ -24,12 +24,12 @@ Un modulo System normalmente tiene:
 - Servicio de configuracion: `*ConfigService`.
 - Request de creacion y actualizacion si modifica datos.
 - Modelo o modelos asociados.
-- Vista Blade en `resources/views/System/general`.
+- Vista de montaje en `resources/views/System/page.blade.php`. El controlador elige la entrada de Vite y prepara los datos iniciales de la pantalla.
 - Pagina Vue en `resources/js/System/Pages`.
 
 ### Rutas de página y datos
 
-Las páginas autenticadas separan la respuesta HTML de las consultas JSON. `index` entrega el Blade y una ruta GET distinta entrega los datos de Vue. Inicio usa `/home` y `/home/data`. El Blade puede exponer la URL de datos mediante `data-endpoint` usando `route()`. Ambas rutas pertenecen al grupo autenticado y aplican permisos y alcance tenant. La separación evita que la caché o la navegación Atrás/Adelante reutilicen una respuesta JSON como página.
+Las páginas autenticadas separan la respuesta HTML de las consultas JSON. `index` entrega el Blade y una ruta GET distinta entrega los datos de Vue. Inicio usa `/home` y `/home/data`. El controlador genera la URL de datos con `route()` y el Blade la publica como `data-endpoint`. Ambas rutas pertenecen al grupo autenticado y aplican permisos y alcance tenant. La separación evita que la caché o la navegación Atrás/Adelante reutilicen una respuesta JSON como página.
 
 
 ## Multi-tenant por base de datos

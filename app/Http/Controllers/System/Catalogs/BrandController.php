@@ -92,7 +92,7 @@ final class BrandController extends BaseController {
 
     public function index() {
 
-        return view("System/general/Catalogs/brands/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Catalogs/brands/main.js"]);
 
     }
 

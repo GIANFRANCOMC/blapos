@@ -17,7 +17,7 @@ final class AccountsReceivableController extends BaseController {
 
     public function index() {
 
-        return view("System/general/Finance/accounts_receivable/main");
+        return view("System.page", ["entry" => "resources/js/System/Pages/Finance/accounts_receivable/main.js"]);
 
     }
 
