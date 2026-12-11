@@ -10,11 +10,7 @@
         @endif
         <button type="button" class="fg-topbar__toggle fg-button fg-button--icon" data-fg-menu-toggle="mobile" aria-controls="fg-layout-menu"
                 aria-expanded="false" aria-label="Mostrar menú lateral" @disabled($worldNavigationSections->isEmpty())>
-            <svg class="fg-topbar__toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                 stroke-linecap="round" aria-hidden="true" focusable="false">
-                <path class="fg-topbar__toggle-open" d="M4.5 6.5h15m-15 5.5h15m-15 5.5h15"/>
-                <path class="fg-topbar__toggle-close" d="m6 6 12 12M18 6 6 18"/>
-            </svg>
+            @include("system.components.menu-toggle-icon")
         </button>
     </div>
     <div class="fg-global-search" id="brNavbarSearch" role="search" aria-label="Accesos de Blapos">

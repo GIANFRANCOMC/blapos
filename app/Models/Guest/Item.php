@@ -3,7 +3,7 @@
 namespace App\Models\Guest;
 
 use App\Helpers\System\{Utilities};
-use Illuminate\Database\Eloquent\{Model};
+use Illuminate\Database\Eloquent\{Builder, Model};
 
 class Item extends Model {
 
@@ -16,6 +16,8 @@ class Item extends Model {
     public $timestamps = true;
 
     public static $snakeAttributes = true;
+    protected $casts = ["public_type_order" => "integer"];
+    protected $hidden = ["public_type_order"];
 
     protected $appends = [
         "formatted_type",
@@ -42,6 +44,13 @@ class Item extends Model {
         "updated_at",
         "updated_by",
     ];
+
+    public function scopePublished(Builder $query): Builder {
+
+        return $query->where($this->qualifyColumn("see_my_web"), true)
+            ->where($this->qualifyColumn("status"), "active");
+
+    }
 
     // Appends
     public function getFormattedTypeAttribute() {

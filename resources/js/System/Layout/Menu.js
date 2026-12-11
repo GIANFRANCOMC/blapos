@@ -69,12 +69,12 @@ function initializeWorldNavigation(createTooltip) {
     const context = navigation.querySelector(".fg-context");
     const panels = Array.from(navigation.querySelectorAll("[data-navigation-panel]"));
     const content = layout.querySelector(".fg-layout-content");
-    const backdrop = document.querySelector(".fg-nav-backdrop");
+    const backdrop = layout.querySelector("[data-fg-menu-close]");
     const mobile = window.matchMedia("(max-width: 767px)");
     const currentSectionId = document.documentElement.dataset.navigationSectionId || "";
     const currentPanel = panels.find(panel => panel.dataset.navigationPanel === currentSectionId);
     const initialPanel = panels.find(panel => !panel.hidden);
-    let lastPanel = initialPanel || currentPanel;
+    let renderedPanel = initialPanel || currentPanel;
     let panelOpener = null;
 
     const triggers = [desktopTrigger, mobileTrigger];
@@ -83,12 +83,11 @@ function initializeWorldNavigation(createTooltip) {
     syncRailTooltips();
 
     function setVisiblePanel(selectedPanel, {animate = true, returnFocus = false, drawerOpen = mobile.matches && Boolean(mobileTrigger && selectedPanel)} = {}) {
-        const previousPanel = lastPanel;
         const hasSubmenu = Boolean(selectedPanel);
-        const renderedPanel = selectedPanel || previousPanel;
         const wasContextOpen = !context.inert;
         const selectedSectionId = selectedPanel?.dataset.navigationPanel || currentSectionId;
-        if(hasSubmenu) lastPanel = selectedPanel;
+        // Keep the outgoing panel mounted while the drawer slides out.
+        if(hasSubmenu || drawerOpen) renderedPanel = selectedPanel;
         document.documentElement.classList.toggle("fg-menu-motion", animate);
         if(content) content.inert = drawerOpen;
         const closingFocusedNavigation = mobile.matches && !drawerOpen && navigation.contains(document.activeElement);
@@ -121,7 +120,7 @@ function initializeWorldNavigation(createTooltip) {
         navigation.inert = mobile.matches && !drawerOpen;
         if(desktopTrigger) {
             const label = `${hasSubmenu ? "Ocultar" : "Mostrar"} submódulos`;
-            desktopTrigger.disabled = !lastPanel;
+            desktopTrigger.disabled = !hasSubmenu && !currentPanel;
             desktopTrigger.setAttribute("aria-expanded", String(hasSubmenu));
             desktopTrigger.setAttribute("aria-label", label);
             desktopTrigger.title = label;
@@ -131,15 +130,25 @@ function initializeWorldNavigation(createTooltip) {
             mobileTrigger.setAttribute("aria-expanded", String(drawerOpen));
             mobileTrigger.setAttribute("aria-label", `${drawerOpen ? "Ocultar" : "Mostrar"} menú lateral`);
         }
-        if(backdrop) backdrop.inert = !drawerOpen;
+        return revealCurrentPage(selectedPanel);
+    }
+
+    function revealCurrentPage(panel) {
+        if(panel !== currentPanel) return;
+
+        const page = panel?.querySelector('.fg-context__page[aria-current="page"]');
+        page?.scrollIntoView({block: "nearest", inline: "nearest", behavior: "instant"});
+        return page;
     }
 
     function openPanel(panel, opener, moveFocus) {
         panelOpener = opener;
-        const moveFocusFromPanel = !context.inert && lastPanel !== panel && context.contains(document.activeElement);
+        const moveFocusFromPanel = !context.inert && renderedPanel !== panel && context.contains(document.activeElement);
         if(moveFocusFromPanel && opener) opener.focus({preventScroll: true});
-        setVisiblePanel(panel);
-        if(moveFocus || moveFocusFromPanel) panel.querySelector(".fg-context__page")?.focus();
+        const currentPage = setVisiblePanel(panel);
+        if(moveFocus || moveFocusFromPanel) {
+            (currentPage || panel.querySelector(".fg-context__page"))?.focus({preventScroll: Boolean(currentPage)});
+        }
     }
 
     function isNavigationOpen() {
@@ -161,9 +170,12 @@ function initializeWorldNavigation(createTooltip) {
         const previousTrigger = mobile.matches ? desktopTrigger : mobileTrigger;
         const focusedElement = document.activeElement;
         const hadTriggerFocus = previousTrigger && focusedElement === previousTrigger;
-        const nextPanel = mobile.matches || context.inert ? null : lastPanel;
-        setVisiblePanel(nextPanel, {animate: false});
-        if(hadTriggerFocus && document.activeElement === previousTrigger) {
+        const hadContextFocus = context.contains(focusedElement);
+        const nextPanel = mobile.matches || context.inert ? null : currentPanel;
+        const currentPage = setVisiblePanel(nextPanel, {animate: false});
+        if(hadContextFocus && nextPanel) {
+            (currentPage || nextPanel.querySelector(".fg-context__page") || desktopTrigger)?.focus({preventScroll: true});
+        } else if(hadTriggerFocus && document.activeElement === previousTrigger) {
             const nextTrigger = mobile.matches ? mobileFocusTarget : desktopTrigger;
             (nextTrigger?.disabled ? modules[0] : nextTrigger)?.focus({preventScroll: true});
         }
@@ -173,11 +185,11 @@ function initializeWorldNavigation(createTooltip) {
         if(isNavigationOpen()) {
             closePanel(false);
         } else if(mobile.matches) {
-            setVisiblePanel(lastPanel, {drawerOpen: true});
-            (modules.find(button => button.classList.contains("is-active")) || lastPanel?.querySelector(".fg-context__page") || modules[0])
+            setVisiblePanel(currentPanel, {drawerOpen: true});
+            (modules.find(button => button.classList.contains("is-active")) || currentPanel?.querySelector(".fg-context__page") || modules[0])
                 ?.focus({preventScroll: true});
-        } else if(lastPanel) {
-            openPanel(lastPanel, desktopTrigger, true);
+        } else if(currentPanel) {
+            openPanel(currentPanel, desktopTrigger, true);
         }
     }
 
@@ -195,14 +207,12 @@ function initializeWorldNavigation(createTooltip) {
 
     });
 
-    document.querySelectorAll("[data-fg-menu-close]").forEach(button => {
-        button.addEventListener("click", () => closePanel());
-    });
+    backdrop?.addEventListener("click", () => closePanel());
 
     document.addEventListener("click", event => {
         if(!isNavigationOpen() || navigation.contains(event.target) || mobileTrigger?.contains(event.target)) return;
         if(mobile.matches || !currentPanel) closePanel(false);
-        else if(lastPanel !== currentPanel) openPanel(currentPanel, null, false);
+        else if(renderedPanel !== currentPanel) openPanel(currentPanel, null, false);
     });
 
     document.addEventListener("keydown", event => {
@@ -250,7 +260,7 @@ function initializeWorldNavigation(createTooltip) {
 
         mutations.forEach(function (mutation) {
 
-            if(!context.inert && lastPanel !== currentPanel) return;
+            if(!context.inert && renderedPanel !== currentPanel) return;
 
             const target = mutation.target;
 

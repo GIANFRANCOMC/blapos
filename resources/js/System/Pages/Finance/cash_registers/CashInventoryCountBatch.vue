@@ -49,7 +49,7 @@
         <FgEmptyState v-else-if="loadError" state="error" title="No se pudo consultar el inventario" :description="loadError">
             <FgButton tone="secondary" :disabled="closing || busy" @click="loadPage()">Volver a intentar</FgButton>
         </FgEmptyState>
-        <ResponsiveTable v-else-if="page.data.length" class="fg-cash-table-scroll fg-cash-inventory-batch__table">
+        <ResponsiveTable v-else-if="page.data.length" class="fg-cash-inventory-batch__table">
             <table class="fg-table fg-cash-table mb-0" role="table" aria-label="Conteo físico por lote">
                 <thead class="fg-table-header-surface" role="rowgroup">
                     <tr role="row">
@@ -308,6 +308,7 @@ export default {
 .fg-cash-inventory-batch__item { overflow-wrap: anywhere; }
 @media (max-width: 767.98px) {
     .fg-cash-inventory-batch__table table, .fg-cash-inventory-batch__table tbody { display: block; }
+    .fg-cash-inventory-batch__table table { min-inline-size: 0; }
     .fg-cash-inventory-batch__table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
     .fg-cash-inventory-batch__table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--fg-space-2); padding: var(--fg-space-3); }
     .fg-cash-inventory-batch__table tbody tr + tr { border-block-start: 1px solid var(--fg-border); }

@@ -54,42 +54,8 @@ final class GuestPublicContractsTest extends TestCase {
     }
 
     public function test_public_catalog_only_produces_published_items_and_authorized_prices(): void {
-        Schema::create("company_socials_media", function(Blueprint $table): void {
-            $table->id();
-            $table->unsignedInteger("company_id");
-            $table->string("status");
-        });
-        Schema::create("items", function(Blueprint $table): void {
-            $table->id();
-            $table->string("name");
-            $table->string("description")->nullable();
-            $table->decimal("price");
-            $table->decimal("min_price");
-            $table->decimal("max_price");
-            $table->unsignedInteger("currency_id");
-            $table->string("type");
-            $table->string("duration_type")->nullable();
-            $table->unsignedInteger("duration_value")->nullable();
-            $table->boolean("see_my_web");
-            $table->boolean("see_my_web_price");
-            $table->string("status");
-        });
-        Schema::create("currencies", function(Blueprint $table): void {
-            $table->id();
-            $table->string("code");
-        });
-        Schema::create("categories", function(Blueprint $table): void {
-            $table->id();
-            $table->string("name");
-            $table->string("status");
-        });
-        Schema::create("category_items", function(Blueprint $table): void {
-            $table->unsignedInteger("item_id");
-            $table->unsignedInteger("category_id");
-            $table->string("status");
-        });
+        $this->createPublicCatalogSchema();
 
-        DB::table("currencies")->insert(["id" => 1, "code" => "PEN"]);
         DB::table("categories")->insert([
             ["id" => 1, "name" => "Disponible", "status" => "active"],
             ["id" => 2, "name" => "Retirada", "status" => "inactive"],
@@ -126,6 +92,97 @@ final class GuestPublicContractsTest extends TestCase {
             self::assertArrayNotHasKey($field, $hidden);
         }
         $this->getJson("/empresa-inactiva/home/init-params?page=main")->assertNotFound();
+    }
+
+    public function test_public_catalog_pages_in_both_directions_and_filters_active_category_memberships(): void {
+        $this->createPublicCatalogSchema();
+        DB::table("categories")->insert([
+            ["id" => 1, "name" => "Comercial", "status" => "active"],
+            ["id" => 2, "name" => "Sin publicaciones", "status" => "active"],
+            ["id" => 3, "name" => "Retirada", "status" => "inactive"],
+        ]);
+        $items = [];
+        $memberships = [];
+        foreach(range(1, 54) as $id) {
+            $items[] = [
+                "id" => $id,
+                "name" => "Nombre compartido",
+                "type" => $id <= 26 ? "subscription" : ($id <= 49 ? "service" : "product"),
+                "price" => 30, "min_price" => 10, "max_price" => 40, "currency_id" => 1,
+                "see_my_web" => $id !== 53, "see_my_web_price" => $id !== 25, "status" => $id === 54 ? "inactive" : "active",
+            ];
+            if($id % 2 === 1 || $id === 54) {
+                $memberships[] = ["item_id" => $id, "category_id" => 1, "status" => "active"];
+            }
+        }
+        $memberships[] = ["item_id" => 2, "category_id" => 1, "status" => "inactive"];
+        $memberships[] = ["item_id" => 1, "category_id" => 3, "status" => "active"];
+        DB::table("items")->insert($items);
+        DB::table("category_items")->insert($memberships);
+
+        $path = "/empresa-publica/home/init-params?page=main";
+        $firstPage = $this->getJson($path)->assertOk()
+            ->assertJsonPath("config.items.total", 52)
+            ->assertJsonPath("config.items.previous_cursor", null)
+            ->assertJsonMissingPath("config.items.records.0.public_type_order");
+        self::assertSame(range(1, 24), array_column($firstPage->json("config.items.records"), "id"));
+        self::assertSame([26, 0], array_column($firstPage->json("config.categories.records"), "public_items_count"));
+        $secondPage = $this->getJson($path."&cursor=".rawurlencode($firstPage->json("config.items.next_cursor")))
+            ->assertOk()->assertJsonMissingPath("config.items.records.0.price");
+        self::assertSame(range(25, 48), array_column($secondPage->json("config.items.records"), "id"));
+        $lastPage = $this->getJson($path."&cursor=".rawurlencode($secondPage->json("config.items.next_cursor")))
+            ->assertOk()->assertJsonPath("config.items.next_cursor", null);
+        self::assertSame(range(49, 52), array_column($lastPage->json("config.items.records"), "id"));
+        $back = $this->getJson($path."&cursor=".rawurlencode($lastPage->json("config.items.previous_cursor")))->assertOk();
+        self::assertSame(range(25, 48), array_column($back->json("config.items.records"), "id"));
+
+        $category = $this->getJson($path."&category_id=1")->assertOk()
+            ->assertJsonPath("config.items.total", 52);
+        self::assertSame(range(1, 47, 2), array_column($category->json("config.items.records"), "id"));
+        $categoryNext = $this->getJson($path."&category_id=1&cursor=".rawurlencode($category->json("config.items.next_cursor")))
+            ->assertOk()->assertJsonPath("config.items.next_cursor", null);
+        self::assertSame([49, 51], array_column($categoryNext->json("config.items.records"), "id"));
+        $this->getJson($path."&category_id=3")->assertOk()->assertJsonCount(0, "config.items.records");
+        $this->getJson($path."&category_id=-1&cursor=e30")->assertUnprocessable()->assertJsonValidationErrors(["category_id", "cursor"]);
+    }
+
+    private function createPublicCatalogSchema(): void {
+        Schema::create("company_socials_media", function(Blueprint $table): void {
+            $table->id();
+            $table->unsignedInteger("company_id");
+            $table->string("status");
+        });
+        Schema::create("items", function(Blueprint $table): void {
+            $table->id();
+            $table->string("name");
+            $table->string("description")->nullable();
+            $table->decimal("price");
+            $table->decimal("min_price");
+            $table->decimal("max_price");
+            $table->unsignedInteger("currency_id");
+            $table->string("type");
+            $table->string("duration_type")->nullable();
+            $table->unsignedInteger("duration_value")->nullable();
+            $table->boolean("see_my_web");
+            $table->boolean("see_my_web_price");
+            $table->string("status");
+        });
+        Schema::create("currencies", function(Blueprint $table): void {
+            $table->id();
+            $table->string("code");
+        });
+        Schema::create("categories", function(Blueprint $table): void {
+            $table->id();
+            $table->string("name");
+            $table->string("status");
+        });
+        Schema::create("category_items", function(Blueprint $table): void {
+            $table->unsignedInteger("item_id");
+            $table->unsignedInteger("category_id");
+            $table->string("status");
+        });
+
+        DB::table("currencies")->insert(["id" => 1, "code" => "PEN"]);
     }
 
     public function test_public_attendance_preserves_the_signed_branch_and_validates_its_active_status(): void {

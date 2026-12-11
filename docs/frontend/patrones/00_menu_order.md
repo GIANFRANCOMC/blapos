@@ -64,7 +64,7 @@ Se aplicó el cambio de grupos de Operaciones y clientes en la demo local. Se co
 
 Ambos POS y Gestión de cajas se encuentran en **Operaciones y clientes → PUNTOS DE VENTA**. **Ventas** conserva el registro de ventas, las cotizaciones, las entregas y los cobros. **Inventario y catálogo** reúne existencias, traslados, costos y la definición de la oferta. Las vigencias asignadas se consultan en **Operaciones y clientes → Gestión de clientes → Membresías de clientes**.
 
-El riel utiliza iconos y etiquetas de la base de datos. El panel contextual muestra grupos compactos y resalta la página actual. Mundo, grupo y página permanecen en la navegación; ningún apartado añade un breadcrumb al contenido. Los submódulos sin grupo aparecen primero. El riel se centra cuando cabe y usa desplazamiento vertical cuando debe mostrar más mundos.
+El riel muestra los nombres del catálogo y representa los mundos estándar con SVG y rótulos breves. Para mundos adicionales usa el icono configurado. El panel contextual muestra grupos compactos y resalta la página actual. Mundo, grupo y página permanecen en la navegación; ningún apartado añade un breadcrumb al contenido. Los submódulos sin grupo aparecen primero. El riel se centra cuando cabe y usa desplazamiento vertical cuando debe mostrar más mundos.
 
 ## Analítica en Configuración
 

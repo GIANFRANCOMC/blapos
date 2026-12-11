@@ -198,6 +198,12 @@ Al confirmar, las diferencias de inventario se aplican con `InventoryMovementSer
 
 El 10 de diciembre de 2026 se probó el turno #1 de Caja principal en Sede Principal. En escritorio se recorrió el cursor y se guardó un lote. En móvil emulado a 390 px se retomó ese avance, se completaron las 10 001 posiciones con un conteo simulado y se cerró el turno con S/ 4.00 en efectivo y S/ 0.00 de diferencia. Ambos tamaños conservaron los reembolsos BV1-00000003 y BV1-00000004 en Movimientos. La comprobación de base confirmó un único movimiento de cierre, el historial previo intacto y cero ajustes de inventario. Se aprobaron 195 pruebas unitarias de backend, 4 de integración de caja y 116 de frontend de caja, además de la compilación de Vite.
 
+El 11 de diciembre de 2026 se verificó que el turno #1 seguía cerrado y conservaba las 10 001 posiciones. La regresión de guardado y cierre pasó en MySQL aislado con 54 aserciones. El componente real se probó con datos de prueba a 1270 y 380 px de ancho útil. **Solo pendientes**, **Anterior** y **Siguiente** conservaron la navegación. La ficha móvil ajustó sus controles al ancho disponible.
+
+Ese mismo día se abrió en la demo el turno de prueba #4 de Caja principal con S/ 0.00. Se guardaron dos existencias desde escritorio y dos desde móvil emulado. La demo recuperó cantidades y observaciones al avanzar, regresar y volver a abrir el arqueo. El progreso quedó en 4 de 10 001. Una reapertura rápida ahora espera que termine el cierre de la ventana anterior y vuelve a consultar el conteo. La corrección se verificó en ambos tamaños y con 32 pruebas dirigidas de frontend. El turno #4 quedó abierto con diferencias de inventario en cero y sin movimientos de ajuste.
+
+Para cerrar el turno #4 se completaron las 9 997 existencias pendientes con el saldo del sistema. En escritorio y móvil emulado se comprobaron las cantidades y observaciones de los cuatro conteos manuales tras paginar. El historial mostró el turno cerrado con S/ 0.00 de efectivo contado y S/ 0.00 de diferencia en ambos tamaños. La base conservó las 10 001 existencias conciliadas, incluidos los cuatro conteos manuales, con un único movimiento de cierre y cero ajustes de inventario.
+
 ## Gastos: alcance y anulación
 
 Alta y anulación reciben al actor explícitamente y verifican su alcance. Desde caja exige una sesión abierta y deriva su sucursal; Sin caja admite una sucursal opcional autorizada y no recibe sesión.

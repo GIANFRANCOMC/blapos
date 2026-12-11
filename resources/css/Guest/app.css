@@ -221,6 +221,16 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.9rem;
 }
+#guestCatalogHeading {
+    scroll-margin-block-start: calc(64px + var(--fg-space-6));
+}
+.fg-guest-catalog-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--fg-space-2);
+    margin-block-start: var(--fg-space-4);
+}
 .fg-guest-item,
 .fg-guest-card,
 .fg-guest-contact {

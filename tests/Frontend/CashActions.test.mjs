@@ -196,6 +196,7 @@ test("las acciones autorizadas conservan payloads y rutas existentes", async () 
     await vm.openModal("register"); assert.deepEqual(env.calls, [], "la creación de cajas ya pertenece a Sucursales");
     vm.forms.open = {cash_register: {id: 7}, opening_amount: "20.50", observation: "Fondo"}; await vm.submitOpen();
     assert.equal(env.calls.shift()[1].route, vm.sessionConfig.routes.open);
+    vm.closePreviewOpen = true;
     vm.forms.close = {cash_session_id: 21, expected_amount: 25, payments: [], requires_inventory_count: false, inventory_counts: [], observation: "Cierre"}; await vm.submitClose();
     const close = env.calls.shift(); assert.equal(close[0], "post"); assert.equal(close[1].route, vm.sessionConfig.routes.close); assert.equal(close[1].data.cash_session_id, 21); assert.ok(!("requires_inventory_count" in close[1].data));
     vm.showModal("unrelatedModal"); assert.deepEqual(env.calls, []);
@@ -215,6 +216,7 @@ test("el cierre por lotes espera los conteos y tras un rechazo de inventario con
     }}});
     const vm = env.context({operate: true});
     const payments = [{payment_method_id: 1, counted_amount: 48}];
+    vm.closePreviewOpen = true;
     vm.forms.close = {cash_session_id: 21, payments, requires_inventory_count: true, inventory_count_batched: {total: 501, counted: 501}, inventory_counts: [], observation: "Arqueo"};
     vm.$refs = {inventoryCountBatch: {reviewPending: async errors => reviewed.push(errors)}};
     await vm.submitClose();
@@ -227,6 +229,45 @@ test("el cierre por lotes espera los conteos y tras un rechazo de inventario con
     assert.equal(vm.closeBatchReady, false);
     assert.equal(vm.forms.close.payments, payments);
     assert.equal(vm.forms.close.observation, "Arqueo");
+});
+
+test("una reapertura rápida del arqueo espera la salida del diálogo y vuelve a consultar el lote", async () => {
+    const preview = deferred(), requests = [];
+    const env = page("cash_registers", {Requests: {get: request => {
+        requests.push(request.route);
+        return preview.promise;
+    }}});
+    const vm = env.context({operate: true});
+    const modal = Object.assign(new EventTarget(), {id: "cashCloseModal"});
+    globalThis.document.getElementById = id => id === modal.id ? modal : null;
+    let reopened;
+    vm.$nextTick = callback => { reopened = Promise.resolve().then(callback); };
+    env.Main.mounted.call(vm);
+    const register = {id: 1, is_main: true, open_session: {id: 21}};
+    const progress = {total: 10001, counted: 4};
+    vm.closePreviewOpen = true;
+    vm.forms.close = {cash_session_id: 21, inventory_count_batched: progress, inventory_counts: [], payments: [], observation: "Arqueo QA"};
+
+    modal.dispatchEvent(new Event("hide.bs.modal"));
+    await vm.openModal("close", register);
+    assert.equal(vm.canSubmitClose, false);
+    assert.deepEqual(requests, []);
+    assert.deepEqual(env.calls, []);
+    assert.equal(vm.forms.close.inventory_count_batched, progress);
+
+    modal.dispatchEvent(new Event("hidden.bs.modal"));
+    await Promise.resolve();
+    assert.deepEqual(env.calls, [["modal", "cashCloseModal"]]);
+    assert.deepEqual(requests, [vm.sessionConfig.routes.consult + "/21/close-preview"]);
+    assert.equal(vm.preparingClose, true);
+    assert.equal(vm.canSubmitClose, false);
+    preview.resolve({bool: true, data: {data: {expected_amount: 0, payments: [], inventory_counts: [], inventory_count_batched: progress}}});
+    await reopened;
+    assert.equal(vm.closePreviewOpen, true);
+    assert.equal(vm.closePreviewHiding, false);
+    assert.equal(vm.preparingClose, false);
+    assert.deepEqual(vm.forms.close.inventory_count_batched, progress);
+    assert.equal(vm.forms.close.observation, "Arqueo QA");
 });
 
 test("el conteo por lotes usa el cursor opaco y guarda el saldo técnico exacto", async () => {

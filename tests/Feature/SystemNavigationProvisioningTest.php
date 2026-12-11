@@ -1075,8 +1075,6 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $response->assertSee("id=\"brNavigationContext\"", false);
         $response->assertSee("data-navigation-panel=\"6\"", false);
         $response->assertDontSee("data-navigation-panel=\"5\"", false);
-        $response->assertSee('class="fg-context__page-icon fa-solid fa-chart-line" aria-hidden="true"', false);
-        $response->assertSee('class="fg-context__page-icon fa-solid fa-utensils" aria-hidden="true"', false);
         $response->assertSee("id=\"menu-parent-inventory\"", false);
         $response->assertDontSee("id=\"menu-parent-items\"", false);
         $response->assertSee("id=\"menu-parent-sales\"", false);
@@ -1088,7 +1086,6 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $response->assertSee('data-navigation-group="Analítica"', false);
         $response->assertDontSee("br-menu-category__full", false);
         $response->assertDontSee('id="menu-items-brands"', false);
-        $response->assertSee('class="fa-solid fa-gear" aria-hidden="true"', false);
         $response->assertSee('href="'.route("analytics.commercial_performance.index").'"', false);
         $response->assertSee('href="'.route("analytics.stock_turnover_replenishment.index").'"', false);
         $response->assertSee('data-search-label="Rendimiento comercial" data-search-world="Configuración" data-search-group="Analítica"', false);
@@ -1097,6 +1094,8 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $document = new \DOMDocument("1.0", "UTF-8");
         $document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new \DOMXPath($document);
+        $configurationIcon = '//*[@id="brNavigationWorlds"]//*[@id="menu-parent-configuration" and @aria-label="Configuración"]/*[local-name()="svg" and @class="fg-world__icon" and @aria-hidden="true" and @focusable="false"]';
+        $this->assertSame(1, $xpath->query($configurationIcon)->length);
         $analyticsGroup = '//*[@data-navigation-panel="7"]//section[@aria-label="Analítica"]';
         $rows = $xpath->query($analyticsGroup.'//li');
         $this->assertSame([
@@ -1118,6 +1117,17 @@ final class SystemNavigationProvisioningTest extends TestCase {
             ["menu-sales-pos", "menu-restaurant-pos", "menu-cash-registers"],
             array_map(fn($link) => $link->getAttribute("id"), iterator_to_array($posLinks))
         );
+        $submoduleIcons = [];
+        $submoduleLinks = $xpath->query('//*[@id="fg-navigation-context"]//a');
+        $icon = './span[@class="fg-context__page-icon" and @aria-hidden="true"]';
+        foreach($submoduleLinks as $link) {
+            $svg = $xpath->query($icon.'/*[local-name()="svg" and @focusable="false"]', $link);
+            $this->assertSame(1, $svg->length, $link->getAttribute("id"));
+            $paths = $xpath->query('.//*[local-name()="path" and @d]', $svg->item(0));
+            $this->assertGreaterThan(0, $paths->length, $link->getAttribute("id"));
+            $submoduleIcons[] = implode(' ', array_map(fn($path) => $path->getAttribute("d"), iterator_to_array($paths)));
+        }
+        $this->assertCount($submoduleLinks->length, array_unique($submoduleIcons));
 
         $links = $xpath->query('//*[@data-navigation-panel="6"]//section[@aria-label="Gestión de inventario"]//a');
         $this->assertSame([

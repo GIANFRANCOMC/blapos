@@ -9,46 +9,23 @@ export function config({entity}) {
     return {routes};
 }
 
-export function get({route = "", data = {}, showAlert = false}) {
-
-	return new Promise((resolve, reject) => {
-
-		let requestUrl    = route,
-            requestConfig = {};
-
-        let params = {...data};
-
-        requestConfig.params = params;
-
-		axios
-		.get(requestUrl, requestConfig)
-		.then(response => {
-
-			resolve({data: response.data, bool: true});
-
-		})
-		.catch(error => {
-
-            const message = requestErrorMessage(error, "No se pudo completar la consulta.");
-            if(showAlert) {
-                Alerts.toastrs({type: "error", subtitle: message});
-            }
-
-			resolve({
-                data: error?.response?.data || {data: [], msg: message},
-                bool: false,
-                status: error?.response?.status
-            });
-
-		})
-		.finally(() => {
-
-			Alerts.tooltips({});
-
-		});
-
-	});
-
+export async function get({route = "", data = {}, showAlert = false, signal}) {
+    try {
+        const response = await axios.get(route, {params: {...data}, signal});
+        return {data: response.data, bool: true};
+    } catch(error) {
+        const message = requestErrorMessage(error, "No se pudo completar la consulta.");
+        if(showAlert && !signal?.aborted) {
+            Alerts.toastrs({type: "error", subtitle: message});
+        }
+        return {
+            data: error?.response?.data || {data: [], msg: message},
+            bool: false,
+            status: error?.response?.status
+        };
+    } finally {
+        if(!signal?.aborted) Alerts.tooltips({});
+    }
 }
 
 export async function post({route, data = {}, formData = null}) {

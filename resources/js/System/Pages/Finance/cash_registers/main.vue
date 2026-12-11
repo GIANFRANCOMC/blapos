@@ -357,7 +357,7 @@
                 <div class="modal-footer fg-modal__footer">
                     <FgButton tone="secondary" data-bs-dismiss="modal" :disabled="saving || closeBatchBusy">Cerrar</FgButton>
                     <FgButton
-                        :disabled="saving || preparingClose || Boolean(closePreviewError) || (Boolean(forms.close.inventory_count_batched) && !closeBatchReady)"
+                        :disabled="!canSubmitClose || (Boolean(forms.close.inventory_count_batched) && !closeBatchReady)"
                         :loading="saving"
                         @click="submitClose">
                         {{ saving ? "Cerrando caja…" : "Confirmar cierre" }}
@@ -408,6 +408,7 @@ export default {
             },
             errors: {}, saving: false,
             preparingClose: false, closePreviewError: "", closePreviewSequence: 0, closePreviewOpen: false,
+            closePreviewHiding: false, pendingCloseRegister: null,
             closeBatchReady: false, closeBatchBusy: false, closeBatchDrafts: {}
         };
     },
@@ -421,6 +422,9 @@ export default {
         detailCapabilities() {return !this.pageDisposed && !this.initialLoading && !this.loading.init && !this.loadErrors.init ? this.options.tabs || {} : {};},
         detailTabs() {return cashRegisterTabs(this.detailCapabilities);},
         hasRegisterActions() {return this.detailTabs.length > 0 || this.hasCashAction('operate');},
+        canSubmitClose() {
+            return this.closePreviewOpen && !this.closePreviewHiding && !this.saving && !this.preparingClose && !this.closePreviewError;
+        },
         countedCloseAmount() {
             return Utils.sum(this.forms.close.payments.map(payment => payment.counted_amount || 0));
         },
@@ -438,16 +442,24 @@ export default {
             return Utils.sum(this.forms.close.inventory_counts.map(row => this.inventoryRowDifference(row)));
         }
     },
-    mounted() { document.getElementById("cashCloseModal")?.addEventListener("hidden.bs.modal", this.resetClosePreview); },
+    mounted() {
+        const modal = document.getElementById("cashCloseModal");
+        modal?.addEventListener("hide.bs.modal", this.beginClosePreviewHide);
+        modal?.addEventListener("hidden.bs.modal", this.finishClosePreviewHide);
+    },
     watch: {"cashActions.operate"(allowed) {
         if(allowed !== true) {
             this.resetClosePreview();
+            this.pendingCloseRegister = null;
             this.closeBatchDrafts = {};
         }
     }, workspaceTabs: {deep: true, handler() {this.reconcileWorkspace();}}},
     beforeUnmount() {
         this.resetClosePreview();
-        document.getElementById("cashCloseModal")?.removeEventListener("hidden.bs.modal", this.resetClosePreview);
+        this.pendingCloseRegister = null;
+        const modal = document.getElementById("cashCloseModal");
+        modal?.removeEventListener("hide.bs.modal", this.beginClosePreviewHide);
+        modal?.removeEventListener("hidden.bs.modal", this.finishClosePreviewHide);
         ["cashOpenModal", "cashCloseModal"].forEach(id => clearModalFocusReturn(document.getElementById(id)));
     },
     methods: {
@@ -513,7 +525,12 @@ export default {
         },
         async openModal(type, register = null) {
             const action = ["open", "close"].includes(type) ? "operate" : null;
-            if(!this.hasCashAction(action) || this.saving || this.preparingClose || this.closeBatchBusy) return;
+            if(!this.hasCashAction(action) || this.saving || this.closeBatchBusy) return;
+            if(type === "close" && this.closePreviewHiding) {
+                this.pendingCloseRegister = register || this.selectedRegister;
+                return;
+            }
+            if(this.preparingClose || (type === "close" && this.closePreviewOpen)) return;
             if(register) {
                 this.selectedRegisterId = register.id;
                 this.registerFilterId = register.id;
@@ -538,6 +555,18 @@ export default {
             this.closePreviewOpen = true;
             this.showModal("cashCloseModal");
             await this.prepareClose();
+        },
+        beginClosePreviewHide(event) {
+            if(event.target === event.currentTarget && !event.defaultPrevented) this.closePreviewHiding = true;
+        },
+        finishClosePreviewHide(event) {
+            if(event.target !== event.currentTarget) return;
+            this.resetClosePreview();
+            this.closePreviewHiding = false;
+            const register = this.pendingCloseRegister;
+            this.pendingCloseRegister = null;
+            // Bootstrap finishes removing the backdrop before reopening the same dialog.
+            if(register) this.$nextTick(() => this.openModal("close", register));
         },
         resetClosePreview() {
             const {cash_session_id: id, payments, observation, inventory_count_batched: batch} = this.forms.close;
@@ -631,7 +660,7 @@ export default {
             await this.refreshAll();
         },
         async submitClose() {
-            if(!this.hasCashAction("operate") || this.saving || this.preparingClose || this.closePreviewError) return;
+            if(!this.hasCashAction("operate") || !this.canSubmitClose) return;
             if(!this.inventoryCountsAreComplete()) {
                 Alerts.toastrs({
                     type: "warning",

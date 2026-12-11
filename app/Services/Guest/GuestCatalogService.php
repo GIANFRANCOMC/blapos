@@ -5,16 +5,27 @@ declare(strict_types=1);
 namespace App\Services\Guest;
 
 use App\Models\Guest\{Category, Item};
-use Illuminate\Database\Eloquent\{Collection};
+use Illuminate\Database\Eloquent\{Builder, Collection};
+use Illuminate\Pagination\{Cursor};
 
 /**
  * Provides the public catalog exposed to a company's visitors.
  */
 final class GuestCatalogService {
 
-    public static function publicItems(): Collection {
+    private const PAGE_SIZE = 24;
 
-        return Item::query()
+    public static function catalogPage(?int $categoryId, ?Cursor $cursor): array {
+
+        $items = Item::query()->published();
+        $total = (clone $items)->count();
+
+        if($categoryId !== null) {
+            $items->whereHas("categories", fn(Builder $categories) => $categories->whereKey($categoryId));
+        }
+
+        // Explicit rank preserves the ENUM order when comparing cursor boundaries.
+        $page = $items
             ->select([
                 "id",
                 "name",
@@ -29,21 +40,25 @@ final class GuestCatalogService {
                 "see_my_web_price",
                 "status",
             ])
-            ->where("see_my_web", true)
-            ->where("status", "active")
+            ->selectRaw("(CASE items.type WHEN 'product' THEN 1 WHEN 'service' THEN 2 WHEN 'subscription' THEN 3 ELSE 0 END) as public_type_order")
             ->with(["currency", "categories"])
-            ->orderByDesc("type")
+            ->orderByDesc("public_type_order")
             ->orderBy("name")
-            ->get()
-            ->each(function(Item $item): void {
+            ->orderBy("id")
+            ->cursorPaginate(self::PAGE_SIZE, cursor: $cursor);
 
-                if(!$item->see_my_web_price) {
+        foreach($page->items() as $item) {
+            if(!$item->see_my_web_price) {
+                unset($item->price, $item->min_price, $item->max_price, $item->currency);
+            }
+        }
 
-                    unset($item->price, $item->min_price, $item->max_price, $item->currency);
-
-                }
-
-            });
+        return [
+            "records" => $page->items(),
+            "total" => $total,
+            "next_cursor" => $page->nextCursor()?->encode(),
+            "previous_cursor" => $page->previousCursor()?->encode(),
+        ];
 
     }
 
@@ -51,6 +66,7 @@ final class GuestCatalogService {
 
         return Category::query()
             ->active()
+            ->withCount("publicItems as public_items_count")
             ->orderBy("name")
             ->get();
 

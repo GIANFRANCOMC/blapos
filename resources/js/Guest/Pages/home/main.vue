@@ -26,33 +26,34 @@
             </div>
         </section>
 
-        <section id="catalogo" class="fg-guest-section">
+        <section id="catalogo" class="fg-guest-section" aria-labelledby="guestCatalogHeading">
             <div class="fg-guest-container">
                 <div class="fg-guest-section__header">
                     <div>
                         <p class="fg-guest-eyebrow">Disponible para clientes</p>
-                        <h2>Productos, servicios y membresías</h2>
+                        <h2 id="guestCatalogHeading" ref="catalogHeading" tabindex="-1">Productos, servicios y membresías</h2>
                     </div>
-                    <div v-if="!catalogLoading && !catalogError" class="fg-guest-catalog-count">
-                        <strong>{{ filteredItems.length }}</strong>
-                        <span>{{ filteredItems.length === 1 ? "registro visible" : "registros visibles" }}</span>
+                    <div v-if="catalogLoaded" class="fg-guest-catalog-count" role="status">
+                        <strong>{{ formatCount(selectedCategoryCount) }}</strong>
+                        <span>{{ selectedCategoryCount === 1 ? "artículo" : "artículos" }}</span>
                     </div>
                 </div>
 
-                <div class="fg-guest-categories" v-if="categoryOptions.length > 1">
+                <div class="fg-guest-categories" v-if="categoryOptions.length > 1 || selectedCategory !== 'all'">
                     <button
                         v-for="category in categoryOptions"
                         :key="category.code"
                         type="button"
                         :class="['fg-guest-category', {'is-active': selectedCategory === category.code}]"
-                        @click="selectedCategory = category.code">
+                        :aria-pressed="selectedCategory === category.code"
+                        @click="selectCategory(category.code)">
                         <span>{{ category.label }}</span>
-                        <strong>{{ category.count }}</strong>
+                        <strong>{{ formatCount(category.count) }}</strong>
                     </button>
                 </div>
 
-                <div class="fg-guest-catalog" v-if="filteredItems.length > 0">
-                    <article class="fg-guest-item" v-for="item in filteredItems" :key="item.id">
+                <div class="fg-guest-catalog" v-if="!catalogLoading && !catalogError && items.length > 0">
+                    <article class="fg-guest-item" v-for="item in items" :key="item.id">
                         <div class="fg-guest-item__top">
                             <span :class="['fg-guest-item__type', `is-${item.type}`]">{{ item.formatted_type }}</span>
                             <span v-if="item.formatted_duration" class="fg-guest-item__duration">{{ item.formatted_duration }}</span>
@@ -77,8 +78,11 @@
                     <FgEmptyState v-else-if="catalogError" state="error"
                         title="No pudimos cargar el catálogo"
                         description="Vuelve a intentar la consulta.">
-                        <FgButton tone="secondary" @click="initParams">Volver a intentar</FgButton>
+                        <FgButton tone="secondary" @click="loadCatalog()">Volver a intentar</FgButton>
                     </FgEmptyState>
+                    <FgEmptyState v-else-if="catalogCursor" illustration="catalog"
+                        title="No quedan artículos en esta página"
+                        description="Vuelve al inicio del listado para continuar."/>
                     <FgEmptyState v-else-if="selectedCategory !== 'all'" illustration="search"
                         title="No hay artículos en esta categoría"
                         description="Selecciona otra categoría para seguir explorando el catálogo."/>
@@ -86,6 +90,13 @@
                         title="Aún no hay artículos publicados"
                         description="Aquí podrás consultar los productos, servicios y membresías que publique la empresa."/>
                 </div>
+                <nav v-if="!catalogLoading && showCatalogNavigation" class="fg-guest-catalog-pagination" aria-label="Paginación del catálogo">
+                    <FgButton v-if="catalogError || !items.length" tone="secondary" @click="navigateCatalog(null)">Volver al inicio</FgButton>
+                    <template v-else>
+                        <FgButton tone="secondary" :disabled="!options.items.previous_cursor" @click="navigateCatalog(options.items.previous_cursor)">Anterior</FgButton>
+                        <FgButton tone="secondary" :disabled="!options.items.next_cursor" @click="navigateCatalog(options.items.next_cursor)">Siguiente</FgButton>
+                    </template>
+                </nav>
             </div>
         </section>
 
@@ -122,6 +133,7 @@ import FgButton from "@System/Components/Figma/FgButton.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
+import {createLatestRequest} from "@System/Helpers/LatestRequest.js";
 import * as Constants from "../../Helpers/Constants.js";
 import * as Requests from "../../Helpers/Requests.js";
 import {getAsset, isDefined} from "../../Helpers/Utils.js";
@@ -133,11 +145,14 @@ export default {
     data() {
         return {
             selectedCategory: "all",
+            catalogCursor: null,
+            catalogRequest: createLatestRequest(),
+            catalogLoaded: false,
             catalogLoading: false,
             catalogError: false,
             options: {
                 company: {records: []},
-                items: {records: []},
+                items: {records: [], total: 0, next_cursor: null, previous_cursor: null},
                 categories: {records: []}
             },
             config: {
@@ -149,25 +164,62 @@ export default {
         };
     },
     async mounted() {
-        await this.loadInitialParams(() => this.initParams());
+        await this.loadInitialParams(() => this.loadCatalog());
+    },
+    beforeUnmount() {
+        this.catalogRequest.cancel();
     },
     methods: {
-        async initParams() {
-            if(this.catalogLoading) return;
-
+        async loadCatalog(cursor = this.catalogCursor) {
+            const ticket = this.catalogRequest.start();
+            this.catalogCursor = cursor;
             this.catalogLoading = true;
-            const initParams = await Requests.get({
-                route: this.config.entity.routes.initParams,
-                data: {page: "main"}
-            });
+            this.catalogError = false;
+            try {
+                const result = await Requests.get({
+                    route: this.config.entity.routes.initParams,
+                    data: {
+                        page: "main",
+                        ...(this.selectedCategory === "all" ? {} : {category_id: this.selectedCategory}),
+                        ...(cursor ? {cursor} : {})
+                    },
+                    signal: ticket.signal
+                });
+                if(!ticket.current()) return;
 
-            this.catalogError = !Requests.valid({result: initParams});
-            this.catalogLoading = false;
-            if(this.catalogError) return;
+                const config = result.data?.config;
+                if(!Requests.valid({result}) || !Array.isArray(config?.items?.records)) {
+                    this.catalogError = true;
+                    return;
+                }
 
-            this.options.company = initParams.data?.config?.company || {records: []};
-            this.options.items = initParams.data?.config?.items || {records: []};
-            this.options.categories = initParams.data?.config?.categories || {records: []};
+                this.options.company = config.company || {records: []};
+                this.options.items = config.items;
+                this.options.categories = config.categories || {records: []};
+                this.catalogLoaded = true;
+            } catch {
+                if(ticket.current()) this.catalogError = true;
+            } finally {
+                if(ticket.current()) {
+                    this.catalogLoading = false;
+                    this.catalogRequest.finish(ticket);
+                }
+            }
+        },
+        selectCategory(category) {
+            if(this.selectedCategory === category) return;
+
+            this.selectedCategory = category;
+            return this.loadCatalog(null);
+        },
+        navigateCatalog(cursor) {
+            const heading = this.$refs.catalogHeading;
+            heading?.focus({preventScroll: true});
+            heading?.scrollIntoView({block: "start", behavior: "instant"});
+            return this.loadCatalog(cursor);
+        },
+        formatCount(count) {
+            return separatorNumber(count, 0, "es-PE");
         },
         hasVisiblePrice(item) {
             return item?.see_my_web_price && isDefined({value: item?.price}) && isDefined({value: item?.currency?.sign});
@@ -213,18 +265,21 @@ export default {
             const options = this.categories.map(category => ({
                 code: category.id,
                 label: category.name,
-                count: this.items.filter(item => (item.categories || []).some(itemCategory => itemCategory.id === category.id)).length
-            })).filter(category => category.count > 0);
+                count: category.public_items_count
+            })).filter(category => category.count > 0 || category.code === this.selectedCategory);
 
             return [
-                {code: "all", label: "Todo", count: this.items.length},
+                {code: "all", label: "Todo", count: this.options.items.total},
                 ...options
             ];
         },
-        filteredItems() {
-            if(this.selectedCategory === "all") return this.items;
+        selectedCategoryCount() {
+            return this.categoryOptions.find(category => category.code === this.selectedCategory)?.count ?? 0;
+        },
+        showCatalogNavigation() {
+            if(this.catalogError || !this.items.length) return Boolean(this.catalogCursor);
 
-            return this.items.filter(item => (item.categories || []).some(category => category.id === this.selectedCategory));
+            return Boolean(this.options.items.previous_cursor || this.options.items.next_cursor);
         }
     }
 };

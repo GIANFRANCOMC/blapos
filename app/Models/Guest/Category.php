@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Guest;
 
 use Illuminate\Database\Eloquent\{Builder, Model};
+use Illuminate\Database\Eloquent\Relations\{BelongsToMany};
 
 final class Category extends Model {
 
@@ -21,6 +22,14 @@ final class Category extends Model {
     public function scopeActive(Builder $query): Builder {
 
         return $query->where($this->qualifyColumn("status"), "active");
+
+    }
+
+    public function publicItems(): BelongsToMany {
+
+        return $this->belongsToMany(Item::class, "category_items", "category_id", "item_id")
+            ->wherePivot("status", "active")
+            ->published();
 
     }
 

@@ -24,7 +24,7 @@ Muestra información pública de la empresa, categorías activas y catálogo com
 
 `GuestCatalogService` aplica la visibilidad del precio antes de entregar artículos al controlador. Las categorías del catálogo y las vinculadas a un artículo aplican la misma regla de estado activo.
 
-La página pública obtiene el catálogo desde `guest.home.initParams`, en `GET /{company_slug}/home/init-params`. La preparación de la vista usa `guest.home.index`.
+La página pública obtiene el catálogo desde `guest.home.initParams`, en `GET /{company_slug}/home/init-params?page=main`. La preparación de la vista usa `guest.home.index`. La consulta admite `category_id` y `cursor` y entrega hasta 24 artículos por página. Conserva el orden por tipo descendente y nombre ascendente, con el ID como desempate. Los botones **Anterior** y **Siguiente** conservan la categoría. Al cambiarla, el listado vuelve a la primera página. Los contadores incluyen todos los artículos publicados de cada categoría con vínculo activo.
 
 ## UI/UX Implementado
 
@@ -35,3 +35,7 @@ La página pública obtiene el catálogo desde `guest.home.initParams`, en `GET 
 - Los textos públicos usan lenguaje directo para visitantes y no mencionan configuraciones internas.
 - El número de WhatsApp se normaliza en frontend para evitar enlaces rotos por espacios, guiones o prefijos escritos con `+`.
 - Los controles públicos tienen foco visible para navegación por teclado.
+
+## Verificación
+
+El 11 de diciembre de 2026, el catálogo de la demo mostraba 20 101 artículos. Se comprobó la navegación en ambos sentidos con una categoría de 208 artículos y la etiqueta **Precio a consultar** en escritorio y móvil emulado. La primera respuesta del catálogo pasó de 11,7 MB a 34,5 kB. Las pruebas de backend cubren también precios publicados, cambios de tipo entre páginas y cursores inválidos.

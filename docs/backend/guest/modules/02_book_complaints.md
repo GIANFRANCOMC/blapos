@@ -31,3 +31,7 @@ Permite que un visitante registre quejas, reclamos o sugerencias sin iniciar ses
 - Al registrar correctamente, el usuario ve el código de seguimiento en una alerta clara.
 - La consulta normaliza el código de seguimiento antes de llamar al backend.
 - La consulta por código no expone datos personales ni información interna de gestión.
+
+## Verificación
+
+El 11 de diciembre de 2026 se comprobó en la demo, en escritorio y móvil emulado, que el formulario carga las sucursales, indica los campos obligatorios y permite consultar un código ficticio. La búsqueda informó que no había una solicitud con ese código. La prueba se realizó sin registrar solicitudes en la demo.
