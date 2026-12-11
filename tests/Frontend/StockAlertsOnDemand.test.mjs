@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
-import {emptyPagination} from "../../resources/js/System/Helpers/ListState.js";
 import {cursorRequest, emptyCursorPagination, hasListCursor} from "../../resources/js/System/Helpers/CursorPagination.js";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -47,7 +46,6 @@ function alertsRequest({
         }
     };
     dependencies.Requests = {
-        emptyPagination,
         config: () => "/alerts",
         get(options) {
             events.push("request");

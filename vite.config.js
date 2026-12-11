@@ -18,7 +18,6 @@ export default defineConfig({
                 'resources/css/Guest/app.css',
                 'resources/css/Shared/error-page.css',
                 'resources/css/Platform/app.css',
-                'resources/js/System/app.js',
                 'resources/js/System/Layout/main.js',
                 'resources/js/Shared/disabled-controls.js',
                 'resources/js/Shared/sweetalert-tooltips.js',
@@ -58,8 +57,6 @@ export default defineConfig({
                 // System Pages - General
                 'resources/js/System/Pages/General/master_data/main.js',
 
-                // System Pages - Customers (Tracking Notifications)
-
                 // System Pages - Organizations
                 'resources/js/System/Pages/Organizations/book_complaints/main.js',
                 'resources/js/System/Pages/Organizations/branches/main.js',
@@ -96,12 +93,6 @@ export default defineConfig({
 
                 // System Pages - Devices
                 'resources/js/System/Pages/Devices/biometric_devices/main.js',
-
-                // System Helpers
-                'resources/js/System/Helpers/Alerts.js',
-                'resources/js/System/Helpers/Constants.js',
-                'resources/js/System/Helpers/Requests.js',
-                'resources/js/System/Helpers/Utils.js',
             ],
             refresh: true,
         }),

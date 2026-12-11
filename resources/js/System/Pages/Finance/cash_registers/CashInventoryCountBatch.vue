@@ -1,5 +1,5 @@
 <template>
-    <section class="fg-cash-inventory-count mt-3" aria-labelledby="cashInventoryBatchTitle" data-validation-field="inventory_counts">
+    <section class="fg-cash-inventory-count" aria-labelledby="cashInventoryBatchTitle" data-validation-field="inventory_counts">
         <header class="fg-cash-inventory-count__header">
             <div>
                 <strong id="cashInventoryBatchTitle">Conteo físico de inventario</strong>

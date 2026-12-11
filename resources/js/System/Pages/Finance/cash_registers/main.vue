@@ -263,7 +263,7 @@
                             @update:draft="rememberInventoryDraft"
                             @update:ready="closeBatchReady = $event"
                             @update:busy="closeBatchBusy = $event"/>
-                        <section v-else-if="forms.close.requires_inventory_count" class="fg-cash-inventory-count mt-3">
+                        <section v-else-if="forms.close.requires_inventory_count" class="fg-cash-inventory-count">
                             <header class="fg-cash-inventory-count__header">
                                 <div>
                                     <strong>Conteo físico de inventario</strong>

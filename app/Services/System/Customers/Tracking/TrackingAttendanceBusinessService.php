@@ -35,7 +35,7 @@ class TrackingAttendanceBusinessService {
      */
     public function getValidCustomer($code, string $type = ""): ?Customer {
 
-        if($this->normalizeLookupType($type) === "document_number") {
+        if($type === "document_number") {
 
             return Customer::where("document_number", $code)
                 ->first();
@@ -160,7 +160,7 @@ class TrackingAttendanceBusinessService {
         $customerId = $data["customer_id"] ?? "";
         $customerDocumentNumber = $data["customer_document_number"] ?? "";
         $customerAttendanceType = Utilities::isDefined($data["customer_attendance_type"] ?? "")
-            ? $this->normalizeLookupType((string) $data["customer_attendance_type"])
+            ? (string) $data["customer_attendance_type"]
             : "carnet";
 
         $startDate = $data["start_date"] ?? null;
@@ -437,14 +437,6 @@ class TrackingAttendanceBusinessService {
         $response["action"] = "checkin";
 
         return $response;
-
-    }
-
-    private function normalizeLookupType(string $type): string {
-
-        return in_array($type, ["dni", "dnie", "document_number"], true)
-            ? "document_number"
-            : $type;
 
     }
 

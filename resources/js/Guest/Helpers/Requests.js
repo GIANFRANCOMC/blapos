@@ -1,20 +1,11 @@
 import axios from "axios";
 import * as Alerts from "./Alerts.js";
-import * as Utils from "./Utils.js";
 import {requestRoute} from "./Constants.js";
 import {requestErrorMessage} from "../../Shared/RequestError.js";
 
-export function route() {
-
-    return requestRoute;
-
-}
-
-export function config({entity = "", onlyBase = false}) {
-    if(onlyBase) return route();
-
+export function config({entity}) {
     const paths = window.guestRoutes?.[entity] ?? {};
-    const routes = Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, new URL(path, route()).href]));
+    const routes = Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, new URL(path, requestRoute).href]));
     return {routes};
 }
 
@@ -60,36 +51,21 @@ export function get({route = "", data = {}, showAlert = false}) {
 
 }
 
-export function post({route = "", data = {}, id = "", formData = null}) {
+export async function post({route, data = {}, formData = null}) {
+    try {
+        const response = await axios.post(route, formData ?? data);
+        return {data: response.data, bool: true};
+    }catch(error) {
+        const status = error?.response?.status;
+        const responseData = error?.response?.data;
+        const message = requestErrorMessage(error);
 
-    return write("post", route, data, id, formData);
-
-}
-
-export function patch({route = "", data = {}, id = "", formData = null}) {
-
-    return write("patch", `${route}/${id}`, data, id, formData);
-
-}
-
-function write(method, url, data, id, formData) {
-    const payload = formData ?? {...data, id};
-    if(!Utils.isDefined({value: payload.id})) delete payload.id;
-
-    return new Promise(resolve => {
-        axios[method](url, payload)
-            .then(response => resolve({data: response.data, bool: true}))
-            .catch(error => {
-                const status = error?.response?.status;
-                const responseData = error?.response?.data;
-                const message = requestErrorMessage(error);
-
-                if(status === 405) return resolve({data: {msg: `${message} (Código ${status})`}, bool: false});
-                if(status === 422) return resolve({data: {...responseData, msg: `${message} (Código ${status})`}, errors: responseData?.errors, bool: false});
-                return resolve({data: responseData || {msg: message}, bool: false});
-            })
-            .finally(() => Alerts.tooltips({}));
-    });
+        if(status === 405) return {data: {msg: `${message} (Código ${status})`}, bool: false};
+        if(status === 422) return {data: {...responseData, msg: `${message} (Código ${status})`}, errors: responseData?.errors, bool: false};
+        return {data: responseData || {msg: message}, bool: false};
+    }finally {
+        Alerts.tooltips({});
+    }
 }
 
 export function valid({result}) {

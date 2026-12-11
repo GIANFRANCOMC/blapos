@@ -39,8 +39,8 @@ La reorganización se verificó con `php artisan view:cache`, las pruebas de mon
 ## Utilidades compartidas
 
 - Componentes de formulario: `InputText`, `InputDate`, `InputSelect`, `InputNumber`, etc.
-- Componentes genericos: `DataTable`, `FiltersSection`, `FormModal`, `StatusBadge`.
-- Helpers CRUD: `BaseCrudModule.js`, `CrudMixin.js`, `ModuleFactory.js`.
+- Componentes genéricos: `RecordListSection`, `FiltersSection`, `FormModal` y `StatusBadge`.
+- Estado inicial de módulos CRUD: `initCrudModule` en `ModuleFactory.js`.
 - Helpers de request, fechas, numeros, strings y validaciones.
 
 Usa el contrato de [precisión numérica](../../backend/desarrollo/GENERALIDADES.md#precisión-numérica) para resolver formato, validación y redondeo. Para datos remotos y estados de consulta, aplica los [patrones de interacción](../patrones/INTERACTION_PATTERNS.md).

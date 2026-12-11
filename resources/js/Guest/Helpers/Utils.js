@@ -1,18 +1,5 @@
 import {getAppLocale} from "../../Shared/Locale.js";
 
-export function getEssential() {
-
-    return {
-        withMenu: window?.withMenu ?? true,
-        ownerApp: window?.ownerApp ?? null,
-        company: window?.company ?? null,
-        branch: window?.branch ?? null,
-        captchaSiteKey: window?.captchaSiteKey ?? "",
-        publicAttendanceAccess: window?.publicAttendanceAccess ?? null
-    };
-
-}
-
 export function isDefined({value}) {
 
     return value != "" && value != null && value != undefined;

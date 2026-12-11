@@ -58,19 +58,19 @@ test("las escrituras de Guest conservan el cuerpo multipart y los errores de cam
     const calls = [];
     const validationError = {bool: false, message: "Revisa los datos", errors: {description: ["Ingresa una descripción."]}};
     const axios = {
-        post: async (url, data) => {calls.push([url, data]); return {data: {bool: true}};},
-        patch: async (url, data) => {calls.push([url, data]); throw {response: {status: 422, data: validationError}};}
+        async post(url, data) {
+            calls.push([url, data]);
+            if(data === body) return {data: {bool: true}};
+            throw {response: {status: 422, data: validationError}};
+        }
     };
-    const utils = {isDefined: ({value}) => value != null && value !== ""};
-    const {post, patch} = new Function("axios", "Utils", "Alerts", "requestErrorMessage", `${script}\nreturn {post, patch};`)(
-        axios, utils, {tooltips() {}}, requestErrorMessage
-    );
+    const post = new Function("axios", "Alerts", "requestErrorMessage", `${script}\nreturn post;`)(axios, {tooltips() {}}, requestErrorMessage);
 
     assert.deepEqual(await post({route: "/solicitud", formData: body}), {data: {bool: true}, bool: true});
-    assert.deepEqual(await patch({route: "/solicitud", id: 7, data: {description: ""}}), {
+    assert.deepEqual(await post({route: "/solicitud", data: {description: ""}}), {
         data: {...validationError, msg: "Revisa los datos (Código 422)"}, errors: validationError.errors, bool: false
     });
-    assert.deepEqual(calls, [["/solicitud", body], ["/solicitud/7", {description: "", id: 7}]]);
+    assert.deepEqual(calls, [["/solicitud", body], ["/solicitud", {description: ""}]]);
 });
 
 test("la consulta pública distingue un código inexistente de un fallo y de una solicitud pendiente", async () => {

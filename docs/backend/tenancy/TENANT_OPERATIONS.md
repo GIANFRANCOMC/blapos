@@ -12,7 +12,7 @@ Los únicos usos estructurales permitidos de `company_id` son `branches`, `compa
 |---:|---|---|
 | 1 | Backend sin selector de empresa | Controladores, requests, helpers, comandos y servicios —incluido el aprovisionamiento— no reciben `company_id` ni `$companyId`, tampoco en métodos internos. La prueba de arquitectura rechaza cualquier reintroducción. |
 | 2 | Contextos separados | `TenantContext`, `TenantCompanyContext` y `BranchContext` resuelven tenant, empresa raíz y sucursal sin mezclar responsabilidades. |
-| 3 | Acceso centralizado por sucursal | `BranchAccessService` valida selección, disponibilidad y alcance del usuario antes de establecer `BranchContext`. |
+| 3 | Acceso centralizado por sucursal | `AccessScopeService` resuelve el alcance del usuario. `BranchContext` aplica ese alcance a la sucursal seleccionada. |
 | 4 | Una empresa raíz | El modelo y el aprovisionamiento impiden crear una segunda fila raíz dentro de la base tenant. |
 | 5 | Aprovisionamiento recuperable | El proceso usa bloqueo, pasos idempotentes, diagnóstico final, registro del fallo y reintento seguro. |
 | 6 | Estados operativos del tenant | Solo `active` admite tráfico. También existen `provisioning`, `inactive`, `suspended`, `provisioning_failed` y `maintenance`. |
@@ -58,7 +58,7 @@ El aprovisionamiento crea la base, migra, sincroniza catálogos, crea empresa ra
 
 ## Sucursales
 
-`BranchAccessService` y `BranchContext` son la entrada común para validar sucursales. Un registro existente no implica autorización para el usuario. Almacenes y cajas heredan primero la restricción de sucursal y después su restricción específica.
+`AccessScopeService` valida la existencia de los recursos y el alcance del usuario. `BranchContext` resuelve las sucursales permitidas y la selección de la petición. Almacenes y cajas heredan primero la restricción de sucursal y después su restricción específica.
 
 ## Jobs y caché
 

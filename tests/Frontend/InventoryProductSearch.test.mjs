@@ -3,7 +3,6 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {reactive} from "vue";
 import * as Numbers from "../../resources/js/Shared/Numbers.js";
-import {emptyPagination} from "../../resources/js/System/Helpers/ListState.js";
 import {cursorRequest, emptyCursorPagination, hasListCursor} from "../../resources/js/System/Helpers/CursorPagination.js";
 
 const source = readFileSync(new URL("../../resources/js/System/Pages/Warehouses/inventory/inventoryState.js", import.meta.url), "utf8");
@@ -13,7 +12,7 @@ function inventoryComponent(requests = {}, alerts = {}) {
     for(const match of source.matchAll(/^import (.+) from ".*";$/gm)) {
         for(const name of match[1].replace("* as ", "").replace(/[{}\s]/g, "").split(",")) dependencies[name] = {};
     }
-    dependencies.Requests = {emptyPagination, config: () => ({}), ...requests};
+    dependencies.Requests = {config: () => ({}), ...requests};
     Object.assign(dependencies, {cursorRequest, emptyCursorPagination, hasListCursor});
     dependencies.Alerts = alerts;
     dependencies.Numbers = Numbers;

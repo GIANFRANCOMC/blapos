@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {parse} from "@babel/parser";
-import {emptyPagination, currentQueryRoute} from "../../resources/js/System/Helpers/ListState.js";
+import {currentQueryRoute} from "../../resources/js/System/Helpers/ListState.js";
 import {emptyCursorPagination, cursorRequest, hasListCursor} from "../../resources/js/System/Helpers/CursorPagination.js";
 import {createLatestRequest, LatestListRequestMixin} from "../../resources/js/System/Helpers/LatestRequest.js";
 import {customerQueryError} from "../../resources/js/System/Pages/Customers/customers/customerDirectory.js";
@@ -123,15 +123,15 @@ const lists = [
     ["Sales/sales/deliveries.vue", "listDeliveries", "records", "loading", "object"],
     ...[["listStock", "stockRecords", "loadingStock"], ["listKardex", "kardexRecords", "loadingKardex"], ["listGuides", "guideRecords", "loadingGuides"], ["listStockAlerts", "stockAlerts", "loadingAlerts"]]
         .map(([fn, records, loading]) => ["Warehouses/inventory/inventoryState.js", fn, records, loading, "object"]),
-    ["General/master_data/main.vue", "loadRecords", "records", "loading", "array"],
-    ["../Helpers/CrudMixin.js", "listEntity", "lists.entity.records", "lists.entity.extras.loading", "object"]
+    ["General/master_data/main.vue", "loadRecords", "records", "loading", "array"]
 ];
 
-// The legacy and cursor APIs coexist. These fixtures follow the actual endpoint mode,
+// These fixtures follow the active cursor or numbered endpoint mode,
 // while every scenario keeps exercising clearing, navigation and failed requests.
 const isCursorList = (path, argType) => argType !== "array" && (argType?.includes("Cursor") || /emptyCursorPagination|loadEntityCursorPage|CreditAccountListMixin/.test(read(root + path)));
 const isFlatCursor = (path, name) => ["listEntity", "listRecipes", "listRoles", "listPurchases", "listSuppliers", "listQuotations", "listDeliveries"].includes(name) || path.endsWith("inventoryState.js");
 const navigationArg = (argType, url) => argType === "object" ? {url} : url;
+const emptyNumberedPage = () => ({data: [], total: 0, links: [], current_page: 1, last_page: 1});
 
 function catalogTransport(Requests) {
     return (options, signal) => fetchCatalogPage(options, signal, {
@@ -146,7 +146,7 @@ function catalogTransport(Requests) {
 for(const [path, name, recordsPath, loadingPath, argType] of lists.filter(([path]) => ["Assets/assets/", "Catalogs/", "Devices/biometric_devices/", "Organizations/book_complaints/", "Organizations/branches/", "Organizations/users/"].some(prefix => path.startsWith(prefix))).filter(([,name]) => ["listEntity", "listRecipes"].includes(name))) {
     test(`${path}: una respuesta anterior no sustituye la búsqueda nueva ni libera su loader`, async () => {
         const requests = [];
-        const Requests = {emptyPagination, get: options => {const pending = deferred(); requests.push({...options, ...pending}); return pending.promise;}};
+        const Requests = {get: options => {const pending = deferred(); requests.push({...options, ...pending}); return pending.promise;}};
         const run = method(root + path, name, {Requests, emptyCursorPagination, cursorRequest, hasListCursor, createLatestRequest,
             inventoryPage: (type, link, filters) => cursorRequest("/list", link, {...filters, pagination: "cursor", per_page: 10}), fetchCatalogPage: catalogTransport(Requests), loadCatalogEntityPage: (view, options) => loadCatalogEntityPage(view, {...options, requestPage: catalogTransport(Requests)}), catalogQueryError, MODULE: {perPage: 10, config: {perPage: 10}}, CONFIG: {routes: {list: "/list"}}, window: {location: {origin: "https://example.test"}}, Alerts: {tooltips: noop}});
         const context = contextFor(loadingPath, argType);
@@ -172,7 +172,7 @@ function setAt(context, path, value) {
 
 function contextFor(loadingPath, argType) {
     const routes = {list: "/list", sessions: "/list", deliveries: "/list", data: "/list", board: "/list", stations: "/list", consult: "/list"};
-    const entityList = {filters: {filter_by: {code: "all"}, word: "producto", branch: {code: 1}}, records: emptyPagination(), extras: {loading: false, route: "/list"}};
+    const entityList = {filters: {filter_by: {code: "all"}, word: "producto", branch: {code: 1}}, records: emptyNumberedPage(), extras: {loading: false, route: "/list"}};
     const context = {
         entity: "entity", entityList, lists: {entity: entityList},
         entityListRequest: createLatestRequest(),
@@ -201,11 +201,6 @@ function contextFor(loadingPath, argType) {
 }
 
 test("el estado vacío no comparte filas ni enlaces entre tablas", () => {
-    const first = emptyPagination();
-    const second = emptyPagination();
-    first.data.push({id: 1});
-    first.links.push({url: "?page=2"});
-    assert.deepEqual(second, {data: [], total: 0, links: [], current_page: 1, last_page: 1, from: null, to: null});
     const firstCursor = emptyCursorPagination();
     const secondCursor = emptyCursorPagination();
     firstCursor.data.push({id: 1});
@@ -309,7 +304,7 @@ for(const [path, name, recordsPath, loadingPath, argType] of lists) {
         let request;
         let calls = 0;
         const Requests = {
-            emptyPagination, config: () => "/list", valid: ({result}) => Boolean(result?.bool && result?.data?.bool),
+            config: () => "/list", valid: ({result}) => Boolean(result?.bool && result?.data?.bool),
             get: ({route}) => { calls++; assert.equal(typeof route, "string", "la ruta debe ser texto, incluso al paginar"); return request.promise; }
         };
         const methodPath = name === "loadAccounts" ? "Finance/CreditAccountListMixin.js" : path;
@@ -387,7 +382,7 @@ for(const [path, name, recordsPath, loadingPath, argType] of lists) {
             request = deferred();
             const pending = run.call(context);
             await dispose.call(context);
-            const page = isCursor ? {...emptyCursorPagination(), data: [{id: 42}], count: 1} : {...emptyPagination(), data: [{id: 42}], total: 1};
+            const page = isCursor ? {...emptyCursorPagination(), data: [{id: 42}], count: 1} : {...emptyNumberedPage(), data: [{id: 42}], total: 1};
             const payload = name === "getRegisters" ? [{id: 42}] : page;
             request.resolve({bool: true, data: name === "loadExpenses" || argType === "customerCursor" ? page : {bool: true, data: payload}});
             await pending;

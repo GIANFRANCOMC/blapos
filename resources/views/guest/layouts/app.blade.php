@@ -25,7 +25,6 @@
         @vite(['resources/css/Guest/app.css', 'resources/js/Shared/disabled-controls.js'])
         <script>
             window.ownerApp = @json($ownerApp ?? null);
-            window.withMenu = {{ json_encode($withMenu ?? true) }};
             window.company  = @json($company);
             window.guestRoutes = @json($guestRoutes);
             window.numericInputConfig = @json(\App\Helpers\System\Numbers::inputConfig());

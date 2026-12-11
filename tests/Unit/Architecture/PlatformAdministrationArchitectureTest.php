@@ -58,8 +58,9 @@ final class PlatformAdministrationArchitectureTest extends TestCase {
             $config = $view->getData()["platformConfig"];
             $html = $view->render();
 
-            $this->assertSame($section, $config["initialSection"]);
-            $this->assertSame($currentTenant?->public_id, $config["initialTenantId"]);
+            $this->assertSame($section, $view->getData()["initialSection"]);
+            $this->assertArrayNotHasKey("initialSection", $config);
+            $this->assertArrayNotHasKey("initialTenantId", $config);
             $this->assertSame(["name" => $actor->name, "email" => $actor->email], $config["user"]);
             $this->assertSame(route("platform.api.tenants.httpErrors.index", ["tenant" => "__tenant__"]), $config["routes"]["httpErrorTenantApi"]);
             $this->assertStringContainsString("<title>".$title." | Blapos</title>", $html);

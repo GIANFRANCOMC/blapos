@@ -44,7 +44,7 @@ Esta lógica es independiente de `user_attendances`, que controla jornadas labor
 - `exceedsLimit` bloquea un nuevo check-in cuando las asistencias finalizadas del día alcanzan dicho límite.
 - El conteo diario considera estados `active` y `finalized`; ignora registros cancelados o inactivos.
 - Tipos: `manual_form`, `qr_camera`, `qr_scanner`, `qr_public`, `biometric`.
-- Para búsqueda por documento el tipo oficial es `document_number`. Los valores antiguos `dni` y `dnie` se siguen aceptando como alias internos para no romper lecturas previas.
+- Los lotes de escaneo envían `customer_attendance_type` con `document_number` para identificar al cliente por su documento o `carnet` para usar su identificador interno.
 - `TrackingAttendanceConfigService` carga únicamente sucursales y clientes activos.
 - Altas manuales, lotes QR, cancelaciones y correcciones validan empresa y alcance efectivo de sucursal antes de mutar información.
 - Cancelar una asistencia no invalida `initParams`, porque no modifica esas opciones.
@@ -86,6 +86,8 @@ Para entradas biométricas, el dispositivo y `device_user_id` deben resolver una
 - Check-in y check-out de cliente.
 - Cambio de estado `active` a `finalized`.
 - Bloqueo al superar `attendance_limit_per_day`.
+
+La comprobación dirigida de `ProcessTrackingAttendanceBatchRequest` verifica que los modos `carnet` y `document_number` se aceptan y que `dni` y `dnie` se rechazan como modos del escaneo.
 
 ## Estado de mejoras
 

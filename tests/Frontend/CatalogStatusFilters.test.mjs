@@ -31,7 +31,7 @@ function scenario(entity){
         Forms:{initFormData:structuredClone},
         Utils:{cloneJson:structuredClone,isDefined:({value})=>value!=null},
         Alerts:{tooltips(){}},
-        Requests:{config:()=>({routes:{list:`/${entity}/list`}}),emptyPagination:empty,get:async options=>{requests.push(options);return{bool:true,data:{...empty(),current_page:1}};}},
+        Requests:{config:()=>({routes:{list:`/${entity}/list`}}),get:async options=>{requests.push(options);return{bool:true,data:{...empty(),current_page:1}};}},
         downloadCatalogList:async options=>exports.push(options),
         initCrudModule:()=>({lists:{[entity]:list},forms:{[entity]:{createUpdate:{data:{},errors:{}}}},options:{statuses,actions:{export:true}},config:{entity:{routes:{export:`/${entity}/export`}}}})
     });

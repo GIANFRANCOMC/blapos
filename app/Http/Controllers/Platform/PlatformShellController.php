@@ -38,8 +38,6 @@ final class PlatformShellController extends Controller {
             "platformConfig" => [
                 "user" => ["name" => $user->name, "email" => $user->email],
                 "brandLogo" => asset("System/assets/img/utils/owner_app/logomark.png"),
-                "initialTenantId" => $tenant?->public_id,
-                "initialSection" => $initialSection,
                 "initialErrorContext" => $context,
                 "validation" => PlatformFormFields::forShell(),
                 "routes" => [

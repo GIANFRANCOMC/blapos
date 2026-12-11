@@ -30,4 +30,4 @@ El contrato quedó integrado entre clientes, membresías, asistencias, dispositi
 - `customer_attendance.daily_limit_scope` permite contar el límite diario por sucursal o por empresa.
 - `customer_attendance.allow_automatic_checkout` controla si QR o biometría pueden finalizar una asistencia activa; el valor inicial es `false` para evitar salidas involuntarias.
 - `customer_attendance.max_active_hours` limita asistencias abiertas demasiado antiguas. Si se supera durante un nuevo ingreso, el backend finaliza la asistencia previa con observación auditada y permite registrar una nueva; si se intenta cerrar superando ese límite, bloquea y pide corrección.
-- El tipo visible para escaneo por documento es `document_number`; `dni` y `dnie` quedan como alias de compatibilidad interna.
+- La solicitud de escaneo identifica la búsqueda por documento con `document_number` y la búsqueda por carnet con `carnet`.

@@ -14,7 +14,7 @@ use App\Models\System\Sales\{SaleHeader};
 use App\Services\System\Catalogs\Products\{ProductService};
 use App\Services\System\Customers\Customers\{CustomerHistoryService};
 use App\Services\System\Essentials\{DashboardService};
-use App\Services\System\Finance\{AccountsPayableService, AccountsReceivableService, CashRegisterService, CommercialCreditAccountService, CommercialDocumentSettlementService, FinancialSettlementReportService};
+use App\Services\System\Finance\{AccountsPayableService, AccountsReceivableService, CashMovementService, CashRegisterService, CashSessionService, CashSummaryService, CommercialCreditAccountService, CommercialDocumentSettlementService, FinancialSettlementReportService};
 use App\Services\System\General\{MasterDataService};
 use App\Services\System\Organizations\Companies\{CompanyProvisioningService, CompanySettingService};
 use App\Services\System\Purchases\{PurchaseService, SupplierService};
@@ -379,18 +379,19 @@ final class CompanyDecimalPrecisionTest extends TestCase {
 
         $register = DB::table("cash_registers")->first();
         $userId = (int) DB::table("users")->value("id");
-        $service = app(CashRegisterService::class);
+        $sessionService = app(CashSessionService::class);
+        $movementService = app(CashMovementService::class);
         $filters = ["cash_register_id" => $register->id];
-        $session = $service->openSession($userId, $filters + ["opening_amount" => "100.00"]);
+        $session = $sessionService->openSession($userId, $filters + ["opening_amount" => "100.00"]);
 
-        $service->registerMovement($userId, ["cash_session_id" => $session->id, "movement_type" => "income", "amount" => "50.25"]);
-        $canceled = $service->registerMovement($userId, ["cash_session_id" => $session->id, "movement_type" => "income", "amount" => 10]);
+        $movementService->registerMovement($userId, ["cash_session_id" => $session->id, "movement_type" => "income", "amount" => "50.25"]);
+        $canceled = $movementService->registerMovement($userId, ["cash_session_id" => $session->id, "movement_type" => "income", "amount" => 10]);
         $canceled->update(["status" => "canceled"]);
 
-        $registerData = $service->listRegisters($userId)->firstWhere("id", $register->id);
+        $registerData = app(CashRegisterService::class)->listRegisters($userId)->firstWhere("id", $register->id);
         $this->assertSame(150.25, $registerData["current_amount"]);
         $this->assertSame("150.25", $registerData["open_session"]->expected_amount);
-        $sessions = $service->listSessions($filters, 10, $userId);
+        $sessions = $sessionService->listSessions($filters, 10, $userId);
         $this->assertSame("150.25", $sessions->items()[0]->expected_amount);
         $sessionPage = $sessions->toArray();
         $this->assertSame("cursor", $sessionPage["pagination_type"]);
@@ -400,8 +401,9 @@ final class CompanyDecimalPrecisionTest extends TestCase {
         $this->assertNull($sessionPage["prev_cursor"]);
         $this->assertArrayNotHasKey("total", $sessionPage);
         $this->assertArrayNotHasKey("current_page", $sessionPage);
-        $this->assertSame("150.25", $service->summary($filters, $userId)["totals"]["expected"]);
-        $this->assertSame("0.00", $service->summary($filters, $userId)["totals"]["difference"]);
+        $totals = app(CashSummaryService::class)->summary($filters, $userId)["totals"];
+        $this->assertSame("150.25", $totals["expected"]);
+        $this->assertSame("0.00", $totals["difference"]);
         $this->assertEquals(100, $session->fresh()->expected_amount);
 
     }

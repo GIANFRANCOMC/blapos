@@ -22,7 +22,7 @@ final class ProcessTrackingAttendanceBatchRequest extends CompanyFormRequest {
             "customers" => ["required", "array", SystemFormLimits::rule("trackingAttendanceBatch", "customers", "minItems"), SystemFormLimits::rule("trackingAttendanceBatch", "customers", "maxItems")],
             "customers.*.customer_id" => ["nullable", "required_without:customers.*.customer_document_number", "integer"],
             "customers.*.customer_document_number" => ["nullable", "required_without:customers.*.customer_id", "string", SystemFormLimits::rule("trackingAttendanceBatch", "customers.*.customer_document_number")],
-            "customers.*.customer_attendance_type" => ["nullable", "string", "in:carnet,document_number,dni,dnie"],
+            "customers.*.customer_attendance_type" => ["nullable", "string", "in:carnet,document_number"],
             "start_date" => ["nullable", "date"],
             "end_date" => ["nullable", "date", "after:start_date"],
             "observation" => ["nullable", "string", SystemFormLimits::rule("trackingAttendanceBatch", "observation")],

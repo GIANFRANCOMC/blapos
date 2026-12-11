@@ -47,6 +47,10 @@ La confirmación de Anular gasto sobre ficha conserva la ficha visible e inerte 
 
 Desde **Cajas → Arqueo y cierre**, los inventarios de más de 500 posiciones se cuentan por páginas. El diálogo muestra el avance del turno, permite ver sólo los pendientes y guarda cada lote para continuar el conteo más tarde. **Usar saldo del sistema en pendientes** pide confirmación antes de completar esas posiciones. El arqueo comprueba los conteos guardados al confirmar el cierre. [Reglas de inventario por lotes](../../../backend/system/modules/25_cash_registers.md#conteo-de-inventario-por-lotes).
 
+El arqueo usa el espaciado de la modal FG para ambos tamaños de conteo. En el conteo por lotes la tabla maneja su propio desplazamiento horizontal. El contador y los botones **Anterior** y **Siguiente** quedan debajo, en el ancho del diálogo, y conservan el filtro aplicado.
+
+El 11 de diciembre de 2026 se verificó el pie en la demo a 1600 px y 390 px con una caja temporal de 501 posiciones. En ambos tamaños se avanzó y regresó entre páginas de 25 filas con el filtro y el foco conservados. A 390 px el desplazamiento horizontal quedó dentro de la tabla. Se retiró el escenario de prueba y se comprobó que las cajas y los turnos originales coincidieran con el estado inicial.
+
 ## Ver ficha de cada caja
 
 La acción **Ver ficha** abre `CashRegisterDetailModal.vue`, con identidad fija y navegación vertical **Resumen → Aperturas y cierres → Movimientos**, sin iconos. `config.tabs.summary/history/movements` conserva las capacidades independientes. Sólo abre la primera autorizada; no inicializa las demás. Movimientos contiene el mismo selector de fuentes y permite consultar exclusivamente los gastos asociados a la caja del path. Un gasto Sin caja nunca entra en esa ficha.

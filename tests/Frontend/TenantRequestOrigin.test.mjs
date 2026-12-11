@@ -40,8 +40,6 @@ test("Guest importa su helper real y conserva origen, puerto y empresa en consul
         const Requests = await import(process.argv[2]);
         const {routes} = Requests.config({entity: "book_complaints"});
         const expectedBase = location.origin + complaintsPath;
-        assert.equal(Requests.route(), location.origin);
-        assert.equal(Requests.config({entity: "book_complaints", onlyBase: true}), location.origin);
         assert.equal(routes.initParams, expectedBase + "/init-params");
         assert.equal(routes.status, expectedBase + "/status/__tracking_code__");
         const seen = [];

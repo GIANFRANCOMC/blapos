@@ -163,21 +163,6 @@ export function tooltips(options = {}) {
 
 }
 
-export function modals({type = "show", id = null, timeout = 0}) {
-
-    if(["show"].includes(type)) {
-
-        timeout > 0 ? setTimeout(() => $(`#${id}`).modal("show"), timeout) : $(`#${id}`).modal("show");
-
-
-    }else if(["hide"].includes(type)) {
-
-        timeout > 0 ? setTimeout(() => $(`#${id}`).modal("hide"), timeout) : $(`#${id}`).modal("hide");
-
-    }
-
-}
-
 export function generateAlert({messages = [], type = "warning", headerTitle = null, msgContent = null, keys = [], width = 550}) {
 
     let tableAlertHtml = messages.length > 0 ? generateTableAlert({messages, type, keys}) : "";

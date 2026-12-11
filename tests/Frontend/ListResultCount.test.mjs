@@ -233,13 +233,7 @@ test("el contador usa registro en singular y registros en plural", async () => {
     assert.equal(count.computed.total.call({pagination: {total: 0}}), 0);
 });
 
-test("Guest y el listado central de Platform ocultan su navegación mientras consultan", async () => {
-    const GuestPaginator = component("resources/js/Guest/Components/Paginator.vue");
-    const hidden = await renderToString(Vue.createSSRApp(GuestPaginator, {loading: true, links: [{url: "/next", label: "2"}]}));
-    assert.doesNotMatch(hidden, /<nav|pagination|2<\/a>/);
-    const visible = await renderToString(Vue.createSSRApp(GuestPaginator, {loading: false, links: [{url: "/next", label: "2"}]}));
-    assert.match(visible, /<nav/);
-
+test("el listado central de Platform oculta su navegación mientras consulta", () => {
     const platform = parse(read("resources/js/Platform/pages/TenantIndex.vue")).descriptor;
     let footerCondition;
     function walk(node, ancestorCondition) {

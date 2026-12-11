@@ -5,12 +5,11 @@ globalThis.window = {location: {protocol: "http:", hostname: "localhost"}, numer
 
 const numbers = await import("../../resources/js/Shared/Numbers.js");
 const system = await import("../../resources/js/System/Helpers/Utils.js");
-const {generalConfig: guestConfig} = await import("../../resources/js/Guest/Helpers/Constants.js");
 const {applyGeneralConfig} = await import("../../resources/js/System/Helpers/Constants.js");
 
 test("System y Guest toman la precisión de la empresa, incluido cero", () => {
     assert.equal(system.fixedNumber(12.5), "13");
-    assert.equal(guestConfig.forms.inputs.round, 0);
+    assert.equal(numbers.numericInputConfig().round, 0);
     assert.equal(numbers.fixedNumber(-12.5), "-13");
     assert.equal(system.decimalStep(), 1);
     assert.equal(numbers.normalizePrecision(undefined), 2);

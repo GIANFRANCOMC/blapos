@@ -154,7 +154,8 @@ Buscar, limpiar y completar una mutación empiezan desde el inicio. Paginar y re
 
 - Rutas: `routes/System/Finance/{CashRegister,CashSession}.php`, registradas en routes/web.php; CashRegister contiene los endpoints scoped.
 - Controladores y servicios: `app/Http/Controllers/System/Finance` y `app/Services/System/Finance`, según la tabla de secciones.
-- Acceso y proyección: `CashRegisterAccess`, `CashSessionProjection`, `CashRegisterOptionsService`. CashRegisterService conserva métodos delegados para integraciones existentes; los controladores usan el servicio de su sección.
+- Acceso y proyección: `CashRegisterAccess`, `CashSessionProjection`, `CashRegisterOptionsService`. `CashRegisterService` lista las cajas. Los controladores usan directamente el servicio de sesiones, movimientos, resumen o gastos según su sección.
+- `CompanyDecimalPrecisionTest::test_open_cash_session_projects_the_balance_from_active_movements` comprueba las llamadas directas a estos servicios, el saldo del turno, la exclusión de movimientos anulados y el contrato del cursor con 13 aserciones aprobadas.
 - Navegación histórica: `CashCursorPagination` valida el contexto y aplica la frontera SQL; `CashCursorPaginator` conserva `items()`, `setCollection()` y `through()`, y serializa exclusivamente el contrato por cursor.
 - Búsquedas: `CashMovementSearch`, `CashSessionSearch` y `MiscExpenseSearch` seleccionan candidatos por fuente sin cambiar LIKE. Sesiones y Gastos comparten `CashTextCandidates`; los tres buscadores utilizan `CashLikePattern` para la equivalencia segura sobre datos ASCII. Los índices tienen nombres fijos definidos por las migraciones.
 - Configuración: `CashRegisterConfigService` y opciones frescas en `CashRegisterProfileOptionsService` / `CashMovementWorkspaceOptionsService`. Capacidades y sesiones abiertas permanecen fuera de caché; sólo se cargan opciones de la pestaña abierta.

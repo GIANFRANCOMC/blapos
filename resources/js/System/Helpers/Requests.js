@@ -8,8 +8,6 @@ import {requestErrorMessage} from "../../Shared/RequestError.js";
 
 const DEFAULT_GET_TIMEOUT_MS = 20000;
 
-export {emptyPagination} from "./ListState.js";
-
 export function config({entity = "", type = "", extras = null}) {
 
     let baseRoute = `${requestRoute}`;

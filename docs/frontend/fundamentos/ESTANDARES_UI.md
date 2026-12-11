@@ -55,7 +55,7 @@ Criterios prácticos:
 ### Consultas de tablas y limpieza de registros
 
 - Los CRUD sencillos muestran diez registros por página, sin selector de cantidad. La consulta del servidor y el cursor deben operar sobre ese mismo tamaño; no recortar respuestas mayores en el cliente. Inventario y Catálogo comercial conservan sus límites explícitos y sus contratos existentes mediante `Utilities::$per_page_default` y `per_page`.
-- Antes de cada consulta de listado (búsqueda, paginación, reintento o recarga), activar `loading` y vaciar los registros antes del `await`. Para tablas paginadas, usar `Requests.emptyPagination()` de `Helpers/ListState.js`, reexportado por `Requests.js`: devuelve un objeto nuevo con `data: []`, `total: 0`, `links: []` y metadatos reiniciados. Para listados sin paginación, asignar `[]`. Limpiar también los resúmenes que dependan de esos resultados.
+- Antes de cada consulta de listado (búsqueda, paginación, reintento o recarga), activar `loading` y vaciar los registros antes del `await`. Usa `emptyCursorPagination()` en listados por cursor, el estado vacío del módulo en listados numerados y `[]` en listados sin paginación. Limpia también sus resúmenes.
 - Solo una respuesta válida puede repoblar la tabla. Si la consulta falla, conservar el estado vacío; nunca restaurar filas, totales o enlaces de la búsqueda anterior. Liberar `loading` en `finally`, también ante excepciones. Las pantallas con consultas simultáneas deben conservar sus controles de versión para descartar respuestas antiguas.
 - **Buscar** aplica una copia de los campos de filtro y consulta desde la primera página. Escribir, elegir una opción, cambiar una fecha o limpiar un campo actualiza únicamente los filtros pendientes. Las filas, los totales y la paginación permanecen visibles hasta iniciar una consulta. Los watchers de filtros pueden ajustar opciones dependientes del formulario.
 - En los CRUD que siguen Productos, mantener esa diferencia entre campos pendientes y consulta aplicada en el estado interno, sin añadir el mensaje «Hay cambios en los filtros. Pulsa Buscar para aplicarlos» ni una fila de aviso equivalente. La cabecera de resultados describe la búsqueda aplicada; paginar, ordenar y exportar conservan ese contexto. Véase [CRUD sencillos](../patrones/CRUD_SIMPLE.md).
@@ -98,7 +98,7 @@ Todos los formularios deben reutilizar componentes y patrones existentes:
 
 - `InputText` para texto.
 - `InputNumber` para numéricos y dinero.
-- `InputDate`, `InputMonth` e `InputDatetime` para fechas, meses y fecha con hora.
+- `InputDate` e `InputDatetime` para fechas y fechas con hora.
 - `InputSelect` y `InputSelect2` para selección nativa y Select2.
 - `InputSlot` cuando el input necesita prefijos, sufijos, acciones, moneda o contadores.
 - `vue-select` con estilos globales y `SelectNoOptions` para mensajes vacíos en español.

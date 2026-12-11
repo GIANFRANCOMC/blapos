@@ -1298,11 +1298,11 @@ export default {
 
                 form.customers.forEach(customer => {
 
-                    if(["carnet"].includes(customer?.customer_attendance_type)) {
+                    if(customer?.customer_attendance_type === "carnet") {
 
                         customer.customer_id = customer.code;
 
-                    }else if(["document_number", "dni", "dnie"].includes(customer?.customer_attendance_type)) {
+                    }else if(customer?.customer_attendance_type === "document_number") {
 
                         customer.customer_document_number = customer.code;
 

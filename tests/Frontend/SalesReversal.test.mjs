@@ -24,7 +24,7 @@ function environment({confirm = async () => true, patch = async () => ok({sale: 
         Constants: {generalConfig: {forms: {classes: {title: []}, errors: {labels: {required: "Obligatorio"}}}, messages: {errorValidate: "Revisa los datos"}}},
         Utils: {uuid: () => "sale-modal", isDefined: ({value}) => value !== null && value !== undefined && value !== "", cloneJson: value => structuredClone(value), separatorNumber: value => Number(value || 0).toFixed(2), truncate: ({value}) => value, diffDaysLegible: () => "Hoy", legibleFormatDate: () => "Hoy"},
         DateUtils: {getCurrentDate: () => "2026-12-04"},
-        Requests: {config: ({type} = {}) => type === "list" ? "/sales/list" : ({routes: {initParams: "/sales/init-params", list: "/sales/list", cancel: "/sales"}}), emptyPagination: () => ({data: [], links: []}), valid: ({result}) => Boolean(result?.bool && result?.data?.bool),
+        Requests: {config: ({type} = {}) => type === "list" ? "/sales/list" : ({routes: {initParams: "/sales/init-params", list: "/sales/list", cancel: "/sales"}}), valid: ({result}) => Boolean(result?.bool && result?.data?.bool),
             get: async options => {reads.push(options); return get(options);}, patch: async options => {writes.push(options); return patch(options);}},
         Alerts: {confirmAction: async options => {confirmations.push(options); return confirm(options);}, toastrs: options => notifications.push(options), modals: options => modals.push(options), swals: options => loaders.push(options), tooltips() {}, showFiltersCleared() {}}
     };

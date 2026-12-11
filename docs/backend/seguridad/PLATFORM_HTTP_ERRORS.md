@@ -45,6 +45,8 @@ El listado y los lotes de exportación comparten la lectura del último ID y la 
 
 El token usa el cifrado autenticado de Laravel y vincula administrador, versión de sesión, origen, filtros canónicos, orden y tamaño de página. Cambiar cualquiera de ellos invalida el token con 422 y pide volver a buscar. Los BIGINT viajan internamente como strings, sin convertirlos a números JavaScript. El cursor de opciones tenant tiene un propósito distinto y no sirve para leer incidentes.
 
+Omitir el orden equivale a seleccionar `desc`. Esa equivalencia permite continuar los cursores vigentes y reanudar exportaciones descendentes con el filtro implícito.
+
 ## Datos y conexiones
 
 La lista selecciona ID interno para el cursor, UUID binario, fecha, estado, método y nombre/plantilla de ruta. Serializa sólo UUID, fecha UTC ISO, estado, método y ruta. El detalle añade clase de excepción, archivo relativo y línea. No devuelve ID incremental, nombre físico de BD, credenciales, mensajes, trazas, cuerpos ni parámetros de la operación.

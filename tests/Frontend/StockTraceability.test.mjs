@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
-import {emptyPagination} from "../../resources/js/System/Helpers/ListState.js";
 import {cursorRequest, emptyCursorPagination, hasListCursor} from "../../resources/js/System/Helpers/CursorPagination.js";
 
 function traceability() {
@@ -13,7 +12,7 @@ function traceability() {
     const requests = [], events = [];
     let respond, reject;
     dependencies.Requests = {
-        emptyPagination, config: () => "/traceability",
+        config: () => "/traceability",
         get(options) { requests.push(options); events.push("request"); return new Promise((resolve, fail) => { respond = resolve; reject = fail; }); }
     };
     Object.assign(dependencies, {cursorRequest, emptyCursorPagination, hasListCursor,

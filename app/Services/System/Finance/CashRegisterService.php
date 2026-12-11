@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\System\Finance;
 
 use App\Helpers\System\{Numbers};
-use App\Models\System\Finance\{CashMovement, CashRegister, CashSession};
+use App\Models\System\Finance\{CashRegister};
 use App\Services\System\Base\{CompanyReferenceDataService};
 
 final class CashRegisterService {
@@ -63,54 +63,6 @@ final class CashRegisterService {
             "is_open" => $openSession !== null,
             "current_amount" => $openSession ? Numbers::round($openSession->expected_amount) : 0,
         ];
-
-    }
-
-    public function listSessions(array $filters, int $perPage, ?int $userId = null, ?string $cursor = null): CashCursorPaginator {
-
-        return app(CashSessionService::class)->listSessions($filters, $perPage, $userId, $cursor);
-
-    }
-
-    public function listMovements(array $filters, int $perPage, ?int $userId = null, ?string $cursor = null): CashCursorPaginator {
-
-        return app(CashMovementService::class)->listMovements($filters, $perPage, $userId, $cursor);
-
-    }
-
-    public function summary(array $filters, ?int $userId = null): array {
-
-        return app(CashSummaryService::class)->summary($filters, $userId);
-
-    }
-
-    public function prepareClose(int $userId, int $sessionId): array {
-
-        return app(CashSessionService::class)->prepareClose($userId, $sessionId);
-
-    }
-
-    public function openSession(int $userId, array $data): CashSession {
-
-        return app(CashSessionService::class)->openSession($userId, $data);
-
-    }
-
-    public function closeSession(int $userId, array $data): CashSession {
-
-        return app(CashSessionService::class)->closeSession($userId, $data);
-
-    }
-
-    public function registerMovement(int $userId, array $data): CashMovement {
-
-        return app(CashMovementService::class)->registerMovement($userId, $data);
-
-    }
-
-    public function movementsForExport(array $filters, ?int $userId = null) {
-
-        return app(CashMovementService::class)->movementsForExport($filters, $userId);
 
     }
 
