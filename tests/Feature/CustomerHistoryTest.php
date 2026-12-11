@@ -202,7 +202,7 @@ final class CustomerHistoryTest extends TestCase {
         $this->getJson("/customers/".$this->customerId)->assertForbidden();
         $this->postJson("/customers", [])->assertForbidden();
         $this->patchJson("/customers/".$this->customerId, [])->assertForbidden();
-        $this->getJson("/customers/export")->assertForbidden();
+        $this->postJson("/customers/exports")->assertForbidden();
         $this->postJson("/customers/import", [])->assertForbidden();
         DB::table("role_sub_sections")->where("role_id", $this->actor->role_id)->where("sub_section_id", $module)->update(["actions" => '["view"]']);
         $this->clearPermissions();

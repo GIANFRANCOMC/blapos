@@ -304,7 +304,6 @@ export default {
             try {
 
                 const payload = Utils.cloneJson({
-                    show_actions: false,
                     show_only_favorites: this.forms.entity.createUpdate.config.show_only_favorites,
                     show_descriptions: this.forms.entity.createUpdate.config.show_descriptions,
                     ...data
@@ -371,8 +370,6 @@ export default {
                 : [];
 
             nextPreferences[slug] = {
-                ...current,
-                show_actions: Boolean(payload.show_actions ?? current.show_actions ?? false),
                 show_only_favorites: Boolean(payload.show_only_favorites ?? current.show_only_favorites ?? false),
                 show_descriptions: Boolean(payload.show_descriptions ?? current.show_descriptions ?? true),
                 sub_sections: subSections

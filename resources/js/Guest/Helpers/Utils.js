@@ -1,10 +1,4 @@
-import { requestRoute } from "./Constants.js";
-import * as Requests from "./Requests.js";
-import { toastrs } from "./Alerts.js";
 import {getAppLocale} from "../../Shared/Locale.js";
-export {calculateTotal, fixedNumber, isNumber, normalizeNumber, resolveDecimals, separatorNumber} from "../../Shared/Numbers.js";
-
-import axios from "axios";
 
 export function getEssential() {
 
@@ -24,205 +18,6 @@ export function isDefined({value}) {
     return value != "" && value != null && value != undefined;
 
 }
-
-export function generateCode({length = 12}) {
-
-    const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
-    let randomString = "";
-
-    for(let i = 0; i < length; i++) {
-
-        const randomIndex = Math.floor(Math.random() * characters.length);
-        randomString += characters[randomIndex];
-
-    }
-
-    return randomString;
-
-}
-
-export function uuid(length = 36) {
-
-    return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)).substr(0, length);
-
-}
-
-export function getCurrentDate(type = "date") {
-
-    // Obtener la fecha actual
-    const currentDate = new Date();
-
-    // Obtener el año actual
-    const currentYear = currentDate.getFullYear();
-
-    // Obtener el mes actual (agregando un cero adelante si es necesario)
-    const currentMonth = ('0' + (currentDate.getMonth() + 1)).slice(-2);
-
-    // Obtener el día del mes actual (agregando un cero adelante si es necesario)
-    const currentDay = ('0' + currentDate.getDate()).slice(-2);
-
-    const currentHour = currentDate.getHours().toString().padStart(2, '0');
-    const currentMinute = currentDate.getMinutes().toString().padStart(2, '0');
-
-    // Construir la fecha en formato "YYYY-MM-DD"
-    let formattedDate = "";
-
-    if(type == "date") {
-
-        formattedDate = `${currentYear}-${currentMonth}-${currentDay}`;
-
-    }else if(type = "datetime") {
-
-        formattedDate = `${currentYear}-${currentMonth}-${currentDay}T${currentHour}:${currentMinute}`;
-
-    }
-
-    return formattedDate;
-
-}
-
-export function parseISOToDatetimeLocal(isoString) {
-
-    // Crear un objeto Date a partir del string ISO
-    const date = new Date(isoString);
-
-    // Extraer los componentes de la fecha
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0'); // Mes (0-11) a (1-12)
-    const day = String(date.getDate()).padStart(2, '0'); // Día del mes
-    const hours = String(date.getHours()).padStart(2, '0'); // Hora
-    const minutes = String(date.getMinutes()).padStart(2, '0'); // Minutos
-
-    // Formatear como "YYYY-MM-DDTHH:MM"
-    return `${year}-${month}-${day}T${hours}:${minutes}`;
-
-}
-
-export function cloneJson(json) {
-
-    return JSON.parse(JSON.stringify(json));
-
-}
-
-export function truncate({value, length = 40}) {
-
-    if(!value) return "";
-    return value.length > length ? value.slice(0, length) + "..." : value;
-
-}
-
-export function diffDaysLegible({diff}) {
-
-    let diffDaysLegible = "";
-    let numberDiff = Number(diff);
-
-    if(isNaN(numberDiff)) return "No identificado";
-
-    if(numberDiff === 0) {
-
-        diffDaysLegible = "Hoy";
-
-    }else {
-
-        let absNumberDiff = Math.abs(numberDiff);
-        let daysLegible   = absNumberDiff > 1 ? "días" : "día";
-
-        diffDaysLegible = `${numberDiff > 0 ? "En" : "Hace"} ${absNumberDiff} ${daysLegible}`;
-
-    }
-
-    return diffDaysLegible;
-
-}
-
-export function getErrors({errors}) {
-
-    let propsValidate = Object.values(errors).filter(valueValidate => {
-
-        return isDefined({value: valueValidate}) && Array.isArray(valueValidate) && valueValidate.length > 0;
-
-    });
-
-    return propsValidate;
-
-}
-
-export function addDuration({startDate, type, quantity, setEndOfDay = false}) {
-
-    const date = new Date(startDate);
-
-    try {
-
-        switch(type) {
-            case "hour":
-                date.setHours(date.getHours() + quantity);
-                break;
-
-            case "day":
-                date.setDate(date.getDate() + quantity);
-                break;
-
-            case "today":
-                date.setDate(date.getDate() + (quantity <= 0 ? 0 : (quantity - 1)));
-                date.setHours(23, 59, 59, 999);
-                break;
-
-            case "month":
-                date.setMonth(date.getMonth() + quantity);
-                break;
-
-            case "year":
-                date.setFullYear(date.getFullYear() + quantity);
-                break;
-        }
-
-        if(setEndOfDay && ["day", "today", "month", "year"].includes(type)) {
-
-            date.setHours(23, 59, 59, 999);
-
-        }
-
-    }catch(e) {
-
-        date.setDate(date.getDate());
-
-    }
-
-    return isNaN(date.getTime()) ? "" : parseISOToDatetimeLocal(date.toString());
-
-}
-
-
-export function findOverlaps(sale, subscriptions) {
-
-    const parseDate = (date) => new Date(date.replace(" ", "T"));
-    const saleStart = parseDate(sale.start_date);
-    const saleEnd = parseDate(sale.end_date);
-
-    const overlappingPositions = subscriptions
-        .map((subscription, index) => {
-            const subscriptionStart = parseDate(subscription.start_date);
-            const subscriptionEnd = parseDate(subscription.end_date);
-
-            // Check if dates overlap
-            if (
-                (saleStart <= subscriptionEnd && saleStart >= subscriptionStart) || // Start is within an active subscription
-                (saleEnd <= subscriptionEnd && saleEnd >= subscriptionStart) ||     // End is within an active subscription
-                (saleStart <= subscriptionStart && saleEnd >= subscriptionEnd)      // Sale fully overlaps an active subscription
-            ) {
-                return {...subscription, keyArray: index};
-            }
-            return null;
-        })
-        .filter(index => index !== null); // Filter only positions with overlaps
-
-    return {
-        hasOverlap: overlappingPositions.length > 0,
-        positions: overlappingPositions
-    };
-
-};
 
 export function legibleFormatDate({dateString = null, type = "datetime"}) {
 
@@ -300,37 +95,6 @@ export function legibleFormatDate({dateString = null, type = "datetime"}) {
 
 }
 
-export function sendWhatsapp({phoneNumber, message}) {
-
-    if(!isDefined({value: phoneNumber})) {
-
-        toastrs({type: "error", subtitle: "No es posible generar el envío a Whatsapp, diligenciar los campos necesarios."});
-
-    }else if(!isDefined({value: message})) {
-
-        toastrs({type: "error", subtitle: "No es posible generar el envío a Whatsapp, mensaje no identificado."});
-
-    }else {
-
-        let encodedMessage = encodeURIComponent(message);
-
-        let link = "https://wa.me/"+phoneNumber+"?text="+encodedMessage;
-
-        window.open(link, "_blank");
-
-    }
-
-}
-
-export function encodeBase64UTF8(text) {
-
-    const bytes = new TextEncoder().encode(text);
-    const base64 = btoa(String.fromCharCode(...bytes));
-
-    return base64;
-
-}
-
 export function decodeBase64UTF8(base64) {
 
     const binary = atob(base64);
@@ -341,10 +105,9 @@ export function decodeBase64UTF8(base64) {
 
 }
 
-
 export function playSound(soundRoute) {
 
-    const audio = new Audio(`${Requests.config({onlyBase: true})}/System/assets/audio/utils/${soundRoute}`);
+    const audio = new Audio(`/System/assets/audio/utils/${soundRoute}`);
 
     audio.play()
     .catch(err => {

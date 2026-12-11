@@ -48,12 +48,6 @@ final class SaleConfigService extends BaseConfigService {
 
     }
 
-    public static function cacheKey(string $page = "main", ?int $userId = null): string {
-        $key = parent::cacheKey($page, $userId);
-
-        return strtolower(trim($page)) === "pos" ? $key.":paged-catalog:v2" : $key;
-    }
-
     protected static function buildConfig(string $page, ?int $userId = null): stdClass {
 
         $references = CompanyReferenceDataService::forUser($userId);

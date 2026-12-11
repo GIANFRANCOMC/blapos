@@ -161,7 +161,6 @@ const MODULE_CONFIG = {
     entity: "dashboard",
     menuId: "menu-parent-configuration",
     pageTitle: "Resumen del negocio",
-    breadcrumbParent: "Analítica"
 };
 
 const TEXTS = {

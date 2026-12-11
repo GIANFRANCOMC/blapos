@@ -24,7 +24,7 @@ final class CategoryConfigService extends BaseConfigService {
 
     protected static function getCachePrefix(): string {
 
-        return "category:catalog-images:v1";
+        return "category";
 
     }
 

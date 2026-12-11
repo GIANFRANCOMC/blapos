@@ -75,11 +75,11 @@ Todos los servicios `*ConfigService` heredan de `BaseConfigService`.
 
 - La clave incluye namespace tenant, módulo y página.
 - El TTL predeterminado es una hora.
-- Cada servicio implementa únicamente `getCachePrefix()` y `buildConfig()`.
+- Cada servicio implementa `getCachePrefix()` con un nombre estable y `buildConfig()`. Si cambia la estructura cacheada, el despliegue limpia el almacén mediante `php artisan optimize:clear`. [Convenciones de caché](../desarrollo/BACKEND_CONVENTIONS.md#caché-de-laravel).
 - Los servicios dependientes del colaborador añaden `userId` a la clave y mantienen su índice dentro del mismo namespace tenant.
-- Los módulos con más de una página declaran `cachePages()`; actualmente Ventas usa `main` y `list`.
+- Los módulos con más de una página declaran `cachePages()`. Ventas usa `main`, `pos`, `list` y `deliveries`.
 - Una página vacía o desconocida se normaliza a la primera página soportada.
-- `clearAllCache($companyId)` elimina todas las páginas declaradas por el módulo.
+- `clearAllCache()` elimina las páginas declaradas por el módulo en el contexto del tenant activo.
 - `InitParamsCacheInvalidationService` resuelve dependencias entre recursos y módulos consumidores.
 - La invalidación dependiente del usuario recorre solamente IDs que realmente generaron caché; no consulta la tabla `users` durante una limpieza.
 - No se invalida caché cuando una mutación no modifica datos incluidos en `initParams`.

@@ -49,7 +49,7 @@ El método inicial es promedio ponderado por producto y almacén. Los impuestos 
 ## Interfaz
 
 - Compras tiene accesos dedicados para **Listado** y **Nuevo**. Ambos reutilizan la misma página Vue, pero el modo inicial se resuelve por la ruta para reducir clics y separar mentalmente consulta vs registro.
-- `/purchases` funciona como equivalente directo a `/sales`; `/purchases/create` funciona como equivalente directo a `/sales/create`. Las rutas `/purchases/page/list` y `/purchases/page/new` se conservan solo como compatibilidad.
+- `purchases.index` abre Compras registradas en `/purchases` y `purchases.create` abre Nueva compra en `/purchases/create`.
 - El listado permite buscar por proveedor, referencia interna `COM-*`, comprobante con serie y número o producto, y filtrar por estado. Cuando el proveedor todavía no tiene un número de comprobante, la fila muestra la referencia interna de compra.
 - El modo **Nuevo** abre un formulario de página completa, alineado con `sales/create`, con sucursal, almacén, proveedor, comprobante, productos, tributos, pagos mixtos, observaciones y recepción.
 - El proveedor puede crearse desde el mismo flujo mediante el componente rápido `AddSupplier`, de la misma forma que ventas permite crear cliente.

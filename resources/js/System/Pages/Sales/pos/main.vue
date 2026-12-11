@@ -275,7 +275,7 @@
 
                 <div class="modal-body fg-modal__body fg-pos-sale-modal__body">
                     <p v-if="saleError" class="fg-sales-message fg-error" role="alert">{{ saleError }}</p>
-                    <section class="fg-pos-sale-document" data-validation-field="serie" aria-label="Comprobante de pago">
+                    <section class="fg-pos-sale-document" data-validation-field="serie_id" aria-label="Comprobante de pago">
                         <label v-if="hasMultipleSeries">
                             <span class="fg-pos-field-label">
                                 <span>Comprobante</span>
@@ -295,7 +295,7 @@
                         </div>
                     </section>
 
-                    <section class="fg-pos-sale-customer" data-validation-field="holder" aria-label="Cliente de la venta">
+                    <section class="fg-pos-sale-customer" data-validation-field="holder_id" aria-label="Cliente de la venta">
                         <label>
                             <span class="fg-pos-field-label">
                                 <span>Cliente</span>
@@ -577,9 +577,6 @@ export default {
     computed: {
         hasCatalogFilters() {
             return Boolean(this.remoteOptions.items.term || this.selectedCategoryId !== null);
-        },
-        breadcrumbTitles() {
-            return [{title: "Ventas"}, {title: "POS venta", active: true}];
         },
         branchOptions() {
             return this.branches.map(branch => ({...branch, label: branch.name}));
@@ -1261,8 +1258,8 @@ export default {
                     price: line.price,
                     igv_exempt: this.itemIsIgvExempt(line.item),
                     price_includes_tax: this.includesTax(line.item),
-                    commission_type: line.item?.commission_type || (Number(line.item?.commission_rate || 0) > 0 ? "percentage" : "none"),
-                    commission_value: Number(line.item?.commission_value ?? line.item?.commission_rate ?? 0),
+                    commission_type: line.item?.commission_type ?? "none",
+                    commission_value: Number(line.item?.commission_value ?? 0),
                     observation: null
                 })),
                 taxes: this.taxSummary.map(tax => ({
@@ -1288,7 +1285,7 @@ export default {
         async presentSaleErrors(errors) {
             this.posFeedbackAbort?.abort();
             this.posFeedbackAbort = new AbortController();
-            await presentFormErrors({signal: this.posFeedbackAbort.signal, errors, modalId: "fgPosSaleConfirmationModal", labels: {holder: "Cliente", cash_session: "Caja", details: "Productos", payments: "Pagos", serie: "Comprobante"}, reveal: field => {
+            await presentFormErrors({signal: this.posFeedbackAbort.signal, errors, modalId: "fgPosSaleConfirmationModal", labels: {holder_id: "Cliente", cash_session_id: "Caja", details: "Productos", payments: "Pagos", serie_id: "Comprobante"}, reveal: field => {
                 if(field.startsWith("payments")) this.showPaymentEditor = true;
             }});
         },

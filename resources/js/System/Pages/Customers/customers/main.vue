@@ -50,7 +50,7 @@
             <FgListLoading v-if="detailLoading && detailAction === 'edit'" label="Consultando los datos del cliente…"/>
             <FgEmptyState v-else-if="detailError && detailAction === 'edit'" state="error" title="No se pudo consultar el cliente" :description="detailError"><FgButton tone="secondary" @click="retryCustomerDetail">Volver a intentar</FgButton></FgEmptyState>
             <div v-else class="fg-editor">
-                <CustomerSectionNavigation ref="customerFormNavigation" v-model="activeFormTab" :tabs="customerFormTabs" :has-errors="tabHasErrors"
+                <SectionNavigation ref="customerFormNavigation" v-model="activeFormTab" :tabs="customerFormTabs" :has-errors="tabHasErrors"
                     :id-prefix="customerFormModalId" :controls-prefix="customerFormModalId" label="Secciones del cliente"/>
                 <form ref="customerEditor" class="fg-editor__panel" novalidate @submit.prevent="saveEntity">
                     <div v-if="!customerValidation.ready" class="fg-notice fg-notice--danger mb-3" role="alert">
@@ -186,7 +186,7 @@ import * as Requests from "@System/Helpers/Requests.js";
 import * as Utils from "@System/Helpers/Utils.js";
 import {customerValidationProjection} from "@System/Components/Customers/customerValidation.js";
 import {CUSTOMER_BIRTHDATE_HELP} from "@System/Components/Customers/customerBirthdate.js";
-import CustomerSectionNavigation from "./CustomerSectionNavigation.vue";
+import SectionNavigation from "@/Shared/SectionNavigation.vue";
 import {beginFormValidation, showFormValidationDialog} from "@System/Helpers/FormValidationDialog.js";
 import {getValidationIssues, focusValidationField} from "@/Shared/ValidationFeedback.js";
 import FileImportModal from "@System/Components/Generics/FileImportModal.vue";
@@ -215,7 +215,7 @@ import "../../../../../css/System/fg/modules/customer-directory.css";
 export default {
     mixins: [InitialPageMixin],
     name: "CustomersMain",
-    components: {FgEmptyState, FgPageHeader, CustomerSectionNavigation, FileImportModal, FileExportStatus, FormModal, FgButton, SearchButton, FgSelect, FgListLoading, RecordListSection, CursorPaginator, CustomerFilters, CustomerDirectoryTable, CustomerDetailModal, FgField, ActionsDropdown},
+    components: {FgEmptyState, FgPageHeader, SectionNavigation, FileImportModal, FileExportStatus, FormModal, FgButton, SearchButton, FgSelect, FgListLoading, RecordListSection, CursorPaginator, CustomerFilters, CustomerDirectoryTable, CustomerDetailModal, FgField, ActionsDropdown},
     data() {
 
         const crudModule = initCrudModule({
@@ -266,6 +266,7 @@ export default {
             isSavingBiometric: false,
             isExporting: false,
             exportWorkflow: null,
+            exportBaseUrl: null,
             exportProgress: emptyFileExportProgress(),
             exportDisposed: false,
             exportReadyTask: null,
@@ -345,6 +346,7 @@ export default {
                 this.options.validation = response.data.config.validation ?? null;
                 this.automaticSettings              = response.data.config.automatic || {};
                 this.actionPermissions              = response.data.config.actions || {};
+                this.exportBaseUrl = response.data.config.customerExportUrl ?? null;
                 if(!this.customerActions.view && (this.customerActions.history || this.customerActions.notifications) && this.entityList?.filters) this.entityList.filters.filter_by = this.filterByOptions[0];
 
             }
@@ -408,14 +410,14 @@ export default {
             this.focusCustomerDirectory();
         },
         async downloadRecords() {
-            if(this.isExporting || this.hasActiveCustomerExport || this.exportProgress?.sessionExpired || this.exportProgress?.forbidden || this.entityList.extras.loading || !this.customerActions.export) return;
+            if(this.isExporting || this.hasActiveCustomerExport || this.exportProgress?.sessionExpired || this.exportProgress?.forbidden || this.entityList.extras.loading || !this.customerActions.export || !this.exportBaseUrl) return;
             const filters = {...customerFilters(this.entityList.appliedFilters), ...customerSort(this.sortDirection)};
             const scope = {...this.customerExportScope};
             this.isExporting = true;
             try {
                 await downloadCatalogList({
                     resource: "clientes",
-                    route: this.routeActions.export,
+                    route: this.exportBaseUrl,
                     filters,
                     fileName: "clientes.xlsx",
                     scope,
@@ -427,11 +429,11 @@ export default {
             }
         },
         ensureCustomerExportWorkflow() {
-            if(this.exportWorkflow || this.exportDisposed || !this.customerActions.export) return this.exportWorkflow;
+            if(this.exportWorkflow || this.exportDisposed || !this.customerActions.export || !this.exportBaseUrl) return this.exportWorkflow;
             let storage;
             try {storage = window.sessionStorage;} catch {storage = null;}
             this.exportWorkflow = createFileExportTask({
-                baseUrl: `${this.routeActions.consult.replace(/\/$/, "")}/exports`, origin: window.location.origin, userId: window.user?.id, storage,
+                baseUrl: this.exportBaseUrl, origin: window.location.origin, userId: window.user?.id, storage,
                 onChange: progress => {
                     if(this.exportDisposed) return;
                     this.exportProgress = progress;

@@ -20,7 +20,7 @@ Las restricciones de texto de negocio usan `lengthUnit: "codePoint"`, consistent
 
 El `maxlength` HTML nativo cuenta unidades UTF-16 y puede impedir introducir un texto permitido por el backend. En el modo Unicode del contrato, el componente recibe el `maxlength` de negocio y aplica el límite por puntos Unicode, sin imponer el atributo nativo incompatible. Ese mismo límite se muestra en el contador. Deben conservarse pegado, selección, edición en medio del texto y composición IME. Un valor existente sobre el límite no se recorta al cargarlo.
 
-La unidad Unicode es optativa en los componentes compartidos; los consumidores heredados conservan su comportamiento. Los inputs de filtros siguen sin contador.
+Los componentes compartidos seleccionan la unidad según el campo. Los límites del FormRequest usan puntos Unicode y el atributo `maxlength` nativo usa unidades UTF-16. Los filtros siguen sin contador.
 
 ## Restricciones dinámicas
 

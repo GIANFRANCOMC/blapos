@@ -25,7 +25,7 @@ Los ejemplos de longitud no son constantes del producto. Sólo decir «15 dígit
 
 `Shared/ValidationFeedback.js` expone `formatValidationDetail(message, label)`. Con una etiqueta visible, convierte únicamente estructuras conocidas del mismo campo en una corrección breve: `Completa «Nombre del cliente».` → `Completa este dato.`, `Ingresa al menos 15 caracteres en «Número de documento».` → `Ingresa al menos 15 caracteres.`, `El campo número de documento ya está en uso.` → `Ya está en uso.`. No recorta frases arbitrarias ni elimina cantidades, ejemplos, URLs, horarios o referencias a otro campo.
 
-El diálogo llama a `getValidationIssues(errors, labels, aliases, {compact: true})`. Los controles `FgField`, incluidos sus adaptadores, aplican el mismo formateador al error mostrado junto a su etiqueta. Así se evita mantener una versión distinta del mensaje en cada Vue. Los objetos originales y las respuestas de API conservan sus mensajes; el modo predeterminado de `getValidationIssues` mantiene la presentación de consumidores heredados.
+El diálogo llama a `getValidationIssues(errors, labels, aliases, {compact: true})`. Los controles `FgField`, incluidos sus adaptadores, aplican el mismo formateador al error mostrado junto a su etiqueta. Así se evita mantener una versión distinta del mensaje en cada Vue. El modo predeterminado de `getValidationIssues` conserva el texto completo para los consumidores que necesitan el mensaje de origen.
 
 Para adoptar el patrón en otro módulo:
 
@@ -66,7 +66,7 @@ El token devuelto expone `active`, `showErrors({errors, labels, aliases})` y `cl
 
 Si la validación local pasa, mantener el mismo loader durante la petición. Un `422` con errores de campos usa `showErrors`; éxito y fallos operativos cierran el token antes de su feedback habitual. `close()` es idempotente y sólo cierra su propia superposición. En `finally`, liberar el estado ocupado y cerrar el token que siga activo. Al desmontar el editor, abortar su señal evita abrir feedback o mover el foco tras una respuesta tardía; esto no promete cancelar una escritura que el servidor ya haya recibido.
 
-La API directa `showFormValidationDialog` sigue disponible para consumidores que no incorporan este ciclo. El cambio de Clientes no impone un loader de validación a todos los formularios heredados.
+`showFormValidationDialog` abre el diálogo directamente cuando el formulario gestiona su propia carga.
 
 ## Contrato reutilizable
 
@@ -87,7 +87,7 @@ En System, `Forms.handleFormResponseErrors` permite `errorLabels`, `errorAliases
 
 `ValidationHelpers.validateField` admite `rules.messages` por regla. Los mensajes predeterminados incorporan la etiqueta recibida; los módulos deben dar una indicación más específica cuando ayude a corregir. La normalización sólo retira un prefijo de etiqueta conocido: conserva referencias, horas y enlaces con dos puntos.
 
-Clientes comparte etiquetas, alias y mensajes entre el editor y el alta rápida mediante `System/Components/Customers/customerValidation.js`. Productos aplica el mismo diálogo en su editor, incluidos los datos de inventario y configuración. Esta adopción no implica que todos los formularios heredados estén migrados: al revisar otro formulario se aplica el mismo patrón y se comprueban sus controles particulares.
+Clientes comparte etiquetas, alias y mensajes entre el editor y el alta rápida mediante `System/Components/Customers/customerValidation.js`. Productos aplica el mismo diálogo en su editor, incluidos los datos de inventario y configuración. Al revisar otro formulario, aplica el mismo patrón y comprueba sus controles particulares.
 
 ## Adopción transversal en System
 

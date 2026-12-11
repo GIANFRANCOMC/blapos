@@ -87,7 +87,7 @@ final class CustomerTransferTenantIsolationTest extends TestCase {
         $this->assertSame(0, DB::connection('customer_transfer_b')->table('customers')->whereIn('document_number', ['00000141', '00000142'])->count());
         $listA = $this->read('a', '/customers/list?pagination=cursor&filter_by=name&word=Tenant%20A&status=active&sort_by=name&sort_direction=desc')->assertOk();
         $this->assertSame(['Tenant A Ágata 李'], array_column($listA->json('data'), 'name'));
-        $exportA = $this->xlsx($this->read('a', '/customers/export?filter_by=name&word=Tenant%20A&status=active&sort_by=name&sort_direction=desc')->assertOk(), 'export-a-filtered.xlsx');
+        $exportA = $this->export('a', ['filter_by' => 'name', 'word' => 'Tenant A', 'status' => 'active', 'sort_direction' => 'desc'], 'export-a-filtered.xlsx');
         $this->assertCount(2, $exportA);
         $this->assertSame('00000141', $exportA[1][1]);
         $this->assertSame('Tenant A Ágata 李', $exportA[1][2]);
@@ -112,7 +112,7 @@ final class CustomerTransferTenantIsolationTest extends TestCase {
         $this->assertSame('Tenant B Ñandú', Customer::query()->where('document_number', '00000141')->value('name'));
         $this->assertSame('Tenant A Ágata 李', DB::connection('customer_transfer_a')->table('customers')->where('document_number', '00000141')->value('name'));
         $this->assertSame(0, Customer::query()->where('document_number', '00000142')->count());
-        $exportB = $this->xlsx($this->read('b', '/customers/export?filter_by=name&word=Tenant&sort_by=name&sort_direction=asc')->assertOk(), 'export-b.xlsx');
+        $exportB = $this->export('b', ['filter_by' => 'name', 'word' => 'Tenant', 'sort_direction' => 'asc'], 'export-b.xlsx');
         $this->assertCount(2, $exportB);
         $this->assertSame(['00000141', 'Tenant B Ñandú'], [$exportB[1][1], $exportB[1][2]]);
         $this->assertStringNotContainsString('Tenant A', json_encode($exportB, JSON_THROW_ON_ERROR));
@@ -128,7 +128,7 @@ final class CustomerTransferTenantIsolationTest extends TestCase {
         CompanySectionService::clearTenantCache();
         $countB = Customer::query()->count();
         $this->read('b', '/customers/import')->assertForbidden();
-        $this->read('b', '/customers/export')->assertForbidden();
+        $this->postExport('b')->assertForbidden();
         $this->upload('b', $fileA)->assertForbidden();
         $this->assertSame($countB, Customer::query()->count());
         $this->read('b', '/customers/list?pagination=cursor')->assertOk();
@@ -137,9 +137,8 @@ final class CustomerTransferTenantIsolationTest extends TestCase {
         $this->login('a');
         $this->assertTenant('a');
         $this->read('a', '/customers/import')->assertOk();
-        $this->read('a', '/customers/export?filter_by=name&word=Tenant%20A')->assertOk();
-        auth('web')->forgetUser();
-        $this->getJson($this->fixture->url('b', '/customers/export'))->assertUnauthorized();
+        $this->postExport('a', ['filter_by' => 'name', 'word' => 'Tenant A'])->assertAccepted();
+        $this->postExport('b')->assertUnauthorized();
         $this->assertTenant('b');
         $this->assertSame(2, DB::connection('customer_transfer_a')->table('customers')->where('name', 'like', 'Tenant A%')->count());
         $this->assertSame(1, DB::connection('customer_transfer_b')->table('customers')->where('name', 'like', 'Tenant B%')->count());
@@ -174,6 +173,25 @@ final class CustomerTransferTenantIsolationTest extends TestCase {
         auth('web')->forgetUser();
 
         return $this->post($this->fixture->url($source, '/customers/import'), ['file' => new UploadedFile($path, basename($path), 'text/csv', null, true)], ['Accept' => 'application/json']);
+
+    }
+
+    private function postExport(string $source, array $filters = []): TestResponse {
+
+        auth('web')->forgetUser();
+        return $this->postJson($this->fixture->url($source, '/customers/exports'), $filters);
+
+    }
+
+    private function export(string $source, array $filters, string $name): array {
+
+        $uuid = $this->postExport($source, $filters)->assertAccepted()->json('data.id');
+        $advance = $this->fixture->url($source, "/customers/exports/{$uuid}/advance");
+        foreach(['finalizing', 'ready'] as $status) {
+            auth('web')->forgetUser();
+            $this->postJson($advance)->assertOk()->assertJsonPath('data.status', $status);
+        }
+        return $this->xlsx($this->read($source, "/customers/exports/{$uuid}/download")->assertOk(), $name);
 
     }
 

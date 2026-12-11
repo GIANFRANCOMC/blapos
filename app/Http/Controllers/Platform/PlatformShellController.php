@@ -46,7 +46,6 @@ final class PlatformShellController extends Controller {
                     "tenants" => route("platform.tenants.index"),
                     "tenantApi" => route("platform.api.tenants.index"),
                     "httpErrors" => route("platform.httpErrors.index"),
-                    "legacyHttpErrors" => route("legacy.platform.httpErrors.index"),
                     "httpErrorApi" => route("platform.api.httpErrors.index"),
                     "httpErrorTenantApi" => route("platform.api.tenants.httpErrors.index", ["tenant" => "__tenant__"]),
                     "httpErrorTenantOptions" => route("platform.api.httpErrors.tenantOptions"),

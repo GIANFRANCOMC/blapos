@@ -59,8 +59,8 @@ final class PointOfSaleBootstrapPermissionTest extends TestCase {
         $this->postJson(route("sales.store"), ["page" => "pos"])->assertForbidden();
         $this->postJson(route("sales.store"), ["source_channel" => "sale"])->assertForbidden();
         $this->postJson(route("sales.store"), ["source_channel" => "pos"])->assertUnprocessable()
-            ->assertJsonPath("msg", "Revisa los datos ingresados.")
-            ->assertJsonValidationErrors(["branch", "holder", "details"]);
+            ->assertJsonPath("msg", "Revisa los campos marcados para continuar.")
+            ->assertJsonValidationErrors(["branch_id", "holder_id", "details"]);
         $this->assertFalse(RolePermissionService::canAccessRoute($this->actor, "sales.initParams", "POST", "pos"));
         $this->assertSame($before, $this->protectedSnapshot());
     }
@@ -102,7 +102,6 @@ final class PointOfSaleBootstrapPermissionTest extends TestCase {
         $routes = [32 => "sales.pos", 105 => "restaurant_pos.index", 100 => "cash_registers.index"];
         foreach(array_keys($routes) as $id) {
             $this->patchJson(route("favorites.update", $id), [
-                "show_actions" => true,
                 "show_only_favorites" => false,
                 "show_descriptions" => true,
                 "is_favorite" => true,

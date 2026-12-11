@@ -8,8 +8,8 @@ use App\Services\System\Pagination\{SystemListPagination};
 
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
-use App\Http\Requests\System\Organizations\Roles\{DuplicateRoleRequest, StoreRoleRequest};
-use App\Services\System\Organizations\Roles\{RoleConfigService, RoleService};
+use App\Http\Requests\System\Organizations\Roles\{DuplicateRoleRequest, ListRolesRequest, StoreRoleRequest};
+use App\Services\System\Organizations\Roles\{RoleConfigService, RolePermissionService, RoleService};
 use Illuminate\Http\{JsonResponse, Request};
 
 class RoleController extends BaseController {
@@ -27,22 +27,32 @@ class RoleController extends BaseController {
 
     public function initParams(Request $request) {
 
-        return RoleConfigService::getInitParams(
+        $params = clone RoleConfigService::getInitParams(
             $this->getPage($request),
             $this->getUserId()
         );
+        $params->config = clone $params->config;
+        $actor = $this->getAuthUser();
+        $params->config->actions = [
+            "create" => RolePermissionService::canAccessRoute($actor, "roles.store", "POST"),
+            "update" => RolePermissionService::canAccessRoute($actor, "roles.update", "PATCH"),
+            "duplicate" => RolePermissionService::canAccessRoute($actor, "roles.duplicate", "POST"),
+        ];
+        $params->config->duplicateRoute = $params->config->actions["duplicate"]
+            ? route("roles.duplicate", ["id" => "__profile__"], false)
+            : null;
+
+        return $params;
 
     }
 
-    public function list(Request $request) {
-
-        $filters = $this->getSortableFilters($request);
-
+    public function list(ListRolesRequest $request) {
+        $filters = $request->validated();
         return SystemListPagination::paginate(RoleService::query(
             (string) ($filters["word"] ?? ""),
-            $filters["sort_direction"] ?? null
-        ), $this->getPerPage($request, Utilities::$per_page_default));
-
+            $filters["sort_direction"] ?? null,
+            $filters["status"] ?? null
+        ), (int) ($filters["per_page"] ?? Utilities::$per_page_default));
     }
 
     public function show(int $id): JsonResponse {

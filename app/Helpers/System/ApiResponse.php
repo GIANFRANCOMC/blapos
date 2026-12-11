@@ -18,8 +18,9 @@ class ApiResponse {
      * @param  mixed  $data Response data
      * @param  string  $message Success message
      * @param  int  $statusCode HTTP status code
+     * @param  string  $resourceKey Response key for the data
      */
-    public static function success($data = null, string $message = "", int $statusCode = Response::HTTP_OK): JsonResponse {
+    public static function success($data = null, string $message = "", int $statusCode = Response::HTTP_OK, string $resourceKey = "data"): JsonResponse {
 
         $response = [
             "bool" => true,
@@ -28,7 +29,7 @@ class ApiResponse {
 
         if($data !== null) {
 
-            $response["data"] = $data;
+            $response[$resourceKey] = $data;
 
         }
 
@@ -84,7 +85,7 @@ class ApiResponse {
     }
 
     /**
-     * Created response (legacy format for frontend compatibility)
+     * Created response
      *
      * @param  mixed  $resource Created resource data
      * @param  string|null  $message Success message
@@ -92,23 +93,12 @@ class ApiResponse {
      */
     public static function created($resource = null, ?string $message = null, string $resourceKey = "data"): JsonResponse {
 
-        $response = [
-            "bool" => true,
-            "msg" => $message ?? __("http.resource_created"),
-        ];
-
-        if($resource !== null) {
-
-            $response[$resourceKey] = $resource;
-
-        }
-
-        return response()->json($response, Response::HTTP_OK);
+        return self::success($resource, $message ?? __("http.resource_created"), resourceKey: $resourceKey);
 
     }
 
     /**
-     * Updated response (legacy format for frontend compatibility)
+     * Updated response
      *
      * @param  mixed  $resource Updated resource data
      * @param  string|null  $message Success message
@@ -116,18 +106,7 @@ class ApiResponse {
      */
     public static function updated($resource = null, ?string $message = null, string $resourceKey = "data"): JsonResponse {
 
-        $response = [
-            "bool" => true,
-            "msg" => $message ?? __("http.resource_updated"),
-        ];
-
-        if($resource !== null) {
-
-            $response[$resourceKey] = $resource;
-
-        }
-
-        return response()->json($response, Response::HTTP_OK);
+        return self::success($resource, $message ?? __("http.resource_updated"), resourceKey: $resourceKey);
 
     }
 

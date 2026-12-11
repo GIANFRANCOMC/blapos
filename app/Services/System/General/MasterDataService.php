@@ -18,6 +18,7 @@ use Illuminate\Http\{UploadedFile};
 use Illuminate\Support\Facades\{DB, Storage};
 use Illuminate\Support\{Str};
 use Illuminate\Validation\{ValidationException};
+use RuntimeException;
 
 final class MasterDataService {
 
@@ -41,13 +42,23 @@ final class MasterDataService {
         "company-settings" => ["group", "key", "value", "description", "value_type", "status"],
     ];
 
-    public static function list(string $resource, ?string $direction = null, ?string $word = null) {
+    public static function list(string $resource, array $filters = []) {
+
+        $direction = $filters["sort_direction"] ?? null;
+        $status = $filters["status"] ?? null;
+        $word = $filters["word"] ?? null;
 
         if($resource === "automatic") {
+            $records = collect(AutomaticMasterDataService::list())
+                ->when($status !== null, fn($items) => $items->filter(fn($item) => $item["value"] === ($status === "active")))
+                ->when($word !== null, fn($items) => $items->filter(fn($item) => mb_stripos(
+                    implode(" ", [$item["code"], $item["name"], $item["description"], $item["condition_label"], $item["source"]]),
+                    $word
+                ) !== false));
 
-            $records = AutomaticMasterDataService::list();
-            return $direction === null ? $records
-                : collect($records)->sortBy("name", SORT_NATURAL | SORT_FLAG_CASE, $direction === "desc")->values()->all();
+            return $records
+                ->when($direction !== null, fn($items) => $items->sortBy("name", SORT_NATURAL | SORT_FLAG_CASE, $direction === "desc"))
+                ->values()->all();
 
         }
 
@@ -59,8 +70,8 @@ final class MasterDataService {
         $direction = $direction === "desc" ? "desc" : "asc";
         $query->orderBy(self::orderColumn($resource), $direction)
             ->when($resource === "company-settings", fn($query) => $query->orderBy("key", $direction))
-            ->orderBy("id");
-        if(!SystemListPagination::requested()) return $query->get();
+            ->orderBy("id")
+            ->when($status !== null, fn($query) => $query->where("status", $status));
 
         if($word !== null && $word !== "") {
             $search = "%".strtr($word, ["!" => "!!", "%" => "!%", "_" => "!_"])."%";
@@ -71,7 +82,7 @@ final class MasterDataService {
                 }
             });
         }
-        return SystemListPagination::paginate($query, 10);
+        return SystemListPagination::requested() ? SystemListPagination::paginate($query, 10) : $query->get();
 
     }
 
@@ -127,7 +138,9 @@ final class MasterDataService {
 
                 if($duplicate) {
 
-                    throw new DomainException("Ya existe un registro equivalente en la empresa.");
+                    throw ValidationException::withMessages([
+                        $resource === "company-settings" ? "key" : "code" => "Ya existe un registro equivalente en la empresa.",
+                    ]);
 
                 }
 
@@ -170,7 +183,7 @@ final class MasterDataService {
                         strtolower((string) $data["key"])
                     )) {
 
-                        throw new DomainException("Los secretos y credenciales deben configurarse por entorno, no en company_settings.");
+                        throw ValidationException::withMessages(["key" => "Configura los secretos y credenciales en el entorno."]);
 
                     }
 
@@ -200,6 +213,9 @@ final class MasterDataService {
                         Str::uuid()->toString().".".$data["image"]->guessExtension(),
                         "public"
                     );
+                    if($newImagePath === false) {
+                        throw new RuntimeException("No se pudo guardar la imagen del medio de pago.");
+                    }
 
                     $data["image_path"] = $newImagePath;
 
@@ -281,7 +297,7 @@ final class MasterDataService {
                 ->where($column, $id)
                 ->exists()) {
 
-                throw new DomainException("No se puede inactivar el registro porque está siendo utilizado.");
+                throw ValidationException::withMessages(["status" => "No se puede inactivar el registro porque está siendo utilizado."]);
 
             }
 

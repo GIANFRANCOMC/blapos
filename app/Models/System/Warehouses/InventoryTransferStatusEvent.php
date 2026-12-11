@@ -24,7 +24,6 @@ final class InventoryTransferStatusEvent extends Model {
             "received" => $this->status === InventoryTransferStatus::Received ? "Recepción completa registrada" : "Recepción parcial registrada",
             "returned" => "Devolución al origen registrada",
             "lost" => "Pérdida justificada registrada",
-            "legacy_sent" => "Envío anterior sin salida de stock",
             default => $this->status->label(),
         };
     }

@@ -12,11 +12,11 @@ Inicio selecciona el primer mundo del menú según el orden de la empresa. Para 
 
 «Tu empresa» muestra el isotipo, el nombre y el documento como texto. El desplegable reúne los datos disponibles y los canales de Ayuda de Blapos configurados en el panel central mediante `PlatformSupportService`. En móvil, la ficha queda después de los accesos de trabajo.
 
-La autenticación de System lleva a `/home` (`home.index`). El isotipo de la barra superior abre Inicio cuando el rol puede entrar. `/workspace` redirige a `/home` con la sesión vigente. [Diseño y validación de Inicio](../../../frontend/figma/IMPLEMENTACION_FG.md#inicio-de-system) · [Reglas de navegación](../../../frontend/patrones/TENANT_NAVIGATION.md#modelo-visual).
+La autenticación de System lleva a `/home` (`home.index`). El isotipo de la barra superior abre Inicio cuando el rol puede entrar. [Diseño y validación de Inicio](../../../frontend/figma/IMPLEMENTACION_FG.md#inicio-de-system) · [Reglas de navegación](../../../frontend/patrones/TENANT_NAVIGATION.md#modelo-visual).
 
 ## Pendientes y recursos de trabajo
 
-`GET /home/data` y su alias incorporan `pending` y `resources` a la respuesta existente. Son proyecciones de lectura de la conexión tenant activa. Antes de consultar los datos, se comprueba que la ruta exista y que el submódulo esté habilitado para la empresa y permitido para el perfil.
+`GET /home/data` incluye `pending` y `resources`. Son proyecciones de lectura de la conexión tenant activa. Antes de consultar los datos, se comprueba que la ruta exista y que el submódulo esté habilitado para la empresa y permitido para el perfil.
 
 | Pendiente | Regla de origen | Destino |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ La clave única `user_id + sub_section_id` impide duplicar registros por visita.
 4. Dentro de una transacción incrementa `visit_count`.
 5. Inicio obtiene los más usados exclusivamente entre las páginas permitidas por `CompanySectionService`.
 
-La ficha de Inicio resuelve la empresa raíz dentro de `CompanyCardDataService` por medio de `TenantCompanyContext`. `GET /home/data` (`home.data`) entrega los accesos, la ficha, el isotipo y los canales de contacto. `GET /workspace/data` conserva el contrato JSON para clientes anteriores.
+La ficha de Inicio resuelve la empresa raíz dentro de `CompanyCardDataService` por medio de `TenantCompanyContext`. `GET /home/data` (`home.data`) entrega los accesos, la ficha, el isotipo y los canales de contacto.
 
 La propia ruta `home.index`, los endpoints AJAX, las respuestas JSON y los errores quedan fuera del contador. El acceso conserva el `sub_sections.id` 11.
 

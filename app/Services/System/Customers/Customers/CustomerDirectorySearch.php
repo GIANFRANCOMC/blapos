@@ -21,7 +21,7 @@ final class CustomerDirectorySearch {
 
     public static function hasSearch(array $filters): bool {
 
-        // Keep the legacy utility's treatment of empty values, including the string "0".
+        // Keep the same empty-term handling as the customer listing, including the string "0".
         return Utilities::isDefined($filters['word'] ?? null) && in_array($filters['filter_by'] ?? null, ['all', ...self::FIELDS], true);
 
     }

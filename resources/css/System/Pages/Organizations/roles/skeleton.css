@@ -1,28 +1,10 @@
-.fg-roles-skeleton__filters {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: var(--fg-space-3);
-  align-items: end;
+.fg-filters.fg-roles-filters {
+    grid-template-columns: minmax(0, 2fr) minmax(9rem, 1fr) max-content;
 }
 
-.fg-roles-skeleton__search {
-  display: grid;
-  gap: 0.2rem;
-  min-width: 0;
-}
+.fg-roles-filters > * { min-inline-size: 0; }
+.fg-roles-filters .fg-filter-bar__actions { display: flex; }
 
-.fg-roles-skeleton__label { width: 5rem; height: 0.58rem; }
-
-.fg-roles-skeleton__search-value { width: 28%; height: 0.62rem; }
-
-.fg-roles-skeleton__button {
-  width: 4.6rem;
-  height: var(--fg-control-height);
-  background: var(--fg-primary-soft);
-}
-
-.fg-roles-skeleton__button--add { width: 8.4rem; }
-
-@media (max-width: 991.98px) {
-  .fg-roles-skeleton__filters { grid-template-columns: 1fr; }
+@media (max-width: 767.98px) {
+    .fg-filters.fg-roles-filters { grid-template-columns: minmax(0, 1fr); }
 }

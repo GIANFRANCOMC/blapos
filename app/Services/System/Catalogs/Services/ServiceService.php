@@ -42,7 +42,6 @@ class ServiceService {
         "capacity_control_enabled",
         "capacity_limit",
         "expires_at",
-        "commission_rate",
         "commission_type",
         "commission_value",
         "see_my_web",
@@ -72,22 +71,6 @@ class ServiceService {
 
     }
 
-    private static function syncLegacyCommissionRate(array $itemData): array {
-
-        if(($itemData["commission_type"] ?? null) === "percentage") {
-
-            $itemData["commission_rate"] = $itemData["commission_value"] ?? 0;
-
-        }elseif(array_key_exists("commission_type", $itemData)) {
-
-            $itemData["commission_rate"] = null;
-
-        }
-
-        return $itemData;
-
-    }
-
     /**
      * Create a new record
      *
@@ -104,7 +87,7 @@ class ServiceService {
         DB::transaction(function() use ($data, $userId, &$item) {
 
             // Prepare data with only allowed fields
-            $itemData = self::syncLegacyCommissionRate(OfferingAttributes::forCreate("service", $data, $userId, self::ALLOWED_FIELDS));
+            $itemData = OfferingAttributes::forCreate("service", $data, $userId, self::ALLOWED_FIELDS);
 
             // Create the record
 
@@ -137,7 +120,7 @@ class ServiceService {
         DB::transaction(function() use ($item, $data, $userId) {
 
             // Prepare update data with only changed fields
-            $updateData = self::syncLegacyCommissionRate(OfferingAttributes::forUpdate($item, $data, self::ALLOWED_FIELDS));
+            $updateData = OfferingAttributes::forUpdate($item, $data, self::ALLOWED_FIELDS);
 
             // Only update if there are changes
 

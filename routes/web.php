@@ -1,8 +1,7 @@
 <?php
 
 use App\Http\Controllers\System\Auth\{AuthenticatedSessionController};
-use App\Http\Controllers\System\Essentials\{ReportController, WorkspaceController};
-use App\Http\Controllers\System\Notifications\{NotificationController};
+use App\Http\Controllers\System\Essentials\{ReportController};
 use Illuminate\Support\Facades\{Route};
 
 /*
@@ -42,10 +41,6 @@ Route::middleware("guest")->group(function() {
 
 Route::middleware(["auth", "verified", "module.permission", "resource.scope", "navigation.track"])->group(function() use ($systemRoute) {
 
-    Route::post("/send-subscription-emails", [NotificationController::class, "sendSubscriptionEmails"])
-        ->middleware("throttle:6,1")
-        ->name("send-subscription-emails");
-
     // Assets
     Route::prefix("/assets")->group($systemRoute."/Assets/Asset.php");
     Route::prefix("/assets-management")->group($systemRoute."/Assets/AssetManagement.php");
@@ -68,8 +63,6 @@ Route::middleware(["auth", "verified", "module.permission", "resource.scope", "n
 
     // Essentials
     Route::prefix("/home")->group($systemRoute."/Essentials/Workspace.php");
-    Route::get("/workspace", fn() => redirect()->route("home.index"))->name("workspace.index");
-    Route::get("/workspace/data", [WorkspaceController::class, "data"])->name("workspace.data");
     Route::prefix("/dashboard")->group($systemRoute."/Essentials/Dashboard.php");
     Route::prefix("/analytics/commercial-performance")->group($systemRoute."/Essentials/CommercialPerformance.php");
     Route::prefix("/analytics/stock-turnover")->group($systemRoute."/Essentials/StockTurnover.php");

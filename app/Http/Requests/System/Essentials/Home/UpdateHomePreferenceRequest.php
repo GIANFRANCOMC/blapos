@@ -43,7 +43,6 @@ class UpdateHomePreferenceRequest extends FormRequest {
     public function rules(): array {
 
         return [
-            "show_actions" => ["required", "boolean"],
             "show_only_favorites" => ["required", "boolean"],
             "show_descriptions" => ["required", "boolean"],
             "is_favorite" => ["sometimes", "boolean"],

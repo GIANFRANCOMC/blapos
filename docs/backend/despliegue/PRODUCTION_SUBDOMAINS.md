@@ -94,6 +94,8 @@ php artisan view:cache
 php artisan queue:restart
 ```
 
+Ejecuta la limpieza con el almacén de caché dedicado al entorno de Blapos. En Redis, configura bases separadas para caché y sesiones. [Alcance de la limpieza](INSTALACION.md#actualización-posterior).
+
 No ejecutar migraciones tenant indiscriminadamente desde una petición web. Debe existir un despliegue controlado que recorra tenants, registre resultado y permita reintento.
 
 La creación controlada de cada tenant debe proporcionar `--admin-email` y `--admin-password`, además de `--skip-create-database` cuando infraestructura haya preparado la base. El flujo completo está en [Instalación y aprovisionamiento](../datos/DATABASE_INSTALLATION.md).

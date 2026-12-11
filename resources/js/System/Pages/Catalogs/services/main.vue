@@ -187,7 +187,6 @@ const MODULE_CONFIG = {
     pageTitle: "Servicios",
     pageTitleSingular: "Servicio",
     internalCodeEntity: "service",
-    breadcrumbParent: "Catálogo comercial",
     perPage: 10
 };
 
@@ -754,14 +753,6 @@ export default {
         entityList() {
 
             return this.lists[this.entity];
-
-        },
-        breadcrumbTitles() {
-
-            return [
-                {title: this.MODULE.config.breadcrumbParent},
-                this.config.entity.page
-            ];
 
         },
         categories() {

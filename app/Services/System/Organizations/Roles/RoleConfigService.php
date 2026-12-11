@@ -15,7 +15,7 @@ final class RoleConfigService extends BaseConfigService {
 
     protected static function getCachePrefix(): string {
 
-        return "roles:v5";
+        return "roles";
 
     }
 
@@ -34,7 +34,9 @@ final class RoleConfigService extends BaseConfigService {
 
             $section->subSections->each(function($subSection) use ($delegableActions): void {
 
-                $subSection->setAttribute("available_actions", RolePermissionService::actionCodesForModule((string) $subSection->dom_route));
+                $route = (string) $subSection->dom_route;
+                $subSection->setAttribute("available_actions", RolePermissionService::actionCodesForModule($route));
+                $subSection->setAttribute("independent_actions", RolePermissionService::independentActionsForModule($route));
 
                 $subSection->setAttribute(
                     "delegable_actions",

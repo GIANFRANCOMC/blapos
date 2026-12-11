@@ -11,14 +11,13 @@ test("prefills a correction with its Lima day and time after a UTC day boundary"
     assert.match(formatStaffAttendanceDateTime(saved), /7\/12\/26.*22:45/);
 });
 
-test("converts timestamps with an explicit offset and preserves legacy Lima times", () => {
+test("converts timestamps with an explicit offset to Lima time", () => {
     assert.equal(staffAttendanceDateTimeInputValue("2026-12-08T14:20:00+02:00"), "2026-12-08T07:20");
-    assert.equal(staffAttendanceDateTimeInputValue("2026-12-08 07:15:00"), "2026-12-08T07:15");
-    assert.match(formatStaffAttendanceDateTime("2026-12-08 07:15:00"), /8\/12\/26.*07:15/);
+    assert.match(formatStaffAttendanceDateTime("2026-12-08T07:15:00-05:00"), /8\/12\/26.*07:15/);
 });
 
 test("an absent or invalid time leaves the correction field empty", () => {
-    for(const value of [null, undefined, "", "invalid"]) {
+    for(const value of [null, undefined, "", "invalid", "2026-12-08 07:15:00"]) {
         assert.equal(staffAttendanceDateTimeInputValue(value), "");
         assert.equal(formatStaffAttendanceDateTime(value), "—");
     }

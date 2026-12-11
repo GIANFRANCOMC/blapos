@@ -22,7 +22,7 @@ final class ServiceOperationConfigService extends BaseConfigService {
 
     protected static function getCachePrefix(): string {
 
-        return "service_operations:v2";
+        return "service_operations";
 
     }
 

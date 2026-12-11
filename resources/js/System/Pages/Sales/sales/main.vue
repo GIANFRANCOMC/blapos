@@ -382,7 +382,7 @@
                             <label class="fg-field__label colon-at-end">Vendedor</label>
                             <span v-if="forms[entity].createUpdate.data.seller" class="fg-document-delivery-summary__value" v-text="sellerLabel"></span>
                             <span v-else class="fg-document-settlement__field-value--empty">Sin vendedor</span>
-                            <small v-if="forms[entity].createUpdate.errors?.seller" :class="config.forms.errors.styles.default" v-html="forms[entity].createUpdate.errors.seller"></small>
+                            <small v-if="forms[entity].createUpdate.errors?.seller_id" :class="config.forms.errors.styles.default" v-html="forms[entity].createUpdate.errors.seller_id"></small>
                         </div>
                         <div class="fg-document-settlement__field fg-document-settlement__field--inline">
                             <label class="fg-field__label colon-at-end">Cotización</label>
@@ -418,14 +418,14 @@
                         <div class="fg-document-settlement__field fg-document-settlement__field--inline">
                             <label class="fg-field__label colon-at-end">Entrega</label>
                             <span class="fg-document-delivery-summary__value" v-text="deliverySummaryLabel"></span>
-                            <small v-if="forms[entity].createUpdate.errors?.delivery_method" :class="config.forms.errors.styles.default" v-html="forms[entity].createUpdate.errors.delivery_method"></small>
+                            <small v-if="forms[entity].createUpdate.errors?.delivery_method_id" :class="config.forms.errors.styles.default" v-html="forms[entity].createUpdate.errors.delivery_method_id"></small>
                             <small v-if="forms[entity].createUpdate.errors?.delivery_status" :class="config.forms.errors.styles.default" v-html="forms[entity].createUpdate.errors.delivery_status"></small>
                         </div>
                         <div class="fg-document-settlement__field fg-document-settlement__field--inline">
                             <label class="fg-field__label colon-at-end">Almacén</label>
                             <span v-if="forms[entity].createUpdate.data.warehouse" class="fg-document-delivery-summary__value" v-text="warehouseLabel"></span>
                             <span v-else class="fg-document-settlement__field-value--empty">Sin almacén</span>
-                            <small v-if="forms[entity].createUpdate.errors?.warehouse" :class="config.forms.errors.styles.default" v-html="forms[entity].createUpdate.errors.warehouse"></small>
+                            <small v-if="forms[entity].createUpdate.errors?.warehouse_id" :class="config.forms.errors.styles.default" v-html="forms[entity].createUpdate.errors.warehouse_id"></small>
                         </div>
                         <div class="fg-document-settlement__group-header">
                             <h3 class="fg-document-settlement__group-title">Pago</h3>
@@ -575,13 +575,13 @@
                     </button>
                 </div>
                 <div class="modal-body fg-modal__body">
-                    <InputSlot data-validation-field="branch"
+                    <InputSlot data-validation-field="branch_id"
                         hasDiv
                         :title="MODULE.texts.form.branch"
                         :titleClass="[config.forms.classes.title]"
                         isRequired
                         hasTextBottom
-                        :textBottomInfo="forms[entity].createUpdate.errors?.branch"
+                        :textBottomInfo="forms[entity].createUpdate.errors?.branch_id"
                         xl="12"
                         lg="12">
                         <template v-slot:input>
@@ -611,13 +611,13 @@
                     </button>
                 </div>
                 <div class="modal-body fg-modal__body">
-                    <InputSlot data-validation-field="warehouse"
+                    <InputSlot data-validation-field="warehouse_id"
                         hasDiv
                         :title="MODULE.texts.form.warehouse"
                         :titleClass="[config.forms.classes.title]"
                         isRequired
                         hasTextBottom
-                        :textBottomInfo="forms[entity].createUpdate.errors?.warehouse"
+                        :textBottomInfo="forms[entity].createUpdate.errors?.warehouse_id"
                         xl="12"
                         lg="12">
                         <template v-slot:input>
@@ -652,13 +652,13 @@
                     </div>
                     <div class="row g-2">
                         <div class="fg-field-cell col-12 col-sm-6 col-lg-4">
-                            <InputSlot data-validation-field="warehouse"
+                            <InputSlot data-validation-field="warehouse_id"
                             hasDiv
                             :title="MODULE.texts.form.warehouse"
                             :titleClass="[config.forms.classes.title]"
                             :isRequired="saleRequiresStockContext"
                             hasTextBottom
-                            :textBottomInfo="forms[entity].createUpdate.errors?.warehouse"
+                            :textBottomInfo="forms[entity].createUpdate.errors?.warehouse_id"
                             xl="4"
                             lg="4">
                             <template v-slot:input>
@@ -673,13 +673,13 @@
                         </InputSlot>
                         </div>
                         <div class="fg-field-cell col-12 col-sm-6 col-lg-4">
-                            <InputSlot data-validation-field="delivery_method"
+                            <InputSlot data-validation-field="delivery_method_id"
                             hasDiv
                             title="Modalidad de entrega"
                             :titleClass="[config.forms.classes.title]"
                             :isRequired="saleRequiresStockContext"
                             hasTextBottom
-                            :textBottomInfo="forms[entity].createUpdate.errors?.delivery_method"
+                            :textBottomInfo="forms[entity].createUpdate.errors?.delivery_method_id"
                             xl="4"
                             lg="4">
                             <template v-slot:input>
@@ -1537,7 +1537,6 @@ const MODULE_CONFIG = {
     entity: "sales",
     menuId: IS_POS_MODE ? "menu-sales-pos" : "menu-sales-create",
     pageTitle: IS_POS_MODE ? "POS venta" : "Nueva venta",
-    breadcrumbParent: IS_POS_MODE ? "Operaciones y clientes" : "Ventas",
     parentMenuId: IS_POS_MODE ? "menu-parent-operations" : "menu-parent-sales"
 };
 
@@ -2149,7 +2148,7 @@ export default {
                     igv_exempt: detail.igv_exempt,
                     price_includes_tax: detail.price_includes_tax,
                     commission_type: itemData.commission_type || "none",
-                    commission_value: Number(itemData.commission_value || itemData.commission_rate || 0),
+                    commission_value: Number(itemData.commission_value ?? 0),
                     commission_amount: 0,
                     observation: detail.recalculated_from_quote
                         ? "Precio recalculado desde la cotización."
@@ -3031,14 +3030,14 @@ export default {
 
             }else if(["createUpdateEntity"].includes(functionName)) {
 
-                result.branch      = [];
-                result.serie       = [];
-                result.warehouse   = [];
-                result.delivery_method = [];
+                result.branch_id      = [];
+                result.serie_id       = [];
+                result.warehouse_id   = [];
+                result.delivery_method_id = [];
                 result.delivery_status = [];
                 result.issue_date  = [];
-                result.holder      = [];
-                result.currency    = [];
+                result.holder_id      = [];
+                result.currency_id    = [];
                 result.observation = [];
                 result.status      = [];
                 result.details     = [];
@@ -3047,27 +3046,27 @@ export default {
 
                 if(!this.isDefined({value: form?.branch})) {
 
-                    result.branch.push(`${isDescriptive ? "Sucursal:" : ""} ${this.config.forms.errors.labels.required}`);
+                    result.branch_id.push(`${isDescriptive ? "Sucursal:" : ""} ${this.config.forms.errors.labels.required}`);
                     result.bool = false;
 
                 }
 
                 if(!this.isDefined({value: form?.serie})) {
 
-                    result.serie.push(`${isDescriptive ? "Tipo de comprobante:" : ""} ${this.config.forms.errors.labels.required}`);
+                    result.serie_id.push(`${isDescriptive ? "Tipo de comprobante:" : ""} ${this.config.forms.errors.labels.required}`);
                     result.bool = false;
 
                 }
 
                 if(this.saleRequiresStockContext && !this.isDefined({value: form?.warehouse})) {
 
-                    result.warehouse.push(`${isDescriptive ? "Almacén:" : ""} ${this.config.forms.errors.labels.required}`);
+                    result.warehouse_id.push(`${isDescriptive ? "Almacén:" : ""} ${this.config.forms.errors.labels.required}`);
                     result.bool = false;
 
                 }
 
                 if(this.saleRequiresStockContext && !this.isDefined({value: form?.delivery_method})) {
-                    result.delivery_method.push(`${isDescriptive ? "Modalidad de entrega:" : ""} ${this.config.forms.errors.labels.required}`);
+                    result.delivery_method_id.push(`${isDescriptive ? "Modalidad de entrega:" : ""} ${this.config.forms.errors.labels.required}`);
                     result.bool = false;
                 }
 
@@ -3085,7 +3084,7 @@ export default {
 
                 if(!this.isDefined({value: form?.holder})) {
 
-                    result.holder.push(`${isDescriptive ? "Cliente:" : ""} ${this.config.forms.errors.labels.required}`);
+                    result.holder_id.push(`${isDescriptive ? "Cliente:" : ""} ${this.config.forms.errors.labels.required}`);
                     result.bool = false;
 
                 }else {
@@ -3093,7 +3092,7 @@ export default {
                     if((form?.serie?.data?.document_type_id == 1 && ![1, 2].includes(form?.holder?.data?.identity_document_type_id)) ||
                        (form?.serie?.data?.document_type_id == 2 && ![4].includes(form?.holder?.data?.identity_document_type_id))) {
 
-                        result.holder.push(`${isDescriptive ? "Cliente:" : ""} No apto para generar el comprobante <b>(${form?.serie?.label})</b>.`);
+                        result.holder_id.push(`${isDescriptive ? "Cliente:" : ""} No apto para generar el comprobante <b>(${form?.serie?.label})</b>.`);
                         result.bool = false;
 
                     }
@@ -3102,7 +3101,7 @@ export default {
 
                 if(!this.isDefined({value: form?.currency})) {
 
-                    result.currency.push(`${isDescriptive ? "Tipo de moneda:" : ""} ${this.config.forms.errors.labels.required}`);
+                    result.currency_id.push(`${isDescriptive ? "Tipo de moneda:" : ""} ${this.config.forms.errors.labels.required}`);
                     result.bool = false;
 
                 }
@@ -3279,8 +3278,8 @@ export default {
         },
         catalogCommissionLabel(item = {}) {
 
-            const type = item?.commission_type || (Number(item?.commission_rate || 0) > 0 ? "percentage" : "none");
-            const value = Number(item?.commission_value ?? item?.commission_rate ?? 0);
+            const type = item?.commission_type ?? "none";
+            const value = Number(item?.commission_value ?? 0);
 
             if(type === "none" || value <= 0) return "Sin comisión configurada";
 
@@ -3372,11 +3371,6 @@ export default {
         entity() {
 
             return this.MODULE.config.entity;
-
-        },
-        breadcrumbTitles() {
-
-            return [{title: MODULE.config.breadcrumbParent}, this.config.entity.page];
 
         },
         customerOptions() {
@@ -4192,8 +4186,8 @@ export default {
             modalData.price    = Number(data?.price ?? 0);
             modalData.igv_exempt = Boolean(data?.igv_exempt ?? false);
             modalData.price_includes_tax = modalData.igv_exempt ? false : Boolean(data?.price_includes_tax ?? true);
-            modalData.commission_type = data?.commission_type || (Number(data?.commission_rate || 0) > 0 ? "percentage" : "none");
-            modalData.commission_value = Number(data?.commission_value ?? data?.commission_rate ?? 0);
+            modalData.commission_type = data?.commission_type ?? "none";
+            modalData.commission_value = Number(data?.commission_value ?? 0);
 
             if(modalData.commission_type === "none") {
 

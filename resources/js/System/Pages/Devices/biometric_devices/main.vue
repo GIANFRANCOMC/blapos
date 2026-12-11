@@ -1,5 +1,4 @@
 <template>
-    <Breadcrumb :list="breadcrumbTitles"/>
     <FgPageHeader title="Dispositivos biométricos" description="Consulta el último contacto de cada equipo y revisa sus eventos.">
         <template #actions>
             <button type="button" class="fg-button" :disabled="initialLoading" @click="openModal()"><i class="fa-solid fa-plus" aria-hidden="true"/><span>Agregar dispositivo</span></button>
@@ -414,7 +413,6 @@ const MODULE_CONFIG = {
     menuId: "menu-configuration-biometric-devices",
     pageTitle: "Dispositivos biométricos",
     pageTitleSingular: "Dispositivo biométrico",
-    breadcrumbParent: "Equipo y activos",
     perPage: 10
 };
 
@@ -869,15 +867,6 @@ export default {
         entityList() {
 
             return this.lists[this.entity];
-
-        },
-        breadcrumbTitles() {
-
-            return [
-                {title: this.MODULE.config.breadcrumbParent},
-                {title: "Control de acceso"},
-                this.config.entity.page
-            ];
 
         },
         branches() {

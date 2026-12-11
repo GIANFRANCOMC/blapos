@@ -1,12 +1,17 @@
 <template>
     <FgPageHeader title="Sucursales" description="Administra las sedes de tu empresa y consulta sus datos de operación.">
         <template #actions>
-            <FgButton v-if="branchActions.create" icon="fa-solid fa-plus" :disabled="initialLoading" @click="openModal()">Agregar sucursal</FgButton>
+            <FgButton v-if="branchActions.create" icon="fa-solid fa-plus" :disabled="initialLoading || initFailed" @click="openModal()">Agregar sucursal</FgButton>
         </template>
     </FgPageHeader>
 
     <InitialLoadTransition>
         <CatalogListSkeleton v-if="initialLoading" kind="branches" label="sucursales" show-order show-status/>
+        <main v-else-if="initFailed" aria-label="Sucursales">
+            <FgEmptyState state="error" title="No se pudo preparar Sucursales" description="Revisa tu conexión y vuelve a intentarlo.">
+                <FgButton tone="secondary" @click="initializeBranches">Volver a intentar</FgButton>
+            </FgEmptyState>
+        </main>
         <main v-else class="fg-entity">
             <section class="fg-filters fg-catalog-filters fg-catalog-filters--status" role="search" aria-label="Filtros de sucursales">
                 <FgField label="Buscar por" v-slot="{id}">
@@ -14,7 +19,7 @@
                         :disabled="entityList.extras.loading"/>
                 </FgField>
                 <SearchInput ref="directorySearch" v-model="filterWordValue" title="Búsqueda" :placeholder="searchPlaceholder"
-                    :disabled="entityList.extras.loading" @search="handleSearch"/>
+                    v-bind="systemFieldAttrs('branchDirectoryFilters', 'word')" :disabled="entityList.extras.loading" @search="handleSearch"/>
                 <FgField label="Estado" v-slot="{id}">
                     <FgSelect :input-id="id" v-model="entityList.filters.status" :options="statusFilterOptions" :clearable="false" :searchable="false"
                         :disabled="entityList.extras.loading"/>
@@ -57,8 +62,9 @@
                                 <td colspan="7" class="py-4" role="cell"><FgListLoading label="Buscando sucursales…"/></td>
                             </tr>
                             <tr v-else-if="entityList.extras.loadFailed" class="fg-table__state" role="row">
-                                <td colspan="7" role="cell"><FgEmptyState state="error" title="No se pudieron cargar las sucursales" description="Vuelve a intentar con los filtros aplicados.">
-                                    <button type="button" class="fg-button fg-button--secondary" @click="listEntity(listRequestLink)">Volver a intentar</button>
+                                <td colspan="7" role="cell"><FgEmptyState state="error" title="No se pudieron cargar las sucursales"
+                                    :description="entityList.extras.hasCursor ? 'Vuelve a intentar o regresa al inicio con los mismos filtros.' : 'Vuelve a intentar con los filtros aplicados.'">
+                                    <FgButton tone="secondary" @click="listEntity(listRequestLink)">Volver a intentar</FgButton>
                                 </FgEmptyState></td>
                             </tr>
                         <template v-else-if="entityList.records.data?.length > 0">
@@ -374,7 +380,8 @@ export default {
             restaurantLayoutRoutes: {},
             branchActions: {create: false, update: false},
             activeFormTab: FORM_TABS[0].id,
-            initialLoading: true
+            initialLoading: true,
+            initFailed: false
         };
 
     },
@@ -383,39 +390,46 @@ export default {
         navbarItem("menu-parent-configuration", {addClass: "open"});
         navbarItem(this.config.entity.page.menu.id, {});
 
-        let initialized;
-
-        try {
-            initialized = await this.initParams();
-        } finally {
-            this.initialLoading = false;
-        }
-
-        if(initialized) await this.listEntity({});
-        this.$nextTick(() => Alerts.tooltips({}));
+        await this.initializeBranches();
     },
     methods: {
         systemFieldAttrs,
+        async initializeBranches() {
+            const recovering = this.initFailed;
+            this.initialLoading = true;
+            this.initFailed = false;
+
+            try {
+                this.initFailed = !(await this.initParams());
+            } catch {
+                this.initFailed = true;
+            } finally {
+                this.initialLoading = false;
+            }
+
+            if(this.initFailed) return;
+            await this.listEntity();
+            await this.$nextTick();
+            if(recovering) this.$refs.directorySearch?.focus();
+            Alerts.tooltips({});
+        },
         async initParams() {
 
             const response = await Requests.get({
                 route: this.routeActions.initParams,
-                data: {page: "main"},
-                showAlert: true
+                data: {page: "main"}
             });
 
-            if(response?.data?.config) {
+            const config = response?.data?.config;
+            if(!Requests.valid({result: response}) || !Array.isArray(config?.statuses)) return false;
 
-                this.options.statuses = response.data.config.statuses;
-                this.cashRegisterActions = {view: response.data.config.cashRegisterActions?.view === true, create: response.data.config.cashRegisterActions?.create === true, update: response.data.config.cashRegisterActions?.update === true};
-                this.restaurantLayoutRoutes = response.data.config.restaurantLayoutRoutes ?? {};
-                this.restaurantLayoutActions = {view: response.data.config.restaurantLayoutActions?.view === true, create: response.data.config.restaurantLayoutActions?.create === true, update: response.data.config.restaurantLayoutActions?.update === true};
-                this.branchActions = {create: response.data.config.actions?.create === true, update: response.data.config.actions?.update === true};
-                this.options.internal_code_prefixes = response.data.config.internal_code_prefixes ?? {};
-
-            }
-
-            return Requests.valid({result: response});
+            this.options.statuses = config.statuses;
+            this.cashRegisterActions = {view: config.cashRegisterActions?.view === true, create: config.cashRegisterActions?.create === true, update: config.cashRegisterActions?.update === true};
+            this.restaurantLayoutRoutes = config.restaurantLayoutRoutes ?? {};
+            this.restaurantLayoutActions = {view: config.restaurantLayoutActions?.view === true, create: config.restaurantLayoutActions?.create === true, update: config.restaurantLayoutActions?.update === true};
+            this.branchActions = {create: config.actions?.create === true, update: config.actions?.update === true};
+            this.options.internal_code_prefixes = config.internal_code_prefixes ?? {};
+            return true;
 
         },
         // List

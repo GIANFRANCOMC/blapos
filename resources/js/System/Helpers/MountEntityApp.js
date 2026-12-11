@@ -1,7 +1,6 @@
 import { createApp } from "vue";
 import VueSelect from "vue-select";
 
-import Breadcrumb     from "@System/Components/Breadcrumb.vue";
 import InputDate      from "@System/Components/InputDate.vue";
 import InputNumber    from "@System/Components/InputNumber.vue";
 import InputSelect    from "@System/Components/InputSelect.vue";
@@ -18,7 +17,6 @@ import StatusBadge    from "@System/Components/Generics/StatusBadge.vue";
 
 const SHARED_COMPONENTS = {
     "v-select": VueSelect,
-    Breadcrumb,
     InputDate,
     InputNumber,
     InputSelect,

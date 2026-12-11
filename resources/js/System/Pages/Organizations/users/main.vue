@@ -1,5 +1,4 @@
 <template>
-    <Breadcrumb :list="breadcrumbTitles"/>
     <FgPageHeader title="Colaboradores" description="Administra las cuentas del equipo y los accesos que tienen asignados.">
         <template #actions>
             <button type="button" class="fg-button" :disabled="initialLoading" @click="openModal()"><i class="fa-solid fa-plus" aria-hidden="true"/><span>Agregar colaborador</span></button>
@@ -630,7 +629,6 @@ const MODULE_CONFIG = {
     menuId: "menu-configuration-users",
     pageTitle: "Colaboradores",
     pageTitleSingular: "Colaborador",
-    breadcrumbParent: "Equipo y activos",
     perPage: 10
 };
 
@@ -1282,7 +1280,7 @@ export default {
             if(cashRegisters.length) scopes.push(`${cashRegisters.length} caja${cashRegisters.length === 1 ? "" : "s"}`);
             if(warehouses.length) scopes.push(`${warehouses.length} almacén${warehouses.length === 1 ? "" : "es"}`);
 
-            if(!scopes.length) return "Alcance heredado";
+            if(!scopes.length) return "Según el perfil";
 
             return scopes.join(" · ");
 
@@ -1319,15 +1317,6 @@ export default {
         entityList() {
 
             return this.lists[this.entity];
-
-        },
-        breadcrumbTitles() {
-
-            return [
-                {title: this.MODULE.config.breadcrumbParent},
-                {title: "Personal"},
-                this.config.entity.page
-            ];
 
         },
         roles() {

@@ -1,5 +1,4 @@
 <template>
-    <Breadcrumb :list="breadcrumbTitles"/>
     <FgPageHeader title="Activos" description="Consulta y administra el catálogo de bienes de tu empresa.">
         <template #actions>
             <button type="button" class="fg-button" :disabled="initialLoading" @click="openModal()"><i class="fa-solid fa-plus" aria-hidden="true"/><span>Agregar activo</span></button>
@@ -285,7 +284,6 @@ const MODULE_CONFIG = {
     pageTitle: "Activos",
     pageTitleSingular: "Activo",
     internalCodeEntity: "asset",
-    breadcrumbParent: "Equipo y activos",
     perPage: 10
 };
 
@@ -644,14 +642,6 @@ export default {
         entityList() {
 
             return this.lists[this.entity];
-
-        },
-        breadcrumbTitles() {
-
-            return [
-                {title: this.MODULE.config.breadcrumbParent},
-                this.config.entity.page
-            ];
 
         },
         statuses() {

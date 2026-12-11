@@ -124,7 +124,8 @@ import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import * as Constants from "../../Helpers/Constants.js";
 import * as Requests from "../../Helpers/Requests.js";
-import * as Utils from "../../Helpers/Utils.js";
+import {getAsset, isDefined} from "../../Helpers/Utils.js";
+import {separatorNumber} from "@/Shared/Numbers.js";
 
 export default {
     components: {FgButton, FgEmptyState, FgListLoading},
@@ -169,10 +170,10 @@ export default {
             this.options.categories = initParams.data?.config?.categories || {records: []};
         },
         hasVisiblePrice(item) {
-            return item?.see_my_web_price && Utils.isDefined({value: item?.price}) && Utils.isDefined({value: item?.currency?.sign});
+            return item?.see_my_web_price && isDefined({value: item?.price}) && isDefined({value: item?.currency?.sign});
         },
         priceLabel(item) {
-            return `${item.currency.sign} ${Utils.separatorNumber(item.price)}`;
+            return `${item.currency.sign} ${separatorNumber(item.price)}`;
         },
         itemWhatsappUrl(item) {
             const message = `Hola, quiero información sobre ${item.name}.`;
@@ -196,8 +197,8 @@ export default {
             const logo = this.company.combinationmark || this.company.logotype || this.company.logomark;
 
             return logo
-                ? Utils.getAsset(logo, {type: "storage"})
-                : Utils.getAsset(this.config.essential.ownerApp?.assets?.img?.combinationmark, {type: "none", back: 1});
+                ? getAsset(logo, {type: "storage"})
+                : getAsset(this.config.essential.ownerApp?.assets?.img?.combinationmark, {type: "none", back: 1});
         },
         whatsappUrl() {
             return `https://wa.me/${this.whatsappNumber}?text=${encodeURIComponent(`Hola, quiero información de ${this.companyName}.`)}`;

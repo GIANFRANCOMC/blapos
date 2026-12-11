@@ -10,7 +10,7 @@ La migración normal `2026_12_04_000011_reorder_cash_before_customer_management`
 
 Las habilitaciones de empresa, permisos, favoritos y métricas conservan sus identidades. Los grupos locales mantienen el orden relativo después de Punto de venta. El traslado desde un mundo Ventas inactivo no activa sus POS. La transacción invalida la caché del tenant al confirmar.
 
-La prueba del origen inactivo detectó que una ruta inactiva desaparecía del catálogo de autorización y podía heredar permisos por prefijo. `RolePermissionService` conserva ahora esa identidad sin conceder acciones; `role_permissions:v6` evita reutilizar la proyección anterior. Los aliases explícitos se mantienen. [Regla de autorización](../../backend/seguridad/SECURITY_AND_AUTH.md#permisos-de-rutas-del-catálogo).
+La prueba del origen inactivo detectó que una ruta inactiva desaparecía del catálogo de autorización y podía heredar permisos por prefijo. `RolePermissionService` conserva esa identidad en el catálogo de rutas y restringe sus acciones. Los aliases explícitos se mantienen. [Regla de autorización](../../backend/seguridad/SECURITY_AND_AUTH.md#permisos-de-rutas-del-catálogo).
 
 ## Validación inicial del traslado010
 

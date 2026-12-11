@@ -117,20 +117,20 @@ test("SSR conserva cien emoji completos, cuenta su límite y no usa maxlength na
     }
 });
 
-test("los controles heredados mantienen maxlength UTF-16, prefijo de Productos y filtros sin contador", async () => {
+test("el maxlength nativo usa UTF-16 y conserva el prefijo de Productos y los filtros sin contador", async () => {
     const product = await renderToString(Vue.createSSRApp({render: () => Vue.h(InputText, {title: "Código interno", modelValue: "ABCDEFG", maxlength: 45, counterOffset: 5})}));
     assert.match(product, /maxlength="45"/);
     assert.match(product, />12<\/span> \/ 50/);
-    const legacy = await renderToString(Vue.createSSRApp({render: () => Vue.h(InputText, {modelValue: "😀", maxlength: 100})}));
-    assert.match(legacy, /maxlength="100"/);
-    assert.match(legacy, />2<\/span> \/ 100/);
+    const nativeControl = await renderToString(Vue.createSSRApp({render: () => Vue.h(InputText, {modelValue: "😀", maxlength: 100})}));
+    assert.match(nativeControl, /maxlength="100"/);
+    assert.match(nativeControl, />2<\/span> \/ 100/);
     for(const Control of [InputText, InputTextArea]) {
         const filter = await renderToString(Vue.createSSRApp({render: () => Vue.h(Control, {title: "Búsqueda", modelValue: "Texto", maxlength: 100, lengthUnit: "codePoint", showCharCounter: false})}));
         assert.doesNotMatch(filter, /fg-field__counter/);
     }
 });
 
-test("maxlength null es un límite ausente explícito mientras omitirlo conserva el default heredado de Base", async () => {
+test("maxlength null es un límite ausente explícito mientras omitirlo aplica el valor predeterminado de Base", async () => {
     for(const [props, expected] of [[{maxlength: null, lengthUnit: "codePoint"}, null], [{}, 999]]) {
         const observed = [];
         const app = Vue.createSSRApp({render: () => Vue.h(InputText, {title: "Documento", modelValue: "Texto", ...props})});
@@ -263,7 +263,7 @@ test("cambiar el límite de cien a setenta y tres actualiza el contador y la sig
     assert.equal(edit.field.currentLength, 73);
 });
 
-test("las reglas min/max opt-in usan la misma longitud y mantienen el contrato heredado", () => {
+test("las reglas min/max aplican la unidad de longitud declarada", () => {
     const source = read("resources/js/System/Helpers/ValidationHelpers.js");
     const declarations = parseJs(source, {sourceType: "module"}).program.body.filter(node => node.type !== "ImportDeclaration")
         .map(node => node.type === "ExportNamedDeclaration" ? node.declaration : node).filter(Boolean).map(node => source.slice(node.start, node.end)).join("\n");

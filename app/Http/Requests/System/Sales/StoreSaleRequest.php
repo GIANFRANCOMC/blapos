@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\System\Sales;
 
 use App\Http\Requests\System\Validation\{SystemFormLimits};
-use App\Helpers\System\{ApiResponse};
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 use App\Rules\System\Defaults\{ExistsInTenant};
-use Illuminate\Contracts\Validation\{Validator};
-use Illuminate\Http\Exceptions\{HttpResponseException};
 
 class StoreSaleRequest extends CompanyFormRequest {
 
@@ -26,8 +23,7 @@ class StoreSaleRequest extends CompanyFormRequest {
 
         $this->merge([
             "delivery_method_id" => $this->nullableIntegerInput($this->input("delivery_method_id")),
-            "delivery_status" => $this->input("delivery_status")
-                ?: ($this->input("delivery_mode") === "pending" ? "pending" : "delivered"),
+            "delivery_status" => $this->input("delivery_status") ?? "delivered",
             "payment_modality" => $this->input("payment_modality") ?: "paid_now",
             "taxes" => $this->normalizeTaxes(),
             "payments" => $this->normalizePayments(),
@@ -59,7 +55,6 @@ class StoreSaleRequest extends CompanyFormRequest {
             "service_session_id" => "nullable|integer",
             "source_channel" => "nullable|in:sale,pos",
             "issue_date" => "required|date",
-            "delivery_mode" => "nullable|in:immediate,pending",
             "delivery_method_id" => ["nullable", "integer", new ExistsInTenant("sale_delivery_methods", ["status" => "active"], "La modalidad de entrega no pertenece a la empresa.")],
             "delivery_status" => "required|in:pending,delivered",
             "delivery_observation" => "nullable|string|".SystemFormLimits::rule("sale", "delivery_observation"),
@@ -139,37 +134,6 @@ class StoreSaleRequest extends CompanyFormRequest {
             "taxes.*.quantity.min" => "La cantidad del tributo debe ser al menos 1.",
             "taxes.*.quantity.max" => "La cantidad del tributo supera el máximo permitido.",
         ];
-
-    }
-
-    protected function failedValidation(Validator $validator): void {
-
-        $errors = $validator->errors()->toArray();
-
-        // Props rename for frontend compatibility
-        $fieldMappings = [
-            "branch_id" => "branch",
-            "serie_id" => "serie",
-            "warehouse_id" => "warehouse",
-            "delivery_method_id" => "delivery_method",
-            "holder_id" => "holder",
-            "seller_id" => "seller",
-            "currency_id" => "currency",
-        ];
-
-        $renamedErrors = [];
-
-        foreach($errors as $key => $value) {
-
-            $newKey = $fieldMappings[$key] ?? $key;
-            $renamedErrors[$newKey] = $value;
-
-        }
-
-        // Throw exception with renamed errors
-        throw new HttpResponseException(
-            ApiResponse::validationError($renamedErrors)
-        );
 
     }
 

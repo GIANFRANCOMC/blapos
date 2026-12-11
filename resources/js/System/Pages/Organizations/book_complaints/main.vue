@@ -1,5 +1,4 @@
 <template>
-    <Breadcrumb :list="breadcrumbTitles"/>
     <FgPageHeader title="Libro de reclamaciones" description="Revisa los casos registrados y da seguimiento a su atención."/>
 
     <!-- Filters Section -->
@@ -373,7 +372,6 @@ const MODULE_CONFIG = {
     entity: "book_complaints",
     menuId: "menu-customers-book-complaints",
     pageTitle: "Libro de reclamaciones y sugerencias",
-    breadcrumbParent: "Operaciones y clientes",
     perPage: 6
 };
 
@@ -757,15 +755,6 @@ export default {
         entityList() {
 
             return this.lists[this.entity];
-
-        },
-        breadcrumbTitles() {
-
-            return [
-                {title: this.MODULE.config.breadcrumbParent},
-                {title: "Atención al cliente"},
-                {title: "Libro de reclamaciones", active: true}
-            ];
 
         },
         filterByOptions() {

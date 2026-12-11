@@ -210,7 +210,6 @@ class ServiceController extends BaseController {
             "max_price" => $request->input("max_price"),
             "currency_id" => $request->input("currency_id"),
             "estimated_duration_minutes" => $request->input("estimated_duration_minutes"),
-            "commission_rate" => $request->input("commission_rate"),
             "commission_type" => $request->input("commission_type"),
             "commission_value" => $request->input("commission_value"),
             "capacity_control_enabled" => $request->boolean("capacity_control_enabled"),

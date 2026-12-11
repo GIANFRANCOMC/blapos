@@ -4,7 +4,6 @@ import { createApp } from "vue"
 import App from "./main.vue"
 import VueSelect from "vue-select";
 
-import Breadcrumb   from "@System/Components/Breadcrumb.vue";
 import InputDate    from "@System/Components/InputDate.vue";
 import InputNumber  from "@System/Components/InputNumber.vue";
 import InputSelect  from "@System/Components/InputSelect.vue";
@@ -19,7 +18,6 @@ import StatusBadge  from "@System/Components/Generics/StatusBadge.vue";
 // App creation and mounted
 createApp(App)
 .component("v-select", VueSelect)
-.component("Breadcrumb", Breadcrumb)
 .component("InputDate", InputDate)
 .component("InputNumber", InputNumber)
 .component("InputSelect", InputSelect)

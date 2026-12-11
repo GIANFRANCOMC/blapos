@@ -26,13 +26,7 @@ final class CompanyConfigService extends BaseConfigService {
             ]),
         ]);
 
-        $company = app(TenantCompanyContext::class)->get()->load("socialsMedia");
-
-        if(!$company) {
-
-            return $config;
-
-        }
+        $company = (clone app(TenantCompanyContext::class)->get())->load("socialsMedia");
 
         $socialsMedia = $company->socialsMedia->keyBy("type");
 

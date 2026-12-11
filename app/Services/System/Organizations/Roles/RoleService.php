@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\{DB};
 
 final class RoleService {
 
-    public static function query(string $word = "", ?string $sortDirection = null): Builder {
+    public static function query(string $word = "", ?string $sortDirection = null, ?string $status = null): Builder {
 
         $query = Role::query()
             ->with([
@@ -26,7 +26,8 @@ final class RoleService {
             ->withCount([
                 "users",
                 "roleSubSections as modules_count",
-            ]);
+            ])
+            ->when($status !== null, fn(Builder $builder) => $builder->where("status", $status));
 
         $word = trim($word);
 
@@ -134,7 +135,7 @@ final class RoleService {
             ])->values()->all()
             : $source->roleSubSections->map(fn(RoleSubSection $permission) => [
                 "sub_section_id" => (int) $permission->sub_section_id,
-                "actions" => $permission->actions ?: RolePermissionService::legacyActionCodes(),
+                "actions" => $permission->actions,
             ])->values()->all();
 
         return self::create($userId, [
@@ -163,13 +164,12 @@ final class RoleService {
         $permissions = collect($data["permissions"] ?? [])->map(function($permission) use ($moduleRoutes) {
 
             $subSectionId = (int) ($permission["sub_section_id"] ?? 0);
-            $moduleActions = RolePermissionService::actionCodesForModule((string) ($moduleRoutes[$subSectionId] ?? ""));
-            $actions = collect($permission["actions"] ?? $moduleActions)
-                ->intersect($moduleActions)
+            $moduleRoute = (string) ($moduleRoutes[$subSectionId] ?? "");
+            $actions = collect($permission["actions"] ?? [])
+                ->intersect(RolePermissionService::actionCodesForModule($moduleRoute))
                 ->unique();
 
-            $independentActions = ["history", "notifications", "retryNotification"];
-            if(($moduleRoutes[$subSectionId] ?? null) === "cash_registers.index") $independentActions[] = "operate";
+            $independentActions = RolePermissionService::independentActionsForModule($moduleRoute);
             if($actions->diff($independentActions)->isNotEmpty() && !$actions->contains("view")) {
 
                 $actions->prepend("view");
@@ -182,15 +182,6 @@ final class RoleService {
             ];
 
         });
-
-        if($permissions->isEmpty()) {
-
-            $permissions = collect($data["sub_section_ids"] ?? [])->map(fn($id) => [
-                "sub_section_id" => (int) $id,
-                "actions" => RolePermissionService::actionCodesForModule((string) ($moduleRoutes[(int) $id] ?? "")),
-            ]);
-
-        }
 
         $permissions = $permissions
             ->filter(fn($permission) => $enabledIds->contains($permission["sub_section_id"]) && !empty($permission["actions"]))
@@ -230,7 +221,9 @@ final class RoleService {
             "warehouse" => ["table" => "role_warehouses", "key" => "warehouse_id", "resource" => "warehouses"],
         ];
 
-        $branchIds = self::validScopeIds("branches", $data["branch_ids"] ?? []);
+        $branchIds = self::scopeMode($data, "branch") === "restricted"
+            ? self::validScopeIds("branches", $data["branch_ids"] ?? [])
+            : null;
 
         foreach($definitions as $type => $definition) {
 
@@ -243,7 +236,7 @@ final class RoleService {
             }
 
             $ids = $type === "branch"
-                ? $branchIds
+                ? ($branchIds ?? [])
                 : self::validScopeIds(
                     $definition["resource"],
                     $data["{$type}_ids"] ?? [],
@@ -410,27 +403,13 @@ final class RoleService {
 
         }
 
-        $allActions = RolePermissionService::actionCodes();
-
         $actorPermissions = collect(RolePermissionService::allowedActionsBySubSection($actor));
 
-        $requestedPermissions = collect($data["permissions"] ?? []);
-
-        if($requestedPermissions->isEmpty()) {
-
-            $moduleRoutes = DB::table("sub_sections")->whereIn("id", $data["sub_section_ids"] ?? [])->pluck("dom_route", "id");
-            $requestedPermissions = collect($data["sub_section_ids"] ?? [])->map(fn($id) => [
-                "sub_section_id" => (int) $id,
-                "actions" => RolePermissionService::actionCodesForModule((string) ($moduleRoutes[(int) $id] ?? "")),
-            ]);
-
-        }
-
-        foreach($requestedPermissions as $permission) {
+        foreach($data["permissions"] ?? [] as $permission) {
 
             $subSectionId = (int) ($permission["sub_section_id"] ?? 0);
             $allowedActions = collect($actorPermissions->get($subSectionId, []));
-            $requestedActions = collect($permission["actions"] ?? $allActions);
+            $requestedActions = collect($permission["actions"] ?? []);
 
             if($subSectionId <= 0 || $requestedActions->diff($allowedActions)->isNotEmpty()) {
 

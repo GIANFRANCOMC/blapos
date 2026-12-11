@@ -681,11 +681,6 @@ export default {
     },
     computed: {
         hasListCursor() { return Boolean(cursorRequest("", this.cursorListLink).data.cursor); },
-        breadcrumbTitles: function() {
-
-            return [{title: "Ventas"}, this.config.entity.page];
-
-        },
         maxIssueDate() {
 
             return DateUtils.getCurrentDate("date");

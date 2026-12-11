@@ -40,7 +40,7 @@ mysql --version
 | Entorno | `.env` local; `APP_DEBUG=true` | Secretos externos; `APP_DEBUG=false` |
 | Base landlord | `php artisan platform:install` | `php artisan platform:install --no-interaction` |
 | Tenant | `php artisan tenant:create <slug>` | Panel central o el mismo comando |
-| Caché | `php artisan optimize:clear` | `php artisan optimize` |
+| Caché | `php artisan optimize:clear` | `php artisan optimize:clear` al actualizar y `php artisan optimize` para reconstruir |
 | Cola | `php artisan queue:work --tries=3` | Supervisor/systemd |
 | Scheduler | `php artisan schedule:work` | Cron cada minuto |
 | Pruebas | `php artisan test` | Ejecutar en CI antes de desplegar |
@@ -212,7 +212,7 @@ Terminal 3:
 php artisan schedule:work
 ```
 
-Limpiar cachés después de cambiar configuración, rutas o vistas:
+Después de cambiar configuración, rutas, vistas o estructuras almacenadas en caché, limpia las cachés del entorno desde la raíz del proyecto.
 
 ```bash
 php artisan optimize:clear
@@ -235,6 +235,8 @@ php artisan optimize
 Antes de ejecutar `platform:install`, definir credenciales seguras para el administrador central.
 
 ### Actualización posterior
+
+`php artisan optimize:clear` limpia los archivos de arranque y el almacén de caché predeterminado de la aplicación. Si usas Redis o base de datos, reserva para la caché de ese entorno una base Redis o una tabla exclusiva. La limpieza alcanza el almacén aunque las claves tengan prefijo. [Convenciones de caché](../desarrollo/BACKEND_CONVENTIONS.md#caché-de-laravel).
 
 ```bash
 php artisan down --retry=60
@@ -391,7 +393,7 @@ No ejecutar manualmente estos procesos de manera habitual; el scheduler ya los c
 | `php artisan about` | Resume entorno y versiones. |
 | `php artisan route:list` | Lista rutas. |
 | `php artisan migrate:status --database=<conexión>` | Muestra migraciones aplicadas. |
-| `php artisan optimize:clear` | Limpia cachés. |
+| `php artisan optimize:clear` | Limpia eventos, vistas y rutas compiladas, configuración cacheada y el almacén de caché predeterminado. |
 | `php artisan optimize` | Construye cachés de producción. |
 | `php artisan queue:work` | Procesa colas. |
 | `php artisan queue:restart` | Reinicia workers después de desplegar. |

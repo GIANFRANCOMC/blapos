@@ -225,11 +225,11 @@ final class CustomerExportTest extends TestCase {
 
     }
 
-    public function test_size_limit_fails_without_publishing_a_partial_file_and_legacy_cannot_exhaust_memory(): void {
+    public function test_size_limit_fails_without_publishing_a_partial_file(): void {
 
         $this->customer(str_repeat("A", 100), "active");
         $this->customer(str_repeat("B", 100), "active");
-        config(["customer-exports.max_raw_bytes" => 1024, "customer-exports.sync_max_rows" => 1]);
+        config(["customer-exports.max_raw_bytes" => 1024]);
         $id = $this->postJson("/customers/exports", [])->assertStatus(202)->json("data.id");
         $this->postJson("/customers/exports/{$id}/advance")->assertOk()->assertJsonPath("data.status", "failed");
         $job = CustomerExport::query()->findOrFail($id);
@@ -237,7 +237,7 @@ final class CustomerExportTest extends TestCase {
         $this->assertTrue(Str::isUuid($job->error_id));
         $this->assertSame(0, $job->reserved_bytes);
         $this->getJson("/customers/exports/{$id}/download")->assertStatus(409);
-        $this->getJson("/customers/export")->assertStatus(409);
+        $this->getJson("/customers/export")->assertNotFound();
 
     }
 

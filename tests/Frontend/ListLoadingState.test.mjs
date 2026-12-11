@@ -13,6 +13,32 @@ const root = "resources/js/System/Pages/";
 const read = file => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
 const noop = () => {};
 
+test("Sucursales recupera la configuración antes de consultar sus registros", async () => {
+    const attempts = [false, true];
+    let lists = 0;
+    let focused = false;
+    const context = {
+        initFailed: false,
+        initialLoading: true,
+        initParams: async () => attempts.shift(),
+        listEntity: async () => { lists++; },
+        $nextTick: async () => {},
+        $refs: {directorySearch: {focus() { focused = true; }}}
+    };
+    const initialize = method(root + "Organizations/branches/main.vue", "initializeBranches", {Alerts: {tooltips: noop}});
+
+    await initialize.call(context);
+    assert.equal(context.initialLoading, false);
+    assert.equal(context.initFailed, true);
+    assert.equal(lists, 0);
+
+    await initialize.call(context);
+    assert.equal(context.initialLoading, false);
+    assert.equal(context.initFailed, false);
+    assert.equal(lists, 1);
+    assert.equal(focused, true);
+});
+
 test("Sucursales conserva el estado aplicado al ordenar y recorrer el cursor y devuelve el foco al reiniciar", async () => {
     const path = root + "Organizations/branches/main.vue";
     const requests = [];
@@ -561,7 +587,28 @@ test("el expediente de clientes elimina el resultado anterior al buscar y refres
     }
 });
 
-for(const path of ["Catalogs/brands", "Catalogs/categories", "Catalogs/products", "Catalogs/services", "Catalogs/subscriptions", "Organizations/branches", "Organizations/users", "Organizations/roles", "Organizations/companies"]) {
+test("Mi empresa conserva su skeleton hasta que el editor recibe los datos", async () => {
+    const pending = deferred();
+    const context = {
+        routeActions: {initParams: "/companies/init-params"}, options: {}, identityDocumentTypes: [],
+        entityForms: {data: {}}, initialLoading: false
+    };
+    const initialize = method(root + "Organizations/companies/main.vue", "initialize", {
+        Requests: {get: () => pending.promise, valid: ({result}) => Boolean(result?.bool)},
+        initialData: {id: null, legal_name: ""}
+    });
+
+    const opening = initialize.call(context);
+    assert.equal(context.initialLoading, true);
+    pending.resolve({bool: true, data: {config: {company: {records: [{id: 7, legal_name: "Empresa de prueba"}]}, actions: {update: false}}}});
+    await opening;
+    assert.equal(context.initialLoading, false);
+    assert.equal(context.loadError, "");
+    assert.equal(context.entityForms.data.legal_name, "Empresa de prueba");
+    assert.equal(context.canUpdate, false);
+});
+
+for(const path of ["Catalogs/brands", "Catalogs/categories", "Catalogs/products", "Catalogs/services", "Catalogs/subscriptions", "Organizations/branches", "Organizations/users", "Organizations/roles"]) {
     test(`${path}: el skeleton termina con initParams mientras el primer listado sigue pendiente`, async () => {
         const params = deferred();
         const list = deferred();
@@ -577,6 +624,8 @@ for(const path of ["Catalogs/brands", "Catalogs/categories", "Catalogs/products"
             initParams: () => params.promise, listEntity: load, listRoles: load, initOthers: load,
             $nextTick: async () => {}, initModalListeners: noop, brandForm: {extras: {modals: {default: {id: "brand"}}}}
         };
+        if(path === "Organizations/branches") context.initializeBranches = method(root + path + "/main.vue", "initializeBranches", {Alerts: {tooltips: noop}});
+        if(path === "Organizations/roles") context.initializeRoles = method(root + path + "/main.vue", "initializeRoles", {});
         const pending = run.call(context);
         assert.equal(context.initialLoading, true);
         assert.deepEqual(events, []);

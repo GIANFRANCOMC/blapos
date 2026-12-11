@@ -12,5 +12,4 @@ return [
     "max_raw_bytes" => 4 * 1024 * 1024 * 1024,
     "max_total_reserved_bytes" => 16 * 1024 * 1024 * 1024,
     "prune_limit" => 20,
-    "sync_max_rows" => 10000,
 ];

@@ -8,8 +8,7 @@ use App\Models\System\Organizations\{User};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
 use Database\Seeders\{AccessProfilesSeeder, DemoPeopleSeeder};
 use Illuminate\Foundation\Testing\{RefreshDatabase};
-use Illuminate\Http\{Request};
-use Illuminate\Support\Facades\{DB, Route};
+use Illuminate\Support\Facades\{DB};
 use Tests\Concerns\{ProvisionsSystemDatabase};
 use Tests\{TestCase};
 
@@ -139,18 +138,9 @@ final class DemoPeopleSeederTest extends TestCase {
             $this->assertSame([], array_values(array_diff($actions, ["view", "export"])));
             $user = new User(["role_id" => $roleId]);
             $this->assertTrue(RolePermissionService::canAccessRoute($user, "home.index"));
-            $this->assertTrue(RolePermissionService::canAccessRoute($user, "workspace.index"));
 
         }
-        $legacy = Route::getRoutes()->getByName("workspace.index");
 
-        $this->assertNotNull($legacy);
-        $this->assertSame("workspace", $legacy->uri());
-        $legacy = clone $legacy;
-        $legacy->bind(Request::create(route("workspace.index")));
-        $redirect = $legacy->run();
-        $this->assertSame(302, $redirect->getStatusCode());
-        $this->assertSame(route("home.index"), $redirect->headers->get("Location"));
         $auditorId = (int) $profiles["auditoria"];
         $salesId = (int) DB::table("sub_sections")->where("dom_route", "sales.index")->value("id");
         DB::table("role_sub_sections")->where("role_id", $auditorId)->where("sub_section_id", $salesId)

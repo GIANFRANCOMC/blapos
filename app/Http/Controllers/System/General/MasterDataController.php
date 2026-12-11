@@ -5,31 +5,41 @@ declare(strict_types=1);
 namespace App\Http\Controllers\System\General;
 
 use App\Http\Controllers\System\Base\{BaseController};
-use App\Http\Requests\System\General\{SaveMasterDataRequest};
+use App\Http\Requests\System\General\{ListMasterDataRequest, SaveMasterDataRequest};
 use App\Services\System\General\{MasterDataService};
-use Illuminate\Http\{JsonResponse, Request};
+use App\Services\System\Organizations\Roles\{RolePermissionService};
+use Illuminate\Http\{JsonResponse};
 use Illuminate\Validation\{ValidationException};
 
 final class MasterDataController extends BaseController {
 
     public function index() {
+        $actor = $this->getAuthUser();
 
         return view("system.page", [
             "entry" => "resources/js/System/Pages/General/master_data/main.js",
-            "pageGlobals" => ["masterDataPaymentImageValidation" => SaveMasterDataRequest::paymentImageValidation()],
+            "pageGlobals" => [
+                "masterDataPaymentImageValidation" => SaveMasterDataRequest::paymentImageValidation(),
+                "masterDataDirectory" => [
+                    "route" => route("master_data.list", ["resource" => "__resource__"], false),
+                    "wordLimit" => ListMasterDataRequest::WORD_LIMIT,
+                    "actions" => [
+                        "create" => RolePermissionService::canAccessRoute($actor, "master_data.store", "POST"),
+                        "update" => RolePermissionService::canAccessRoute($actor, "master_data.update", "PATCH"),
+                    ],
+                ],
+            ],
         ]);
 
     }
 
-    public function list(Request $request, string $resource): JsonResponse {
-
-        $filters = $request->validate(["sort_direction" => ["nullable", "in:asc,desc"], "word" => ["nullable", "string", "max:255"]]);
+    public function list(ListMasterDataRequest $request, string $resource): JsonResponse {
 
         try {
 
             return response()->json([
                 "bool" => true,
-                "data" => MasterDataService::list($resource, $filters["sort_direction"] ?? null, $filters["word"] ?? null),
+                "data" => MasterDataService::list($resource, $request->validated()),
             ]);
 
         }catch(ValidationException $e) {

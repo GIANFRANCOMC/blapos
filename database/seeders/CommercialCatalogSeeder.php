@@ -42,7 +42,7 @@ final class CommercialCatalogSeeder extends Seeder {
         "price_includes_tax", "igv_exempt", "min_price", "max_price", "currency_id",
         "measurement_unit_id", "type", "duration_type", "duration_value",
         "estimated_duration_minutes", "capacity_control_enabled", "capacity_limit",
-        "capacity_used", "expires_at", "commission_rate", "commission_type",
+        "capacity_used", "expires_at", "commission_type",
         "commission_value", "attendance_limit_per_day", "benefits", "restrictions",
         "see_my_web", "see_my_web_price", "status", "created_at", "created_by",
         "updated_at", "updated_by",
@@ -375,11 +375,10 @@ final class CommercialCatalogSeeder extends Seeder {
 
         $commissionType = trim($row["commission_type"]);
         $commissionValue = $this->optionalDecimal($row["commission_value"], $label) ?? "0";
-        $commissionRate = $this->optionalDecimal($row["commission_rate"], $label);
 
         if(
             !in_array($commissionType, ["none", "percentage", "fixed"], true)
-            || ($commissionType === "none" && ((float) $commissionValue !== 0.0 || $commissionRate !== null))
+            || ($commissionType === "none" && (float) $commissionValue !== 0.0)
             || ($commissionType !== "none" && (float) $commissionValue <= 0)
         ) {
 
@@ -416,7 +415,6 @@ final class CommercialCatalogSeeder extends Seeder {
             "capacity_limit" => $capacityLimit,
             "capacity_used" => $capacityUsed,
             "expires_at" => $expiresAt === "" ? null : $expiresAt,
-            "commission_rate" => $commissionRate,
             "commission_type" => $commissionType,
             "commission_value" => $commissionValue,
             "attendance_limit_per_day" => $attendanceLimit,

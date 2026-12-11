@@ -43,7 +43,7 @@ En una solicitud de escritura, la explicación de los errores 405, 419, 429, 500
 
 El servidor entrega `$errorReference`; Blade no genera ni acepta un identificador enviado por el cliente. El mismo UUID identifica el evento persistido en `http_exceptions`, aparece en el registro `http_error`, la cabecera `X-Error-ID` y el campo JSON `error_id` cuando el cuerpo es un objeto. La entrega SQL es asíncrona y no depende de que la base de negocio esté disponible al mostrar la página. Consulta el [contrato de persistencia y correlación](../../backend/seguridad/ERROR_REFERENCES.md).
 
-Un detalle de negocio puede pasarse como `publicErrorMessage`. Para compatibilidad, `msg` sólo se presenta si `errorMessageIsPublic === true`. Ambos se escapan. No pasar mensajes de excepciones, SQL, credenciales o trazas a estas variables. Un `msg` sin marca pública permanece oculto. Los mensajes de negocio previstos de los enlaces de reportes usan esta marca explícita.
+Los enlaces de reportes pasan los detalles de negocio previstos en `publicErrorMessage`. Blade escapa el texto antes de mostrarlo. Reserva ese campo para mensajes que puedan leer los usuarios y registra las excepciones, las trazas y los detalles técnicos por el canal de errores.
 
 No cambian los permisos, el aislamiento del tenant ni los estados de los endpoints. Las API conservan su respuesta JSON y reciben la referencia adicional; no reciben una página HTML.
 

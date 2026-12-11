@@ -87,6 +87,6 @@ final class CashNavigationTenantIsolationTest extends TestCase {
         $identity = [$connection->getDriverName(), $connection->getConfig("host"), $connection->getConfig("port"),
             $connection->getConfig("unix_socket"), $connection->getDatabaseName()];
 
-        return "navigation_revision:v1:".hash("sha256", json_encode($identity, JSON_THROW_ON_ERROR));
+        return "navigation_revision:".hash("sha256", json_encode($identity, JSON_THROW_ON_ERROR));
     }
 }

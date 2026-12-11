@@ -2,16 +2,22 @@
     <main class="fg-entity fg-roles fg-roles-skeleton fg-skeleton" role="status" aria-live="polite" aria-label="Cargando perfiles de acceso">
         <span class="visually-hidden">Cargando perfiles de acceso</span>
 
-        <section class="fg-filter-bar fg-roles-skeleton__filters" aria-hidden="true">
-            <div class="fg-roles-skeleton__search">
-                <span class="fg-skeleton-line fg-roles-skeleton__label"></span>
-                <span class="fg-skeleton-control"><span class="fg-skeleton-line fg-roles-skeleton__search-value"></span></span>
+        <div class="fg-filters fg-roles-filters" aria-hidden="true">
+            <div v-for="field in 2" :key="field" class="fg-catalog-skeleton__field">
+                <span class="fg-catalog-skeleton__label"><span class="fg-skeleton-line"/></span>
+                <span class="fg-skeleton-control"><span class="fg-skeleton-line fg-catalog-skeleton__value"/></span>
             </div>
             <div class="fg-filter-bar__actions">
-                <span class="fg-skeleton-line fg-roles-skeleton__button"></span>
-                <span class="fg-skeleton-line fg-roles-skeleton__button fg-roles-skeleton__button--add"></span>
+                <FgSkeletonFilterActions/>
             </div>
-        </section>
+        </div>
+        <div class="fg-list-heading" aria-hidden="true">
+            <span class="fg-catalog-skeleton__heading"><span class="fg-skeleton-line"/></span>
+            <div class="fg-catalog-skeleton__order">
+                <span class="fg-skeleton-line fg-catalog-skeleton__order-label"/>
+                <span class="fg-skeleton-control"><span class="fg-skeleton-line fg-catalog-skeleton__value"/></span>
+            </div>
+        </div>
 
         <section class="fg-entity-list" aria-hidden="true">
             <div class="fg-table-scroll">
@@ -45,6 +51,7 @@
 
 <script>
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
+import FgSkeletonFilterActions from "@System/Components/Figma/FgSkeletonFilterActions.vue";
 
-export default {components: {FgListLoading}};
+export default {components: {FgListLoading, FgSkeletonFilterActions}};
 </script>

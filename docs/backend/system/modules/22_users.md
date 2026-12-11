@@ -6,7 +6,7 @@ El directorio y `users.authentication-events` usan `pagination=cursor&per_page=1
 
 ## Qué hace
 
-Administra usuarios internos, perfiles, alcance operativo y seguridad de acceso de cada empresa. Se encuentra en **Equipo y activos → Personal**.
+Administra usuarios internos, perfiles, alcance operativo y seguridad de acceso de cada empresa. Se encuentra en **Equipo y activos → Personal**. La columna de acceso muestra **Según el perfil** cuando el colaborador usa el alcance del perfil asignado.
 
 El alta y la edición aplican el contrato del FormRequest en los campos de texto y el tipo de documento determina la longitud de su número. El cambio de contraseña tiene su propia regla de longitud y composición. La importación muestra el límite de filas y comprueba el tamaño del archivo antes de enviarlo.
 

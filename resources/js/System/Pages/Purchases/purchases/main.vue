@@ -578,7 +578,7 @@ export default {
         initialModeFromPath() {
             const segment = window.location.pathname.split("?")[0].split("/").filter(Boolean).pop();
 
-            if(["new", "create"].includes(segment)) return "new";
+            if(segment === "create") return "new";
             if(segment === "pending-receipts") return "receipts";
 
             return "list";

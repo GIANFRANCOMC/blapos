@@ -1,6 +1,4 @@
 <template>
-    <Breadcrumb :list="breadcrumbTitles"/>
-
     <!-- Content -->
     <InitialLoadTransition>
         <PageSkeleton v-if="initialLoading" table/>
@@ -802,11 +800,6 @@ export default {
         hasMembershipFilters() {
             const filters = this.lists.entity.appliedFilters;
             return Boolean(filters?.customer?.code || filters?.start_date || filters?.end_date || filters?.status);
-        },
-        breadcrumbTitles: function() {
-
-            return [{title: "Operaciones y clientes"}, {title: "Membresías"}, this.config.entity.page];
-
         },
         branches: function() {
 

@@ -162,7 +162,7 @@ Figma actualiza el componente editable `44:1085` a **400 × 444 px** con el ejem
 
 ## Descarga, compartir y navegación común del editor · 2026-12-03
 
-Agregar, Editar y Ver ficha reutilizan ahora `CustomerSectionNavigation`: columna de **164 px**, objetivos de **44 px** y texto centrado con el indicador izquierdo. Las pestañas Cliente/Adicional no incluyen iconos decorativos; conservan el indicador de error, sus IDs, paneles y selección programática al validar. En móvil, **Sección: [activa]** abre una lista vertical superpuesta. Se conserva el cierre y retorno del foco al elegir, la navegación de teclado y Escape sin cerrar el editor. El editor usa padding de 24 px y separación de 20 px en escritorio, con panel de 728 px; en móvil mantiene los campos y el pie accesibles. No cambian campos, guardado, permisos, APIs ni carga bajo demanda.
+Agregar, Editar y Ver ficha reutilizan ahora `SectionNavigation`: columna de **164 px**, objetivos de **44 px** y texto centrado con el indicador izquierdo. Las pestañas Cliente/Adicional no incluyen iconos decorativos; conservan el indicador de error, sus IDs, paneles y selección programática al validar. En móvil, **Sección: [activa]** abre una lista vertical superpuesta. Se conserva el cierre y retorno del foco al elegir, la navegación de teclado y Escape sin cerrar el editor. El editor usa padding de 24 px y separación de 20 px en escritorio, con panel de 728 px; en móvil mantiene los campos y el pie accesibles. No cambian campos, guardado, permisos, APIs ni carga bajo demanda.
 
 La campaña nueva se conserva en `storage/app/customer-carnet-transfer-qa/`, sobre un landlord y dos tenants privados nuevos, nonce `108abc00`. No reutiliza bases ni resultados de campañas anteriores.
 

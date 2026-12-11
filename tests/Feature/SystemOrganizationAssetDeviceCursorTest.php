@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Http\Middleware\{EnsureAuthenticatedSession, EnsureOperationalScope, EnsureTenantSession, ResolveTenant, TrustHosts};
+use App\Http\Requests\System\Validation\{SystemFormLimits};
 use App\Models\System\Organizations\{User};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
 use Illuminate\Foundation\Testing\{RefreshDatabase};
@@ -153,7 +154,7 @@ final class SystemOrganizationAssetDeviceCursorTest extends TestCase {
     }
 
     public function test_directory_status_filters_bind_pagination_sort_and_the_user_export(): void {
-        foreach(['users', 'branches', 'assets', 'biometric_devices'] as $resource) {
+        foreach(['users', 'branches', 'roles', 'assets', 'biometric_devices'] as $resource) {
             ['route' => $route, 'ids' => $ids, 'filters' => $search] = $this->directories[$resource];
             $inactive = array_slice($ids, 0, 12);
             DB::table($resource)->whereIn('id', $ids)->update(['status' => 'active']);
@@ -177,6 +178,12 @@ final class SystemOrganizationAssetDeviceCursorTest extends TestCase {
             $this->getJson(route($route, $search + ['status' => 'unknown']))->assertUnprocessable()->assertJsonValidationErrors('status');
         }
 
+        $searchLimit = (int) SystemFormLimits::bound('branchDirectoryFilters', 'word');
+        $branchSearch = ['filter_by' => 'name', 'pagination' => 'cursor'];
+        $this->getJson(route('branches.list', $branchSearch + ['word' => str_repeat('á', $searchLimit)]))->assertOk()->assertJsonPath('count', 0);
+        $this->getJson(route('branches.list', $branchSearch + ['word' => str_repeat('á', $searchLimit + 1)]))
+            ->assertUnprocessable()->assertJsonValidationErrors('word')->assertJsonPath('errors.word.0', "Usa $searchLimit caracteres o menos.");
+
         $this->assertFalse(Route::has('branches.series.audit'));
         $this->assertFalse(Route::has('branches.series.audit.export'));
         $this->getJson('/branches/series/audit')->assertNotFound();
@@ -199,6 +206,55 @@ final class SystemOrganizationAssetDeviceCursorTest extends TestCase {
         }finally {
             $workbook->disconnectWorksheets();
         }
+    }
+
+    public function test_roles_validate_scopes_and_project_actions_for_the_current_actor(): void {
+        $this->getJson(route('roles.initParams'))->assertOk()
+            ->assertJsonPath('config.actions', ['create' => true, 'update' => true, 'duplicate' => true])
+            ->assertJsonPath('config.duplicateRoute', '/roles/__profile__/duplicate');
+
+        $cash = DB::table('cash_registers')->first();
+        $warehouse = DB::table('warehouses')->where('branch_id', $cash->branch_id)->first();
+        $otherBranch = $this->directories['branches']['ids'][0];
+        $cashModule = DB::table('sub_sections')->where('dom_route', 'cash_registers.index')->value('id');
+        $payload = [
+            'name' => '  Alcance operativo de prueba  ', 'is_full_access' => false, 'status' => 'active',
+            'branch_scope_mode' => 'all', 'cash_register_scope_mode' => 'restricted',
+            'warehouse_scope_mode' => 'restricted', 'cash_register_ids' => [$cash->id], 'warehouse_ids' => [$warehouse->id],
+            'permissions' => [['sub_section_id' => $cashModule, 'actions' => ['history', 'operate']]],
+        ];
+        $roleId = $this->postJson(route('roles.store'), $payload)->assertCreated()
+            ->assertJsonPath('data.name', 'Alcance operativo de prueba')
+            ->assertJsonPath('data.cash_registers.0.id', $cash->id)->assertJsonPath('data.warehouses.0.id', $warehouse->id)
+            ->assertJsonPath('data.role_sub_sections.0.actions', ['history', 'operate'])->json('data.id');
+
+        $this->patchJson(route('roles.update', $roleId), array_replace($payload, [
+            'branch_scope_mode' => 'restricted', 'branch_ids' => [$otherBranch],
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['cash_register_ids', 'warehouse_ids']);
+        $this->getJson(route('roles.show', $roleId))->assertOk()
+            ->assertJsonPath('branch_scope_mode', 'all')
+            ->assertJsonPath('cash_registers.0.id', $cash->id)->assertJsonPath('warehouses.0.id', $warehouse->id);
+
+        $this->patchJson(route('roles.update', $roleId), $payload)->assertOk()
+            ->assertJsonPath('data.cash_registers.0.id', $cash->id)->assertJsonPath('data.warehouses.0.id', $warehouse->id);
+        $this->postJson(route('roles.duplicate', $roleId), ['name' => 'Copia de alcance operativo'])->assertCreated()
+            ->assertJsonPath('data.cash_registers.0.id', $cash->id)->assertJsonPath('data.warehouses.0.id', $warehouse->id);
+        $this->getJson(route('roles.list', ['word' => str_repeat('x', 81), 'sort_direction' => 'none']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['word', 'sort_direction']);
+
+        $viewer = DB::table('roles')->insertGetId(['slug' => 'roles-viewer', 'name' => 'Vista de perfiles', 'status' => 'active']);
+        DB::table('role_sub_sections')->insert([
+            'role_id' => $viewer,
+            'sub_section_id' => DB::table('sub_sections')->where('dom_route', 'roles.index')->value('id'),
+            'actions' => json_encode(['view'], JSON_THROW_ON_ERROR),
+        ]);
+        $this->actor->update(['role_id' => $viewer]);
+        $this->getJson(route('roles.initParams'))->assertOk()
+            ->assertJsonPath('config.actions', ['create' => false, 'update' => false, 'duplicate' => false])
+            ->assertJsonPath('config.duplicateRoute', null);
+        $this->postJson(route('roles.store'), $payload)->assertForbidden();
+        $this->patchJson(route('roles.update', $roleId), $payload)->assertForbidden();
+        $this->postJson(route('roles.duplicate', $roleId), ['name' => 'Copia no autorizada'])->assertForbidden();
     }
 
     public function test_biometric_device_aliases_validate_and_brand_or_model_filters_keep_the_status(): void {

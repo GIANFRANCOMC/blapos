@@ -1,5 +1,4 @@
 <template>
-    <Breadcrumb :list="breadcrumbTitles"/>
     <FgPageHeader title="Asistencias de clientes" description="Registra ingresos y salidas según la membresía vigente.">
         <template #actions>
             <FgButton icon="fa-solid fa-check" :disabled="initialLoading || !parametersReady" @click="selectModeEntity('manual', true)">
@@ -1699,11 +1698,6 @@ export default {
                 }
             }
             return {intervals, statuses};
-        },
-        breadcrumbTitles: function() {
-
-            return [{title: "Operaciones y clientes"}, {title: "Servicios y asistencias"}, this.config.entity.page];
-
         },
         branches: function() {
 

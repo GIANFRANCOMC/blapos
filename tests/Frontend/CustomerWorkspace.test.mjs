@@ -49,7 +49,7 @@ function environment({actions = allActions(), response = async id => identity(id
     let formModal;
     const FormModal = {props: ["modalId", "title"], emits: ["hide", "hidden"], mounted() {formModal = this;}, render() {return Vue.h("section", {id: this.modalId, role: "dialog"}, [this.$slots.body?.(), this.$slots.footer?.()]);}};
     const AppTabs = actualComponent("resources/js/Shared/AppTabs.vue", {});
-    const CustomerSectionNavigation = actualComponent("resources/js/Shared/SectionNavigation.vue", {AppTabs, document, window});
+    const SectionNavigation = actualComponent("resources/js/Shared/SectionNavigation.vue", {AppTabs, document, window});
     const leaf = name => ({name, props: ["record", "customer", "customerId", "active", "canRetry"], methods: {cancelRequests() {cancellations.push(name);}}, mounted() {mounted.push({name, vm: this});}, beforeUnmount() {unmounted.push(name);}, render: () => Vue.h("div", {"data-panel": name})});
     const components = {"./CustomerProfile.vue": leaf("profile"), "./CustomerSubscriptionsPanel.vue": leaf("subscriptions"), "./CustomerHistoryPanel.vue": leaf("history"), "./CustomerNotificationsPanel.vue": leaf("notifications"), "./CustomerComplaintsPanel.vue": leaf("complaints")};
     const Carnet = actualComponent("resources/js/System/Components/Customers/CarnetCustomer.vue", {
@@ -68,7 +68,7 @@ function environment({actions = allActions(), response = async id => identity(id
     };
     const LazySection = actualComponent("resources/js/System/Components/Generics/LazySection.vue", {FgButton: Button, FgListLoading: slotBox("span"), FgEmptyState: slotBox("div")});
     const Detail = actualComponent(root + "CustomerDetailModal.vue", {
-        FormModal, LazySection, CustomerSectionNavigation, FgButton: Button, FgListLoading: slotBox("span"), FgEmptyState: slotBox("div"), StatusBadge: slotBox("span"),
+        FormModal, LazySection, SectionNavigation, FgButton: Button, FgListLoading: slotBox("span"), FgEmptyState: slotBox("div"), StatusBadge: slotBox("span"),
         Alerts: {modals: options => modals.push(options)}, createLatestRequest, customerHistoryIdentity, customerQueryError, customerWorkspaceTabs,
         fetchCustomerDetail: (route, id, signal) => fetchCustomerDetail(route, id, signal, {get: async (url, config) => {
             calls.push({url, signal: config.signal});
@@ -100,7 +100,7 @@ function environment({actions = allActions(), response = async id => identity(id
     });
     const props = Vue.reactive(navigation ? {modelValue: "client", tabs: CUSTOMER_FORM_TABS, idPrefix: "customer-editor", controlsPrefix: "customer-editor", label: "Secciones del cliente", ...navigation} : {modalId: "customerDetailModal", baseRoute: "/customers", actions});
     let vm;
-    const app = renderer.createApp({render: () => Vue.h(navigation ? CustomerSectionNavigation : Detail, {...props, ref: value => {vm = value;}, ...(navigation ? {"onUpdate:modelValue": value => {props.modelValue = value;}} : {onEdit: (...args) => emitted.push({event: "edit", args}), "onFallback-focus": () => emitted.push({event: "fallback-focus"})})})});
+    const app = renderer.createApp({render: () => Vue.h(navigation ? SectionNavigation : Detail, {...props, ref: value => {vm = value;}, ...(navigation ? {"onUpdate:modelValue": value => {props.modelValue = value;}} : {onEdit: (...args) => emitted.push({event: "edit", args}), "onFallback-focus": () => emitted.push({event: "fallback-focus"})})})});
     app.config.warnHandler = message => warnings.push(message);
     const tree = node("root"); app.mount(tree);
     const dispatch = (target, type, extras = {}) => {

@@ -10,7 +10,9 @@ En **Configuración → Configuración del negocio → Sucursales** se administr
 
 Los editores de sucursales, cajas, pisos y mesas usan los límites de sus FormRequest. Los campos muestran el contador cuando corresponde y el diálogo de validación dirige al campo observado. El límite del código interno incluye su prefijo.
 
-**Buscar por**, **Búsqueda**, **Estado**, **Buscar** y **Limpiar filtros** se agrupan en el panel blanco FG de Clientes y Productos. Ordenar, paginar y reintentar conserva los filtros aplicados. **Volver al inicio** conserva los filtros y dirige el foco a **Búsqueda**. El código interno, teléfono y correo se muestran como texto en la tabla. Las listas auxiliares de cajas y mesas ofrecen **Copiar** para sus códigos y ordenan sus registros completos dentro de la sucursal o el piso seleccionado.
+**Buscar por**, **Búsqueda**, **Estado**, **Buscar** y **Limpiar filtros** se agrupan en el panel blanco FG de Clientes y Productos. `ListBranchesRequest` y el campo **Búsqueda** comparten el límite de 255 caracteres. Ordenar, paginar y reintentar conserva los filtros aplicados. **Volver al inicio** conserva los filtros y dirige el foco a **Búsqueda**. El código interno, teléfono y correo se muestran como texto en la tabla. Las listas auxiliares de cajas y mesas ofrecen **Copiar** para sus códigos y ordenan sus registros completos dentro de la sucursal o el piso seleccionado.
+
+Si falla la consulta de configuración, Sucursales muestra un error con **Volver a intentar** antes de habilitar el directorio. Cuando la consulta se recupera, se cargan las sucursales y el foco vuelve a **Búsqueda**. Los errores posteriores del listado ofrecen reintentar con la consulta aplicada. El cursor permite además volver al inicio.
 
 ## Archivos
 
@@ -72,6 +74,8 @@ En la revisión visual posterior, el panel tuvo el mismo fondo, relleno y radio 
 
 Pasaron 129 pruebas frontend dirigidas y la compilación de producción de esta revisión visual.
 
+La regresión de recuperación comprobó que el directorio espera a que esté lista la configuración, que reintentar carga el listado y que devuelve el foco al buscador. La prueba de API acepta 255 caracteres y rechaza 256 con el mensaje de validación en español. En la revisión de escritorio y móvil a 390 px de un tenant aislado se verificaron el límite en el campo, el estado sin coincidencias, la limpieza de filtros y la fila de Aforo y Estado del editor.
+
 La suite frontend general pasó 1111 de 1112 pruebas. Sigue pendiente la comprobación de paginación del conteo de inventario de caja. [Prueba de paginación](../../../../tests/Frontend/ListResultCount.test.mjs#L191).
 
 ## Pendientes sugeridos
@@ -90,7 +94,7 @@ La acción **Gestionar cajas** de una sucursal abre una modal FG con la lista au
 
 Los grants permanecen en100 y60; no se trasladan ni se amplían por ubicar la acción en Sucursales. branches:update no reemplaza branches:view ni100:update. El servidor comprueba permiso y alcance de sucursal/caja. El path fija la sucursal, la caja debe pertenecer exactamente a ella y no se aceptan company_id/tenant_id/branch_id/register_id/cash_register_id del cuerpo. El listado de Sucursales ahora aplica el alcance de sucursales del actor.
 
-GET devuelve bool/data con branch:{id,name,status}, actions:{create,update} y records:{id,code,name,is_main,status,has_open_session}. Las capacidades de entrada se calculan fuera de caché en branches/initParams → config.cashRegisterActions. No devuelve sesiones completas, saldos, movimientos ni auditoría general. POST/PATCH devuelve identidad mínima, visible_in_scope y un mensaje confirmado. Configurar no crea grants ni asigna cajas: con cashScope restricted, una caja nueva puede quedar fuera del alcance y el mensaje pide su asignación por un administrador; la lista no la revela. Con branchScope restricted/cashScope all, la siguiente consulta sí incorpora el nuevoID.
+GET devuelve bool/data con branch:{id,name,status}, actions:{create,update} y records:{id,code,name,is_main,status,has_open_session}. Las capacidades de entrada se calculan fuera de caché en `GET /branches/init-params` y se entregan en `config.cashRegisterActions`. No devuelve sesiones completas, saldos, movimientos ni auditoría general. POST/PATCH devuelve identidad mínima, visible_in_scope y un mensaje confirmado. Configurar no crea grants ni asigna cajas: con cashScope restricted, una caja nueva puede quedar fuera del alcance y el mensaje pide su asignación por un administrador; la lista no la revela. Con branchScope restricted/cashScope all, la siguiente consulta sí incorpora el nuevoID.
 
 Los campos son nombre obligatorio(max100), código opcional(max30, generado al agregar si queda vacío), estado y principal. Nombre único por sucursal y código único dentro del tenant se validan en Request y servicio. La sucursal es inmutable. Alta exige sucursal activa. Principal debe estar activa; cambiar estado/principal exige que las cajas afectadas no tengan turnos abiertos. Nombre/código pueden corregirse con turno abierto conservando la misma caja/sesión. No se desmarca un principal que quede fuera del alcance del actor.
 
@@ -104,7 +108,7 @@ Archivos específicos: BranchCashRegisterController, BranchCashRegisterRequest, 
 
 **Pisos y mesas** abre la configuración física de la sucursal elegida. Cada sucursal puede tener varios pisos y cada piso puede dividirse en áreas, por ejemplo Salón principal, Juegos o Bar. Las mesas y estaciones se pueden asignar a un área del mismo piso o quedar en **Sin área**. El plano conserva las coordenadas de la mesa dentro del piso al cambiar su área.
 
-`branches/initParams` proyecta `config.restaurantLayoutActions:{view,create,update}` fuera de caché y `restaurantLayoutRoutes` contiene las rutas registradas con placeholders, incluidas `areas` y `updateArea`. Las acciones son conjuntas, sin trasladar grants entre Sucursales60 y POS restaurante105.
+`GET /branches/init-params` proyecta `config.restaurantLayoutActions:{view,create,update}` fuera de caché y `restaurantLayoutRoutes` contiene las rutas registradas con placeholders, incluidas `areas` y `updateArea`. Las acciones son conjuntas, sin trasladar grants entre Sucursales60 y POS restaurante105.
 
 | Ruta | Autorización efectiva |
 | --- | --- |

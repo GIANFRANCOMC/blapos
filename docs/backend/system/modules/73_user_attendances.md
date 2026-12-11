@@ -12,6 +12,8 @@ La pantalla usa `/user-attendances`. El listado, los movimientos de jornada y la
 
 Los diálogos de pausa, solicitud de corrección y revisión leen del FormRequest el máximo de 500 caracteres para el motivo o la nota.
 
+El API serializa las marcas de ingreso, salida, pausas y correcciones como instantes ISO 8601. La interfaz los presenta en `America/Lima`, incluso cuando la marca UTC pertenece a otro día.
+
 El listado y su CSV usan los filtros aplicados y el orden global por fecha de ingreso. La jornada en curso del colaborador se consulta con el mismo alcance de sucursal y aparece aunque quede fuera de la página visible.
 
 ## Tablas

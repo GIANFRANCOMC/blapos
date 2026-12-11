@@ -102,7 +102,7 @@ final class CustomerTransferTest extends TestCase {
         $this->assertCount(8, $export->headings());
         $this->assertCount(11, (new CustomerImportTemplateExport())->headings());
         $this->assertSame("import", RolePermissionService::actionForRoute("customers.import.template", "GET"));
-        $this->assertSame("export", RolePermissionService::actionForRoute("customers.export", "GET"));
+        $this->assertSame("export", RolePermissionService::actionForRoute("customers.export.store", "POST"));
 
     }
 
@@ -292,17 +292,17 @@ final class CustomerTransferTest extends TestCase {
         $this->upload($this->csv("clientes_para_exportar.csv", $rows))->assertOk()->assertJsonPath("data.imported", 14);
         $filters = ["filter_by" => "name", "word" => "Transfer Ñandú", "status" => "active", "sort_by" => "name", "sort_direction" => "desc"];
         $this->getJson(route("customers.list", $filters + ["pagination" => "cursor"]))->assertOk()->assertJsonCount(10, "data")->assertJsonPath("has_next_page", true);
-        $path = $this->download("customers.export", $filters + ["page" => 2, "per_page" => 1], "clientes_filtrados.xlsx");
+        $path = $this->export($filters, "clientes_filtrados.xlsx");
         $book = IOFactory::load($path);
         $sheet = $book->getActiveSheet();
-        $this->assertSame("Clientes", $sheet->getTitle());
+        $this->assertSame("Clientes 1", $sheet->getTitle());
         $values = $sheet->toArray(null, true, false);
         $this->assertSame((new CustomerListExport())->headings(), array_shift($values));
         $expected = Customer::query()->where("name", "like", "%Transfer Ñandú%")
             ->where("status", "active")->orderByDesc("name")->orderByDesc("id")->pluck("document_number")->all();
         $this->assertCount(13, $values);
         $this->assertSame($expected, array_column($values, 1));
-        $this->assertSame(DataType::TYPE_STRING, $sheet->getCell("B2")->getDataType());
+        $this->assertSame(DataType::TYPE_INLINE, $sheet->getCell("B2")->getDataType());
         $this->assertSame("000123012", $values[0][4]);
         $this->assertSame("Activo", $values[0][7]);
         $this->assertCount(8, $values[0]);
@@ -310,7 +310,7 @@ final class CustomerTransferTest extends TestCase {
         $book->disconnectWorksheets();
         foreach(["document_number" => "00000300", "email" => "transfer0@", "phone_number" => "000123000", "all" => "Ñand_"] as $field => $word) {
             $filters = ["filter_by" => $field, "word" => $word, "status" => "active", "sort_direction" => "asc"];
-            $file = $this->download("customers.export", $filters, "clientes_filtro_{$field}.xlsx");
+            $file = $this->export($filters, "clientes_filtro_{$field}.xlsx");
             $book = IOFactory::load($file);
             $values = $book->getActiveSheet()->toArray(null, true, false);
             array_shift($values);
@@ -318,7 +318,7 @@ final class CustomerTransferTest extends TestCase {
             $this->assertSame($expected, array_column($values, 1));
             $book->disconnectWorksheets();
         }
-        $book = IOFactory::load($this->download("customers.export", ["filter_by" => "all", "word" => "ningún resultado sintético"], "clientes_sin_resultados.xlsx"));
+        $book = IOFactory::load($this->export(["filter_by" => "all", "word" => "ningún resultado sintético"], "clientes_sin_resultados.xlsx"));
         $this->assertSame([(new CustomerListExport())->headings()], $book->getActiveSheet()->toArray(null, true, false));
         $book->disconnectWorksheets();
 
@@ -336,18 +336,18 @@ final class CustomerTransferTest extends TestCase {
         CompanySectionService::clearTenantCache();
         $this->upload($file)->assertForbidden();
         $this->getJson(route("customers.import.template"))->assertForbidden();
-        $this->getJson(route("customers.export"))->assertForbidden();
+        $this->postJson(route("customers.export.store"))->assertForbidden();
         $this->assertSame($before, Customer::query()->count());
         DB::table("role_sub_sections")->where("role_id", $role)->update(["actions" => '["view","import"]']);
         RolePermissionService::clearRoleCache($role);
         $this->download("customers.import.template", [], "plantilla_permiso_importar.xlsx");
         $this->upload($file)->assertOk()->assertJsonPath("data.imported", 1);
-        $this->getJson(route("customers.export"))->assertForbidden();
+        $this->postJson(route("customers.export.store"))->assertForbidden();
         DB::table("role_sub_sections")->where("role_id", $role)->update(["actions" => '["view","export"]']);
         RolePermissionService::clearRoleCache($role);
         $this->getJson(route("customers.import.template"))->assertForbidden();
         $this->upload($file)->assertForbidden();
-        $this->download("customers.export", ["word" => "Permiso sintético"], "clientes_permiso_exportar.xlsx");
+        $this->export(["word" => "Permiso sintético"], "clientes_permiso_exportar.xlsx");
         $this->assertSame($before + 1, Customer::query()->count());
 
     }
@@ -438,6 +438,22 @@ final class CustomerTransferTest extends TestCase {
     private function download(string $route, array $filters, string $name): string {
 
         $response = $this->get(route($route, $filters), ["Accept" => "application/json"])->assertOk();
+        return $this->saveDownload($response, $name);
+
+    }
+
+    private function export(array $filters, string $name): string {
+
+        $uuid = $this->postJson(route("customers.export.store"), $filters)->assertAccepted()->json("data.id");
+        $this->postJson(route("customers.export.advance", $uuid))->assertOk()->assertJsonPath("data.status", "finalizing");
+        $this->postJson(route("customers.export.advance", $uuid))->assertOk()->assertJsonPath("data.status", "ready");
+        $response = $this->get(route("customers.export.download", $uuid))->assertOk();
+        return $this->saveDownload($response, $name);
+
+    }
+
+    private function saveDownload(\Illuminate\Testing\TestResponse $response, string $name): string {
+
         $response->assertDownload();
         $path = $this->artifact($name);
         copy($response->baseResponse->getFile()->getPathname(), $path);

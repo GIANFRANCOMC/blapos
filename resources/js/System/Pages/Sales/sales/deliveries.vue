@@ -570,9 +570,6 @@ export default {
     },
     computed: {
         hasListCursor() { return Boolean(cursorRequest("", this.cursorListLink).data.cursor); },
-        breadcrumbTitles() {
-            return [{title: "Ventas"}, this.config.entity.page];
-        },
         branches() {
             return (this.options?.branches?.records ?? []).map(branch => ({
                 code: branch.id,

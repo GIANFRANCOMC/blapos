@@ -24,6 +24,8 @@ Aplica estos pasos a cada alta o modificación. Antes de entregar, recorre la [l
 ## Cambios de backend y producto
 
 - Usa la skill [blapos-backend](.agents/skills/blapos-backend/SKILL.md) para analizar procesos de negocio, diseñar mejoras de producto o implementar lógica de backend. Consulta [las guías de desarrollo, datos y seguridad](docs/backend/README.md) y el módulo afectado.
+- Usa prefijos estables para las claves de caché de System, Platform y Guest. Al cambiar rutas, configuración o estructuras cacheadas, limpia con `php artisan optimize:clear` en el entorno actualizado. Conserva la invalidación por recurso y por tenant durante la operación. [Convenciones de caché](docs/backend/desarrollo/BACKEND_CONVENTIONS.md#caché-de-laravel).
+- Durante la etapa previa al lanzamiento, usa el contrato vigente y actualiza sus consumidores, datos de ejemplo y pruebas juntos. Conserva una compatibilidad anterior solo cuando sostenga un flujo o datos actuales, con su motivo documentado.
 - Explica el cambio en términos de la operación, con reglas verificables y mensajes claros para quien usa Blapos.
 
 ## Cambios de interfaz

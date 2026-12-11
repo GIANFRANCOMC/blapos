@@ -37,13 +37,6 @@ class SaleDeliveryPolicyTest extends TestCase {
 
     }
 
-    public function test_legacy_mode_is_only_a_compatibility_projection_of_status(): void {
-
-        $this->assertSame("pending", SaleDeliveryPolicy::legacyMode("pending"));
-        $this->assertSame("immediate", SaleDeliveryPolicy::legacyMode("delivered"));
-
-    }
-
     public function test_pos_remains_outside_the_managed_delivery_flow(): void {
 
         $this->assertTrue(SaleDeliveryPolicy::usesManagedDelivery("sale", true));

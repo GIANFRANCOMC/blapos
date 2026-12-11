@@ -23,7 +23,7 @@ Para crear o modificar un apartado o submódulo, aplica el [flujo y la lista de 
 
 - Los segmentos fijos de las URLs de System, Guest y Platform se escriben en minúsculas con guiones. Ejemplos `GET /user-attendances`, `GET /customers/init-params` y `GET /api/http-errors/tenant-options`.
 - Los nombres de las rutas Laravel, los parámetros y sus valores, los permisos, las claves de consulta y los campos de API siguen sus propios contratos. Genera los enlaces, redirecciones y URLs firmadas desde nombres de ruta.
-- `LegacyRouteAliases` mantiene el acceso a las URLs publicadas antes de la migración. Los aliases ejecutan el mismo controlador, con el mismo método, host, restricciones, permisos y límites de solicitudes. Mantienen la URI original para verificar firmas y usar cursores pendientes. Las pantallas y los enlaces nuevos usan la URL canónica.
+- Registra una URL por operación. Al cambiar un segmento, actualiza los consumidores, las pruebas y las guías junto con la ruta Laravel.
 - El prefijo `_ignition` pertenece a las herramientas de diagnóstico de la dependencia de desarrollo.
 
 ## Requests
@@ -57,6 +57,12 @@ Para crear o modificar un apartado o submódulo, aplica el [flujo y la lista de 
 - `initParams` debe usar `CompanyReferenceDataService` y `MasterReferenceDataService`.
 - Invalidar cache mediante `InitParamsCacheInvalidationService`; no usar `Cache::flush()`.
 - No cargar registros completos cuando solo se necesitan agregados.
+
+## Caché de Laravel
+
+- En System, Platform y Guest, usa prefijos estables que identifiquen el recurso, por ejemplo `roles` o `company_sections`. Añade a la clave las dimensiones que distinguen resultados válidos, como tenant, usuario, página o revisión de invalidación.
+- Al actualizar código que cambie rutas, configuración, vistas o estructuras almacenadas en caché, ejecuta `php artisan optimize:clear` en el entorno actualizado y reconstruye las cachés de producción durante el despliegue. [Instalación y operación](../despliegue/INSTALACION.md#6-despliegue).
+- Los cambios operativos de datos, permisos o navegación siguen usando invalidación acotada al contexto. Conserva las revisiones dinámicas que impiden recuperar proyecciones obsoletas entre peticiones.
 
 ## Documentacion
 

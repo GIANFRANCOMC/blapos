@@ -94,26 +94,19 @@ class SaleService {
 
         $items = Item::query()
             ->whereIn("id", collect($details)->pluck("item_id")->filter()->unique()->values())
-            ->get(["id", "commission_rate", "commission_type", "commission_value"])
+            ->get(["id", "commission_type", "commission_value"])
             ->keyBy("id");
 
         return array_map(function(array $detail) use ($items) {
 
             $item = $items->get((int) ($detail["item_id"] ?? 0));
-            $fallbackRate = (float) ($item?->commission_rate ?? 0);
             $type = self::normalizeCommissionType($detail["commission_type"] ?? $item?->commission_type ?? null);
-
-            if($type === "none" && $fallbackRate > 0) {
-
-                $type = "percentage";
-
-            }
 
             $commission = Numbers::commission(
                 $detail["quantity"] ?? 0,
                 $detail["price"] ?? 0,
                 $type,
-                $detail["commission_value"] ?? $item?->commission_value ?? $fallbackRate
+                $detail["commission_value"] ?? $item?->commission_value ?? 0
             );
 
             $detail["commission_type"] = $type;
@@ -834,9 +827,6 @@ class SaleService {
             $saleHeader->cash_session_id = $cashSession?->id;
             $saleHeader->quotation_header_id = $data["quotation_header_id"] ?? null;
             $saleHeader->issue_date = $data["issue_date"];
-            // Campo legado conservado para compatibilidad; el estado es la fuente operativa.
-            $saleHeader->delivery_mode = SaleDeliveryPolicy::legacyMode($deliveryStatus);
-
             $saleHeader->delivery_status = $deliveryStatus;
             $saleHeader->delivered_at = $deliveryStatus === "delivered" ? now() : null;
             $saleHeader->delivered_by = $deliveryStatus === "delivered" ? $userId : null;

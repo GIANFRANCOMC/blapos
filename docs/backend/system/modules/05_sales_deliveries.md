@@ -6,7 +6,7 @@ Permite dar seguimiento a ventas cuya entrega física queda pendiente. La venta 
 
 ## Flujo operativo
 
-1. Nueva venta guarda `delivery_mode = pending` cuando el usuario elige entrega pendiente.
+1. Nueva venta guarda `delivery_status = pending` cuando el usuario elige entrega pendiente.
 2. El backend crea `sale_deliveries` y `sale_delivery_items` solo para productos contabilizables.
 3. La pantalla `Ventas > Entregas pendientes` lista ventas con estado `pending` o `partial`.
 4. El usuario registra una entrega indicando almacén, fecha, cantidades por producto y observación opcional.
@@ -15,8 +15,8 @@ Permite dar seguimiento a ventas cuya entrega física queda pendiente. La venta 
 
 ## Reglas de inventario
 
-- `delivery_mode = immediate`: descuenta stock al crear la venta.
-- `delivery_mode = pending`: no descuenta stock al crear la venta.
+- Con `delivery_status = delivered`, el stock se descuenta al crear la venta.
+- Con `delivery_status = pending`, el stock se descuenta al registrar la entrega.
 - La salida real de almacén se registra desde la entrega.
 - No se permite entregar más cantidad que la pendiente.
 - La anulación cancela entregas pendientes. Si ya hubo entregas parciales y la política de reposición está activa, la reposición considera movimientos con origen `sale_delivery`.

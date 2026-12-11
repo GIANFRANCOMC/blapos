@@ -19,7 +19,7 @@ final class CompanySectionService {
 
     private const CACHE_TTL = 1800;
 
-    private const CACHE_PREFIX = "company_sections:v11";
+    private const CACHE_PREFIX = "company_sections";
 
     public static function getSections(?int $roleId = null, bool $forceRefresh = false): Collection {
 

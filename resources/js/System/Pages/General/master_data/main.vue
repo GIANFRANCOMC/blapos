@@ -1,244 +1,182 @@
 <template>
-    <Breadcrumb :list="breadcrumbTitles"/>
     <FgPageHeader title="Maestros internos" description="Configura las opciones que utiliza tu empresa en sus operaciones."/>
 
     <InitialLoadTransition>
-        <MasterDataSkeleton v-if="initialLoading"/>
+        <MasterDataSkeleton v-if="initialLoading" :show-create="actions.create" :show-update="actions.update"/>
 
         <section v-else class="fg-master-data">
             <AppTabs
+                class="fg-master-data__tabs"
                 :model-value="selectedResourceCode"
                 :tabs="resourceTabs"
                 id-prefix="master-data"
                 shared-controls-id="master-data-panel"
-                variant="descriptive"
+                orientation="horizontal"
                 label="Tipos de maestros internos"
                 @update:modelValue="selectResource"/>
 
-            <main
+            <section
                 id="master-data-panel"
                 class="fg-master-data__workspace"
                 role="tabpanel"
-                :aria-labelledby="`master-data-tab-trigger-${selectedResourceCode}`">
+                :aria-labelledby="'master-data-tab-trigger-' + selectedResourceCode">
                 <header class="fg-master-data__header">
                     <div>
                         <h2 class="fg-section-title">{{ selectedResource.label }}</h2>
-                        <p>{{ selectedResource.help }}</p>
+                        <p class="fg-help">{{ selectedResource.help }}</p>
                     </div>
-                    <div v-if="selectedResourceCode !== 'automatic'" class="d-flex flex-wrap gap-2">
-                        <button v-if="selectedResourceCode === 'company-settings'" type="button" class="fg-button fg-button--secondary" :disabled="loading || saving || imageLimitLoading" @click="editCatalogImageLimit">
+                    <div v-if="editableResource && (actions.create || actions.update)" class="fg-page-header__actions">
+                        <FgButton v-if="selectedResourceCode === 'company-settings'" tone="secondary" :disabled="saving || imageLimitLoading" @click="editCatalogImageLimit">
                             Límite de imágenes
-                        </button>
-                        <button type="button" class="fg-button" @click="startCreate">
-                            <span>Agregar {{ selectedResource.singular }}</span>
-                        </button>
+                        </FgButton>
+                        <FgButton v-if="actions.create" icon="fa-solid fa-plus" :disabled="saving || imageLimitLoading" @click="startCreate()">
+                            Agregar {{ selectedResource.singular }}
+                        </FgButton>
                     </div>
                 </header>
 
-                <section v-if="selectedResourceCode === 'automatic'" class="fg-master-data-automatic" aria-label="Datos automáticos">
-                    <div class="fg-master-data__records-head">
-                        <div class="fg-master-data-search">
-                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                            <SearchInput v-model.trim="searchTerm" placeholder="Buscar dato automático" aria-label="Buscar dato automático" @search="applySearch"/>
-                        </div>
-                        <SearchButton class="fg-button--small" @click="applySearch"/>
-                        <span>{{ filteredRecords.length }} dato{{ filteredRecords.length === 1 ? "" : "s" }}</span>
-                    </div>
-                    <header class="fg-list-heading">
-                        <h3 class="fg-section-title">{{ recordsTitle }}</h3>
-                        <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
-                    </header>
-                    <Loader v-if="loading"/>
-                    <FgEmptyState v-else-if="filteredRecords.length === 0"
-                        :illustration="appliedSearch ? 'search' : 'documents'"
-                        :title="appliedSearch ? 'No encontramos datos automáticos con esta búsqueda' : 'Aún no hay datos automáticos disponibles'"
-                        :description="appliedSearch ? 'Prueba con otro término.' : 'Aquí verás los datos que Blapos obtiene de la configuración de tu empresa.'"/>
-                    <div v-else class="fg-master-data-automatic__list">
-                        <article v-for="record in filteredRecords" :key="record.code" class="fg-master-data-automatic__item">
-                            <div class="fg-master-data-automatic__detail">
-                                <strong>{{ record.name }}</strong>
-                                <span>{{ record.description }}</span>
-                                <small>Condición: {{ record.condition_label }} · Origen: {{ record.source }}</small>
-                            </div>
-                            <div class="fg-master-data-automatic__value">
-                                <StatusBadge :status="record.value ? 'active' : 'inactive'" :formatted-status="record.value ? 'Activo' : 'Inactivo'"/>
-                                <small>Valor: {{ record.value ? "Sí" : "No" }}</small>
-                            </div>
-                        </article>
+                <section class="fg-filters fg-filter-grid fg-master-data__filters" role="search" aria-label="Filtros de maestros internos">
+                    <SearchInput ref="directorySearch" v-model="searchTerm" title="Búsqueda" :placeholder="editableResource ? 'Buscar registro' : 'Buscar dato automático'"
+                        :maxlength="wordLimit" length-unit="codePoint" :disabled="loading" @search="applySearch"/>
+                    <FgField label="Estado" v-slot="{id}">
+                        <FgSelect :input-id="id" v-model="statusFilter" :options="statusFilterOptions" :clearable="false" :searchable="false" :disabled="loading"/>
+                    </FgField>
+                    <div class="fg-filter-bar__actions">
+                        <FgFilterActions :loading="loading" @search="applySearch" @clear="clearFilters"/>
                     </div>
                 </section>
 
-                <div v-else class="fg-master-data__grid">
-                    <section class="fg-entity-list fg-master-data__records">
-                        <div class="fg-master-data__records-head">
-                            <div class="fg-master-data-search">
-                                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                                <SearchInput v-model.trim="searchTerm" placeholder="Buscar registro" aria-label="Buscar registro" @search="applySearch"/>
-                            </div>
-                            <SearchButton class="fg-button--small" @click="applySearch"/>
-                        </div>
-
-                        <header class="fg-list-heading px-3">
-                            <h3 class="fg-section-title">{{ recordsTitle }}</h3>
-                            <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
-                        </header>
-                        <Loader v-if="loading"/>
-                        <FgEmptyState :illustration="!hasListCursor && appliedSearch ? 'search' : 'documents'" v-else-if="listFailed || records.length === 0" :state="listFailed ? 'error' : 'empty'"
-                            :title="listFailed ? 'No se pudo cargar el listado' : hasListCursor ? 'No hay registros en esta página' : appliedSearch ? `No encontramos registros en ${selectedResource.label.toLocaleLowerCase('es')}` : `Aún no hay registros de ${selectedResource.label.toLocaleLowerCase('es')}`"
-                            :description="listFailed ? listError : hasListCursor ? 'Vuelve al inicio para continuar con la búsqueda.' : appliedSearch ? 'Prueba con otro término.' : selectedResource.help">
-                            <div v-if="listFailed || hasListCursor" class="fg-empty__actions">
-                                <button v-if="listFailed" type="button" class="fg-button fg-button--secondary" @click="loadRecords(listRequestLink)">Volver a intentar</button>
-                                <button v-if="hasListCursor" type="button" class="fg-button fg-button--secondary" @click="loadRecords()">Volver al inicio</button>
-                            </div>
-                        </FgEmptyState>
-                        <div v-else class="fg-master-data-list">
-                            <article
-                                v-for="record in records"
-                                :key="record.id"
-                                :class="['fg-master-data-row', {'is-selected': form.id === record.id}]">
-                                <div class="fg-master-data-row__body">
-                                    <strong>{{ recordTitle(record) }}</strong>
-                                    <span>{{ recordSubtitle(record) }}</span>
-                                    <small>{{ recordMeta(record) }}</small>
-                                </div>
-                                <div class="fg-master-data-row__actions">
-                                    <StatusBadge :status="record.status" :formatted-status="statusLabel(record.status)"/>
-                                    <button type="button" class="fg-icon-action fg-icon-action-edit" data-bs-toggle="tooltip" title="Editar" @click="startEdit(record)">
-                                        <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                                    </button>
-                                </div>
-                            </article>
-                        </div>
-                        <Paginator v-if="loading || records.length" cursor :pagination="recordPage" :loading="loading" :failed="listFailed"
-                            :has-cursor="hasListCursor" aria-label="Paginación de maestros internos" @clickPage="loadRecords"/>
-                    </section>
-
-                    <section class="fg-master-data-form">
-                        <header>
-                            <div>
-                                <h2>{{ isEditing ? recordTitle(form) : `Agregar ${selectedResource.singular}` }}</h2>
-                            </div>
-                            <button v-if="isEditing" type="button" class="fg-button fg-button--small fg-button--secondary" @click="startCreate">
-                                Limpiar
-                            </button>
-                        </header>
-
-                        <div class="fg-master-data-form__notice">
-                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                            <span>{{ selectedResource.notice }}</span>
-                        </div>
-
-                        <div class="row g-3">
-                            <template v-for="field in activeFields" :key="field.key">
-                                <div :data-validation-field="field.key" :class="field.wrapperClass || 'form-group col-xl-6 col-lg-6 col-md-12 col-sm-12'">
-                                    <label v-if="!usesTextControl(field) && (!isCatalogImageLimit || field.key !== 'value')" class="form-label" :for="isDecimalPrecision && field.key === 'value' ? 'companyDecimalPrecision' : 'master-data-' + field.key">
-                                        {{ isDecimalPrecision && field.key === "value" ? "Decimales de operación" : field.label }}<span v-if="field.required || (isDecimalPrecision && field.key === 'value')" class="text-danger ms-1">*</span>
-                                    </label>
-
-                                    <template v-if="isDecimalPrecision && field.key === 'value'">
-                                        <select id="companyDecimalPrecision" v-model="form.value" class="form-select">
-                                            <option value="" disabled>Selecciona la cantidad de decimales</option>
-                                            <option v-for="precision in decimalPrecisionOptions" :key="precision" :value="String(precision)">
-                                                {{ precision }} {{ precision === 1 ? "decimal" : "decimales" }}
-                                            </option>
-                                        </select>
-                                        <small class="fg-master-data-help">Se aplica a cantidades y montos de toda la empresa.</small>
-                                    </template>
-
-                                    <FgField v-else-if="isCatalogImageLimit && field.key === 'value'" label="Máximo de imágenes por ítem" input-id="catalogImageLimit" required
-                                        :error="firstError('value')" help="De 1 a 10 enlaces. Puedes reducir el límite sin borrar las imágenes ya guardadas." v-slot="{id, describedBy, invalid}">
-                                        <select :id="id" v-model="form.value" class="form-select" :disabled="saving" :aria-describedby="describedBy" :aria-invalid="invalid || undefined">
-                                            <option v-for="limit in 10" :key="limit" :value="String(limit)">{{ limit }}</option>
-                                        </select>
-                                    </FgField>
-
-                                    <template v-else-if="field.type === 'select'">
-                                        <FgSelect :aria-label="field.label"
-                                            :input-id="'master-data-' + field.key"
-                                            v-model="form[field.key]"
-                                            :options="field.options"
-                                            :disabled="(isDecimalPrecision && ['status', 'value_type'].includes(field.key)) || (isCatalogImageLimit && field.key === 'value_type')"
-                                            :clearable="false"
-                                            :searchable="field.searchable ?? false"
-                                            :class="config.forms.classes.select2">
-                                            <template #no-options>Sin opciones disponibles</template>
-                                        </FgSelect>
-                                    </template>
-
-                                    <template v-else-if="field.type === 'checkbox'">
-                                        <label class="fg-master-data-check">
-                                            <input :id="'master-data-' + field.key" v-model="form[field.key]" type="checkbox" class="form-check-input">
-                                            <span>{{ field.help }}</span>
-                                        </label>
-                                    </template>
-
-                                    <InputTextArea v-else-if="field.type === 'textarea'" v-model="form[field.key]" :title="field.label"
-                                        v-bind="systemFieldAttrs(formContract, field.key)" has-text-bottom :text-bottom-info="errors[field.key]"
-                                        :disabled="saving"/>
-
-                                    <template v-else-if="field.type === 'file'">
-                                        <div class="fg-import__picker">
-                                            <input :id="'master-data-' + field.key" ref="imageInput" class="fg-sr-only" type="file" :accept="paymentImageExtensions" :disabled="saving"
-                                                :aria-invalid="Boolean(errors.image)" :aria-describedby="['master-data-image-status', paymentImageValidation && 'master-data-image-help', errors.image && 'master-data-image-error'].filter(Boolean).join(' ')" @change="onImageChange">
-                                            <label :for="'master-data-' + field.key" class="fg-button fg-button--secondary" :aria-disabled="saving">
-                                                <i class="fa-solid fa-folder-open" aria-hidden="true"/>{{ imageFile ? 'Cambiar archivo' : 'Seleccionar archivo' }}
-                                            </label>
-                                            <span id="master-data-image-status" class="fg-import__filename" :class="{'fg-import__filename--selected': imageFile}" aria-live="polite">
-                                                {{ imageFile?.name || 'Ningún archivo seleccionado' }}
-                                            </span>
-                                        </div>
-                                        <small v-if="paymentImageValidation" id="master-data-image-help" class="fg-master-data-help">{{ paymentImageValidation.messages.max }}</small>
-                                        <small v-if="form.image_path" class="fg-master-data-help">Imagen actual: {{ form.image_path }}</small>
-                                    </template>
-
-                                    <InputText v-else-if="usesTextControl(field)" v-model="form[field.key]" :title="field.label"
-                                        v-bind="systemFieldAttrs(formContract, field.key)" has-text-bottom :text-bottom-info="errors[field.key]"
-                                        :disabled="saving || ((isCatalogImageLimit || (isEditing && isDecimalPrecision)) && ['group', 'key'].includes(field.key))"/>
-
-                                    <template v-else>
-                                        <input
-                                            :id="'master-data-' + field.key"
-                                            v-model.trim="form[field.key]"
-                                            class="form-control"
-                                            :type="field.type || 'text'"
-                                            :min="systemFormBound(formContract, field.key, 'min')"
-                                            :max="field.decimal ? numericMaxValue() : systemFormBound(formContract, field.key, 'max')"
-                                            :step="field.decimal ? decimalStep() : undefined"
-                                            :disabled="((isCatalogImageLimit || (isEditing && isDecimalPrecision)) && ['group', 'key'].includes(field.key)) || field.disabled?.(form) || false">
-                                    </template>
-
-                                    <small v-if="!usesTextControl(field) && (!isCatalogImageLimit || field.key !== 'value')" :id="field.type === 'file' ? 'master-data-image-error' : null" class="fg-form-error">{{ firstError(field.key) }}</small>
-                                    <small v-if="field.help && field.type !== 'checkbox'" class="fg-master-data-help">{{ field.help }}</small>
-                                </div>
-                            </template>
-                        </div>
-
-                        <section v-if="isEditing && statusCode === 'inactive'" class="fg-master-data-warning">
-                            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-                            <div>
-                                <strong>Revisa el impacto antes de inactivar</strong>
-                                <span>{{ selectedResource.deactivationImpact }}</span>
-                            </div>
-                        </section>
-
-                        <footer>
-                            <button type="button" class="fg-button fg-button--secondary" @click="startCreate">Cancelar</button>
-                            <button type="button" class="fg-button" :disabled="saving" @click="saveRecord">
-                                <span>{{ saving ? "Guardando..." : isEditing ? "Guardar cambios" : `Guardar ${selectedResource.singular.toLocaleLowerCase('es-PE')}` }}</span>
-                            </button>
-                        </footer>
-                    </section>
-                </div>
-            </main>
+                <RecordListSection :title="recordsTitle">
+                    <template #heading="{headingId}">
+                        <h3 :id="headingId" class="fg-section-title">{{ recordsTitle }}</h3>
+                        <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
+                    </template>
+                    <template #table>
+                        <ResponsiveTable :aria-busy="loading">
+                            <table class="fg-table fg-record-table fg-master-data__table" role="table">
+                                <thead role="rowgroup">
+                                    <tr role="row">
+                                        <th scope="col" role="columnheader">{{ editableResource ? 'Registro' : 'Dato automático' }}</th>
+                                        <th scope="col" role="columnheader">{{ editableResource ? 'Detalle' : 'Valor' }}</th>
+                                        <th scope="col" role="columnheader" class="fg-align-center">Estado</th>
+                                        <th v-if="canEditRecords" scope="col" role="columnheader" class="fg-master-data__actions"><span class="visually-hidden">Acciones</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody role="rowgroup">
+                                    <tr v-if="loading" class="fg-table__state" role="row">
+                                        <td :colspan="columnCount" role="cell"><FgListLoading :label="'Buscando ' + selectedResource.label.toLocaleLowerCase('es-PE') + '…'"/></td>
+                                    </tr>
+                                    <tr v-else-if="listFailed || !records.length" class="fg-table__state" role="row">
+                                        <td :colspan="columnCount" role="cell">
+                                            <FgEmptyState :illustration="!hasListCursor && hasAppliedFilters ? 'search' : 'documents'" :state="listFailed ? 'error' : 'empty'"
+                                                :title="emptyTitle" :description="emptyDescription">
+                                                <div v-if="listFailed || hasListCursor" class="fg-empty__actions">
+                                                    <FgButton v-if="listFailed" tone="secondary" @click="loadRecords(listRequestLink)">Volver a intentar</FgButton>
+                                                    <FgButton v-if="hasListCursor" tone="secondary" @click="resetListCursor">Volver al inicio</FgButton>
+                                                </div>
+                                            </FgEmptyState>
+                                        </td>
+                                    </tr>
+                                    <tr v-else v-for="record in records" :key="editableResource ? record.id : record.code" role="row">
+                                        <td role="cell" class="fg-record-table__identity">
+                                            <div class="fg-record-codes">
+                                                <strong class="fg-entity-table__name">{{ recordTitle(record) }}</strong>
+                                                <small>{{ recordSubtitle(record) }}</small>
+                                            </div>
+                                        </td>
+                                        <td role="cell">
+                                            <span class="fg-record-table__label" aria-hidden="true">{{ editableResource ? 'Detalle' : 'Valor' }}</span>
+                                            <span class="fg-record-table__value">{{ recordMeta(record) }}</span>
+                                        </td>
+                                        <td class="fg-align-center fg-record-table__state" role="cell">
+                                            <StatusBadge :status="recordStatus(record)" :formatted-status="statusLabel(recordStatus(record))"/>
+                                        </td>
+                                        <td v-if="canEditRecords" class="fg-align-end fg-record-table__actions" role="cell">
+                                            <FgButton tone="link" :aria-label="'Editar ' + recordTitle(record)" :disabled="saving || imageLimitLoading" @click="startEdit(record)">Editar</FgButton>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </ResponsiveTable>
+                    </template>
+                    <template v-if="editableResource && (records.length || loading || hasListCursor)" #footer>
+                        <CursorPaginator :pagination="recordPage" :loading="loading" :failed="listFailed"
+                            :has-cursor="hasListCursor" aria-label="Paginación de maestros internos" @navigate="loadRecords" @reset="resetListCursor"/>
+                    </template>
+                </RecordListSection>
+            </section>
         </section>
     </InitialLoadTransition>
-</template>
 
+    <FormModal v-if="editableResource && (actions.create || actions.update)" :modal-id="editorModalId"
+        :title="(isEditing ? 'Editar ' : 'Agregar ') + selectedResource.singular" modal-size="modal-lg"
+        :close-disabled="saving" @submit="saveRecord" @hidden="resetEditor">
+        <div class="fg-stack">
+            <p class="fg-help">{{ selectedResource.notice }}</p>
+            <div class="fg-grid">
+                <template v-for="field in activeFields" :key="field.key">
+                    <InputTextArea v-if="field.type === 'textarea'" class="fg-master-data-field--wide" :data-validation-field="field.key"
+                        v-model="form[field.key]" :title="field.label" v-bind="systemFieldAttrs(formContract, field.key)"
+                        has-text-bottom :text-bottom-info="errors[field.key]" :disabled="saving"/>
+
+                    <InputText v-else-if="usesTextControl(field)" :data-validation-field="field.key"
+                        v-model="form[field.key]" :title="field.label" v-bind="systemFieldAttrs(formContract, field.key)"
+                        has-text-bottom :text-bottom-info="errors[field.key]" :disabled="fieldDisabled(field)"/>
+
+                    <FgField v-else :class="{'fg-master-data-field--wide': field.wide}" :data-validation-field="field.key" :input-id="'master-data-' + field.key"
+                        :label="fieldLabel(field)" :required="field.required || (field.key === 'value' && (isDecimalPrecision || isCatalogImageLimit))"
+                        :error="errors[field.key]" :help="fieldHelp(field)" v-slot="{id, describedBy, invalid}">
+                        <select v-if="field.key === 'value' && (isDecimalPrecision || isCatalogImageLimit)" :id="id" v-model="form.value" class="form-select"
+                            :disabled="saving" :aria-describedby="describedBy" :aria-invalid="invalid || undefined">
+                            <option v-for="value in isDecimalPrecision ? decimalPrecisionOptions : 10" :key="value" :value="String(value)">
+                                {{ isDecimalPrecision ? value + (value === 1 ? ' decimal' : ' decimales') : value }}
+                            </option>
+                        </select>
+
+                        <FgSelect v-else-if="field.type === 'select'" :input-id="id" v-model="form[field.key]" :options="field.options"
+                            :disabled="fieldDisabled(field)" :clearable="false" :searchable="false"/>
+
+                        <div v-else-if="field.type === 'checkbox'" class="fg-field__control">
+                            <input :id="id" v-model="form[field.key]" type="checkbox" class="form-check-input" :disabled="saving" :aria-describedby="describedBy">
+                        </div>
+
+                        <div v-else-if="field.type === 'file'" class="fg-import__picker">
+                            <input :id="id" ref="imageInput" class="fg-sr-only" type="file" :accept="paymentImageExtensions" :disabled="saving"
+                                :aria-invalid="invalid || undefined" :aria-describedby="[describedBy, 'master-data-image-status'].filter(Boolean).join(' ')" @change="onImageChange">
+                            <label :for="id" class="fg-button fg-button--secondary" :aria-disabled="saving">
+                                <i class="fa-solid fa-folder-open" aria-hidden="true"/>{{ imageFile ? 'Cambiar archivo' : 'Seleccionar archivo' }}
+                            </label>
+                            <span id="master-data-image-status" class="fg-import__filename" :class="{'fg-import__filename--selected': imageFile}" aria-live="polite">
+                                {{ imageFile?.name || (form.image_path ? 'Imagen actual guardada' : 'Ningún archivo seleccionado') }}
+                            </span>
+                        </div>
+
+                        <div v-else class="fg-field__control">
+                            <input :id="id" v-model.trim="form[field.key]" class="fg-input" :type="field.type || 'text'"
+                                :min="systemFormBound(formContract, field.key, 'min')"
+                                :max="field.decimal ? numericMaxValue() : systemFormBound(formContract, field.key, 'max')"
+                                :step="field.decimal ? decimalStep() : undefined" :disabled="fieldDisabled(field)"
+                                :aria-describedby="describedBy" :aria-invalid="invalid || undefined">
+                        </div>
+                    </FgField>
+                </template>
+            </div>
+
+            <aside v-if="isEditing && statusCode === 'inactive'" class="fg-notice">
+                <strong>Revisa el impacto antes de inactivar</strong>
+                <p class="mb-0">{{ selectedResource.deactivationImpact }}</p>
+            </aside>
+        </div>
+    </FormModal>
+</template>\
+\
 <script>
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
-import SearchButton from "@/Shared/SearchButton.vue";
+import {clearModalFocusReturn, showModalWithFocusReturn} from "@/Shared/modal-focus.js";
+import {closeModal} from "@/Shared/modal-results.js";
+import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Constants from "@System/Helpers/Constants.js";
@@ -249,13 +187,19 @@ import SearchInput from "@System/Components/Generics/SearchInput.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import {normalizePrecision, precisionOptions} from "../../../../Shared/Numbers.js";
 import MasterDataSkeleton from "./MasterDataSkeleton.vue";
+import FormModal from "@System/Components/Generics/FormModal.vue";
+import RecordListSection from "@System/Components/Generics/RecordListSection.vue";
+import FgButton from "@System/Components/Figma/FgButton.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
+import FgFilterActions from "@System/Components/Figma/FgFilterActions.vue";
+import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import InputText from "@System/Components/InputText.vue";
 import InputTextArea from "@System/Components/InputTextArea.vue";
 import {systemFieldAttrs, systemFormBound, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
-import Paginator from "@System/Components/Paginator.vue";
+import CursorPaginator from "@System/Components/CursorPaginator.vue";
+import StatusBadge from "@System/Components/Generics/StatusBadge.vue";
 import {cursorRequest, emptyCursorPagination, hasListCursor} from "@System/Helpers/CursorPagination.js";
 
 function isDecimalPrecisionSetting(record) {
@@ -270,6 +214,8 @@ const CATALOG_IMAGE_SETTING = {
     description: "Máximo de imágenes por ítem de catálogo. La primera imagen es la portada.",
     status: "active"
 };
+const ALL_STATUSES = {code: "", label: "Todos los estados"};
+const EDITOR_MODAL_ID = "master-data-editor";
 
 function isCatalogImageLimitSetting(record) {
     return record?.group === CATALOG_IMAGE_SETTING.group && record?.key === CATALOG_IMAGE_SETTING.key;
@@ -306,9 +252,6 @@ const RESOURCES = [
         icon: "fa-solid fa-bolt",
         shortHelp: "Valores condicionados",
         help: "Valores de solo lectura calculados a partir de condiciones reales de la empresa.",
-        typeLabel: "Valor calculado",
-        scopeLabel: "Empresa actual",
-        impact: "Controla funciones dependientes de módulos activos.",
         fields: []
     },
     {
@@ -318,17 +261,14 @@ const RESOURCES = [
         icon: "fa-solid fa-sliders",
         shortHelp: "Políticas y parámetros",
         help: "Administra políticas tipadas por grupo y clave. No almacena secretos ni credenciales.",
-        typeLabel: "Clave tipada",
-        scopeLabel: "Empresa actual",
-        impact: "Afecta reglas de negocio, prefijos, caja, inventario y módulos dependientes.",
         notice: "Describe siempre qué hace la clave y qué módulo consume el valor.",
         deactivationImpact: "La clave dejará de ser usada por consumidores que lean solo configuraciones activas.",
         fields: [
             {key: "group", label: "Grupo", required: true},
             {key: "key", label: "Clave", required: true},
             {key: "value_type", label: "Tipo de valor", type: "select", options: OPTION.valueTypes, required: true},
-            {key: "value", label: "Valor", wrapperClass: "form-group col-xl-12 col-lg-12 col-md-12 col-sm-12"},
-            {key: "description", label: "Descripción e impacto", type: "textarea", wrapperClass: "form-group col-12"},
+            {key: "value", label: "Valor", wide: true},
+            {key: "description", label: "Descripción e impacto", type: "textarea"},
             {key: "status", label: "Estado", type: "select", options: OPTION.statuses, required: true}
         ]
     },
@@ -339,9 +279,6 @@ const RESOURCES = [
         icon: "fa-solid fa-receipt",
         shortHelp: "IGV, ICBP y cargos",
         help: "Configura tributos por alcance de venta o compra, con cálculo porcentual o fijo.",
-        typeLabel: "Tributo financiero",
-        scopeLabel: "Ventas o compras",
-        impact: "Afecta totales, trazabilidad contable, POS, compras y reportes financieros.",
         notice: "Los tributos obligatorios se aplican automáticamente; los opcionales se muestran como impuestos extras.",
         deactivationImpact: "El tributo ya no se calculará en documentos nuevos, aunque los documentos históricos conservan su foto.",
         fields: [
@@ -355,7 +292,7 @@ const RESOURCES = [
             {key: "max_apply_quantity", label: "Cantidad máxima", type: "number", disabled: form => form.calculation_type?.code === "percentage"},
             {key: "is_required", label: "Obligatorio", type: "checkbox", help: "Se aplica siempre en el alcance configurado."},
             {key: "is_default", label: "Predeterminado", type: "checkbox", help: "Prioriza el tributo en listados y resúmenes."},
-            {key: "description", label: "Descripción e impacto", type: "textarea", wrapperClass: "form-group col-12"},
+            {key: "description", label: "Descripción e impacto", type: "textarea"},
             {key: "status", label: "Estado", type: "select", options: OPTION.statuses, required: true}
         ]
     },
@@ -366,9 +303,6 @@ const RESOURCES = [
         icon: "fa-solid fa-wallet",
         shortHelp: "Efectivo, tarjetas, billeteras",
         help: "Administra medios de pago para ventas y compras, incluyendo referencia e imagen visible.",
-        typeLabel: "Medio de pago",
-        scopeLabel: "Ventas, compras o ambos",
-        impact: "Afecta caja, ventas, compras, arqueos y reportes de liquidación.",
         notice: "Si requiere referencia, ventas y compras deben registrar el comprobante o código asociado.",
         deactivationImpact: "El método dejará de estar disponible en nuevos pagos; los documentos históricos mantienen su información.",
         fields: [
@@ -378,7 +312,7 @@ const RESOURCES = [
             {key: "scope", label: "Alcance", type: "select", options: OPTION.scopesBoth, required: true},
             {key: "requires_reference", label: "Requiere referencia", type: "checkbox", help: "Solicita operación, voucher o número externo."},
             {key: "is_default", label: "Predeterminado", type: "checkbox", help: "Se sugiere como medio inicial cuando aplica."},
-            {key: "image", label: "Imagen", type: "file", wrapperClass: "form-group col-xl-12 col-lg-12 col-md-12 col-sm-12"},
+            {key: "image", label: "Imagen", type: "file", wide: true},
             {key: "status", label: "Estado", type: "select", options: OPTION.statuses, required: true}
         ]
     },
@@ -389,9 +323,6 @@ const RESOURCES = [
         icon: "fa-solid fa-id-card",
         shortHelp: "DNI, RUC, CE",
         help: "Configura documentos usados por clientes, colaboradores, empresa y libro de reclamaciones.",
-        typeLabel: "Maestro estructural",
-        scopeLabel: "Empresa actual",
-        impact: "Afecta validaciones de personas, empresas y consultas externas.",
         notice: "No inactives documentos usados en clientes, usuarios o empresa.",
         deactivationImpact: "El backend bloqueará la inactivación si el documento está referenciado.",
         fields: [
@@ -410,9 +341,6 @@ const RESOURCES = [
         icon: "fa-solid fa-file-invoice",
         shortHelp: "Boleta, factura, notas",
         help: "Administra comprobantes comerciales usados por series, ventas y compras.",
-        typeLabel: "Maestro estructural",
-        scopeLabel: "Empresa actual",
-        impact: "Afecta series documentales, emisión y correlativos.",
         notice: "Inactivar un comprobante usado por series puede bloquear operaciones; el backend valida referencias.",
         deactivationImpact: "No estará disponible para nuevas series o documentos si no tiene bloqueo por referencia.",
         fields: [
@@ -428,9 +356,6 @@ const RESOURCES = [
         icon: "fa-solid fa-coins",
         shortHelp: "Signo y nombre",
         help: "Define monedas disponibles para empresa, catálogo, ventas, compras y activos.",
-        typeLabel: "Maestro financiero",
-        scopeLabel: "Empresa actual",
-        impact: "Afecta importes, reportes, compras, ventas y catálogo comercial.",
         notice: "No inactives monedas usadas por productos, compras, ventas o empresa.",
         deactivationImpact: "El backend bloqueará la inactivación si la moneda está referenciada.",
         fields: [
@@ -445,10 +370,15 @@ const RESOURCES = [
 
 export default {
     mixins: [EntityFormFeedback],
-    components: {FgField, FgSelect, FgEmptyState, FgPageHeader, InputText, InputTextArea, SearchButton, InitialLoadTransition, AppTabs, SearchInput, ListOrderSelect, MasterDataSkeleton, Paginator},
+    components: {
+        FgButton, FgField, FgFilterActions, FgListLoading, FgSelect, FgEmptyState, FgPageHeader, InputText, InputTextArea,
+        InitialLoadTransition, AppTabs, SearchInput, ListOrderSelect, MasterDataSkeleton, FormModal, RecordListSection, ResponsiveTable, CursorPaginator, StatusBadge
+    },
     data() {
         return {
             resources: RESOURCES,
+            directory: window.masterDataDirectory,
+            editorModalId: EDITOR_MODAL_ID,
             selectedResourceCode: "company-settings",
             records: [],
             recordPage: emptyCursorPagination(),
@@ -463,28 +393,20 @@ export default {
             saving: false,
             searchTerm: "",
             appliedSearch: "",
+            statusFilter: ALL_STATUSES,
+            appliedStatus: "",
             sortDirection: "asc",
             listSequence: 0,
             imageFile: null,
-            imageLimitLoading: false,
-            config: {
-                ...Constants.generalConfig,
-                entity: {
-                    page: {
-                        title: "Maestros internos",
-                        active: true,
-                        menu: {id: "menu-configuration-master-data"}
-                    }
-                }
-            }
+            imageLimitLoading: false
         };
     },
     async mounted() {
         navbarItem("menu-parent-configuration", {addClass: "open"});
-        navbarItem(this.config.entity.page.menu.id, {});
+        navbarItem("menu-configuration-master-data", {});
 
         try {
-            this.startCreate();
+            this.resetEditor();
             await this.loadRecords();
         } finally {
             this.initialLoading = false;
@@ -492,7 +414,32 @@ export default {
 
         this.$nextTick(() => Alerts.tooltips({time: 250}));
     },
+    beforeUnmount() {
+        this.listSequence++;
+        clearModalFocusReturn(document.getElementById(this.editorModalId));
+    },
     computed: {
+        actions() {
+            return this.directory?.actions || {create: false, update: false};
+        },
+        wordLimit() {
+            return this.directory?.wordLimit;
+        },
+        editableResource() {
+            return this.selectedResourceCode !== "automatic";
+        },
+        canEditRecords() {
+            return this.editableResource && this.actions.update;
+        },
+        columnCount() {
+            return this.canEditRecords ? 4 : 3;
+        },
+        statusFilterOptions() {
+            return [ALL_STATUSES, ...OPTION.statuses];
+        },
+        hasAppliedFilters() {
+            return Boolean(this.appliedSearch || this.appliedStatus);
+        },
         resourceTabs() {
             return this.resources.map(resource => ({
                 id: resource.code,
@@ -534,23 +481,28 @@ export default {
                 this.selectedResourceCode === "currencies" ? "Código" : "Nombre";
             return [{code: "asc", label: `${criterion} A–Z`}, {code: "desc", label: `${criterion} Z–A`}];
         },
-        filteredRecords() {
-            const term = this.appliedSearch.toLowerCase();
-            if(!term) return this.records;
-
-            return this.records.filter(record => JSON.stringify(record).toLowerCase().includes(term));
-        },
         hasListCursor() {
             return hasListCursor(this.listRequestLink);
+        },
+        emptyTitle() {
+            if(this.listFailed) return "No se pudo cargar el listado";
+            if(this.hasListCursor) return "No hay registros en esta página";
+            if(this.hasAppliedFilters) return "No encontramos registros con estos filtros";
+            return this.editableResource
+                ? `Aún no hay registros de ${this.selectedResource.label.toLocaleLowerCase("es-PE")}`
+                : "Aún no hay datos automáticos disponibles";
+        },
+        emptyDescription() {
+            if(this.listFailed) return this.listError;
+            if(this.hasListCursor) return "Vuelve al inicio para continuar con la búsqueda.";
+            if(this.hasAppliedFilters) return "Cambia el término de búsqueda o el estado.";
+            return this.selectedResource.help;
         },
         isEditing() {
             return Boolean(this.form?.id);
         },
         statusCode() {
             return this.form.status?.code || this.form.status;
-        },
-        breadcrumbTitles() {
-            return [{title: "Configuración"}, this.config.entity.page];
         }
     },
     methods: {
@@ -559,11 +511,39 @@ export default {
         systemFieldAttrs,
         systemFormBound,
         usesTextControl(field) {
-            return field.type === "textarea" || (!field.type && systemFormBound(this.formContract, field.key) !== null);
+            return !field.type && systemFormBound(this.formContract, field.key) !== null;
         },
         applySearch() {
-            this.appliedSearch = this.searchTerm;
-            if(this.selectedResourceCode !== "automatic") return this.loadRecords();
+            this.appliedSearch = this.searchTerm.trim();
+            this.appliedStatus = this.statusFilter.code;
+            return this.loadRecords();
+        },
+        async clearFilters() {
+            this.searchTerm = "";
+            this.statusFilter = ALL_STATUSES;
+            await this.applySearch();
+            this.$refs.directorySearch?.focus();
+        },
+        async resetListCursor() {
+            await this.loadRecords();
+            this.$refs.directorySearch?.focus();
+        },
+        fieldLabel(field) {
+            if(field.key !== "value") return field.label;
+            if(this.isDecimalPrecision) return "Decimales de operación";
+            return this.isCatalogImageLimit ? "Máximo de imágenes por ítem" : field.label;
+        },
+        fieldHelp(field) {
+            if(field.type === "file") return this.paymentImageValidation?.messages.max;
+            if(field.key === "value" && this.isDecimalPrecision) return "Se aplica a cantidades y montos de toda la empresa.";
+            if(field.key === "value" && this.isCatalogImageLimit) return "De 1 a 10 enlaces. Puedes reducir el límite sin borrar las imágenes ya guardadas.";
+            return field.help;
+        },
+        fieldDisabled(field) {
+            return this.saving || Boolean(field.disabled?.(this.form))
+                || ((this.isCatalogImageLimit || (this.isEditing && this.isDecimalPrecision)) && ["group", "key"].includes(field.key))
+                || (this.isDecimalPrecision && ["status", "value_type"].includes(field.key))
+                || (this.isCatalogImageLimit && field.key === "value_type");
         },
         changeSort(direction) {
             if(this.loading || this.sortDirection === direction) return;
@@ -571,12 +551,14 @@ export default {
             return this.loadRecords();
         },
         async selectResource(resourceCode) {
-            if(this.selectedResourceCode === resourceCode) return;
+            if(this.saving || this.selectedResourceCode === resourceCode) return;
 
             this.selectedResourceCode = resourceCode;
             this.searchTerm = "";
             this.appliedSearch = "";
-            this.startCreate();
+            this.statusFilter = ALL_STATUSES;
+            this.appliedStatus = "";
+            this.resetEditor();
             await this.loadRecords();
         },
         async loadRecords(link = null) {
@@ -590,17 +572,23 @@ export default {
             try {
                 this.records = [];
                 this.recordPage = emptyCursorPagination();
-                const filters = {sort_direction: this.sortDirection};
+                const filters = {
+                    sort_direction: this.sortDirection,
+                    ...(this.appliedSearch ? {word: this.appliedSearch} : {}),
+                    ...(this.appliedStatus ? {status: this.appliedStatus} : {})
+                };
                 const query = cursorMode
-                    ? cursorRequest(this.resourceRoute(), link, {...filters, pagination: "cursor", word: this.appliedSearch})
+                    ? cursorRequest(this.resourceRoute(), link, {...filters, pagination: "cursor", per_page: 10})
                     : {route: this.resourceRoute(), data: filters};
-                const result = await Requests.get({...query, showAlert: !cursorMode});
+                const result = await Requests.get(query);
 
                 if(sequence !== this.listSequence) return;
                 const payload = result?.data?.data;
-                if(!Requests.valid({result}) || (cursorMode && (payload?.pagination_type !== "cursor" || !Array.isArray(payload.data)))) {
+                if(!Requests.valid({result}) || (cursorMode ? payload?.pagination_type !== "cursor" || !Array.isArray(payload.data) : !Array.isArray(payload))) {
                     this.listFailed = true;
-                    this.listError = result?.data?.errors?.cursor?.[0] || "Vuelve a intentar la consulta.";
+                    this.listError = result?.data?.errors?.cursor?.[0] || (result?.code === 403
+                        ? "Tu perfil no permite consultar este maestro."
+                        : "Vuelve a intentar la consulta.");
                     return;
                 }
                 if(cursorMode) this.recordPage = payload;
@@ -614,7 +602,7 @@ export default {
                 if(sequence === this.listSequence) this.loading = false;
             }
         },
-        startCreate() {
+        resetEditor() {
             this.form = this.emptyForm();
             this.originalRecord = null;
             this.errors = {};
@@ -622,14 +610,28 @@ export default {
             const imageInput = Array.isArray(this.$refs.imageInput) ? this.$refs.imageInput[0] : this.$refs.imageInput;
             if(imageInput) imageInput.value = "";
         },
-        startEdit(record) {
+        startCreate(record = null, focusField = null) {
+            if(!this.editableResource || !this.actions.create || this.saving) return;
+            this.resetEditor();
+            if(record) this.form = this.mapRecordToForm(record);
+            this.openEditor(focusField);
+        },
+        startEdit(record, focusField = null) {
+            if(!this.canEditRecords || this.saving) return;
+            this.resetEditor();
             this.originalRecord = record;
-            this.errors = {};
-            this.imageFile = null;
             this.form = this.mapRecordToForm(record);
-            this.$nextTick(() => Alerts.tooltips({time: 250}));
+            this.openEditor(focusField);
+        },
+        openEditor(focusField) {
+            const modal = document.getElementById(this.editorModalId);
+            if(focusField) modal?.addEventListener("shown.bs.modal", () => {
+                document.getElementById(`master-data-${focusField}`)?.focus();
+            }, {once: true});
+            showModalWithFocusReturn(modal);
         },
         async editCatalogImageLimit() {
+            if(this.selectedResourceCode !== "company-settings" || !(this.actions.create || this.actions.update) || this.imageLimitLoading) return;
             let record = this.records.find(isCatalogImageLimitSetting);
             if(!record) {
                 this.imageLimitLoading = true;
@@ -643,12 +645,18 @@ export default {
                 }
             }
             if(record) {
-                this.startEdit(record);
+                if(!this.actions.update) {
+                    Alerts.generateAlert({type: "info", msgContent: "Tu perfil permite crear configuraciones. Editar este límite requiere el permiso de actualización."});
+                    return;
+                }
+                this.startEdit(record, "value");
             } else {
-                this.startCreate();
-                this.form = this.mapRecordToForm(CATALOG_IMAGE_SETTING);
+                if(!this.actions.create) {
+                    Alerts.generateAlert({type: "info", msgContent: "Tu perfil requiere el permiso de creación para registrar este límite."});
+                    return;
+                }
+                this.startCreate(CATALOG_IMAGE_SETTING, "value");
             }
-            this.$nextTick(() => document.getElementById("catalogImageLimit")?.focus());
         },
         emptyForm() {
             const form = {id: null};
@@ -703,61 +711,58 @@ export default {
             this.imageFile = event.target.files?.[0] || null;
         },
         async saveRecord() {
-            if(this.saving) return;
+            if(this.saving || !this.editableResource || !(this.isEditing ? this.actions.update : this.actions.create)) return;
             this.saving = true;
             let feedback;
             try {
-            if(!(await this.confirmDeactivationImpact())) return;
-            this.errors = {};
+                if(!(await this.confirmDeactivationImpact())) return;
+                this.errors = {};
 
-            feedback = await this.beginEntityFeedback("Validando registro…");
-            if(!feedback.active) return;
-            const errorOptions = {feedback, labels: Object.fromEntries(this.activeFields.map(field => [field.key, field.label])), root: document.getElementById("app")};
-            this.errors = systemFormLimitErrors(this.formContract, this.form);
-            if(this.formContract === "masterTaxes" && Number(this.form.rate) > this.numericMaxValue()) {
-                this.errors.rate = ["El valor máximo permitido es " + this.numericMaxValue() + "."];
-            }
-            if(this.formContract === "masterPaymentMethods" && this.imageFile) {
-                const rules = this.paymentImageValidation;
-                if(rules && this.imageFile.size > rules.maxSizeKb * 1024) this.errors.image = [rules.messages.max];
-                else if(!rules) this.errors.image = ["Actualiza la configuración para validar el archivo."];
-            }
-            if(Object.keys(this.errors).length) {
-                this.saving = false;
-                await this.presentEntityErrors(this.errors, errorOptions);
-                return;
-            }
-            const payload = this.preparePayload();
-            const request = this.isEditing
-                ? Requests.patch({route: this.resourceRoute(), id: this.form.id, formData: payload instanceof FormData ? payload : null, data: payload instanceof FormData ? {} : payload})
-                : Requests.post({route: this.resourceRoute(), formData: payload instanceof FormData ? payload : null, data: payload instanceof FormData ? {} : payload});
-            const result = await request;
-
-
-
-
-            if(!feedback.active) return;
-            if(Requests.valid({result})) {
-                await feedback.close();
-                this.saving = false;
-                await this.$nextTick();
-                if(this.isDecimalPrecision) {
-                    Constants.applyGeneralConfig({forms: {inputs: {round: normalizePrecision(payload.value)}}});
+                feedback = await this.beginEntityFeedback("Validando registro…");
+                if(!feedback.active) return;
+                const errorOptions = {feedback, modalId: this.editorModalId};
+                this.errors = systemFormLimitErrors(this.formContract, this.form);
+                if(this.formContract === "masterTaxes" && Number(this.form.rate) > this.numericMaxValue()) {
+                    this.errors.rate = ["El valor máximo permitido es " + this.numericMaxValue() + "."];
                 }
-                Alerts.generateAlert({type: "success", msgContent: result.data.msg || "Registro guardado correctamente."});
-                await this.loadRecords();
-                this.startCreate();
-                return;
-            }
+                if(this.formContract === "masterPaymentMethods" && this.imageFile) {
+                    const rules = this.paymentImageValidation;
+                    if(rules && this.imageFile.size > rules.maxSizeKb * 1024) this.errors.image = [rules.messages.max];
+                    else if(!rules) this.errors.image = ["Actualiza la configuración para validar el archivo."];
+                }
+                if(Object.keys(this.errors).length) {
+                    this.saving = false;
+                    await this.presentEntityErrors(this.errors, errorOptions);
+                    return;
+                }
+                const payload = this.preparePayload();
+                const multipart = payload instanceof FormData;
+                const request = {route: this.resourceRoute(), formData: multipart ? payload : null, data: multipart ? {} : payload};
+                const result = await (this.isEditing ? Requests.patch({...request, id: this.form.id}) : Requests.post(request));
+                if(!feedback.active) return;
+                if(Requests.valid({result})) {
+                    await feedback.close();
+                    this.saving = false;
+                    await this.$nextTick();
+                    if(this.isDecimalPrecision) {
+                        Constants.applyGeneralConfig({forms: {inputs: {round: normalizePrecision(payload.value)}}});
+                    }
+                    const modal = document.getElementById(this.editorModalId);
+                    const modalInstance = window.bootstrap?.Modal?.getInstance(modal);
+                    if(modalInstance) await closeModal(modal, modalInstance);
+                    Alerts.generateAlert({type: "success", msgContent: result.data.msg || "Registro guardado correctamente."});
+                    await this.loadRecords();
+                    return;
+                }
 
-            this.errors = result?.errors || result?.data?.errors || {};
-            if(result?.code === 422 && Object.keys(this.errors).length) {
-                this.saving = false;
-                await this.presentEntityErrors(this.errors, errorOptions);
-            } else {
-                await feedback.close();
-                Alerts.generateAlert({type: "error", msgContent: result?.data?.msg || "No pudimos confirmar el guardado. Consulta el listado antes de volver a guardar."});
-            }
+                this.errors = result?.errors || result?.data?.errors || {};
+                if(result?.code === 422 && Object.keys(this.errors).length) {
+                    this.saving = false;
+                    await this.presentEntityErrors(this.errors, errorOptions);
+                } else {
+                    await feedback.close();
+                    Alerts.generateAlert({type: "error", msgContent: result?.data?.msg || "No pudimos confirmar el guardado. Consulta el listado antes de volver a guardar."});
+                }
             } catch {
                 await feedback?.close();
                 if(!this.entityFeedbackAbort?.signal.aborted) Alerts.generateAlert({type: "error", msgContent: "No pudimos confirmar el guardado. Consulta el listado antes de volver a guardar."});
@@ -776,14 +781,7 @@ export default {
             const confirmation = await Swal.fire({
                 title: "¿Inactivar registro?",
                 icon: "warning",
-                html: `
-                    <p class="mb-2"><strong>${this.recordTitle(this.form)}</strong> dejará de estar disponible para nuevas operaciones.</p>
-                    <div class="text-start">
-                        <p class="mb-1"><strong>Tipo:</strong> ${this.selectedResource.typeLabel}</p>
-                        <p class="mb-1"><strong>Alcance:</strong> ${this.selectedResource.scopeLabel}</p>
-                        <p class="mb-0"><strong>Impacto:</strong> ${this.selectedResource.deactivationImpact}</p>
-                    </div>
-                `,
+                text: `${this.recordTitle(this.form)} dejará de estar disponible para nuevas operaciones. ${this.selectedResource.deactivationImpact}`,
                 showCancelButton: true,
                 showCloseButton: true,
                 closeButtonAriaLabel: "Cerrar confirmación",
@@ -839,10 +837,7 @@ export default {
             return value ?? "";
         },
         resourceRoute() {
-            return `/master-data/${this.selectedResourceCode}`;
-        },
-        firstError(field) {
-            return this.errors?.[field]?.[0] || "";
+            return this.directory.route.replace("__resource__", this.selectedResourceCode);
         },
         recordTitle(record) {
             if(this.selectedResourceCode === "company-settings") {
@@ -854,6 +849,7 @@ export default {
             return record.name || record.code || "-";
         },
         recordSubtitle(record) {
+            if(!this.editableResource) return record.description;
             if(this.selectedResourceCode === "company-settings") return record.description || "Sin descripción";
             if(this.selectedResourceCode === "taxes") return record.description || `${this.scopeLabel(record.scope)} · ${this.calculationLabel(record)}`;
             if(this.selectedResourceCode === "payment-methods") return `${this.scopeLabel(record.scope)} · ${record.requires_reference ? "Requiere referencia" : "Sin referencia obligatoria"}`;
@@ -862,11 +858,24 @@ export default {
             return record.code || "Sin código";
         },
         recordMeta(record) {
-            if(this.selectedResourceCode === "company-settings") return `Tipo: ${this.valueTypeLabel(record.value_type)} · Valor: ${record.value ?? "Sin valor"}`;
+            if(!this.editableResource) return `${record.value ? "Sí" : "No"} · ${record.condition_label} · ${record.source}`;
+            if(this.selectedResourceCode === "company-settings") return `Tipo: ${this.valueTypeLabel(record.value_type)} · Valor: ${this.settingValueLabel(record)}`;
             if(this.selectedResourceCode === "taxes") return `${record.operation_type === "subtraction" ? "Resta" : "Suma"} · ${record.is_required ? "Obligatorio" : "Opcional"}`;
             if(this.selectedResourceCode === "payment-methods") return `Código: ${record.code}${record.sunat_code ? ` · SUNAT: ${record.sunat_code}` : ""}`;
 
             return `Código: ${record.code}`;
+        },
+        settingValueLabel({value, value_type: type}) {
+            if(value == null || value === "") return "Sin valor";
+            if(type !== "boolean") return value;
+
+            const normalized = String(value).trim().toLowerCase();
+            if(["true", "1", "yes", "on"].includes(normalized)) return "Sí";
+            if(["false", "0", "no", "off"].includes(normalized)) return "No";
+            return value;
+        },
+        recordStatus(record) {
+            return this.editableResource ? record.status : (record.value ? "active" : "inactive");
         },
         statusLabel(status) {
             return status === "active" ? "Activo" : "Inactivo";

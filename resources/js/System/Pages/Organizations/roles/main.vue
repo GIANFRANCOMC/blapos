@@ -1,300 +1,241 @@
 <template>
-    <Breadcrumb :list="breadcrumbTitles"/>
-    <FgPageHeader title="Perfiles de acceso" description="Define qué módulos y acciones puede utilizar cada perfil."/>
+    <FgPageHeader title="Perfiles de acceso" description="Configura los permisos y alcances de tus colaboradores.">
+        <template #actions>
+            <FgButton v-if="roleActions.create" icon="fa-solid fa-plus" :disabled="initialLoading || initFailed || saving" @click="openModal()">Agregar perfil</FgButton>
+        </template>
+    </FgPageHeader>
 
     <InitialLoadTransition>
         <RolesSkeleton v-if="initialLoading"/>
 
         <main v-else class="fg-entity fg-roles">
-            <section class="fg-filter-bar">
-                <div class="row align-items-end g-2">
-                    <SearchInput
-                        v-model="filters.word"
-                        hasDiv
-                        title="Búsqueda"
-                        :titleClass="[config.forms.classes.title]"
-                        placeholder="Buscar perfil de acceso"
-                        xl="8"
-                        lg="8"/>
-                    <div class="form-group col-xl-4 col-lg-4">
-                        <div class="fg-filter-bar__actions">
-                            <SearchButton class="fg-button--small" @click="listRoles({applyFilters: true})"/>
-                            <button
-                                type="button"
-                                class="fg-button fg-button--small"
-                                data-bs-toggle="modal"
-                                data-bs-target="#roleModal"
-                                @click="openModal()">
-                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                                <span>Agregar perfil</span>
-                            </button>
-                        </div>
+            <FgEmptyState v-if="initFailed" state="error" title="No se pudieron preparar los perfiles" description="Revisa tu conexión y vuelve a intentarlo.">
+                <FgButton tone="secondary" @click="initializeRoles">Volver a intentar</FgButton>
+            </FgEmptyState>
+            <template v-else>
+                <section class="fg-filters fg-roles-filters" role="search" aria-label="Filtros de perfiles de acceso">
+                    <SearchInput ref="roleSearch" v-model="filters.word" title="Búsqueda" placeholder="Nombre del perfil"
+                        v-bind="systemFieldAttrs('roleDirectoryFilters', 'word')" :disabled="loading" @search="listRoles({applyFilters: true})"/>
+                    <FgField label="Estado" v-slot="{id}">
+                        <FgSelect :input-id="id" v-model="filters.status" :options="statusFilterOptions" :clearable="false" :searchable="false" :disabled="loading"/>
+                    </FgField>
+                    <div class="fg-filter-bar__actions">
+                        <FgFilterActions :loading="loading" @search="listRoles({applyFilters: true})" @clear="clearRoleFilters"/>
                     </div>
-                </div>
-            </section>
+                </section>
 
-            <header class="fg-list-heading">
-                <h2 id="roles-list-title" class="fg-section-title">{{ listTitle }}</h2>
-                <ListOrderSelect :model-value="sortDirection" :disabled="loading" @update:modelValue="changeSort"/>
-            </header>
-            <section class="fg-entity-list" aria-labelledby="roles-list-title">
-                <ResponsiveTable :aria-busy="loading">
-                    <table class="fg-table fg-entity-table mb-0 fg-record-table" role="table">
-                        <colgroup>
-                            <col style="width: 34%">
-                            <col style="width: 29%">
-                            <col style="width: 16%">
-                            <col style="width: 14%">
-                            <col style="width: 7%">
-                        </colgroup>
-                        <thead class="fg-table-header-surface" role="rowgroup">
-                            <tr role="row">
-                                <th role="columnheader" scope="col">Perfil de acceso</th>
-                                <th role="columnheader" scope="col">Módulos permitidos</th>
-                                <th role="columnheader" scope="col">Colaboradores</th>
-                                <th class="fg-align-center" role="columnheader" scope="col">Estado</th>
-                                <th class="text-center" role="columnheader" scope="col"><span class="visually-hidden">Acciones</span></th>
-                            </tr>
-                        </thead>
-                        <tbody role="rowgroup">
-                            <tr class="fg-table__state" v-if="loading" role="row">
-                                <td colspan="5" role="cell"><FgListLoading label="Buscando perfiles de acceso…"/></td>
-                            </tr>
-                            <tr v-else-if="listFailed" class="fg-table__state" role="row">
-                                <td colspan="5" role="cell"><FgEmptyState state="error" title="No se pudieron cargar los perfiles" description="Vuelve a intentar con los filtros aplicados."><button type="button" class="fg-button fg-button--secondary" @click="listRoles()">Volver a intentar</button></FgEmptyState></td>
-                            </tr>
-                            <template v-else-if="records.data?.length > 0">
-                                <tr v-for="role in records.data" :key="role.id" role="row">
-                                    <td role="cell" class="fg-record-table__identity">
-                                        <strong class="fg-roles__name">{{ role.name }}</strong>
-                                        <span class="fg-roles__access-type">
-                                            {{ roleAccessType(role) }}
-                                        </span>
-                                    </td>
-                                    <td role="cell">
-                                        <span class="fg-record-table__label" aria-hidden="true">Módulos permitidos</span>
-                                        <div class="fg-record-table__value">
-                                            <span class="fg-roles__metric">
-                                                {{ roleModuleSummary(role) }}
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td role="cell">
-                                        <span class="fg-record-table__label" aria-hidden="true">Colaboradores</span>
-                                        <div class="fg-record-table__value">{{ role.users_count || 0 }}</div>
-                                    </td>
-                                    <td role="cell" class="fg-record-table__state">
-                                        <StatusBadge :status="role.status" :formatted-status="role.formatted_status || statusLabel(role.status)"/>
-                                    </td>
-                                    <td class="text-center fg-record-table__actions" role="cell">
-                                        <TableActionsDropdown :label="`Acciones de ${role.name}`">
-                                            <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#roleModal" @click="openModal(role)"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Editar perfil</span></button></li>
-                                            <li><button type="button" class="dropdown-item" @click="duplicateRole(role)"><i class="fa-solid fa-copy" aria-hidden="true"></i><span>Duplicar perfil</span></button></li>
-                                        </TableActionsDropdown>
-                                    </td>
+                <header class="fg-list-heading">
+                    <h2 id="roles-list-title" class="fg-section-title">{{ listTitle }}</h2>
+                    <ListOrderSelect :model-value="sortDirection" :disabled="loading" @update:modelValue="changeSort"/>
+                </header>
+                <section class="fg-entity-list" aria-labelledby="roles-list-title">
+                    <ResponsiveTable :aria-busy="loading">
+                        <table class="fg-table fg-entity-table mb-0 fg-record-table" role="table">
+                            <colgroup>
+                                <col style="width: 34%">
+                                <col style="width: 29%">
+                                <col style="width: 16%">
+                                <col style="width: 14%">
+                                <col style="width: 7%">
+                            </colgroup>
+                            <thead class="fg-table-header-surface" role="rowgroup">
+                                <tr role="row">
+                                    <th role="columnheader" scope="col">Perfil de acceso</th>
+                                    <th role="columnheader" scope="col">Módulos permitidos</th>
+                                    <th role="columnheader" scope="col">Colaboradores</th>
+                                    <th class="fg-align-center" role="columnheader" scope="col">Estado</th>
+                                    <th class="text-center" role="columnheader" scope="col"><span class="visually-hidden">Acciones</span></th>
                                 </tr>
-                            </template>
-                            <tr class="fg-table__state" v-else role="row">
-                                <td colspan="5" role="cell"><FgEmptyState :illustration="appliedFilters?.word ? 'search' : 'people'" :title="appliedFilters?.word ? 'No encontramos perfiles con esta búsqueda' : 'Aún no hay perfiles de acceso'" :description="appliedFilters?.word ? 'Prueba con otro nombre de perfil.' : 'Los perfiles agrupan los permisos que se asignan a los colaboradores.'"/></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </ResponsiveTable>
-            </section>
+                            </thead>
+                            <tbody role="rowgroup">
+                                <tr class="fg-table__state" v-if="loading" role="row">
+                                    <td colspan="5" role="cell"><FgListLoading label="Buscando perfiles de acceso…"/></td>
+                                </tr>
+                                <tr v-else-if="listFailed" class="fg-table__state" role="row">
+                                    <td colspan="5" role="cell"><FgEmptyState state="error" title="No se pudieron cargar los perfiles" :description="listError">
+                                        <FgButton v-if="!invalidCursor" tone="secondary" @click="listRoles({url: listRequestLink})">Volver a intentar</FgButton>
+                                    </FgEmptyState></td>
+                                </tr>
+                                <template v-else-if="records.data?.length > 0">
+                                    <tr v-for="role in records.data" :key="role.id" role="row">
+                                        <td role="cell" class="fg-record-table__identity">
+                                            <strong class="fg-roles__name">{{ role.name }}</strong>
+                                            <span class="fg-roles__access-type">
+                                                {{ roleAccessType(role) }}
+                                            </span>
+                                        </td>
+                                        <td role="cell">
+                                            <span class="fg-record-table__label" aria-hidden="true">Módulos permitidos</span>
+                                            <div class="fg-record-table__value">
+                                                <span class="fg-roles__metric">
+                                                    {{ roleModuleSummary(role) }}
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td role="cell">
+                                            <span class="fg-record-table__label" aria-hidden="true">Colaboradores</span>
+                                            <div class="fg-record-table__value">{{ role.users_count || 0 }}</div>
+                                        </td>
+                                        <td role="cell" class="fg-record-table__state">
+                                            <StatusBadge :status="role.status" :formatted-status="role.formatted_status || statusLabel(role.status)"/>
+                                        </td>
+                                        <td class="text-center fg-record-table__actions" role="cell">
+                                            <TableActionsDropdown v-if="roleActions.update || roleActions.duplicate" :label="`Acciones de ${role.name}`">
+                                                <li v-if="roleActions.update"><button type="button" class="fg-menu__item" @click="openModal(role)">Editar perfil</button></li>
+                                                <li v-if="roleActions.duplicate"><button type="button" class="fg-menu__item" @click="duplicateRole(role)">Duplicar perfil</button></li>
+                                            </TableActionsDropdown>
+                                        </td>
+                                    </tr>
+                                </template>
+                                <tr class="fg-table__state" v-else role="row">
+                                    <td colspan="5" role="cell"><FgEmptyState :illustration="hasAppliedFilters ? 'search' : 'people'"
+                                        :title="hasAppliedFilters ? 'No encontramos perfiles con estos filtros' : 'Aún no hay perfiles de acceso'"
+                                        :description="hasAppliedFilters ? 'Cambia el nombre o el estado para volver a buscar.' : 'Los perfiles agrupan los permisos que se asignan a los colaboradores.'"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </ResponsiveTable>
+                </section>
 
-            <Paginator cursor :has-cursor="listHasCursor" :failed="listFailed" :links="records.links" :pagination="records" :loading="loading" @clickPage="listRoles"/>
+                <CursorPaginator :has-cursor="listHasCursor" :failed="listFailed" :pagination="records" :loading="loading"
+                    singular="perfil" plural="perfiles" @navigate="url => listRoles({url})" @reset="resetListCursor"/>
+            </template>
         </main>
     </InitialLoadTransition>
 
-    <div v-on="{ 'hide.bs.modal': guardEntityFormClose }" id="roleModal" class="modal fade fg-modal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered modal-xl">
-            <div class="modal-content">
-                <div class="modal-header fg-modal__header">
-                    <h2 class="modal-title fg-modal__title fg-entity-modal__title--form">
-                        {{ editingId ? "EDITAR PERFIL DE ACCESO" : "AGREGAR PERFIL DE ACCESO" }}
-                    </h2>
-                    <button type="button" class="fg-modal-close" data-bs-dismiss="modal" :disabled="saving" aria-label="Cerrar">
-                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                    </button>
+    <FormModal modal-id="roleModal" :title="editingId ? 'Editar perfil de acceso' : 'Agregar perfil de acceso'" modal-size="modal-xl"
+        :close-disabled="saving" :submit-button-text="saving ? 'Guardando…' : editingId ? 'Guardar cambios' : 'Guardar perfil de acceso'"
+        @submit="saveRole">
+        <template #body>
+            <div class="fg-stack">
+                <div class="fg-grid">
+                    <InputText data-validation-field="name" v-model="form.name" title="Nombre del perfil"
+                        v-bind="systemFieldAttrs('roles', 'name')" has-text-bottom :text-bottom-info="firstError(errors.name)" :disabled="saving"/>
+                    <FgField data-validation-field="status" label="Estado" required :error="errors.status" v-slot="{id}">
+                        <FgSelect :input-id="id" v-model="form.status" :options="statusOptions" :clearable="false" :searchable="false" :disabled="saving"/>
+                    </FgField>
                 </div>
-
-                <div class="modal-body fg-modal__body">
-                    <div class="row g-3">
-                        <InputText data-validation-field="name"
-                            v-model="form.name"
-                            hasDiv
-                            title="Nombre del perfil"
-                            :titleClass="[config.forms.classes.title]"
-                            isRequired
-                            v-bind="systemFieldAttrs('roles', 'name')"
-                            showCharCounter
-                            hasTextBottom
-                            :textBottomInfo="firstError(errors.name)"
-                            xl="5"
-                            lg="5"/>
-                        <div data-validation-field="status" class="form-group col-xl-3 col-lg-3">
-                            <label class="form-label">Estado</label>
-                            <FgSelect aria-label="Estado"
-                                v-model="form.status"
-                                :options="statusOptions"
-                                :class="config.forms.classes.select2"
-                                :clearable="false"
-                                :searchable="false"/>
-                            <small v-if="errors.status" class="text-danger">{{ firstError(errors.status) }}</small>
+                <label class="fg-entity-switch fg-roles__full-access" for="roleFullAccess">
+                    <input id="roleFullAccess" v-model="form.isFullAccess" class="form-check-input" type="checkbox" role="switch" :disabled="saving">
+                    <span>
+                        <strong>Acceso total</strong>
+                        <small>El colaborador podrá entrar a todos los módulos habilitados para la empresa.</small>
+                    </span>
+                </label>
+                <section data-validation-field="permissions" tabindex="-1" class="fg-roles__permissions" aria-label="Módulos disponibles">
+                    <div class="fg-roles__permissions-head">
+                        <div>
+                            <strong>Módulos disponibles</strong>
+                            <small>Selecciona los módulos y las acciones permitidas.</small>
                         </div>
-                        <div class="form-group col-xl-4 col-lg-4">
-                            <label class="fg-entity-switch fg-roles__full-access" for="roleFullAccess">
-                                <input
-                                    id="roleFullAccess"
-                                    v-model="form.isFullAccess"
-                                    class="form-check-input"
-                                    type="checkbox"
-                                    role="switch">
-                                <span>
-                                    <strong>Acceso total</strong>
-                                    <small>El colaborador podrá entrar a todos los módulos habilitados para la empresa.</small>
-                                </span>
-                            </label>
-                        </div>
+                        <FgButton tone="secondary" class="fg-button--small" :disabled="form.isFullAccess || saving || !availableSections.length" @click="toggleAllModules">
+                            {{ allModulesSelected ? "Quitar selección" : "Seleccionar todo" }}
+                        </FgButton>
                     </div>
 
-                    <div class="fg-roles__permissions">
-                        <div class="fg-roles__permissions-head">
-                            <div>
-                                <strong>Módulos disponibles</strong>
-                                <small>Selecciona los módulos y las acciones permitidas.</small>
-                            </div>
-                            <button
-                                type="button"
-                                class="fg-button fg-button--small fg-button--secondary"
-                                :disabled="form.isFullAccess"
-                                @click="toggleAllModules">
-                                {{ allModulesSelected ? "Quitar selección" : "Seleccionar todo" }}
-                            </button>
+                    <div class="fg-roles__permission-tools">
+                        <div class="fg-roles__permission-search">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            <SearchInput
+                                v-model.trim="moduleSearch"
+                                placeholder="Buscar módulo o sección"
+                                aria-label="Buscar módulo o sección"/>
                         </div>
+                        <label class="fg-roles__selected-filter">
+                            <input v-model="showSelectedOnly" type="checkbox" :disabled="form.isFullAccess">
+                            <span>Ver solo seleccionados</span>
+                        </label>
+                    </div>
 
-                        <div class="fg-roles__permission-tools">
-                            <div class="fg-roles__permission-search">
-                                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                                <SearchInput
-                                    v-model.trim="moduleSearch"
-                                    placeholder="Buscar módulo o sección"
-                                    aria-label="Buscar módulo o sección"/>
-                            </div>
-                            <label class="fg-roles__selected-filter">
-                                <input v-model="showSelectedOnly" type="checkbox" :disabled="form.isFullAccess">
-                                <span>Ver solo seleccionados</span>
-                            </label>
-                        </div>
-
-                        <div class="fg-roles__sections">
-                            <article v-for="section in sections" :key="section.id" class="fg-roles__section">
-                                <header>
-                                    <div>
-                                        <strong>{{ section.dom_label }}</strong>
-                                        <small>{{ selectedInSection(section) }} de {{ section.totalModules }} módulos</small>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        class="fg-roles__section-action"
-                                        :disabled="form.isFullAccess"
-                                        @click="toggleSection(section)">
-                                        {{ isSectionSelected(section) ? "Quitar" : "Seleccionar" }}
-                                    </button>
-                                </header>
-                                <div class="fg-roles__modules">
-                                    <div
-                                        v-for="module in section.subSections"
-                                        :key="module.id"
-                                        :class="['fg-roles__module', {'is-selected': isSelected(module.id), 'is-disabled': form.isFullAccess}]">
-                                        <label class="fg-roles__module-main">
+                    <div class="fg-roles__sections">
+                        <FgEmptyState v-if="!sections.length" illustration="search" title="No hay módulos para mostrar"
+                            description="Prueba otro término o revisa el filtro de módulos seleccionados."/>
+                        <article v-for="section in sections" :key="section.id" class="fg-roles__section">
+                            <header>
+                                <div>
+                                    <strong>{{ section.dom_label }}</strong>
+                                    <small>{{ selectedInSection(section) }} de {{ section.totalModules }} módulos</small>
+                                </div>
+                                <button
+                                    type="button"
+                                    class="fg-roles__section-action"
+                                    :disabled="form.isFullAccess"
+                                    @click="toggleSection(section)">
+                                    {{ isSectionSelected(section) ? "Quitar" : "Seleccionar" }}
+                                </button>
+                            </header>
+                            <div class="fg-roles__modules">
+                                <div
+                                    v-for="module in section.subSections"
+                                    :key="module.id"
+                                    :class="['fg-roles__module', {'is-selected': isSelected(module.id), 'is-disabled': form.isFullAccess}]">
+                                    <label class="fg-roles__module-main">
+                                        <input
+                                            type="checkbox"
+                                            :checked="isSelected(module.id)"
+                                            :disabled="form.isFullAccess"
+                                            @change="toggleModule(module.id)">
+                                        <span>
+                                            <strong>{{ module.dom_label }}</strong>
+                                            <small>{{ module.description }}</small>
+                                        </span>
+                                    </label>
+                                    <div v-if="isSelected(module.id)" class="fg-roles__actions" aria-label="Acciones permitidas">
+                                        <label
+                                            v-for="action in actionsForModule(module)"
+                                            :key="`${module.id}-${action.code}`"
+                                            :title="action.description">
                                             <input
                                                 type="checkbox"
-                                                :checked="isSelected(module.id)"
-                                                :disabled="form.isFullAccess"
-                                                @change="toggleModule(module.id)">
-                                            <span>
-                                                <strong>{{ module.dom_label }}</strong>
-                                                <small>{{ module.description }}</small>
-                                            </span>
+                                                :checked="hasAction(module.id, action.code)"
+                                                :disabled="form.isFullAccess || (action.code === 'view' && viewRequired(module.id))"
+                                                @change="toggleAction(module.id, action.code)">
+                                            <span>{{ action.label }}</span>
                                         </label>
-                                        <div v-if="isSelected(module.id)" class="fg-roles__actions" aria-label="Acciones permitidas">
-                                            <label
-                                                v-for="action in actionsForModule(module)"
-                                                :key="`${module.id}-${action.code}`"
-                                                :title="action.description">
-                                                <input
-                                                    type="checkbox"
-                                                    :checked="hasAction(module.id, action.code)"
-                                                    :disabled="form.isFullAccess || (action.code === 'view' && viewRequired(module.id))"
-                                                    @change="toggleAction(module.id, action.code)">
-                                                <span>{{ action.label }}</span>
-                                            </label>
-                                        </div>
                                     </div>
                                 </div>
-                            </article>
-                        </div>
-                        <small v-if="errors.permissions || errors.sub_section_ids" class="text-danger">
-                            {{ firstError(errors.permissions || errors.sub_section_ids) }}
-                        </small>
+                            </div>
+                        </article>
                     </div>
+                    <small v-if="permissionError" class="fg-error" role="alert">{{ permissionError }}</small>
+                </section>
 
-                    <section data-validation-field="permissions" tabindex="-1" class="fg-roles__scopes">
-                        <header class="fg-roles__scopes-head">
-                            <strong>Alcance operativo</strong>
-                            <small>Limita dónde puede trabajar el perfil. Estas restricciones también se validan en el servidor.</small>
-                        </header>
-                        <div class="fg-roles__scope-grid">
-                            <article :data-validation-field="scope.errorField" v-for="scope in scopeDefinitions" :key="scope.type" class="fg-roles__scope">
-                                <label class="fg-entity-switch" :for="`role-scope-${scope.type}`">
-                                    <input
-                                        :id="`role-scope-${scope.type}`"
-                                        class="form-check-input"
-                                        type="checkbox"
-                                        role="switch"
-                                        :checked="form[scope.modeField] === 'restricted'"
-                                        :disabled="form.isFullAccess"
-                                        @change="setScopeMode(scope, $event.target.checked)">
-                                    <span>
-                                        <strong>{{ scope.title }}</strong>
-                                        <small>{{ scope.help }}</small>
-                                    </span>
-                                </label>
-                                <FgSelect :aria-label="scope.title"
-                                    v-if="form[scope.modeField] === 'restricted' && !form.isFullAccess"
-                                    v-model="form[scope.selectionField]"
-                                    :options="scope.options"
-                                    :class="config.forms.classes.select2"
-                                    :clearable="true"
-                                    :searchable="scope.options.length > 6"
-                                    multiple
-                                    :placeholder="scope.placeholder">
+                <section class="fg-roles__scopes" aria-label="Alcance operativo">
+                    <header class="fg-roles__scopes-head">
+                        <strong>Alcance operativo</strong>
+                        <small>Limita dónde puede trabajar el perfil. Estas restricciones también se validan en el servidor.</small>
+                    </header>
+                    <div class="fg-roles__scope-grid">
+                        <article v-for="scope in scopeDefinitions" :key="scope.type" class="fg-roles__scope">
+                            <label class="fg-entity-switch" :for="`role-scope-${scope.type}`">
+                                <input
+                                    :id="`role-scope-${scope.type}`"
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    role="switch"
+                                    :checked="form[scope.modeField] === 'restricted'"
+                                    :disabled="form.isFullAccess"
+                                    @change="setScopeMode(scope, $event.target.checked)">
+                                <span>
+                                    <strong>{{ scope.title }}</strong>
+                                    <small>{{ scope.help }}</small>
+                                </span>
+                            </label>
+                            <FgField v-if="form[scope.modeField] === 'restricted' && !form.isFullAccess" :data-validation-field="scope.errorField"
+                                :label="scope.label" required :error="firstFieldError(scope.errorField)" v-slot="{id}">
+                                <FgSelect :input-id="id" v-model="form[scope.selectionField]" :options="scope.options"
+                                    :clearable="true" :searchable="scope.options.length > 6" :disabled="saving" multiple :placeholder="scope.placeholder">
                                     <template #selected-option="{label}">
                                         <span class="fg-select-selected-text" :title="label">{{ label }}</span>
                                     </template>
                                 </FgSelect>
-                                <small v-if="errors[scope.errorField]" class="text-danger">
-                                    {{ firstError(errors[scope.errorField]) }}
-                                </small>
-                            </article>
-                        </div>
-                    </section>
-                </div>
-
-                <div class="modal-footer fg-modal__footer">
-                    <button ref="closeModal" type="button" class="fg-button fg-button--secondary" data-bs-dismiss="modal" :disabled="saving">Cerrar</button>
-                    <button
-                        type="button"
-                        class="fg-button"
-                        :disabled="saving"
-                        @click="saveRole">
-                        {{ saving ? 'Guardando…' : editingId ? 'Guardar cambios' : 'Guardar perfil de acceso' }}
-                    </button>
-                </div>
+                            </FgField>
+                        </article>
+                    </div>
+                </section>
             </div>
-        </div>
-    </div>
+        </template>
+    </FormModal>
 </template>
 
 <script>
@@ -303,27 +244,31 @@ import {truncateText} from "@/Shared/TextLength.js";
 import {LatestListRequestMixin} from "@System/Helpers/LatestRequest.js";
 import {cursorRequest, emptyCursorPagination} from "@System/Helpers/CursorPagination.js";
 import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
+import CursorPaginator from "@System/Components/CursorPaginator.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
+import FgButton from "@System/Components/Figma/FgButton.vue";
+import FgField from "@System/Components/Figma/FgField.vue";
+import FgFilterActions from "@System/Components/Figma/FgFilterActions.vue";
+import FormModal from "@System/Components/Generics/FormModal.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
-import SearchButton from "@/Shared/SearchButton.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
 import * as Alerts from "@System/Helpers/Alerts.js";
-import * as Constants from "@System/Helpers/Constants.js";
 import * as Requests from "@System/Helpers/Requests.js";
-import * as Utils from "@System/Helpers/Utils.js";
 import SearchInput from "@System/Components/Generics/SearchInput.vue";
 import StatusBadge from "@System/Components/Generics/StatusBadge.vue";
 import TableActionsDropdown from "@System/Components/Generics/TableActionsDropdown.vue";
 import RolesSkeleton from "./RolesSkeleton.vue";
 
+const ALL_STATUSES = {code: "", label: "Todos los estados"};
+
 const ROLE_LABELS = {
     name: "Nombre del perfil", status: "Estado", is_full_access: "Acceso completo",
-    permissions: "Permisos", sub_section_ids: "Permisos", branch_ids: "Sucursales permitidas",
+    permissions: "Permisos", branch_ids: "Sucursales permitidas",
     cash_register_ids: "Cajas permitidas", warehouse_ids: "Almacenes permitidos",
     branch_scope_mode: "Alcance de sucursales", cash_register_scope_mode: "Alcance de cajas",
     warehouse_scope_mode: "Alcance de almacenes"
@@ -331,31 +276,31 @@ const ROLE_LABELS = {
 
 export default {
     mixins: [LatestListRequestMixin, EntityFormFeedback],
-    components: {ListOrderSelect, ResponsiveTable, FgListLoading, FgEmptyState, FgPageHeader, FgSelect, SearchButton, InitialLoadTransition, SearchInput, StatusBadge, TableActionsDropdown, RolesSkeleton},
+    components: {ListOrderSelect, ResponsiveTable, CursorPaginator, FgListLoading, FgEmptyState, FgPageHeader, FgSelect,
+        FgButton, FgField, FgFilterActions, FormModal, InitialLoadTransition, SearchInput, StatusBadge, TableActionsDropdown, RolesSkeleton},
     async mounted() {
         navbarItem("menu-parent-configuration", {addClass: "open"});
         navbarItem("menu-configuration-roles", {});
 
-        try {
-            await this.initParams();
-        } finally {
-            this.initialLoading = false;
-        }
-
-        await this.listRoles({});
+        await this.initializeRoles();
     },
     data() {
         return {
             loading: false,
             listHasCursor: false,
             listFailed: false,
+            listRequestLink: null,
+            invalidCursor: false,
             initialLoading: true,
+            initFailed: false,
+            roleActions: {create: false, update: false, duplicate: false},
+            duplicateRoute: null,
             saving: false,
             editingId: null,
             records: emptyCursorPagination(),
             appliedFilters: null,
             sortDirection: "asc",
-            filters: {word: ""},
+            filters: {word: "", status: ALL_STATUSES},
             options: {
                 sections: [],
                 statuses: [],
@@ -368,21 +313,22 @@ export default {
             showSelectedOnly: false,
             form: this.defaultForm(),
             errors: {},
-            config: {
-                ...Constants.generalConfig,
-                entity: {
-                    ...Requests.config({entity: "roles"}),
-                    page: {
-                        title: "Perfiles de acceso",
-                        active: true,
-                        menu: {id: "menu-configuration-roles"}
-                    }
-                }
-            }
+            config: {entity: Requests.config({entity: "roles"})}
         };
     },
     methods: {
         systemFieldAttrs,
+        async initializeRoles() {
+            this.initialLoading = true;
+            try {
+                this.initFailed = !await this.initParams();
+            } catch {
+                this.initFailed = true;
+            } finally {
+                this.initialLoading = false;
+            }
+            if(!this.initFailed) await this.listRoles({});
+        },
         defaultForm() {
             return {
                 name: "",
@@ -404,12 +350,17 @@ export default {
                 data: {page: "main"},
                 showAlert: true
             });
-            this.options.sections = result.data?.config?.sections?.records || [];
-            this.options.statuses = result.data?.config?.statuses || [];
-            this.options.permissionActions = result.data?.config?.permissionActions || [];
-            this.options.branches = result.data?.config?.branches || [];
-            this.options.cashRegisters = result.data?.config?.cashRegisters || [];
-            this.options.warehouses = result.data?.config?.warehouses || [];
+            if(!Requests.valid({result}) || !result.data.config) return false;
+            const config = result.data.config;
+            this.options.sections = config.sections?.records || [];
+            this.options.statuses = config.statuses || [];
+            this.options.permissionActions = config.permissionActions || [];
+            this.options.branches = config.branches || [];
+            this.options.cashRegisters = config.cashRegisters || [];
+            this.options.warehouses = config.warehouses || [];
+            this.roleActions = config.actions || {};
+            this.duplicateRoute = config.duplicateRoute || null;
+            return true;
         },
         changeSort(direction) {
             if(!["asc", "desc"].includes(direction) || direction === this.sortDirection) return;
@@ -417,19 +368,24 @@ export default {
             return this.listRoles();
         },
         async listRoles({url = null, applyFilters = false} = {}) {
-            if(applyFilters || !this.appliedFilters) this.appliedFilters = {...this.filters};
+            if(applyFilters || !this.appliedFilters) this.appliedFilters = {...this.filters, word: (this.filters.word || "").trim()};
+            this.listRequestLink = applyFilters ? null : url;
             const ticket = this.beginEntityListRequest();
-            const request = cursorRequest(this.config.entity.routes.list, applyFilters ? null : url, {
-                pagination: "cursor", per_page: 10, word: this.appliedFilters.word, sort_direction: this.sortDirection
+            const status = this.appliedFilters.status?.code;
+            const request = cursorRequest(this.config.entity.routes.list, this.listRequestLink, {
+                pagination: "cursor", per_page: 10, word: this.appliedFilters.word, sort_direction: this.sortDirection,
+                ...(status ? {status} : {})
             });
             this.listHasCursor = Boolean(request.data.cursor);
             this.loading = true;
             this.listFailed = false;
+            this.invalidCursor = false;
             try {
                 this.records = emptyCursorPagination();
                 const result = await Requests.get({...request, signal: ticket.signal});
                 if(!ticket.current()) return;
                 this.listFailed = !result?.bool;
+                this.invalidCursor = this.listHasCursor && result?.code === 422;
                 this.records = result?.bool ? (result.data || emptyCursorPagination()) : emptyCursorPagination();
             } catch {
                 if(ticket.current()) this.listFailed = true;
@@ -439,7 +395,17 @@ export default {
                 this.entityListRequest.finish(ticket);
             }
         },
+        async clearRoleFilters() {
+            this.filters = {word: "", status: ALL_STATUSES};
+            await this.listRoles({applyFilters: true});
+            this.$refs.roleSearch?.focus();
+        },
+        async resetListCursor() {
+            await this.listRoles();
+            this.$refs.roleSearch?.focus();
+        },
         openModal(role = null) {
+            if(this.saving || !(role ? this.roleActions.update : this.roleActions.create)) return;
             this.errors = {};
             this.editingId = role?.id || null;
             this.form = this.defaultForm();
@@ -447,17 +413,13 @@ export default {
             this.showSelectedOnly = false;
 
             if(role) {
-                const selectedActions = {};
-                (role.role_sub_sections || []).forEach(permission => {
-                    selectedActions[Number(permission.sub_section_id)] = permission.actions?.length
-                        ? permission.actions
-                        : this.actionCodesForModule(permission.sub_section_id).filter(code => role.is_full_access || code !== "history");
-                });
+                const permissions = (role.role_sub_sections || []).filter(permission => permission.actions?.length);
+                const selectedActions = Object.fromEntries(permissions.map(permission => [permission.sub_section_id, permission.actions]));
 
                 this.form = {
                     name: role.name || "",
                     isFullAccess: Boolean(role.is_full_access),
-                    selectedIds: (role.role_sub_sections || []).map(permission => Number(permission.sub_section_id)),
+                    selectedIds: permissions.map(permission => Number(permission.sub_section_id)),
                     selectedActions,
                     branchScopeMode: role.branch_scope_mode || "all",
                     cashRegisterScopeMode: role.cash_register_scope_mode || "all",
@@ -468,6 +430,7 @@ export default {
                     status: this.statusOptions.find(option => option.code === role.status) || this.statusOptions[0]
                 };
             }
+            this.$nextTick(() => Alerts.modals({type: "show", id: "roleModal"}));
         },
         isSelected(id) {
             return this.form.selectedIds.includes(Number(id));
@@ -494,25 +457,27 @@ export default {
             return (this.form.selectedActions[Number(moduleId)] || []).includes(actionCode);
         },
         viewRequired(moduleId) {
-            return (this.form.selectedActions[Number(moduleId)] || []).some(code => code !== "view" && code !== "history");
+            return (this.form.selectedActions[Number(moduleId)] || []).some(code => this.actionRequiresView(moduleId, code));
         },
         actionsForModule(module) {
             const allowed = module?.delegable_actions;
-            const available = Array.isArray(module?.available_actions)
-                ? module.available_actions
-                : this.permissionActions.filter(action => action.code !== "history" || module?.dom_route === "customers.index").map(action => action.code);
-            const actions = this.permissionActions.filter(action => available.includes(action.code) && (action.code !== "history" || module?.dom_route === "customers.index"));
+            const available = module?.available_actions || [];
+            const actions = this.permissionActions.filter(action => available.includes(action.code));
 
             return Array.isArray(allowed)
                 ? actions.filter(action => allowed.includes(action.code))
                 : actions;
         },
-        actionCodesForModule(moduleId) {
-            const module = this.availableSections
+        moduleById(moduleId) {
+            return this.availableSections
                 .flatMap(section => section.subSections)
                 .find(item => Number(item.id) === Number(moduleId));
-
-            return this.actionsForModule(module).map(action => action.code);
+        },
+        actionRequiresView(moduleId, actionCode) {
+            return actionCode !== "view" && !this.moduleById(moduleId)?.independent_actions?.includes(actionCode);
+        },
+        actionCodesForModule(moduleId) {
+            return this.actionsForModule(this.moduleById(moduleId)).map(action => action.code);
         },
         toggleAction(moduleId, actionCode) {
             const id = Number(moduleId);
@@ -528,7 +493,7 @@ export default {
                 return;
             }
 
-            if(actionCode !== "history" && actionCode !== "view" && !current.includes("view")) current.unshift("view");
+            if(this.actionRequiresView(id, actionCode) && !current.includes("view")) current.unshift("view");
             this.form.selectedActions = {
                 ...this.form.selectedActions,
                 [id]: [...current, actionCode]
@@ -567,7 +532,7 @@ export default {
             if(!restricted) this.form[scope.selectionField] = [];
         },
         async saveRole() {
-            if(this.saving) return;
+            if(this.saving || !(this.editingId ? this.roleActions.update : this.roleActions.create)) return;
             this.saving = true;
             let feedback;
             try {
@@ -578,12 +543,13 @@ export default {
 
                 feedback = await this.beginEntityFeedback("Validando perfil de acceso…");
                 if(!feedback.active) return;
+                const feedbackOptions = {feedback, modalId: "roleModal", labels: ROLE_LABELS};
                 const data = {
                     name: this.form.name,
                     is_full_access: this.form.isFullAccess,
                     permissions: this.form.isFullAccess ? [] : this.form.selectedIds.map(id => ({
                         sub_section_id: id,
-                        actions: this.form.selectedActions[id] || this.actionCodesForModule(id)
+                        actions: this.form.selectedActions[id]
                     })),
                     branch_scope_mode: this.form.isFullAccess ? "all" : this.form.branchScopeMode,
                     cash_register_scope_mode: this.form.isFullAccess ? "all" : this.form.cashRegisterScopeMode,
@@ -598,7 +564,7 @@ export default {
                 this.errors = systemFormLimitErrors("roles", data);
                 if(Object.keys(this.errors).length) {
                     this.saving = false;
-                    await this.presentEntityErrors(this.errors, {feedback, modalId: "roleModal", labels: ROLE_LABELS});
+                    await this.presentEntityErrors(this.errors, feedbackOptions);
                     return;
                 }
                 const result = this.editingId
@@ -610,7 +576,7 @@ export default {
                     await feedback.close();
                     this.saving = false;
                     await this.$nextTick();
-                    this.$refs.closeModal?.click();
+                    Alerts.modals({type: "hide", id: "roleModal"});
                     Alerts.generateAlert({type: "success", msgContent: result.data.msg});
                     await this.listRoles({});
                     return;
@@ -619,7 +585,7 @@ export default {
                 this.errors = result?.errors || result?.data?.errors || {};
                 if(result?.code === 422 && Object.keys(this.errors).length) {
                     this.saving = false;
-                    await this.presentEntityErrors(this.errors, {feedback, modalId: "roleModal", labels: ROLE_LABELS});
+                    await this.presentEntityErrors(this.errors, feedbackOptions);
                 } else {
                     await feedback.close();
                     Alerts.generateAlert({type: "error", msgContent: result?.data?.msg || "No pudimos confirmar el guardado. Consulta el listado antes de volver a guardar."});
@@ -673,7 +639,7 @@ export default {
 
         },
         async duplicateRole(role) {
-            if(this.saving || !role?.id) return;
+            if(this.saving || !this.roleActions.duplicate || !this.duplicateRoute || !role?.id) return;
 
             Alerts.tooltips({show: false});
 
@@ -717,13 +683,18 @@ export default {
             this.saving = true;
             Alerts.swals({type: "loading", message: "Duplicando perfil"});
 
-            const result = await Requests.post({
-                route: `${this.config.entity.routes.store}/${role.id}/duplicate`,
-                data: {name: confirmation.value.trim()}
-            });
-
-            this.saving = false;
-            Alerts.swals({show: false});
+            let result;
+            try {
+                result = await Requests.post({
+                    route: this.duplicateRoute.replace("__profile__", String(role.id)),
+                    data: {name: confirmation.value.trim()}
+                });
+            } catch {
+                result = null;
+            } finally {
+                this.saving = false;
+                Alerts.swals({show: false});
+            }
 
             if(Requests.valid({result})) {
                 Alerts.generateAlert({type: "success", msgContent: result.data.msg});
@@ -758,6 +729,10 @@ export default {
         firstError(error) {
             return Array.isArray(error) ? error[0] : error;
         },
+        firstFieldError(field) {
+            const key = [field, ...Object.keys(this.errors)].find(key => (key === field || key.startsWith(field + ".")) && this.errors[key]);
+            return this.firstError(this.errors[key]);
+        },
         optionIds(options = []) {
             return options.map(option => Number(option?.code ?? option)).filter(Boolean);
         },
@@ -778,14 +753,20 @@ export default {
             const word = this.appliedFilters?.word?.trim();
             return word ? "Resultados de «" + word + "»" : "Perfiles de acceso registrados";
         },
-        breadcrumbTitles() {
-            return [{title: "Configuración"}, {title: "Seguridad y acceso"}, this.config.entity.page];
+        hasAppliedFilters() {
+            return Boolean(this.appliedFilters?.word || this.appliedFilters?.status?.code);
+        },
+        listError() {
+            return this.invalidCursor ? "La página ya no está disponible. Vuelve al inicio para continuar." : "Vuelve a intentar con los filtros aplicados.";
+        },
+        permissionError() {
+            return this.firstFieldError("permissions");
         },
         availableSections() {
             return (this.options.sections || [])
                 .map(section => ({
                     ...section,
-                    subSections: section.sub_sections || section.subSections || []
+                    subSections: section.sub_sections || []
                 }))
                 .filter(section => section.subSections.length);
         },
@@ -817,26 +798,15 @@ export default {
                 ? this.options.statuses
                 : [{code: "active", label: "Activo"}, {code: "inactive", label: "Inactivo"}];
         },
+        statusFilterOptions() {
+            return [ALL_STATUSES, ...this.statusOptions];
+        },
         allModulesSelected() {
             const ids = this.availableSections.flatMap(section => section.subSections.map(module => Number(module.id)));
             return ids.length > 0 && ids.every(id => this.isSelected(id));
         },
         permissionActions() {
-            return this.options.permissionActions.length
-                ? this.options.permissionActions
-                : [
-                    {code: "view", label: "Ver"},
-                    {code: "create", label: "Crear"},
-                    {code: "update", label: "Editar"},
-                    {code: "delete", label: "Eliminar"},
-                    {code: "export", label: "Exportar"},
-                    {code: "import", label: "Importar"},
-                    {code: "operate", label: "Operar"},
-                    {code: "history", label: "Ver historial"}
-                ];
-        },
-        actionCodes() {
-            return this.permissionActions.map(action => action.code);
+            return this.options.permissionActions;
         },
         branchOptions() {
             return this.options.branches.map(record => ({code: record.id, label: record.name, data: record}));
@@ -858,6 +828,7 @@ export default {
                 {
                     type: "branch",
                     title: "Restringir sucursales",
+                    label: ROLE_LABELS.branch_ids,
                     help: "El perfil solo podrá operar en las sucursales seleccionadas.",
                     modeField: "branchScopeMode",
                     apiModeField: "branch_scope_mode",
@@ -869,6 +840,7 @@ export default {
                 {
                     type: "cash-register",
                     title: "Restringir cajas",
+                    label: ROLE_LABELS.cash_register_ids,
                     help: "Aplica a apertura, cierre, movimientos y ventas POS.",
                     modeField: "cashRegisterScopeMode",
                     apiModeField: "cash_register_scope_mode",
@@ -880,6 +852,7 @@ export default {
                 {
                     type: "warehouse",
                     title: "Restringir almacenes",
+                    label: ROLE_LABELS.warehouse_ids,
                     help: "Aplica a existencias, compras, ventas y traslados.",
                     modeField: "warehouseScopeMode",
                     apiModeField: "warehouse_scope_mode",

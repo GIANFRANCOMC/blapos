@@ -282,9 +282,6 @@ export default {
         };
     },
     computed: {
-        breadcrumbTitles() {
-            return [{title: "Gestión de ventas"}, {title: "Cuentas por cobrar", active: true}];
-        },
         hasFilters() {
             return Object.values(this.filters).some(value => String(value || "").trim() !== "");
         }

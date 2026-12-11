@@ -62,7 +62,7 @@ function customerHarness(downloadCatalogList) {
         sortDirection: "desc",
         statuses: [{code: "active", label: "Activo"}, {code: "inactive", label: "Inactivo"}],
         filterByOptions: [{code: "all", label: "Todos los filtros"}, {code: "name", label: "Nombre"}],
-        routeActions: {export: "/customers/export"}
+        exportBaseUrl: "/customers/exports"
     };
     const dependencies = {customerFilters, customerSort, downloadCatalogList, getStatusLabel};
     Object.defineProperty(vm, "customerExportScope", {get: () => optionFunction(customerSource, "computed", "customerExportScope", dependencies).call(vm)});
@@ -124,7 +124,7 @@ test("la exportación espera el cierre del diálogo de éxito y Colaboradores us
 test("el alcance explícito comunica filtros sin llamar listado completo a un estado filtrado", async () => {
     const harness = downloadHarness();
     const scope = {label: "Filtros aplicados", description: "Clientes activos. Orden: Nombre Z–A."};
-    await harness.download({resource: "clientes", route: "/customers/export", filters: {word: "", status: "active"}, fileName: "clientes.xlsx", scope});
+    await harness.download({resource: "clientes", route: "/customers/exports", filters: {word: "", status: "active"}, fileName: "clientes.xlsx", scope});
     assert.equal(harness.events[0].text, scope.description);
     assert.equal(harness.events[0].scope, undefined);
     assert.deepEqual(harness.requests[0].data, {word: "", status: "active"});
@@ -145,7 +145,7 @@ test("el Excel del catálogo anuncia el estado aplicado con y sin texto de búsq
 test("la confirmación compacta presenta acción y alcance una vez, sin panel ni icono en el botón", async () => {
     const harness = downloadHarness();
     const scope = {label: "Todos los clientes", description: "El Excel incluye todos los clientes. Orden: Nombre A–Z."};
-    await harness.download({resource: "clientes", route: "/customers/export", filters: {sort_by: "name", sort_direction: "asc"}, fileName: "clientes.xlsx", scope, compactConfirmation: true});
+    await harness.download({resource: "clientes", route: "/customers/exports", filters: {sort_by: "name", sort_direction: "asc"}, fileName: "clientes.xlsx", scope, compactConfirmation: true});
     const confirmation = harness.events[0];
     assert.equal(confirmation.title, "Exportar clientes");
     assert.equal(confirmation.text, scope.description);
@@ -180,13 +180,13 @@ test("una exportación en segundo plano conserva el snapshot y gestiona su propi
     const confirmation = deferred(), operation = deferred(), calls = [];
     const harness = downloadHarness({confirm: () => confirmation.promise});
     const filters = {word: "Ágata", status: "active", sort_direction: "desc"};
-    const pending = harness.download({resource: "clientes", route: "/customers/export", filters, fileName: "clientes.xlsx", compactConfirmation: true,
+    const pending = harness.download({resource: "clientes", route: "/customers/exports", filters, fileName: "clientes.xlsx", compactConfirmation: true,
         performDownload: options => {calls.push(options); return operation.promise;}});
     filters.word = "nuevo";
     confirmation.resolve(true);
     await Promise.resolve();
     await Promise.resolve();
-    assert.deepEqual(calls, [{route: "/customers/export", data: {word: "Ágata", status: "active", sort_direction: "desc"}, fileName: "clientes.xlsx", showAlert: true}]);
+    assert.deepEqual(calls, [{route: "/customers/exports", data: {word: "Ágata", status: "active", sort_direction: "desc"}, fileName: "clientes.xlsx", showAlert: true}]);
     assert.equal(harness.requests.length, 0);
     assert.deepEqual(harness.events.map(event => event.kind), ["confirm"], "el helper no bloquea la pantalla ni anuncia que un trabajo en cola fue descargado");
     operation.resolve({bool: true, pending: true, id: "job-1"});
@@ -207,7 +207,7 @@ test("el helper conserva los parámetros ofrecidos aunque cambien mientras se co
     const confirmation = deferred();
     const harness = downloadHarness({confirm: () => confirmation.promise});
     const filters = {filter_by: "name", word: "Ágata", status: "active", sort_by: "name", sort_direction: "desc"};
-    const pending = harness.download({resource: "clientes", route: "/customers/export", filters, fileName: "clientes.xlsx"});
+    const pending = harness.download({resource: "clientes", route: "/customers/exports", filters, fileName: "clientes.xlsx"});
     filters.word = "otro";
     filters.status = "inactive";
     filters.sort_direction = "asc";

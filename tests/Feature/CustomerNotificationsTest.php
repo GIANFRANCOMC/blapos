@@ -146,8 +146,9 @@ final class CustomerNotificationsTest extends TestCase {
 
     public function test_notification_only_permission_exposes_identity_without_customer_crud_or_retry(): void {
         $notification = $this->notification();
-        foreach([null, [], ["view"]] as $actions) {
+        foreach([null, [], "view", [["view"]], ["view"]] as $actions) {
             $this->grant($actions);
+            if($actions !== ["view"]) $this->getJson("/customers/init-params")->assertForbidden();
             $this->getJson($this->url())->assertForbidden();
             $this->patchJson($this->url()."/".$notification->id."/retry")->assertForbidden();
         }
@@ -161,7 +162,7 @@ final class CustomerNotificationsTest extends TestCase {
         $this->getJson("/customers/".$this->customer."/history")->assertForbidden();
         $this->postJson("/customers", [])->assertForbidden();
         $this->postJson("/customers/import", [])->assertForbidden();
-        $this->getJson("/customers/export")->assertForbidden();
+        $this->postJson("/customers/exports")->assertForbidden();
         $this->patchJson($this->url()."/".$notification->id."/retry")->assertForbidden();
         $this->grant(["notifications", "retryNotification"]);
         $this->getJson($this->url())->assertOk()->assertJsonPath("data.page.data.0.can_retry", true);
@@ -225,7 +226,7 @@ final class CustomerNotificationsTest extends TestCase {
         return "/customers/{$this->customer}/notifications".($filters === [] ? "" : "?".http_build_query($filters));
     }
 
-    private function grant(?array $actions): void {
+    private function grant(array|string|null $actions): void {
         DB::table("roles")->where("id", $this->actor->role_id)->update(["is_full_access" => false]);
         DB::table("role_sub_sections")->updateOrInsert(["role_id" => $this->actor->role_id, "sub_section_id" => 40], ["actions" => $actions === null ? null : json_encode($actions), "status" => "active"]);
         $this->clearPermissions();

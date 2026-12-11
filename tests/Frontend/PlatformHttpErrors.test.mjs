@@ -31,13 +31,11 @@ function loadPageWith(api) {
 test("navegar entre lista, detalle y errores usa el pathname sin restaurar un tenant inicial obsoleto", () => {
     const routes = {
         tenants: "https://platform.blapos.test/tenants",
-        httpErrors: "https://platform.blapos.test/http-errors",
-        legacyHttpErrors: "https://platform.blapos.test/httpErrors"
+        httpErrors: "https://platform.blapos.test/http-errors"
     };
     assert.deepEqual(resolvePlatformPage(`/tenants/${tenantA.id}`, routes), {section: "tenants", tenantId: tenantA.id});
     assert.deepEqual(resolvePlatformPage("/tenants", routes), {section: "tenants", tenantId: null});
     assert.deepEqual(resolvePlatformPage("/http-errors", routes), {section: "httpErrors", tenantId: null});
-    assert.deepEqual(resolvePlatformPage("/httpErrors", routes), {section: "httpErrors", tenantId: null});
     assert.deepEqual(resolvePlatformPage("/tenants/%invalid", routes), {section: "tenants", tenantId: null});
 });
 

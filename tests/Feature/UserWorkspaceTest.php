@@ -242,8 +242,8 @@ final class UserWorkspaceTest extends TestCase {
             ]))->forceFill(["created_at" => now()->subHour()]),
         ]));
 
-        $this->get(route("workspace.index"))->assertRedirect(route("home.index"));
-        $this->getJson(route("workspace.data"))->assertOk()->assertJsonPath("breadcrumb.page", "Inicio");
+        $this->get("/workspace")->assertNotFound();
+        $this->getJson("/workspace/data")->assertNotFound();
 
         $page = $this->get(route("home.index"));
         $page->assertOk()->assertSee('id="app" data-endpoint="'.route("home.data").'"', false);

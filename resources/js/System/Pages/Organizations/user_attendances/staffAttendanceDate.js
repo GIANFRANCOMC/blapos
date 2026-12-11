@@ -7,10 +7,8 @@ const inputFormatter = new Intl.DateTimeFormat("es-PE", {
 });
 
 function attendanceInstant(value) {
-    if(!value) return null;
-    // Legacy values without an offset already carry the application's Lima civil time.
-    const local = typeof value === "string" && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(value);
-    const date = new Date(local ? `${value.replace(" ", "T")}-05:00` : value);
+    if(typeof value !== "string" || !/(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return null;
+    const date = new Date(value);
     return Number.isFinite(date.getTime()) ? date : null;
 }
 

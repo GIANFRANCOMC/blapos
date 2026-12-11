@@ -48,7 +48,7 @@ final class CashRegisterSessionNavigationTest extends TestCase {
         $actor = $this->actor($limited->id);
         $actor->save();
         $limits = $limited->refresh()->module_action_limits;
-        $saved = RoleService::update((int) $limited->id, (int) $actor->id, ["name" => "Renamed full legacy", "is_full_access" => true, "status" => "active"]);
+        $saved = RoleService::update((int) $limited->id, (int) $actor->id, ["name" => "Renamed limited full access", "is_full_access" => true, "status" => "active"]);
         $this->assertSame($limits, $saved->module_action_limits);
         $this->assertArrayNotHasKey("module_action_limits", $saved->toArray());
         $copy = RoleService::duplicate((int) $limited->id, (int) $actor->id, "Copy effective permissions");

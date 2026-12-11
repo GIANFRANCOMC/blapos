@@ -67,7 +67,7 @@ export function bindTextLength(input, maximum, unit = "codePoint") {
     input.addEventListener("input", event => { if(!composing && !event.isComposing) accept(); });
 }
 
-/** Shared IME lifecycle; legacy UTF-16 controls keep their existing event behavior. */
+/** Shared IME handling for code-point limits. UTF-16 inputs use native maxlength. */
 export const textInputLengthMixin = {
     data() {
         return {isTextComposing: false, compositionDraft: "", compositionSnapshot: null, beforeTextInput: null, committedComposition: null};

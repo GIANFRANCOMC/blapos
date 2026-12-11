@@ -1,7 +1,6 @@
 import { requestRoute } from "./Constants.js";
 import {tooltipOptionsFor} from "./TooltipOptions.js";
-import {feedbackIconHtml, escapeFeedbackText} from "./Feedback.js";
-import {showExportReady as showSharedExportReady, SWAL_INSTANT_TRANSITION} from "../../Shared/feedback.js";
+import {escapeFeedbackText, feedbackIconHtml, showExportReady as showSharedExportReady, SWAL_INSTANT_TRANSITION} from "../../Shared/feedback.js";
 import {bindTextLength} from "../../Shared/TextInputLength.js";
 import {requestErrorMessage} from "../../Shared/RequestError.js";
 

@@ -59,9 +59,9 @@ final class UserListExport extends DefaultValueBinder implements FromQuery, With
             $user->formatted_gender,
             $user->birthdate,
             $user->formatted_status,
-            $user->branches->pluck("name")->implode(", ") ?: "Heredado",
-            $user->cashRegisters->pluck("name")->implode(", ") ?: "Heredado",
-            $user->warehouses->pluck("name")->implode(", ") ?: "Heredado",
+            $user->branches->pluck("name")->implode(", ") ?: "Según el perfil de acceso",
+            $user->cashRegisters->pluck("name")->implode(", ") ?: "Según el perfil de acceso",
+            $user->warehouses->pluck("name")->implode(", ") ?: "Según el perfil de acceso",
         ];
 
     }

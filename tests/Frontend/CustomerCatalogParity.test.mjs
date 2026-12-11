@@ -34,9 +34,9 @@ test("clientes comparte tabla, acciones y modales del catálogo sin perder carne
     assert.doesNotMatch(table, /Ver historial|Ver notificaciones|Visualizar carnet/);
     assert.match(source, /@fingerprint="openRegisterBiometricModal"/);
     assert.match(source, /<FormModal/);
-    assert.match(source, /<CustomerSectionNavigation/);
+    assert.match(source, /<SectionNavigation/);
     assert.match(source, /modal-class="fg-modal--editor fg-customer-editor"/);
-    assert.match(source, /<div v-else class="fg-editor">\s*<CustomerSectionNavigation/);
+    assert.match(source, /<div v-else class="fg-editor">\s*<SectionNavigation/);
     assert.match(source, /<form\b[^>]*class="fg-editor__panel"/);
     assert.match(source, /:has-errors="tabHasErrors"/);
     assert.match(source, /v-show="activeFormTab === 'client'"/);

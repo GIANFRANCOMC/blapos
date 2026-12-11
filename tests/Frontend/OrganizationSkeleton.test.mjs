@@ -15,8 +15,10 @@ test("Mi empresa conserva pestañas, formulario y botón durante la carga inicia
 
     assert.equal(parse(page, {filename: "companies/main.vue"}).errors.length, 0);
     assert.equal(parse(skeleton, {filename: "CompanySettingsSkeleton.vue"}).errors.length, 0);
-    assert.match(page, /<CompanySettingsSkeleton v-if="initialLoading"\/>[\s\S]*?<main v-else class="fg-company-settings fg-entity-modal--tabbed">/);
-    assert.match(page, /await this\.initParams\(\)[\s\S]*?finally \{[\s\S]*?this\.initialLoading = false[\s\S]*?await this\.initOthers\(\)/);
+    assert.match(page, /<CompanySettingsSkeleton v-if="initialLoading"\/>[\s\S]*?<main v-else class="fg-company-settings">/);
+    assert.match(page, /<FgEmptyState v-if="loadError"[\s\S]*?@click="initialize"/);
+    assert.match(page, /async initialize\(\) \{[\s\S]*?await Requests\.get[\s\S]*?finally \{[\s\S]*?this\.initialLoading = false/);
+    assert.match(page, /<SectionNavigation[\s\S]*?class="fg-company-settings__content"/);
     assert.match(skeleton, /role="status" aria-live="polite" aria-label="Cargando empresa"/);
     assert.match(skeleton, /v-for="index in 3"[\s\S]*?v-for="index in 6"[\s\S]*?fg-company-settings__footer/);
     assert.match(readSharedSkeleton(), /height: var\(--fg-control-height, 36px\)/);
@@ -38,10 +40,14 @@ test("Sucursales y Usuarios muestran su tabla esqueleto hasta terminar initParam
         assert.ok(page.includes(`<CatalogListSkeleton v-if="initialLoading" kind="${route}" label="${label}"${statusField}/>`), route);
         const transition = descriptor.template.ast.children.find(node => node.tag === "InitialLoadTransition");
         const branches = transition.children.filter(node => node.type === 1);
-        assert.deepEqual(branches.map(node => node.tag), ["CatalogListSkeleton", "main"], route);
-        assert.ok(branches[1].props.some(prop => prop.type === 7 && prop.name === "else"), route);
-        assert.match(page, /await this\.initParams\(\)[\s\S]*?finally \{[\s\S]*?this\.initialLoading = false[\s\S]*?await this\.listEntity\(\{\}\)/, route);
-        assert.match(page, /this\.\$nextTick\(\(\) => Alerts\.tooltips\(\{\}\)\)/, route);
+        assert.deepEqual(branches.map(node => node.tag), route === "branches" ? ["CatalogListSkeleton", "main", "main"] : ["CatalogListSkeleton", "main"], route);
+        assert.ok(branches.at(-1).props.some(prop => prop.type === 7 && prop.name === "else"), route);
+        if(route === "branches") {
+            assert.match(page, /v-else-if="initFailed"[\s\S]*?@click="initializeBranches">Volver a intentar/);
+            assert.match(page, /await this\.initParams\(\)[\s\S]*?finally \{[\s\S]*?this\.initialLoading = false[\s\S]*?if\(this\.initFailed\) return;\s*await this\.listEntity\(\)/);
+        }else {
+            assert.match(page, /await this\.initParams\(\)[\s\S]*?finally \{[\s\S]*?this\.initialLoading = false[\s\S]*?await this\.listEntity\(\{\}\)/);
+        }
         assert.match(page, /<tr class="fg-table__state" v-if="entityList\.extras\.loading"[^>]*>[\s\S]*?<FgListLoading label="Buscando [^"]+"\/>/, route);
         assert.doesNotMatch(page, /Alerts\.swals\(\{type: "initParams"\}\)/, route);
         assert.doesNotMatch(entry, /catalog-list-skeleton\.css/, route);

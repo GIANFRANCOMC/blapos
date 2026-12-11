@@ -138,7 +138,6 @@ const MODULE = {
     pageTitle: "Marcas",
     pageTitleSingular: "Marca",
     internalCodeEntity: "brand",
-    breadcrumbParent: "Catálogo comercial",
     perPage: 10,
     fields: {
         image_urls: [],
@@ -492,14 +491,6 @@ export default {
             return {
                 createUpdate: this.brandForm.extras.modals.default.titles
             };
-
-        },
-        breadcrumbTitles() {
-
-            return [
-                {title: MODULE.breadcrumbParent},
-                this.config.entity.page
-            ];
 
         },
         filterByOptions() {

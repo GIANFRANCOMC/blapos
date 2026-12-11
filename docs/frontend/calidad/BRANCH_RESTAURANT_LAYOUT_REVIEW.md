@@ -15,7 +15,7 @@
 - Una sucursal inactiva conserva la consulta y bloquea altas, edición y arrastre, tanto en el DTO y los controles como en el servidor.
 - Una atención pendiente o en curso impide inactivar su mesa/piso o cambiar el piso/tipo de la mesa. Datos y ubicación permitidos conservan la atención; abrir una mesa comprueba que su piso siga activo. Los servicios comparten el orden de bloqueo estación → piso y consultan el estado actual después de esperar.
 
-La navegación mantiene los IDs y usa `company_sections:v10`: los perfiles que sólo configuran no reciben enlaces de POS que su GET deniega. Las capacidades se calculan para el actor y el contexto actuales. No hay migración, cambio de esquema, traslado de datos ni comando de réplica.
+La navegación mantiene los IDs y muestra enlaces a los POS según los permisos de consulta del perfil. Las capacidades se calculan para el actor y el contexto actuales. No hay migración, cambio de esquema, traslado de datos ni comando de réplica.
 
 ## Evidencia
 

@@ -30,12 +30,6 @@ final class SaleDeliveryPolicy {
 
     }
 
-    public static function legacyMode(string $deliveryStatus): string {
-
-        return $deliveryStatus === self::PENDING ? "pending" : "immediate";
-
-    }
-
     public static function shouldExitInventory(string $deliveryStatus, bool $requiresWarehouse): bool {
 
         return $requiresWarehouse && $deliveryStatus === self::DELIVERED;

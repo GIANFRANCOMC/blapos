@@ -19,7 +19,7 @@ test("las solicitudes permanecen en el origen del tenant, incluido protocolo y p
         const location = new URL(address);
         assert.equal(originFor({location}), location.origin);
         assert.equal(new URL("/customers/import", originFor({location})).origin, location.origin);
-        assert.equal(new URL("/customers/export", originFor({location})).origin, location.origin);
+        assert.equal(new URL("/customers/exports", originFor({location})).origin, location.origin);
     }
     assert.notEqual(originFor({location: new URL("http://alpha.localhost:57751")}), originFor({location: new URL("http://beta.localhost:57751")}));
 });

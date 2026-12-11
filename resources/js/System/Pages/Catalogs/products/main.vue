@@ -112,7 +112,6 @@ const MODULE_CONFIG = {
     menuId: "menu-items-products",
     pageTitle: "Productos",
     pageTitleSingular: "Producto",
-    breadcrumbParent: "Catálogo comercial",
     perPage: 10,
     hasDownloadRecords: true,
     hasImportRecords: true
@@ -322,14 +321,6 @@ export default {
         entityList() {
 
             return this.lists[this.entity];
-
-        },
-        breadcrumbTitles() {
-
-            return [
-                {title: this.MODULE.config.breadcrumbParent},
-                this.config.entity.page
-            ];
 
         },
         warehouses() {

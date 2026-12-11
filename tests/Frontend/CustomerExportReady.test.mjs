@@ -36,7 +36,7 @@ function harness({overlay = "", rejectDialog = false} = {}) {
         }};
     const context = {
         exportDisposed: false, exportReadyTask: null, exportReadyFocusId: null, exportReadyOpening: false, exportReadyWatchCleanup: null,
-        customerActions: {export: true}, exportProgress: {...emptyFileExportProgress(), task: task()}, routeActions: {consult: "/customers"},
+        customerActions: {export: true}, exportProgress: {...emptyFileExportProgress(), task: task()}, exportBaseUrl: "/customers/exports",
         $nextTick: async () => {}, $refs: {customerExportStatus: {focusDownload: id => focused.push(id)}},
         listRequest: {cancel() {}}, detailRequest: {cancel() {}}, cancelDocumentSearch() {}
     };

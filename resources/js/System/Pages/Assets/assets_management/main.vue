@@ -1,6 +1,4 @@
 <template>
-    <Breadcrumb :list="breadcrumbTitles"/>
-
     <!-- Content -->
     <InitialLoadTransition>
         <PageSkeleton v-if="initialLoading"/>
@@ -1314,11 +1312,6 @@ export default {
         }
     },
     computed: {
-        breadcrumbTitles: function() {
-
-            return [{title: "Equipo y activos"}, {title: "Activos"}, this.config.entity.page];
-
-        },
         assets: function() {
 
             return this.options?.assets?.records.map(e => ({code: e.id, label: e.name, data: e}));

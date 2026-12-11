@@ -82,7 +82,7 @@ final class CustomerScaleHttpCase extends TestCase {
         $query = fn(array $filters) => http_build_query(array_merge(['pagination' => 'cursor', 'per_page' => 10, 'filter_by' => 'all', 'word' => '', 'sort_by' => 'name', 'sort_direction' => 'asc'], $filters), '', '&', PHP_QUERY_RFC3986);
         $result = [];
         $result[] = $this->measure('index_html', fn() => $this->read($url('/customers')));
-        $result[] = $this->measure('init_parameters', fn() => $this->read($url('/customers/initParams')));
+        $result[] = $this->measure('init_parameters', fn() => $this->read($url(route('customers.initParams', [], false))));
         $first = $this->read($url('/customers/list?'.$query([])))->assertOk();
         $next = $first->json('next_page_url');
         $this->assertNotNull($next);
@@ -166,7 +166,7 @@ final class CustomerScaleHttpCase extends TestCase {
             DB::table('customers')->where('identity_document_type_id', $type)->whereBetween('document_number', ['07000000', '07000499'])->delete();
         });
         $routing = [];
-        foreach(['GET /customers', 'GET /customers/list', 'GET /customers/1500000', 'POST /customers', 'PATCH /customers/1500000', 'POST /customers/import', 'GET /customers/export'] as $target) {
+        foreach(['GET /customers', 'GET /customers/list', 'GET /customers/1500000', 'POST /customers', 'PATCH /customers/1500000', 'POST /customers/import', 'POST /customers/exports'] as $target) {
             [$method,$path] = explode(' ', $target, 2);
             $times = [];
             for($sample = 0; $sample < 30; $sample++) {

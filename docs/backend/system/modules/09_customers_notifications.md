@@ -59,11 +59,11 @@ Se reinician `attempts` a cero, `next_attempt_at` a ahora, `failed_at` y `last_e
 
 La auditoría empresarial usa módulo `customers`, acción `retryNotification` y actor explícito. Guarda antes/después de estado, intentos y programación, además de cliente y membresía; no duplica HTML ni `extras_json` en la auditoría.
 
-`notifications:send-subscriptions` mantiene su procesamiento por lotes cada cinco minutos sin solaparse. Itera tenants activos, activa cada conexión y desconecta en `finally`, conservando auditoría landlord, límite operativo, espera incremental y máximo de intentos. El disparador HTTP heredado permanece autenticado, limitado y protegido por permisos; no se crea una ruta pública de envío.
+`notifications:send-subscriptions` procesa los envíos por lotes cada cinco minutos sin solaparse. Itera tenants activos, activa cada conexión y desconecta en `finally`, conservando auditoría landlord, límite operativo, espera incremental y máximo de intentos.
 
 ## Validación y pendientes
 
-`CustomerNotificationsTest` comprueba cursor 10/10/1 y anterior, SQL acotado, filtros y fechas, detalle seguro, pertenencia morph real, permisos independientes y heredados, sucursales, manipulación/vencimiento/contexto del cursor, bloqueo y reintento único con auditoría. `CustomerNotificationTenantIsolationTest` usa dos tenants reales y un landlord aislados: sesiones, cursores, detalle, cambios y revocaciones no cruzan bases. Se conserva además la regresión del directorio de historial.
+`CustomerNotificationsTest` comprueba cursor 10/10/1 y anterior, SQL acotado, filtros y fechas, detalle seguro, pertenencia morph real, permisos explícitos e independientes, sucursales, manipulación/vencimiento/contexto del cursor, bloqueo y reintento único con auditoría. `CustomerNotificationTenantIsolationTest` usa dos tenants reales y un landlord aislados para verificar la separación de sesiones, cursores, detalle, cambios y revocaciones. Se conserva además la regresión del directorio de historial.
 
 La tanda API y aislamiento pasó **11 pruebas y 341 aserciones**. Navegación, migración, aprovisionamiento y contexto de trabajo pasaron **75 pruebas y 766 aserciones**. La arquitectura tenant pasó **10 pruebas y 6798 aserciones**. Los registros se conservan en `storage/app/customer-notifications-validation-qa` (`api-final`, `navigation-functional` y evidencia de arquitectura).
 

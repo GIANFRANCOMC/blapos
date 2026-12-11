@@ -16,7 +16,6 @@ use App\Services\System\Tenancy\{TenantContext};
 use Illuminate\Foundation\Testing\{RefreshDatabase};
 use Illuminate\Support\Facades\{DB};
 use Illuminate\Validation\{ValidationException};
-use Maatwebsite\Excel\Facades\{Excel};
 use Tests\Concerns\{ProvisionsSystemDatabase};
 use Tests\{TestCase};
 
@@ -92,7 +91,7 @@ final class CustomerDirectoryTest extends TestCase {
 
     }
 
-    public function test_descending_name_order_keeps_ties_filters_cursor_navigation_legacy_and_export_consistent(): void {
+    public function test_descending_name_order_keeps_ties_and_filters_across_list_pagination(): void {
 
         foreach(array_merge(["Ágata", "Agata", "Ágata", "Óscar", "Zoe"], array_fill(0, 16, "Agata")) as $name) $this->customer(["name" => "Descending ".$name]);
         $this->customer(["name" => "Descending Zzz inactive", "status" => "inactive"]);
@@ -107,18 +106,8 @@ final class CustomerDirectoryTest extends TestCase {
         parse_str((string) parse_url($first->json("next_page_url"), PHP_URL_QUERY), $navigation);
         foreach($filters as $field => $value) $this->assertSame($value, $navigation[$field]);
         $this->getJson(route("customers.list", array_replace($navigation, ["sort_direction" => "asc"])))->assertUnprocessable()->assertJsonValidationErrors("cursor");
-        $legacy = $this->getJson(route("customers.list", $filters + ["per_page" => 2]))->assertOk()->assertJsonCount(2, "data");
-        $this->assertSame(array_slice($expected, 0, 2), array_column($legacy->json("data"), "id"));
-        $this->freezeTime();
-        Excel::fake();
-        $this->get(route("customers.export", $filters))->assertOk();
-        Excel::assertDownloaded("clientes_".now()->format("Y-m-d_His").".xlsx", function(CustomerListExport $export) use ($expected): bool {
-
-            $this->assertSame($expected, $export->query()->pluck("customers.id")->all());
-
-            return true;
-
-        });
+        $page = $this->getJson(route("customers.list", $filters + ["per_page" => 2]))->assertOk()->assertJsonCount(2, "data");
+        $this->assertSame(array_slice($expected, 0, 2), array_column($page->json("data"), "id"));
 
     }
 
@@ -254,7 +243,7 @@ final class CustomerDirectoryTest extends TestCase {
             ->assertJsonPath("config.biometricDevices.records", []);
         $this->patchJson(route("customers.update", $customer->id), [])->assertForbidden();
         $this->postJson(route("customers.store"), [])->assertForbidden();
-        $this->getJson(route("customers.export", ["sort_by" => "name", "sort_direction" => "desc"]))->assertForbidden();
+        $this->postJson(route("customers.export.store"), ["sort_by" => "name", "sort_direction" => "desc"])->assertForbidden();
         DB::table("role_sub_sections")->where("role_id", $role)->update(["status" => "inactive"]);
         RolePermissionService::clearRoleCache($role);
         $this->getJson(route("customers.show", $customer->id))->assertForbidden();

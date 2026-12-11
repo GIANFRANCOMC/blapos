@@ -24,7 +24,7 @@ final class RecipeConfigService extends BaseConfigService {
 
     protected static function getCachePrefix(): string {
 
-        return "recipe:remote-options:v1";
+        return "recipe";
 
     }
 

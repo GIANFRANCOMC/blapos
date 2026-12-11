@@ -35,7 +35,7 @@ Permite crear una venta con productos, servicios o membresias. Una venta puede g
 - `holder_id`
 - `currency_id`
 - `issue_date`
-- `delivery_mode` opcional: `immediate` o `pending`.
+- `delivery_status` acepta `delivered` o `pending` al crear la venta. Si se omite, se toma `delivered`.
 - `delivery_status` opcional: `delivered`, `pending` o `partial`.
 - `delivery_observation` opcional.
 - `details[]`
@@ -77,7 +77,7 @@ Permite crear una venta con productos, servicios o membresias. Una venta puede g
 - Toda venta puede guardar comision por detalle, sin importar si el item es producto, servicio o membresia.
 - `items.commission_type` define la regla comercial por defecto: `none`, `percentage` o `fixed`.
 - `items.commission_value` guarda el valor de la regla. En `percentage` representa porcentaje sobre el total de linea; en `fixed` representa monto fijo por unidad vendida.
-- `items.commission_rate` se conserva por compatibilidad con servicios existentes; si existe un porcentaje antiguo y no se envia la regla nueva, `SaleService` lo interpreta como `percentage`.
+- El catálogo y la venta comparten `commission_type` y `commission_value`. La comisión porcentual se expresa con `percentage` y el valor del porcentaje.
 - `sales_body.commission_type`, `sales_body.commission_value` y `sales_body.commission_amount` guardan la foto de la comision aplicada a cada detalle.
 - `sales_header.commission_total` guarda la suma de comisiones de toda la venta para reportes, liquidaciones y comisiones por colaborador.
 - La comision es informacion interna de la empresa: no modifica subtotal, impuestos ni total cobrado al cliente.
@@ -136,19 +136,18 @@ Permite crear una venta con productos, servicios o membresias. Una venta puede g
 
 ## Actualización: seguimiento de entrega
 
-- `sales_header.delivery_mode` indica si la venta nace con entrega inmediata o queda pendiente.
 - `sales_header.delivery_status` permite consultar si la venta está `delivered`, `pending`, `partial` o `canceled`.
-- En venta normal y POS, si no se envía seguimiento, el backend asume `delivery_mode = immediate` y `delivery_status = delivered`.
+- En venta normal y POS, si no se envía seguimiento, el backend usa `delivery_status = delivered`.
 - Cuando el estado es `delivered`, se guarda `delivered_at` y `delivered_by`.
-- Si `delivery_mode = immediate`, la venta descuenta stock al confirmarse, como una entrega ya realizada.
-- Si `delivery_mode = pending`, el backend crea `sale_deliveries` y `sale_delivery_items`, no descuenta stock al confirmar la venta y deja el despacho para `Ventas > Entregas pendientes`.
+- Si `delivery_status = delivered`, la venta descuenta stock al confirmarse, como una entrega ya realizada.
+- Si `delivery_status = pending`, el backend crea `sale_deliveries` y `sale_delivery_items`. El stock se descuenta al registrar el despacho en `Ventas > Entregas pendientes`.
 - Cada entrega registrada crea `sale_delivery_events`, `sale_delivery_event_items` y movimientos de inventario con origen `sale_delivery`. La venta puede quedar `partial` hasta completar todas las cantidades.
 - Al anular una venta, las entregas pendientes se cancelan. Si la empresa tiene activa la reposición automática por anulación, también se consideran los movimientos originados por entregas parciales ya realizadas.
 # POS venta
 
 - `sales.pos` se muestra en **Operaciones y clientes → PUNTOS DE VENTA → POS venta**, junto a POS restaurante y Gestión de cajas. Conserva el ID32, la ruta `/sales/pos` y sus permisos; genera una venta real y comparte validaciones, caja, pagos, tributos e inventario con el flujo principal. El [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php) define esta disposición en la instalación de una empresa nueva.
 - El permiso `32:operate` autoriza la página POS, `sales.initParams?page=pos`, las opciones remotas `options.sales-pos` y `sales.store` únicamente con `source_channel=pos`. No concede venta normal, listado, entregas ni POS restaurante. `initParams` autoriza exclusivamente el `page` solicitado: `main` usa `sales.create` con `view` o `create`, `list` usa `sales.index:view` y `deliveries` usa `sales.deliveries.index:view`. Los contextos desconocidos o no escalares se rechazan; `source_channel` no sustituye el campo `page`. Se conservan las habilitaciones, alcances y cachés de cada tenant.
-- La configuración POS devuelve `quotations.records=[]`: esa pantalla no consume cotizaciones de la venta normal. La caché POS usa la versión `paged-catalog:v2` para no reutilizar proyecciones anteriores; la configuración `main` conserva sus cotizaciones. `PointOfSaleBootstrapPermissionTest` verifica el perfil sólo operador, el aislamiento entre páginas, opciones remotas, habilitaciones y ausencia de escrituras ante formularios incompletos.
+- La configuración POS devuelve `quotations.records=[]` y la página `main` conserva sus cotizaciones. Las claves de caché indican la página, el tenant y el actor. `PointOfSaleBootstrapPermissionTest` verifica el perfil sólo operador, el aislamiento entre páginas, opciones remotas, habilitaciones y ausencia de escrituras ante formularios incompletos.
 - `sales.pos` usa una vista propia tipo mostrador: categorias superiores, buscador de productos, cards de productos y ticket lateral.
 - POS venta abre con el panel de submódulos colapsado para dar espacio al catálogo y al ticket. Para abrirlo, usa el botón superior del riel en escritorio y tablet o el de la barra superior en móvil. [Navegación en puntos de venta](../../../frontend/patrones/TENANT_NAVIGATION.md#espacio-de-trabajo-de-los-puntos-de-venta).
 - Las categorias son botones compactos sin iconos, alternando tres colores solidos: naranja operativo, gris secundario y verde de accion positiva. El contador flota sobre la esquina superior derecha y la categoria seleccionada muestra un check con fondo visible para reforzar la seleccion.

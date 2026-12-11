@@ -8,7 +8,6 @@ $entity = "customers";
 Route::get("", [CustomerController::class, "index"])->name("$entity.index");
 Route::get("/init-params", [CustomerController::class, "initParams"])->name("$entity.initParams");
 Route::get("/list", [CustomerController::class, "list"])->name("$entity.list");
-Route::get("/export", [CustomerController::class, "export"])->name("$entity.export");
 Route::post("/exports", [CustomerExportController::class, "store"])->name("$entity.export.store");
 Route::get("/exports/{uuid}", [CustomerExportController::class, "show"])->whereUuid("uuid")->name("$entity.export.show");
 Route::post("/exports/{uuid}/advance", [CustomerExportController::class, "advance"])->whereUuid("uuid")->name("$entity.export.advance");
@@ -17,7 +16,7 @@ Route::get("/exports/{uuid}/download", [CustomerExportController::class, "downlo
 Route::get("/import", [CustomerController::class, "importTemplate"])->name("$entity.import.template");
 Route::post("/import", [CustomerController::class, "import"])->name("$entity.import");
 Route::post("", [CustomerController::class, "store"])->name("$entity.store");
-Route::patch("/{id}", [CustomerController::class, "update"])->name("$entity.update");
+Route::patch("/{id}", [CustomerController::class, "update"])->whereNumber("id")->name("$entity.update");
 Route::get("/get-subscriptions/{id}", [CustomerController::class, "getSubscriptions"])->name("$entity.getSubscriptions");
 Route::post("/register-biometric-fingerprint/{id}", [CustomerController::class, "registerBiometricFingerprint"])->name("$entity.registerBiometricFingerprint");
 Route::get("/{id}/history", [CustomerHistoryController::class, "show"])->whereNumber("id")->name("$entity.history");

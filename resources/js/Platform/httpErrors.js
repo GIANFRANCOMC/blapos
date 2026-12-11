@@ -62,7 +62,7 @@ export function resolvePlatformPage(pathname, routes = {}) {
     const cleanPath = value => new URL(value, "http://localhost").pathname.replace(/\/$/, "");
     const path = cleanPath(pathname);
     const errors = cleanPath(routes.httpErrors || "/http-errors");
-    if(path === errors || (routes.legacyHttpErrors && path === cleanPath(routes.legacyHttpErrors))) {
+    if(path === errors) {
         return {section: "httpErrors", tenantId: null};
     }
     const tenants = cleanPath(routes.tenants || "/tenants");

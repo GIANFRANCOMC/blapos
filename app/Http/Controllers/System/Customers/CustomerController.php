@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\System\Customers;
 
-use App\Exports\System\Customers\{CustomerImportTemplateExport, CustomerListExport};
+use App\Exports\System\Customers\{CustomerImportTemplateExport};
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Customers\Customers\{ImportCustomersRequest, ListCustomersRequest, RegisterCustomerFingerprintRequest, StoreCustomerRequest, UpdateCustomerRequest};
 use App\Imports\System\Customers\{CustomerImport};
 use App\Models\System\Customers\{Subscription};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
-use App\Services\System\Customers\Customers\{CustomerConfigService, CustomerDirectorySearch, CustomerRelatedAccess, CustomerService};
+use App\Services\System\Customers\Customers\{CustomerConfigService, CustomerRelatedAccess, CustomerService};
 use App\Services\System\Devices\BiometricDevices\{BiometricDeviceService};
 use App\Services\System\General\{AutomaticMasterDataService};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
@@ -55,9 +55,11 @@ class CustomerController extends BaseController {
             "create" => RolePermissionService::canAccessRoute($actor, "customers.store", "POST"),
             "update" => RolePermissionService::canAccessRoute($actor, "customers.update", "PATCH"),
             "import" => RolePermissionService::canAccessRoute($actor, "customers.import", "POST"),
-            "export" => RolePermissionService::canAccessRoute($actor, "customers.export", "GET"),
+            "export" => RolePermissionService::canAccessRoute($actor, "customers.export.store", "POST"),
             "registerBiometricFingerprint" => RolePermissionService::canAccessRoute($actor, "customers.registerBiometricFingerprint", "POST"),
         ];
+        $params->config->customerExportUrl = $params->config->actions["export"]
+            ? route("customers.export.store", absolute: false) : null;
 
         $params->config->biometricDevices = (object) ["records" => $fingerprintEnabled && $params->config->actions["registerBiometricFingerprint"]
             ? CustomerConfigService::biometricDeviceOptions($this->getUserId()) : []];
@@ -85,22 +87,6 @@ class CustomerController extends BaseController {
         }
 
         return CustomerService::getPaginatedList($filters, $perPage);
-
-    }
-
-    public function export(ListCustomersRequest $request): BinaryFileResponse {
-
-        $filters = array_intersect_key($request->validated(), array_flip(["filter_by", "word", "status", "sort_by", "sort_direction"]));
-        $limit = max(1, min(10000, (int) config("customer-exports.sync_max_rows", 10000)));
-        $probe = CustomerDirectorySearch::hasSearch($filters)
-            ? CustomerDirectorySearch::fetch($filters, ["customers.id"], $limit + 1, ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc")
-            : CustomerService::getFilteredListQuery($filters)->setEagerLoads([])->reorder()->select("customers.id")->limit($limit + 1)->toBase()->get();
-        abort_if($probe->count() > $limit, 409, "Este listado requiere preparación por lotes. Usa Exportar clientes desde el listado para preparar el Excel completo.");
-
-        return Excel::download(
-            new CustomerListExport($filters, $probe->pluck("id")->all()),
-            "clientes_".now()->format("Y-m-d_His").".xlsx"
-        );
 
     }
 

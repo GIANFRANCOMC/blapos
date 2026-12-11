@@ -35,7 +35,7 @@ En **Configuración → Configuración del negocio → Mi empresa** se administr
 - Pública: marca, contacto, redes, logotipo y datos visibles para clientes.
 - Operativa: parámetros, módulos, integraciones y reglas que impactan caja, ventas, inventario y accesos.
 
-La pantalla muestra estos tres bloques como guía superior para que el usuario no mezcle configuración comercial con reglas internas.
+El editor agrupa **Datos generales**, **Contacto** e **Identidad visual** en una navegación vertical de escritorio y un menú **Sección** en móvil. Conserva el borrador al pasar de una sección a otra. Los errores señalan la sección y llevan al campo que requiere corrección, incluida la selección de archivos de marca.
 
 ## Reglas
 
@@ -45,6 +45,16 @@ La pantalla muestra estos tres bloques como guía superior para que el usuario n
 - `CompanySectionService` administra el menú habilitado y `CompanySubSectionObserver` invalida su caché automáticamente.
 - La configuración operativa vive tipada en `company_settings`; los datos fiscales y públicos permanecen en `companies`.
 
+## Consulta y guardado
+
+`companies.initParams` informa `config.actions.update` de acuerdo con el permiso de `companies.update`. Las personas con permiso de consulta ven los datos sin controles de guardado ni carga. Si falla la carga inicial, la pantalla muestra el error y permite reintentar. El servidor sigue verificando el permiso de escritura y el ID de la empresa raíz del tenant.
+
+`UpdateCompanyRequest` valida y normaliza los contactos. Los enlaces nuevos requieren HTTP o HTTPS y admiten hasta 2048 caracteres. `config.brandingUpload` publica las extensiones y el tamaño máximo vigentes para que el navegador aplique el mismo límite que Laravel. La pantalla omite la clave de la API de consultas.
+
+Un campo opcional omitido mantiene su valor. Vaciar un contacto, dirección, eslogan o red elimina el dato público de ese campo. El editor envía los campos opcionales que el usuario modificó. Así puede guardar otros datos aunque exista un enlace anterior que deba corregirse. La escritura de los datos de la empresa y de sus redes comparte una transacción.
+
+En un tenant aislado se verificó el guardado del eslogan y un enlace de prueba, la conservación del borrador y el retorno del foco al campo de Facebook al corregir el formato. A 390 px se recorrieron las secciones y se comprobó el límite de marca en **Identidad visual**. Las pruebas de backend cubrieron consulta sin permiso de escritura, exclusión de la credencial, campos omitidos y explícitos, validación de documentos y archivos, y branding por tenant.
+
 ## Estado de mejoras
 
 - Al reemplazar una imagen se elimina el archivo anterior después de guardar la nueva referencia.
@@ -53,10 +63,8 @@ La pantalla muestra estos tres bloques como guía superior para que el usuario n
 - `CompanyBrandingService` valida el nombre de recurso, su ruta y su existencia. `GET /login/image` sirve el fondo y `GET /login/brand` sirve la marca combinada de la empresa resuelta por dominio.
 - `GET|POST|PATCH /master-data/company-settings` administra claves tipadas bajo los permisos de Mi empresa; valida el valor, audita la mutación e invalida `initParams` dependientes.
 
-## Pendientes sugeridos
-
-- Separar más adelante la edición en subpantallas fiscal, pública y operativa si el formulario crece.
-
 ## Estándar compartido de interfaz · 2026-12-04
 
 Este apartado adopta los patrones aplicables de Clientes: feedback de campos, conservación del borrador, botones de guardado y controles FG. La [revisión transversal](../../../frontend/calidad/PLATFORM_CUSTOMER_STANDARD_REVIEW.md) registra los cambios concretos y su evidencia. Se conservan rutas, validación del servidor, permisos, precisión y aislamiento del tenant. Las pruebas funcionales se distinguen de la evidencia histórica de escala; nuevas mediciones permanecen en el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md).
+
+Las pruebas frontend de esta revisión cubren la presentación por permiso, los límites de documento y marca y la diferencia entre borrar y omitir un valor. Las pruebas HTTP de `CompanySettingsEditorTest` cubren la autorización, la proyección de capacidades, los límites y el alcance de la empresa.

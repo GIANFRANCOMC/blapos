@@ -4,38 +4,32 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\System\Organizations;
 
-use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Organizations\Companies\{UpdateCompanyRequest};
 use App\Services\System\Organizations\Companies\{CompanyConfigService, CompanyService};
-use Illuminate\Http\{JsonResponse, Request};
+use App\Services\System\Organizations\Roles\{RolePermissionService};
+use Illuminate\Http\{JsonResponse, Request, UploadedFile};
+use Illuminate\View\{View};
+use stdClass;
 
 class CompanyController extends BaseController {
 
-    /**
-     * Translation namespace for module
-     */
-    private const TRANSLATION_NAMESPACE = "System.Organizations.company";
+    public function initParams(Request $request): stdClass {
 
-    /**
-     * Get initialization parameters for the module
-     *
-     * @return \stdClass
-     */
-    public function initParams(Request $request) {
+        $params = clone CompanyConfigService::getInitParams($this->getPage($request), $this->getUserId());
+        $params->config = clone $params->config;
+        $params->config->company = clone $params->config->company;
+        $params->config->company->records = array_map(
+            static fn($company) => (clone $company)->makeHidden("token_api_misc"),
+            $params->config->company->records
+        );
+        $params->config->actions = ["update" => RolePermissionService::canAccessRoute($this->getAuthUser(), "companies.update", "PATCH")];
+        $params->config->brandingUpload = UpdateCompanyRequest::brandingUpload();
 
-        $page = $this->getPage($request);
-
-        return CompanyConfigService::getInitParams($page, $this->getUserId());
-
+        return $params;
     }
 
-    /**
-     * Display the module index page
-     *
-     * @return \Illuminate\Contracts\View\View
-     */
-    public function index() {
+    public function index(): View {
 
         return view("system.page", [
             "entry" => "resources/js/System/Pages/Organizations/companies/main.js",
@@ -44,101 +38,30 @@ class CompanyController extends BaseController {
                 "combination-mark-url" => route("login.brand", [], false),
             ],
         ]);
-
     }
 
-    /**
-     * Update the specified company
-     *
-     * @param  int  $id Company ID
-     */
     public function update(UpdateCompanyRequest $request, int $id): JsonResponse {
 
         try {
-
             $company = CompanyService::findByIdInTenant($id, null);
+            if(!$company) return $this->notFoundResponse();
 
-            if(!Utilities::isDefined($company)) {
-
-                return $this->notFoundResponse();
-
-            }
-
-            $data = $this->prepareCompanyData($request);
-
-            $files = $this->prepareCompanyFiles($request);
+            $validated = $request->validated();
+            $imageFields = array_fill_keys(UpdateCompanyRequest::IMAGE_FIELDS, true);
+            $data = array_diff_key($validated, $imageFields);
+            $files = array_filter(array_intersect_key($validated, $imageFields), static fn($file) => $file instanceof UploadedFile);
             $company = CompanyService::update($company, $data, $files, $this->getUserId());
-
-            if(!Utilities::isDefined($company)) {
-
-                return $this->errorResponse("update_failed");
-
-            }
 
             CompanyConfigService::clearAllCache();
 
-            return $this->updatedResponse($company, "updated", "company");
-
+            return $this->updatedResponse($company->makeHidden("token_api_misc"), "updated", "company");
         }catch(\Exception $e) {
-
             return $this->handleException($e, "update");
-
         }
-
     }
 
-    /**
-     * Prepare company data from request
-     */
-    private function prepareCompanyData(UpdateCompanyRequest $request): array {
-
-        return [
-            "identity_document_type_id" => $request->input("identity_document_type_id"),
-            "document_number" => $request->input("document_number"),
-            "legal_name" => $request->input("legal_name"),
-            "commercial_name" => $request->input("commercial_name"),
-            "tagline" => $request->input("tagline"),
-            "description" => $request->input("description"),
-            "address" => $request->input("address"),
-            "telephone" => $request->input("telephone"),
-            "email" => $request->input("email"),
-            "facebook" => $request->input("facebook"),
-            "instagram" => $request->input("instagram"),
-            "whatsapp" => $request->input("whatsapp"),
-        ];
-
-    }
-
-    /**
-     * Prepare company files from request
-     */
-    private function prepareCompanyFiles(UpdateCompanyRequest $request): array {
-
-        $files = [];
-
-        $imageFields = ["logotype", "combinationmark", "logomark", "login_image"];
-
-        foreach($imageFields as $field) {
-
-            if($request->hasFile($field) && $request->file($field)) {
-
-                $files[$field] = $request->file($field);
-
-            }
-
-        }
-
-        return $files;
-
-    }
-
-    /**
-     * Get translation namespace for module
-     */
     protected function getTranslationNamespace(): string {
 
-        return self::TRANSLATION_NAMESPACE;
-
+        return "System.Organizations.company";
     }
-
 }

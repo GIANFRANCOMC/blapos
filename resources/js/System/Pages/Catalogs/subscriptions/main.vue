@@ -194,7 +194,6 @@ const MODULE_CONFIG = {
     pageTitle: "Planes de membresía",
     pageTitleSingular: "Membresía",
     internalCodeEntity: "subscription",
-    breadcrumbParent: "Catálogo comercial",
     perPage: 10
 };
 
@@ -733,14 +732,6 @@ export default {
         entityList() {
 
             return this.lists[this.entity];
-
-        },
-        breadcrumbTitles() {
-
-            return [
-                {title: this.MODULE.config.breadcrumbParent},
-                this.config.entity.page
-            ];
 
         },
         categories() {

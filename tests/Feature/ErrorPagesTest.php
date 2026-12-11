@@ -103,11 +103,11 @@ final class ErrorPagesTest extends TestCase {
 
     }
 
-    public function test_existing_custom_messages_are_escaped(): void {
+    public function test_public_error_details_are_escaped(): void {
 
-        $html = view("errors.404", ["msg" => "<script>alert(1)</script>", "errorMessageIsPublic" => true])->render();
+        $html = view("errors.404", ["publicErrorMessage" => " <script>alert(1)</script> "])->render();
 
-        $this->assertStringContainsString("&lt;script&gt;alert(1)&lt;/script&gt;", $html);
+        $this->assertStringContainsString('<p class="fg-error-detail">&lt;script&gt;alert(1)&lt;/script&gt;</p>', $html);
         $this->assertStringNotContainsString("<script>alert(1)</script>", $html);
 
     }

@@ -4,7 +4,7 @@
             <div v-if="visible && selected" :key="selected.id" class="fg-customer-detail">
                 <header class="fg-customer-detail__identity"><div><h3>{{ selected.name || 'Cliente seleccionado' }}</h3><p v-if="selected.document_number" class="fg-help">{{ selected.identity_document_type?.code?.toUpperCase() || selected.identity_document_type?.name || 'Documento' }} · {{ selected.document_number }}</p></div><StatusBadge v-if="selected.status" :status="selected.status" :formatted-status="selected.formatted_status"/></header>
                 <div class="fg-customer-detail__workspace">
-                    <CustomerSectionNavigation ref="sectionNavigation" class="fg-customer-detail__navigation" :model-value="activeTab" :tabs="tabs" :id-prefix="modalId" :controls-prefix="modalId" label="Información del cliente" @update:modelValue="activateTab"/>
+                    <SectionNavigation ref="sectionNavigation" class="fg-customer-detail__navigation" :model-value="activeTab" :tabs="tabs" :id-prefix="modalId" :controls-prefix="modalId" label="Información del cliente" @update:modelValue="activateTab"/>
                     <div ref="viewport" class="fg-customer-detail__viewport">
                     <section v-for="tab in tabs" v-show="activeTab === tab.id" :id="modalId + '-tab-' + tab.id" :key="tab.id" :inert="activeTab !== tab.id || undefined" role="tabpanel" :aria-labelledby="modalId + '-tab-trigger-' + tab.id" :aria-hidden="activeTab !== tab.id || undefined" class="fg-customer-detail__panel" tabindex="0">
                         <template v-if="visited[tab.id]">
@@ -30,7 +30,7 @@
 <script>
 import FormModal from "@System/Components/Generics/FormModal.vue";
 import LazySection from "@System/Components/Generics/LazySection.vue";
-import CustomerSectionNavigation from "./CustomerSectionNavigation.vue";
+import SectionNavigation from "@/Shared/SectionNavigation.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
@@ -53,7 +53,7 @@ const SECTION_LOADERS = {
 
 export default {
     name: "CustomerDetailModal",
-    components: {FormModal, LazySection, CustomerSectionNavigation, FgButton, FgListLoading, FgEmptyState, StatusBadge},
+    components: {FormModal, LazySection, SectionNavigation, FgButton, FgListLoading, FgEmptyState, StatusBadge},
     emits: ["edit", "fallback-focus"],
     props: {modalId: {type: String, default: "customerDetailModal"}, baseRoute: {type: String, default: "/customers"}, actions: {type: Object, required: true}},
     data() {return {visible: false, isClosing: false, selected: null, activeTab: "profile", visited: {}, opener: null, pendingEdit: null, profile: null, detailLoading: false, detailError: "", carnetMounted: false, detailRequest: createLatestRequest(), scrollPositions: {}};},

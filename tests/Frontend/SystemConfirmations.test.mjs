@@ -4,7 +4,7 @@ import {join} from "node:path";
 import test from "node:test";
 import {parse} from "@babel/parser";
 import {requestErrorMessage} from "../../resources/js/Shared/RequestError.js";
-import {escapeFeedbackText} from "../../resources/js/System/Helpers/Feedback.js";
+import {escapeFeedbackText} from "../../resources/js/Shared/feedback.js";
 
 const root = process.cwd();
 const read = path => readFileSync(join(root, path), "utf8");

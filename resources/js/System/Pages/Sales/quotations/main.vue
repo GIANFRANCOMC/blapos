@@ -468,9 +468,6 @@ export default {
     },
     computed: {
         hasListCursor() { return Boolean(cursorRequest("", this.cursorListLink).data.cursor); },
-        breadcrumbTitles() {
-            return [{title: "Cotizaciones"}, this.isCreatePage ? "Nuevo" : "Listado"];
-        },
         isListPage() {
             return this.pageMode === "list";
         },

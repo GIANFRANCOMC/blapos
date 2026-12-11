@@ -120,14 +120,6 @@ final class ServiceOperationService {
         $item = $detail->item;
         $type = $item?->commission_type ?? "none";
         $value = $item?->commission_value ?? 0;
-        $legacyRate = $item?->commission_rate ?? 0;
-
-        if($type === "none" && Numbers::compare($legacyRate, 0) > 0) {
-
-            $type = "percentage";
-            $value = $legacyRate;
-
-        }
 
         return Numbers::commission($detail->quantity, $detail->unit_price, $type, $value)["amount"];
 

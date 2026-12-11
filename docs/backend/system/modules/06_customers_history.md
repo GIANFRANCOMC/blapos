@@ -68,7 +68,7 @@ El [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.
 
 La migración incremental que retiró Historial (41) había aplicado las siguientes reglas de transición y se conserva como evidencia histórica en Git.
 
-- Materializaba los siete códigos anteriores en permisos de Clientes con `NULL/[]`, evitando conceder `history` por incorporar un código nuevo. El fallback de permisos heredados también excluye esa acción.
+- Materializaba los siete códigos anteriores en permisos de Clientes con `NULL/[]` para conservar sus acciones efectivas durante la transición.
 - Traslada la consulta del antiguo historial activo a `history` en Clientes sólo si también estaba habilitado para la empresa. Un permiso dormido detrás de una habilitación inactiva no se activa. Conserva los permisos efectivos existentes; si un permiso de Clientes estaba inactivo, no reactiva su CRUD y recibe sólo `history`.
 - Si Clientes estaba deshabilitado en el catálogo o para la empresa, desactiva sus grants anteriores antes de habilitar la entrada fusionada. Los perfiles con acceso efectivo al antiguo historial reciben sólo `history`; los perfiles con CRUD de Clientes dormido y sin ese acceso siguen sin permiso. Así, habilitar el menú no revive capacidades que antes no podían usarse.
 - Habilita la entrada Clientes para la empresa que tenía habilitado el historial activo. Un perfil restringido sigue limitado a la acción trasladada: sólo `customers.index/initParams/list`, GET/HEAD, admiten `view OR history`; ficha, escritura, importación y exportación conservan sus permisos.
@@ -77,7 +77,7 @@ La migración incremental que retiró Historial (41) había aplicado las siguien
 
 La transición histórica conservó clientes, ventas, membresías y asistencias. [Límite tenant–empresa](../../tenancy/TENANT_COMPANY_BOUNDARY.md).
 
-El editor de perfiles muestra **Ver historial** sólo en Clientes y permite guardarlo sin `view`. El request de perfiles rechaza asignarlo en otro módulo y el servicio sólo persiste las acciones válidas del apartado. La autorización de perfiles restringidos exige catálogo activo, igual que la del acceso total y el menú. Los accesos totales conservan sus capacidades completas dentro de los apartados habilitados.
+En Clientes, el editor permite guardar **Ver historial** sin `view`. El servidor valida las acciones que admite cada módulo y el servicio persiste la selección explícita. La autorización de perfiles restringidos exige una asignación de `history` para el apartado habilitado. Los perfiles de acceso total obtienen las acciones del apartado habilitado según sus límites internos.
 
 La caché de permisos y menú usa revisión y contexto tenant. Cada base recién generada obtiene el catálogo actual al aprovisionar la empresa.
 

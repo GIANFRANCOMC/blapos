@@ -1,5 +1,5 @@
 import {getValidationIssues} from "../../Shared/ValidationFeedback.js";
-import {escapeFeedbackText, feedbackIconHtml} from "./Feedback.js";
+import {escapeFeedbackText, feedbackIconHtml} from "../../Shared/feedback.js";
 import * as Alerts from "./Alerts.js";
 import "../../../css/Shared/form-validation-dialog.css";
 

@@ -9,17 +9,24 @@ use App\Http\Requests\System\Base\{CompanyFormRequest};
 use App\Rules\System\Defaults\{ExistsInTenant};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
 use Illuminate\Support\Facades\{DB};
-use Illuminate\Validation\{Rule};
+use Illuminate\Validation\{Rule, Validator};
 
 class StoreRoleRequest extends CompanyFormRequest {
 
     protected function prepareForValidation(): void {
 
+        parent::prepareForValidation();
         $this->merge([
             "branch_scope_mode" => $this->input("branch_scope_mode", "all"),
             "cash_register_scope_mode" => $this->input("cash_register_scope_mode", "all"),
             "warehouse_scope_mode" => $this->input("warehouse_scope_mode", "all"),
         ]);
+
+    }
+
+    protected function normalizedStringFields(): array {
+
+        return ["name"];
 
     }
 
@@ -38,9 +45,7 @@ class StoreRoleRequest extends CompanyFormRequest {
             ],
             "is_full_access" => ["required", "boolean"],
             "module_action_limits" => ["prohibited"],
-            "sub_section_ids" => ["array"],
-            "sub_section_ids.*" => ["integer", "distinct"],
-            "permissions" => ["nullable", "array"],
+            "permissions" => $this->boolean("is_full_access") ? ["array"] : ["present", "array"],
             "permissions.*.sub_section_id" => ["required", "integer", "distinct"],
             "permissions.*.actions" => ["required", "array", SystemFormLimits::rule("roles", "permissions.*.actions", "minItems")],
             "permissions.*.actions.*" => ["required", "string", Rule::in($actionCodes)],
@@ -58,10 +63,12 @@ class StoreRoleRequest extends CompanyFormRequest {
 
     }
 
-    public function withValidator($validator): void {
+    public function withValidator(Validator $validator): void {
 
-        $validator->after(function($validator): void {
+        parent::withValidator($validator);
+        $validator->after(function(Validator $validator): void {
             if($validator->errors()->isNotEmpty()) return;
+            $this->validateResourcesInSelectedBranches($validator);
             $permissions = $this->input("permissions", []) ?? [];
             $scopedActions = array_keys(config("permissions.module_actions", []));
             $scoped = array_filter($permissions, fn(array $permission): bool => array_intersect($permission["actions"] ?? [], $scopedActions) !== []);
@@ -77,6 +84,22 @@ class StoreRoleRequest extends CompanyFormRequest {
 
     }
 
+    private function validateResourcesInSelectedBranches(Validator $validator): void {
+
+        if($this->boolean("is_full_access") || $this->input("branch_scope_mode") !== "restricted") return;
+
+        $branchIds = $this->input("branch_ids");
+        foreach(["cash_register" => "cash_registers", "warehouse" => "warehouses"] as $scope => $table) {
+            if($this->input("{$scope}_scope_mode") !== "restricted") continue;
+
+            $field = "{$scope}_ids";
+            if(DB::table($table)->whereIn("id", $this->input($field))->whereNotIn("branch_id", $branchIds)->exists()) {
+                $validator->errors()->add($field, "Selecciona recursos de las sucursales incluidas en el perfil.");
+            }
+        }
+
+    }
+
     public function messages(): array {
 
         $messages = SystemFormLimits::messages("roles");
@@ -88,6 +111,7 @@ class StoreRoleRequest extends CompanyFormRequest {
             "unique" => "Ya existe un perfil con este nombre.",
             "boolean" => "Selecciona una opción válida.",
             "array" => "Selecciona opciones válidas.",
+            "permissions.present" => "Indica los permisos del perfil.",
             "integer" => "Selecciona opciones válidas.",
             "distinct" => "No repitas una opción.",
             "in" => "Selecciona una opción válida.",

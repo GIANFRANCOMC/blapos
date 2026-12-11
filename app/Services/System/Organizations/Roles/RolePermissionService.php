@@ -15,9 +15,9 @@ final class RolePermissionService {
 
     private const CACHE_TTL = 1800;
 
-    private const CACHE_PREFIX = "role_permissions:v7";
+    private const CACHE_PREFIX = "role_permissions";
 
-    private const AUTHENTICATED_ROUTE_PREFIXES = ["account", "workspace", "helpers", "logout"];
+    private const AUTHENTICATED_ROUTE_PREFIXES = ["helpers", "logout"];
     private const START_ROUTES = ["home.index", "home.data"];
 
     public static function canPerformAction(User $user, string $moduleRoute, string $action): bool {
@@ -189,10 +189,13 @@ final class RolePermissionService {
 
     }
 
-    /** Legacy NULL grants must not acquire later scoped actions implicitly. */
-    public static function legacyActionCodes(): array {
+    /** These actions do not imply the view grant when the profile is saved. */
+    public static function independentActionsForModule(string $moduleRoute): array {
 
-        return array_values(array_diff(self::actionCodes(), ["history", "notifications", "retryNotification", "refund"]));
+        $actions = ["history", "notifications", "retryNotification"];
+        if($moduleRoute === "cash_registers.index") $actions[] = "operate";
+
+        return array_values(array_intersect($actions, self::actionCodesForModule($moduleRoute)));
 
     }
 
@@ -216,14 +219,20 @@ final class RolePermissionService {
                 ->mapWithKeys(fn($module) => [(int) $module->id => $permissions["modules"][$module->dom_route] ?? []])->all();
         }
 
-        $allActions = self::legacyActionCodes();
-
         return $role->roleSubSections->mapWithKeys(fn($permission) => [
-            (int) $permission->sub_section_id => collect($permission->actions ?: $allActions)
-                ->intersect(self::actionCodesForModule((string) $permission->subSection?->dom_route))
-                ->values()
-                ->all(),
+            (int) $permission->sub_section_id => self::explicitActions(
+                $permission->actions,
+                self::actionCodesForModule((string) $permission->subSection?->dom_route)
+            ),
         ])->all();
+
+    }
+
+    private static function explicitActions(mixed $granted, array $available): array {
+
+        return is_array($granted)
+            ? array_values(array_intersect($available, array_filter($granted, "is_string")))
+            : [];
 
     }
 
@@ -363,8 +372,6 @@ final class RolePermissionService {
 
         }
 
-        $allActions = self::actionCodes();
-
         $enabledSubSections = $role->is_full_access
             ? SubSection::query()
                 ->where("status", "active")
@@ -380,20 +387,14 @@ final class RolePermissionService {
 
         $limits = $role->module_action_limits ?? [];
         $modulePermissions = $enabledSubSections
-            ->mapWithKeys(function($subSection) use ($allActions, $role, $limits) {
+            ->mapWithKeys(function($subSection) use ($role, $limits) {
 
                 $moduleRoute = (string) $subSection->dom_route;
-                $permission = $role->is_full_access
-                    ? null
-                    : $role->roleSubSections->firstWhere("sub_section_id", $subSection->id);
-
-                $actions = collect($permission?->actions ?: ($role->is_full_access ? $allActions : self::legacyActionCodes()))
-                    ->intersect(self::actionCodesForModule($moduleRoute))
-                    ->unique()
-                    ->values()
-                    ->all();
-
-                if($role->is_full_access && array_key_exists($moduleRoute, $limits)) {
+                $actions = self::actionCodesForModule($moduleRoute);
+                if(!$role->is_full_access) {
+                    $permission = $role->roleSubSections->firstWhere("sub_section_id", $subSection->id);
+                    $actions = self::explicitActions($permission?->actions, $actions);
+                }elseif(array_key_exists($moduleRoute, $limits)) {
                     $actions = array_values(array_intersect($actions, is_array($limits[$moduleRoute]) ? $limits[$moduleRoute] : []));
                 }
 

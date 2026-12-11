@@ -13,7 +13,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\{Worksheet};
 
 final class CustomerListExport extends DefaultValueBinder implements FromQuery, WithColumnWidths, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithTitle {
 
-    public function __construct(private readonly array $filters = [], private readonly ?array $customerIds = null) {
+    public function __construct(private readonly array $filters = []) {
     }
 
     public function title(): string {
@@ -24,12 +24,9 @@ final class CustomerListExport extends DefaultValueBinder implements FromQuery, 
 
     public function query(): Builder {
 
-        $query = CustomerService::getFilteredListQuery($this->filters)
+        return CustomerService::getFilteredListQuery($this->filters)
             ->select(["customers.id", "customers.identity_document_type_id", "customers.document_number", "customers.name", "customers.email", "customers.phone_number", "customers.gender", "customers.birthdate", "customers.status"])
             ->with("identityDocumentType:id,name");
-        // The legacy HTTP endpoint supplies its bounded probe; standalone consumers retain the existing contract.
-        if($this->customerIds !== null) $query->whereIn("customers.id", $this->customerIds);
-        return $query;
 
     }
 

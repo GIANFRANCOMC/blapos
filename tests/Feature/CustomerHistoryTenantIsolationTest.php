@@ -98,7 +98,8 @@ final class CustomerHistoryTenantIsolationTest extends TestCase {
         $directory->assertJsonMissingPath("data.0.email")->assertJsonMissingPath("data.0.phone_number")
             ->assertJsonMissingPath("data.0.emergency_contact_name")->assertJsonMissingPath("data.0.medical_notes");
         $this->read("b", "/customers/{$id}")->assertForbidden();
-        $this->read("b", "/customers/export")->assertForbidden();
+        auth("web")->forgetUser();
+        $this->postJson($this->fixture->url("b", "/customers/exports"))->assertForbidden();
         auth("web")->forgetUser();
         $this->postJson($this->fixture->url("b", "/customers"), [])->assertForbidden();
         auth("web")->forgetUser();

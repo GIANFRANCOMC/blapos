@@ -977,7 +977,6 @@ return new class extends Migration {
             $table->unsignedInteger("capacity_limit")->nullable();
             $table->unsignedInteger("capacity_used")->default(0);
             $table->dateTime("expires_at")->nullable();
-            $table->decimal("commission_rate", 6, 3)->nullable();
             $table->enum("commission_type", ["none", "percentage", "fixed"])->default("none");
             $table->decimal("commission_value", 15, 3)->default(0);
             $table->unsignedSmallInteger("attendance_limit_per_day")->nullable();
@@ -1978,7 +1977,6 @@ return new class extends Migration {
             $table->unsignedBigInteger("cash_session_id")->nullable();
             $table->unsignedBigInteger("quotation_header_id")->nullable();
             $table->date("issue_date");
-            $table->enum("delivery_mode", ["immediate", "pending"])->default("immediate");
             $table->enum("delivery_status", ["pending", "partial", "delivered", "canceled"])->default("delivered");
             $table->timestamp("delivered_at")->nullable();
             $table->unsignedBigInteger("delivered_by")->nullable();

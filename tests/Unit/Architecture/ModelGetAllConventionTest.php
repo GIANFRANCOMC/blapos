@@ -60,26 +60,19 @@ class ModelGetAllConventionTest extends TestCase {
 
     public function test_all_module_config_services_use_the_shared_cache_contract(): void {
 
-        $violations = collect(File::allFiles(app_path("Services/System")))
+        $services = collect(File::allFiles(app_path("Services/System")))
             ->filter(fn($file) => str_ends_with($file->getFilename(), "ConfigService.php"))
-            ->reject(fn($file) => $file->getFilename() === "BaseConfigService.php")
-            ->filter(function($file) {
+            ->reject(fn($file) => $file->getFilename() === "BaseConfigService.php");
 
-                return !str_contains(
-                    File::get($file->getPathname()),
-                    "extends BaseConfigService"
-                );
-
-            })
-            ->map(fn($file) => $file->getRelativePathname())
-            ->values()
-            ->all();
-
-        $this->assertSame(
-            [],
-            $violations,
-            "Every module ConfigService must extend BaseConfigService."
-        );
+        foreach($services as $file) {
+            $source = File::get($file->getPathname());
+            $this->assertStringContainsString("extends BaseConfigService", $source, $file->getRelativePathname());
+            $this->assertDoesNotMatchRegularExpression(
+                '/getCachePrefix\(\): string\s*\{\s*return "[^"]*[:._-]v\d+\b/i',
+                $source,
+                $file->getRelativePathname()." must use a stable cache prefix."
+            );
+        }
 
     }
 

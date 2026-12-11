@@ -1,4 +1,4 @@
-import {escapeFeedbackText} from "../../Helpers/Feedback.js";
+import {escapeFeedbackText} from "../../../Shared/feedback.js";
 import {systemFieldAttrs, systemFormLimitErrors} from "../../Helpers/SystemFormLimits.js";
 import {getValidationIssues} from "../../../Shared/ValidationFeedback.js";
 

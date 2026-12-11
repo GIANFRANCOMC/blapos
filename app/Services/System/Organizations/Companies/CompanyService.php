@@ -84,7 +84,7 @@ class CompanyService {
 
         }
 
-        $extension = $file->getClientOriginalExtension();
+        $extension = strtolower($file->getClientOriginalExtension());
 
         $fileName = "{$fieldName}.{$extension}";
         $filePath = $file->storeAs(
@@ -105,7 +105,7 @@ class CompanyService {
      * @param  string|null  $link Social media link
      * @param  int|null  $userId User
      */
-    private static function updateOrCreateSocialMedia(Company $company, string $type, ?string $link, ?int $userId): CompanySocialMedia {
+    private static function updateOrCreateSocialMedia(Company $company, string $type, ?string $link, ?int $userId): void {
 
         $socialMedia = CompanySocialMedia::query()
             ->where("company_id", $company->id)
@@ -120,7 +120,7 @@ class CompanyService {
             $socialMedia->updated_by = $userId;
             $socialMedia->save();
 
-        }else {
+        }elseif($link !== null) {
 
             $socialMedia = new CompanySocialMedia();
             $socialMedia->company_id = $company->id;
@@ -132,8 +132,6 @@ class CompanyService {
             $socialMedia->save();
 
         }
-
-        return $socialMedia;
 
     }
 
@@ -149,7 +147,7 @@ class CompanyService {
 
         foreach(self::ALLOWED_FIELDS as $field) {
 
-            if(isset($data[$field])) {
+            if(array_key_exists($field, $data)) {
 
                 if($data[$field] !== $company->$field) {
 
@@ -215,6 +213,8 @@ class CompanyService {
 
         DB::transaction(function() use ($company, $data, $files, $userId, &$obsoleteFiles) {
 
+            $company = Company::query()->lockForUpdate()->findOrFail($company->getKey());
+
             // Prepare update data with only changed fields
             $updateData = self::prepareCompanyDataForUpdate($company, $data);
 
@@ -258,7 +258,7 @@ class CompanyService {
 
             foreach(self::SOCIAL_MEDIA_TYPES as $type) {
 
-                if(isset($data[$type])) {
+                if(array_key_exists($type, $data)) {
 
                     self::updateOrCreateSocialMedia($company, $type, $data[$type], $userId);
 
@@ -273,6 +273,8 @@ class CompanyService {
             Storage::disk("public")->delete($obsoleteFile);
 
         }
+
+        app(TenantCompanyContext::class)->forget();
 
         return $company->fresh(["identityDocumentType"]);
 

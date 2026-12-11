@@ -66,12 +66,16 @@ class InitParamsCacheInvalidationServiceTest extends TestCase {
     public function test_item_changes_clear_sale_pages_and_catalog_config_caches(): void {
 
         $scopeSeed = 92;
+        $posKey = SaleConfigService::cacheKey("pos", $this->userId($scopeSeed));
+        $this->assertStringEndsWith(":init_params:sale:page:pos:user:".$this->userId($scopeSeed), $posKey);
         $keys = [
             ProductConfigService::cacheKey("main", $this->userId($scopeSeed)),
             ServiceConfigService::cacheKey("main", $this->userId($scopeSeed)),
             SubscriptionConfigService::cacheKey("main", $this->userId($scopeSeed)),
             SaleConfigService::cacheKey("list", $this->userId($scopeSeed)),
             SaleConfigService::cacheKey("main", $this->userId($scopeSeed)),
+            $posKey,
+            SaleConfigService::cacheKey("deliveries", $this->userId($scopeSeed)),
         ];
 
         $this->seedCache($keys, $scopeSeed);

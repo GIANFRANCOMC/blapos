@@ -69,7 +69,7 @@ El bloque landlord de la migración inicial crea los metadatos de [exportación 
 | `company_socials_media` | Enlaces públicos del perfil empresarial. |
 | `companies_sub_sections` | Módulos habilitados y ordenados para la empresa. |
 | `menu_categories`, `sections`, `menu_groups`, `sub_sections` | Catálogo de navegación. |
-| `roles`, `role_sub_sections` | Perfiles y permisos por módulo. `roles.module_action_limits` conserva límites internos por ruta/acción de perfiles totales legados al consolidar módulos; es JSON nullable, oculto y no modificable desde payloads de roles. La migración inicial declara la columna. |
+| `roles`, `role_sub_sections` | Perfiles y permisos por módulo. Los perfiles parciales guardan las acciones concedidas en `role_sub_sections.actions`. `roles.module_action_limits` es el JSON interno de los perfiles de acceso total con restricciones individuales por ruta y acción. La migración inicial lo declara como nullable y el formulario de perfiles lo excluye del contrato público. |
 | `role_branches`, `role_cash_registers`, `role_warehouses` | Alcances operativos de perfiles. |
 | `users` | Colaboradores autenticables del tenant. |
 | `user_branches`, `user_cash_registers`, `user_warehouses` | Restricciones adicionales del usuario. |

@@ -32,7 +32,6 @@ class SaleHeader extends Model {
         "diff_days_issue_date",
         "legible_total",
         "formatted_status",
-        "formatted_delivery_mode",
         "formatted_delivery_method",
         "formatted_delivery_status",
         "formatted_payment_modality",
@@ -50,7 +49,6 @@ class SaleHeader extends Model {
         "cash_session_id",
         "quotation_header_id",
         "issue_date",
-        "delivery_mode",
         "delivery_status",
         "delivered_at",
         "delivered_by",
@@ -153,12 +151,6 @@ class SaleHeader extends Model {
 
     }
 
-    public function getFormattedDeliveryModeAttribute() {
-
-        return self::getDeliveryModes("first", $this->attributes["delivery_mode"] ?? "")["label"] ?? "";
-
-    }
-
     public function getFormattedDeliveryMethodAttribute(): string {
 
         return $this->deliveryMethod?->name ?? "";
@@ -193,17 +185,6 @@ class SaleHeader extends Model {
         ];
 
         return Utilities::getValues($statuses, $type, $code);
-
-    }
-
-    public static function getDeliveryModes($type = "all", $code = "") {
-
-        $modes = [
-            ["code" => "immediate", "label" => "Entrega inmediata"],
-            ["code" => "pending", "label" => "Entrega pendiente"],
-        ];
-
-        return Utilities::getValues($modes, $type, $code);
 
     }
 

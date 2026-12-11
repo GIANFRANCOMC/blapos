@@ -1,59 +1,56 @@
 <template>
-    <section class="fg-master-data fg-master-skeleton fg-skeleton" role="status" aria-live="polite" aria-label="Cargando datos maestros">
+    <section class="fg-master-data fg-skeleton" role="status" aria-live="polite" aria-busy="true" aria-label="Cargando datos maestros">
         <span class="visually-hidden">Cargando datos maestros</span>
 
-        <div class="fg-tabs fg-tabs--descriptive" aria-hidden="true">
-            <span class="fg-tabs__step fg-skeleton-line"></span>
+        <div class="fg-tabs fg-master-data__tabs" aria-hidden="true">
             <div class="fg-tabs__list">
-                <span v-for="index in 6" :key="index" class="fg-tabs__item" :aria-selected="index === 2">
-                    <span class="fg-tabs__icon fg-skeleton-line"></span>
-                    <span class="fg-tabs__text">
-                        <span class="fg-skeleton-line fg-skeleton-tab__label"></span>
-                        <span class="fg-skeleton-line fg-skeleton-tab__description"></span>
-                    </span>
+                <span v-for="index in 7" :key="index" class="fg-tabs__item">
+                    <span class="fg-skeleton-line fg-master-skeleton__tab-label"></span>
                 </span>
             </div>
-            <span class="fg-tabs__step fg-skeleton-line"></span>
         </div>
 
-        <main class="fg-master-data__workspace" aria-hidden="true">
+        <div class="fg-master-data__workspace" aria-hidden="true">
             <header class="fg-master-data__header">
                 <span class="fg-master-skeleton__header-copy">
                     <span class="fg-skeleton-line fg-master-skeleton__title"></span>
                     <span class="fg-skeleton-line fg-master-skeleton__subtitle"></span>
                 </span>
-                <span class="fg-skeleton-line fg-master-skeleton__header-button"></span>
+                <div v-if="showCreate || showUpdate" class="fg-page-header__actions">
+                    <span class="fg-skeleton-line fg-master-skeleton__header-button"></span>
+                    <span v-if="showCreate" class="fg-skeleton-line fg-master-skeleton__header-button"></span>
+                </div>
             </header>
 
-            <div class="fg-master-data__grid">
-                <section class="fg-entity-list fg-master-data__records">
-                    <div class="fg-master-data__records-head">
-                        <span class="fg-skeleton-control fg-master-skeleton__search"><span class="fg-skeleton-line fg-master-skeleton__search-value"></span></span>
-                    </div>
-                    <Loader/>
-                </section>
-
-                <section class="fg-master-data-form">
-                    <header><span class="fg-skeleton-line fg-master-skeleton__form-title"></span></header>
-                    <div class="fg-master-skeleton__notice"><span class="fg-skeleton-line fg-master-skeleton__notice-line"></span></div>
-                    <div class="fg-master-skeleton__fields">
-                        <div v-for="index in 6" :key="index" :class="['fg-master-skeleton__field', {'fg-master-skeleton__field--full': index === 5}]">
-                            <span class="fg-skeleton-line fg-master-skeleton__label"></span>
-                            <span class="fg-skeleton-control"><span class="fg-skeleton-line fg-master-skeleton__field-value"></span></span>
-                        </div>
-                    </div>
-                    <footer>
-                        <span class="fg-skeleton-line fg-master-skeleton__footer-button"></span>
-                        <span class="fg-skeleton-line fg-master-skeleton__footer-button fg-master-skeleton__footer-button--save"></span>
-                    </footer>
-                </section>
+            <div class="fg-filters fg-filter-grid fg-master-data__filters">
+                <div v-for="index in 2" :key="index" class="fg-catalog-skeleton__field">
+                    <span class="fg-catalog-skeleton__label"><span class="fg-skeleton-line"/></span>
+                    <span class="fg-skeleton-control"><span class="fg-skeleton-line fg-catalog-skeleton__value"/></span>
+                </div>
+                <div class="fg-filter-bar__actions"><FgSkeletonFilterActions/></div>
             </div>
-        </main>
+
+            <RecordListSection title="Registros de configuraciones">
+                <template #heading="{headingId}">
+                    <h3 :id="headingId" class="fg-section-title"><span class="fg-skeleton-line fg-master-skeleton__title"/></h3>
+                    <span class="fg-skeleton-control fg-master-skeleton__order"><span class="fg-skeleton-line fg-catalog-skeleton__value"/></span>
+                </template>
+                <template #table>
+                    <table class="fg-table fg-record-table fg-master-data__table">
+                        <thead><tr><th scope="col">Registro</th><th scope="col">Detalle</th><th scope="col" class="fg-align-center">Estado</th>
+                            <th v-if="showUpdate" scope="col" class="fg-master-data__actions"><span class="visually-hidden">Acciones</span></th></tr></thead>
+                        <tbody><tr class="fg-table__state"><td :colspan="showUpdate ? 4 : 3"><FgListLoading label="Cargando configuraciones…"/></td></tr></tbody>
+                    </table>
+                </template>
+            </RecordListSection>
+        </div>
     </section>
 </template>
 
-<script>
-import Loader from "@System/Components/Loader.vue";
+<script setup>
+import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
+import FgSkeletonFilterActions from "@System/Components/Figma/FgSkeletonFilterActions.vue";
+import RecordListSection from "@System/Components/Generics/RecordListSection.vue";
 
-export default {components: {Loader}};
+defineProps({showCreate: Boolean, showUpdate: Boolean});
 </script>

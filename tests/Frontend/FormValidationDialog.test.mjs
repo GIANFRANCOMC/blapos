@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {parse} from "@babel/parser";
 import {getValidationIssues} from "../../resources/js/Shared/ValidationFeedback.js";
-import {escapeFeedbackText, feedbackIconHtml, feedbackOptions} from "../../resources/js/System/Helpers/Feedback.js";
+import {escapeFeedbackText, feedbackIconHtml, feedbackOptions} from "../../resources/js/Shared/feedback.js";
 
 const source = readFileSync(new URL("../../resources/js/System/Helpers/FormValidationDialog.js", import.meta.url), "utf8");
 const declarations = parse(source, {sourceType: "module"}).program.body

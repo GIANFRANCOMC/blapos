@@ -51,7 +51,7 @@ final class CashRegisterDetailFixture {
                 $actors[$kind] = ['id' => (int) $actor->id, 'email' => $actor->email, 'role_id' => $role, 'grants' => $grants, 'branch_ids' => [$branch], 'cash_register_ids' => [$history, (int) $cycle->id]];
             }
             // Deliberately preserve saved references to the now-internal modules: navigation must hide them, not revive their links.
-            foreach($actors as $actor) $db->table('user_preferences')->updateOrInsert(['user_id' => $actor['id'], 'slug' => 'config_companies_sub_sections'], ['value' => json_encode(['show_actions' => true, 'show_only_favorites' => false, 'show_descriptions' => true, 'sub_sections' => array_map(static fn($id) => ['sub_section_id' => $id, 'visible_in_menu' => true, 'is_favorite' => true], [100, 102, 103, 109])], JSON_THROW_ON_ERROR)]);
+            foreach($actors as $actor) $db->table('user_preferences')->updateOrInsert(['user_id' => $actor['id'], 'slug' => 'config_companies_sub_sections'], ['value' => json_encode(['show_only_favorites' => false, 'show_descriptions' => true, 'sub_sections' => array_map(static fn($id) => ['sub_section_id' => $id, 'visible_in_menu' => true, 'is_favorite' => true], [100, 102, 103, 109])], JSON_THROW_ON_ERROR)]);
             foreach([100 => 3, 102 => 1000, 103 => 2000, 109 => 4] as $module => $visits) $db->table('user_navigation_metrics')->insert(['user_id' => $actors['operator']['id'], 'sub_section_id' => $module, 'visit_count' => $visits]);
             $historyIds = $expenseIds = $incomeIds = [];
             foreach([[$history, $branch, 26], [(int) $outsider->id, $branch, 2], [(int) $restricted->id, $outsideBranch, 1]]as[$register,$sessionBranch,$count]) {

@@ -57,7 +57,6 @@ final class RestaurantPosRefundTenantTest extends TestCase {
             $path = '/sales/'.$refs['sale_id'].'/refund';
             $before = $this->snapshot();
 
-            $this->assertNotContains('refund', RolePermissionService::legacyActionCodes());
             $this->assertContains('refund', RolePermissionService::actionCodesForModule('sales.index'));
             $this->assertNotContains('refund', RolePermissionService::actionCodesForModule('restaurant_pos.index'));
 
@@ -164,8 +163,8 @@ final class RestaurantPosRefundTenantTest extends TestCase {
             $this->assertSame($brokenLedger, $this->snapshot());
             DB::table('cash_movements')->where('id', $saleMovement->id)->update(['status' => 'active']);
 
-            // Legacy NULL actions must not gain the new permission when cash creation exists.
-            $this->grant($refs, 'reader', $refs['sales_module_id'], null);
+            // Reading sales and creating cash movements still requires an explicit refund grant.
+            $this->grant($refs, 'reader', $refs['sales_module_id'], ['view']);
             $this->grant($refs, 'reader', 102, ['create']);
             $this->login($source, 'reader');
             $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()->assertJsonPath('config.actions.refund', false);
@@ -331,10 +330,10 @@ final class RestaurantPosRefundTenantTest extends TestCase {
         return (int) $sale->id;
     }
 
-    private function grant(array $refs, string $kind, int $module, ?array $actions): void {
+    private function grant(array $refs, string $kind, int $module, array $actions): void {
         $role = $refs['users'][$kind]['role_id'];
         if($actions === []) DB::table('role_sub_sections')->where('role_id', $role)->where('sub_section_id', $module)->delete();
-        else DB::table('role_sub_sections')->updateOrInsert(['role_id' => $role, 'sub_section_id' => $module], ['actions' => $actions === null ? null : json_encode($actions, JSON_THROW_ON_ERROR), 'status' => 'active']);
+        else DB::table('role_sub_sections')->updateOrInsert(['role_id' => $role, 'sub_section_id' => $module], ['actions' => json_encode($actions, JSON_THROW_ON_ERROR), 'status' => 'active']);
         RolePermissionService::clearRoleCache($role);
     }
 

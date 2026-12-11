@@ -6,8 +6,6 @@ use Illuminate\Support\Facades\{Route};
 $entity = "purchases";
 
 Route::get("", [PurchaseController::class, "index"])->name("$entity.index");
-Route::get("/page/list", [PurchaseController::class, "index"])->name("$entity.list.index");
-Route::get("/page/new", [PurchaseController::class, "index"])->name("$entity.new.index");
 Route::get("/create", [PurchaseController::class, "create"])->name("$entity.create");
 Route::get("/pending-receipts", [PurchaseController::class, "pendingReceipts"])->name("$entity.receipts.index");
 Route::get("/init-params", [PurchaseController::class, "initParams"])->name("$entity.initParams");

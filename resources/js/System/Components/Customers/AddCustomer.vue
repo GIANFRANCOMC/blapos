@@ -246,7 +246,6 @@ const MODULE_CONFIG = {
     entity: "customers",
     pageTitle: "Clientes",
     pageTitleSingular: "Cliente",
-    breadcrumbParent: "Gestión de clientes"
 };
 
 const FORM_FIELDS = {

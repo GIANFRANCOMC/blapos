@@ -37,20 +37,12 @@ class StoreServiceRequest extends OfferingRequest {
             "price" => "required|numeric|min:$minValue|max:$maxValue|$decimalRule",
             "max_price" => "nullable|numeric|min:$minimumBound|max:$companyMaximum|$decimalRule",
             "currency_id" => [...$rules["currency_id"], new ExistsInTenant("currencies", ["status" => "active"], "La moneda seleccionada no pertenece a la empresa.")],
-            "commission_rate" => "nullable|numeric|min:0|max:100|$decimalRule",
         ];
 
     }
 
     public function messages(): array {
         return [...parent::messages(), ...ProductServiceValidation::messages(ProductServiceValidation::serviceFields())];
-    }
-
-    protected function prepareForValidation(): void {
-
-        parent::prepareForValidation();
-        $this->merge(["commission_rate" => $this->normalizeDecimalInput($this->input("commission_rate"))]);
-
     }
 
 }

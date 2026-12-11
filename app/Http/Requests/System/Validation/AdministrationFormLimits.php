@@ -8,6 +8,8 @@ use App\Models\System\Organizations\{Branch};
 
 final class AdministrationFormLimits {
 
+    private const COMPANY_SOCIAL_LINK = ["maxLength" => 2048, "format" => "url", "messages" => ["url" => "Ingresa un enlace válido que empiece con https:// o http://."]];
+
     public const RESTAURANT_AREA_STATUSES = ["active", "inactive"];
 
     public const FORMS = [
@@ -22,6 +24,7 @@ final class AdministrationFormLimits {
             "map_url" => ["maxLength" => 500, "format" => "url"],
             "status" => ["allowedValues" => Branch::STATUSES, "required" => true, "messages" => ["required" => "Selecciona el estado de la sucursal."]],
         ],
+        "branchDirectoryFilters" => ["word" => ["maxLength" => 255]],
         "branchCashRegisters" => [
             "code" => ["maxLength" => 30],
             "name" => ["maxLength" => 100, "required" => true, "messages" => ["required" => 'Ingresa el nombre de la caja.']],
@@ -53,6 +56,9 @@ final class AdministrationFormLimits {
             "material" => ["maxLength" => 20],
             "description" => ["maxLength" => 500],
         ],
+        "roleDirectoryFilters" => [
+            "word" => ["maxLength" => 80, "nullable" => true],
+        ],
         "roles" => [
             "name" => ["maxLength" => 80, "required" => true, "messages" => ["required" => 'Campo obligatorio.']],
             "permissions.*.actions" => ["type" => 'array', "minItems" => 1, "required" => true, "messages" => ["required" => 'Selecciona al menos una acción.', "minItems" => 'Selecciona al menos una acción.']],
@@ -78,7 +84,10 @@ final class AdministrationFormLimits {
             "description" => ["maxLength" => 200],
             "address" => ["maxLength" => 100],
             "telephone" => ["maxLength" => 15],
-            "email" => ["maxLength" => 100],
+            "email" => ["maxLength" => 100, "format" => "email"],
+            "facebook" => self::COMPANY_SOCIAL_LINK,
+            "instagram" => self::COMPANY_SOCIAL_LINK,
+            "whatsapp" => self::COMPANY_SOCIAL_LINK,
         ],
         "bookComplaintCreate" => [
             "admin_response" => ["maxLength" => 600, "required" => true],

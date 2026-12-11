@@ -238,7 +238,7 @@ final class CustomerExportService {
         $fresh = User::query()->select(["id", "role_id", "status", "session_version"])->find($actor->id);
         abort_unless($fresh !== null && $fresh->status === "active" && (int) $fresh->session_version === (int) $actor->session_version, 403);
         RolePermissionService::clearRoleCache((int) $fresh->role_id);
-        abort_unless(RolePermissionService::canAccessRoute($fresh, "customers.export", "GET"), 403, "No tienes permiso para exportar clientes.");
+        abort_unless(RolePermissionService::canAccessRoute($fresh, "customers.export.store", "POST"), 403, "No tienes permiso para exportar clientes.");
         return $fresh;
 
     }

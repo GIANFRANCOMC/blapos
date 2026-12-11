@@ -85,7 +85,6 @@ Estructura:
 
 ```json
 {
-  "show_actions": false,
   "show_only_favorites": false,
   "show_descriptions": true,
   "sub_sections": [
@@ -98,10 +97,9 @@ Estructura:
 }
 ```
 
-- `show_actions`: campo de compatibilidad. La interfaz actual lo envía siempre como `false`.
 - `show_only_favorites`: muestra únicamente los accesos guardados como favoritos.
 - `show_descriptions`: muestra u oculta la descripción breve de cada acceso sin afectar la búsqueda ni la disponibilidad del módulo.
-- `visible_in_menu`: dato heredado consumido por el menú lateral.
+- `visible_in_menu`: indica si el acceso se muestra en el menú lateral.
 - `is_favorite`: preferencia de subsección editable desde Mis favoritos.
 
 ## Reglas implementadas

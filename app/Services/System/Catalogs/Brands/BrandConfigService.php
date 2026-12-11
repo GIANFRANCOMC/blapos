@@ -24,7 +24,7 @@ final class BrandConfigService extends BaseConfigService {
 
     protected static function getCachePrefix(): string {
 
-        return "brand:catalog-images:v1";
+        return "brand";
 
     }
 

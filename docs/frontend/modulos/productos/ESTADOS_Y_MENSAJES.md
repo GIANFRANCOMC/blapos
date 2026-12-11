@@ -146,4 +146,4 @@ La carga de tabla y la carga global tienen funciones diferentes: buscar no debe 
 
 Al agregar, vacío, null y cero se presentan como **Agotado**, con el badge rojo y texto oscuro compartido. El estado se actualiza mientras se edita la cantidad; no cambia la validación, el payload ni las existencias persistidas.
 
-El feedback se implementa mediante Helpers/Feedback.js y Alerts.js, con la escala y los iconos de [Componentes de Figma](../../figma/IMPLEMENTACION_FG.md). No volver a añadir estilos globales de la plantilla a SweetAlert2.
+El feedback se implementa mediante Shared/feedback.js y Alerts.js, con la escala y los iconos de [Componentes de Figma](../../figma/IMPLEMENTACION_FG.md). No volver a añadir estilos globales de la plantilla a SweetAlert2.

@@ -370,8 +370,6 @@ final class PlatformHttpErrorExportTest extends TestCase {
         $completed = $this->finish($job['id']);
         $this->assertSame(count($values), $completed['rows']);
         $this->assertSame($this->jobUrl($job['id']).'/download', $completed['download_url']);
-        $legacyJobUrl = '/api/httpErrors/exports/'.$job['id'];
-        $this->request('GET', $legacyJobUrl)->assertOk()->assertJsonPath('data.download_url', $legacyJobUrl.'/download');
         $response = $this->request('GET', $this->jobUrl($job['id']).'/download')->assertOk();
 
         try {

@@ -29,17 +29,16 @@ Cada maestro aplica los límites del FormRequest de su recurso en los campos y e
 - Ruta UI: `/master-data`.
 - Maestros internos se encuentra en **Configuración → Configuración del negocio**.
 - Recursos administrables: configuraciones, tributos, métodos de pago, documentos de identidad, tipos de comprobante y monedas.
-- El apartado **Automáticos** muestra el valor actual, su condición y su origen. No ofrece edición.
-- **Ordenado por** permite ordenar los registros del recurso activo en ambas direcciones y conserva el texto de búsqueda aplicado.
-- Los maestros editables usan páginas de diez filas por cursor. **Buscar** aplica el texto al recurso completo y vuelve al inicio. **Anterior** y **Siguiente** mantienen el recurso, el orden y la búsqueda. El acceso al límite de imágenes busca el ajuste por su clave aunque esté fuera de la página visible. [Contrato de cursor](../../desarrollo/SYSTEM_LIST_CURSORS.md)
+- Los tipos de maestros se eligen en una fila horizontal compacta. Cada pestaña ocupa el ancho de su contenido. Cuando hace falta, la barra permite desplazarse de forma horizontal y revela la opción enfocada con el teclado.
+- **Automáticos** muestra el valor actual, su condición y su origen como consulta de solo lectura.
+- El panel blanco reúne **Búsqueda**, **Estado**, **Buscar** y **Limpiar filtros**. El listado usa la tabla adaptable y sus estados de carga, error y resultados vacíos. **Ordenado por** cambia la dirección sobre el conjunto consultado y conserva el texto y el estado aplicados.
+- Los maestros editables usan páginas de diez filas por cursor. `ListMasterDataRequest` valida el término de hasta 255 caracteres y el estado. El servicio aplica los filtros antes de paginar. **Anterior** y **Siguiente** mantienen el recurso, el orden y los filtros. **Volver al inicio** conserva la consulta y devuelve el foco a la búsqueda. El acceso al límite de imágenes localiza el ajuste por su clave aunque esté fuera de la página visible. [Contrato de cursor](../../desarrollo/SYSTEM_LIST_CURSORS.md)
 - En **Configuraciones**, `subscriptions.default_attendance_limit_per_day` define el límite que se guarda al dejar vacío el campo de asistencias de un plan. Su valor inicial es `1`. Admite un entero de `1` a `1000` o un valor vacío que se guarda como `null`.
 - En **Configuraciones → Límite de imágenes**, `catalog.max_images_per_item` admite un entero de `1` a `10`. El valor predeterminado es `10`. El acceso abre la configuración guardada o prepara su alta. Al reducir el máximo se mantienen las imágenes guardadas y se aplica el límite al modificar una galería. [Imágenes del catálogo](../../../frontend/patrones/CATALOGO_COMERCIAL.md#imágenes-por-enlace)
 - En `internal_code_prefixes`, cada clave indica el prefijo de su entidad. El valor se guarda en mayúsculas y sin espacios internos. Si queda vacío, se guarda como `null` y el editor oculta el prefijo. Los cambios se aplican a códigos nuevos o editados explícitamente. Cada código histórico se conserva al guardar otros datos del registro.
-- Cada recurso muestra tipo, alcance e impacto antes de editar o inactivar.
-- La inactivación usa confirmación accesible con descripción del alcance operativo y del impacto esperado.
-- Los `vue-select` de esta pantalla muestran `Sin opciones disponibles` para evitar textos residuales de librería.
-- Los métodos de pago permiten imagen referencial; el backend guarda el archivo bajo storage del tenant.
-- El skeleton conserva pestañas y formulario y muestra el `Loader` en el área de registros mientras carga el primer recurso. Los cambios de recurso posteriores usan el mismo loader dentro del listado y vacían el arreglo antes de consultar.
+- Crear y editar abren el modal compartido según el permiso de cada ruta. Los controles mantienen los valores cuando falla la validación y el diálogo devuelve el foco al campo correspondiente. La confirmación de inactivación indica el impacto del recurso, con el nombre presentado como texto.
+- Los métodos de pago permiten una imagen referencial. El archivo se guarda bajo el storage del tenant. Si falla la escritura, el registro y su imagen anterior se conservan.
+- La carga inicial reserva las pestañas, el panel de filtros y la tabla. Las consultas posteriores muestran **Buscando…** dentro de la tabla. Los estados de error ofrecen reintento y los cursores expirados permiten volver al inicio.
 
 ## Estado de mejoras
 
@@ -55,7 +54,15 @@ Cada maestro aplica los límites del FormRequest de su recurso en los campos y e
 ## Pendientes sugeridos
 
 - Agregar auditoría visual por registro en la UI cuando se consolide el módulo de auditorías.
-- Incorporar filtros por estado y alcance cuando crezca el volumen de maestros.
+- Incorporar un filtro por alcance cuando el volumen de tributos y medios de pago lo requiera.
+
+## Verificación
+
+Cinco pruebas frontend dirigidas comprobaron el acceso de solo lectura a Automáticos, la conservación de filtros y orden al navegar, el foco al limpiar y recuperar el cursor, la composición de la carga inicial y la limpieza del listado ante un error. `AutomaticMasterDataTest` cubre el cursor con estado y texto, el rechazo de un cursor modificado, la lectura de Automáticos y los errores de campo de duplicación e inactivación.
+
+En un tenant aislado se verificó en escritorio el filtro **Activo**, la ida y vuelta del cursor y el límite de uno a diez enlaces en el editor. Se comprobó el reflujo de pestañas y tabla a 390, 351 y 320 px, la presentación **Sí/No** de valores booleanos y la consulta de **Automáticos** sin acciones de edición. El servidor local y sus tres bases de prueba quedaron cerrados al terminar.
+
+La revisión de la barra horizontal usó una muestra local con los componentes y estilos del módulo. A 1280, 390 y 320 px las siete pestañas conservaron una fila. Se verificaron las flechas, Inicio y Fin, el foco en la pestaña activa, el desplazamiento limitado a la barra y la altura estable entre carga y contenido. Pasaron 11 pruebas frontend y la compilación de producción.
 
 ## Estándar compartido de interfaz · 2026-12-04
 

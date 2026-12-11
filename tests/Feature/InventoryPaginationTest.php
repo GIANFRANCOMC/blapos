@@ -205,7 +205,7 @@ final class InventoryPaginationTest extends TestCase {
         $this->getJson("/options/inventory-transfers/customers")->assertNotFound();
 
         $params = app(StockManagementController::class)->initParams(
-            Request::create("/inventory/initParams", "GET", ["page" => "transfers"])
+            Request::create("/inventory/init-params", "GET", ["page" => "transfers"])
         );
         $this->assertObjectNotHasProperty("products", $params->config);
         $this->assertNotEmpty($params->config->warehouses->records);
@@ -321,7 +321,7 @@ final class InventoryPaginationTest extends TestCase {
             $authorReport = new InventoryReportExport($view, $authorFilters);
             $this->assertSame([$newerId], $authorReport->collection()->pluck("id")->all());
 
-            $params = $controller->initParams(Request::create("/inventory/initParams", "GET", ["page" => $view]));
+            $params = $controller->initParams(Request::create("/inventory/init-params", "GET", ["page" => $view]));
             $this->assertSame("Responsable histórico", $params->config->movement_users->pluck("name", "id")->get($historicalAuthor->id));
         }
 

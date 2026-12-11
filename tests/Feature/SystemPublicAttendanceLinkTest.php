@@ -9,7 +9,7 @@ use App\Models\System\Organizations\{User};
 use App\Services\System\Organizations\{AccessScopeService};
 use App\Services\System\Tenancy\{TenantCompanyContext};
 use Illuminate\Foundation\Testing\{RefreshDatabase};
-use Illuminate\Support\Facades\{Auth, DB, URL};
+use Illuminate\Support\Facades\{Auth, DB};
 use Tests\Concerns\{ProvisionsSystemDatabase};
 use Tests\{TestCase};
 
@@ -56,24 +56,15 @@ final class SystemPublicAttendanceLinkTest extends TestCase {
         $this->assertGuest();
         $expiresAt = now()->addDay()->timestamp;
         $this->get($link)->assertOk()
+            ->assertSee(json_encode("/tests/tracking-attendances/qr-camera"), false)
             ->assertSessionHas("_public_attendance_access", ["branch_id" => $selected, "expires_at" => $expiresAt])
             ->assertViewHas("publicAttendanceAccess", [
                 "branch_id" => $selected, "branch_name" => "Sucursal seleccionada", "branch_address" => null, "expires_at" => $expiresAt,
             ]);
         $this->getJson(str_replace($tenantHost, "other-tenant-fixture.blapos.test", $link))->assertForbidden();
 
-        $legacyExpiry = now()->addMinutes(5);
-        $legacyLink = URL::temporarySignedRoute("legacy.guest.tracking_attendances.signed", $legacyExpiry, [
-            "company_slug" => "tests", "branch" => $selected,
-        ]);
-        $this->assertSame("/tests/tracking_attendances/access/{$selected}", parse_url($legacyLink, PHP_URL_PATH));
-        $this->get($legacyLink)->assertOk()
-            ->assertSee(json_encode("/tests/tracking-attendances/qr-camera"), false)
-            ->assertSessionHas("_public_attendance_access", ["branch_id" => $selected, "expires_at" => $legacyExpiry->timestamp]);
-        $editedLink = str_replace("/access/{$selected}?", "/access/".($selected + 1)."?", $legacyLink);
+        $editedLink = str_replace("/access/{$selected}?", "/access/".($selected + 1)."?", $link);
         $this->getJson($editedLink)->assertForbidden();
-        $this->travel(6)->minutes();
-        $this->getJson($legacyLink)->assertForbidden();
 
         $this->travel(1)->days();
         $this->travel(1)->seconds();

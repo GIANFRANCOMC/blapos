@@ -36,7 +36,7 @@ La invalidación comparte una revisión por identidad física de base entre CLI,
 
 ## Inicio y accesos frecuentes
 
-Después de autenticarse, el usuario llega a `/home`. Esta pantalla muestra hasta seis acciones. Prioriza las páginas más visitadas. Para empatar y completar la lista, aplica el orden de los grupos del menú lateral y el orden de las páginas dentro de cada grupo. `/workspace` sigue disponible como enlace anterior a Inicio.
+Después de autenticarse, el usuario llega a `/home`. Esta pantalla muestra hasta seis acciones. Prioriza las páginas más visitadas. Para empatar y completar la lista, aplica el orden de los grupos del menú lateral y el orden de las páginas dentro de cada grupo.
 
 `UserNavigationService` contabiliza peticiones `GET` HTML exitosas que coincidan exactamente con una opción activa. La propia pantalla `home.index`, las consultas AJAX, las respuestas JSON y los errores quedan fuera del contador.
 
