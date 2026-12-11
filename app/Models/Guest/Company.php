@@ -74,18 +74,6 @@ class Company extends Model {
     }
 
     // Relationships
-    public function identityDocumentType() {
-
-        return $this->belongsTo(IdentityDocumentType::class, "identity_document_type_id", "id");
-
-    }
-
-    public function currency() {
-
-        return $this->belongsTo(Currency::class, "currency_id", "id");
-
-    }
-
     public function socialsMedia() {
 
         return $this->hasMany(CompanySocialMedia::class, "company_id", "id")

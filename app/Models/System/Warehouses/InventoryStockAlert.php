@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\System\Warehouses;
 
 use App\Models\System\Organizations\{User};
-use Illuminate\Database\Eloquent\{Builder, Model, Relations\BelongsTo};
+use Illuminate\Database\Eloquent\{Model, Relations\BelongsTo};
 
 final class InventoryStockAlert extends Model {
 
@@ -27,12 +27,6 @@ final class InventoryStockAlert extends Model {
         "detected_at" => "datetime",
         "resolved_at" => "datetime",
     ];
-
-    public function scopeOpen(Builder $query): Builder {
-
-        return $query->where("status", "open");
-
-    }
 
     public function warehouseItem(): BelongsTo {
 

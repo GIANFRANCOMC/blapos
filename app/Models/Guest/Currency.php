@@ -52,12 +52,4 @@ class Currency extends Model {
 
     }
 
-    // Relationships
-    public function items() {
-
-        return $this->hasMany(Item::class, "currency_id", "id")
-            ->whereIn("status", ["active"]);
-
-    }
-
 }

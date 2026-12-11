@@ -82,12 +82,6 @@ class Warehouse extends Model {
 
     }
 
-    public function scopeForBranch(Builder $query, int $branchId): Builder {
-
-        return $query->where("branch_id", $branchId);
-
-    }
-
     public function branch(): BelongsTo {
 
         return $this->belongsTo(Branch::class, "branch_id", "id");

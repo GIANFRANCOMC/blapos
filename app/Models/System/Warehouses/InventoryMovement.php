@@ -6,7 +6,7 @@ namespace App\Models\System\Warehouses;
 
 use App\Models\System\Catalogs\{Item};
 use App\Models\System\Organizations\{User};
-use Illuminate\Database\Eloquent\{Builder, Model, Relations\BelongsTo};
+use Illuminate\Database\Eloquent\{Model, Relations\BelongsTo};
 
 class InventoryMovement extends Model {
 
@@ -77,25 +77,6 @@ class InventoryMovement extends Model {
 
     private function transferHeader(): ?InventoryTransfer {
         return $this->transfer_origin_id !== null ? $this->transfer : null;
-    }
-
-    public function scopeForWarehouse(Builder $query, int $warehouseId): Builder {
-
-        return $query->where("warehouse_id", $warehouseId);
-
-    }
-
-    public function scopeForItem(Builder $query, int $itemId): Builder {
-
-        return $query->where("item_id", $itemId);
-
-    }
-
-    public function scopeFromOrigin(Builder $query, string $originType, ?int $originId = null): Builder {
-
-        return $query->where("origin_type", $originType)
-            ->when($originId !== null, fn(Builder $originQuery) => $originQuery->where("origin_id", $originId));
-
     }
 
     public function warehouse(): BelongsTo {

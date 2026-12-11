@@ -59,7 +59,7 @@ final class ServiceOperationPerformanceTest extends TestCase {
         $this->assertCount(30, $customers);
         $this->assertCount(30, $items);
         $this->assertSame(["id", "name", "document_number"], array_keys((array) $customers->first()));
-        $this->assertSame(["id", "name", "type", "price"], array_keys((array) $items->first()));
+        $this->assertSame(["id", "name", "type", "price", "image_urls"], array_keys($items->first()->toArray()));
 
     }
 

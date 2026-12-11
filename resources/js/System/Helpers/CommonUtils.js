@@ -2,8 +2,6 @@
  * Utilidades comunes generales
  */
 
-import { getStatusLabelClasses } from "./ModuleConstants.js";
-
 /**
  * Obtiene información esencial de la aplicación
  * @returns {Object} Información esencial
@@ -52,15 +50,5 @@ export function getAsset(path, {type = "storage", back = 0}) {
     } else if (["none"].includes(type)) {
         return back == 1 ? `../${path}` : `${path}`;
     }
-}
-
-/**
- * Obtiene clases CSS para badge de estado
- * @param {string} status - Estado
- * @param {Object} variants - Variantes personalizadas
- * @returns {Array} Array de clases CSS
- */
-export function getStatusBadgeClasses(status, variants = {}) {
-    return getStatusLabelClasses(status, variants);
 }
 

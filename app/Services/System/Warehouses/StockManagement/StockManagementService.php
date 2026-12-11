@@ -363,53 +363,6 @@ class StockManagementService {
 
     }
 
-    /**
-     * Update stock for items in a warehouse
-     *
-     * @param  int  $warehouseId Warehouse ID
-     * @param  array  $items Array of items with stock quantities
-     * @param  int|null  $userId User ID performing the action
-     */
-    public static function updateStock(int $warehouseId, array $items, ?int $userId = null): bool {
-
-        DB::transaction(function() use ($warehouseId, $items, $userId) {
-
-            $warehouse = Warehouse::query()
-                ->findOrFail($warehouseId);
-
-            foreach($items as $item) {
-
-                $warehouseItem = WarehouseItem::where("warehouse_id", $warehouseId)
-                    ->where("item_id", $item["id"])
-                    ->first();
-
-                $currentQuantity = Numbers::round(($warehouseItem?->quantity ?? 0));
-                $resultingBalance = Numbers::round(($item["stock_quantity"] ?? 0));
-
-                if($currentQuantity === $resultingBalance) {
-
-                    continue;
-
-                }
-
-                InventoryMovementService::apply([
-                    "warehouse_id" => $warehouseId,
-                    "item_id" => (int) $item["id"],
-                    "user_id" => $userId,
-                    "movement_type" => InventoryMovementService::TYPE_CORRECTION,
-                    "origin_type" => InventoryMovementService::ORIGIN_PHYSICAL_COUNT,
-                    "resulting_balance" => $resultingBalance,
-                    "reason" => "Corrección manual desde Inventario.",
-                ]);
-
-            }
-
-        });
-
-        return true;
-
-    }
-
     public static function createManualMovement(
         int $warehouseId,
         int $itemId,

@@ -68,12 +68,4 @@ class HomeController extends Controller {
 
     }
 
-    public function initData(Request $request) {
-
-        $data = [];
-
-        return response()->json(["bool" => true, "msg" => "Data obtenida", "data" => $data], 200);
-
-    }
-
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Http\Middleware\{EnsureAuthenticatedSession, EnsureTenantSession, ResolveTenant, TrustHosts};
+use App\Http\Middleware\{EnsureAuthenticatedSession, EnsureTenantSession, ResolveTenant, ShareTenantAnnouncements, TrustHosts};
 use App\Models\System\Customers\{Customer, CustomerExport};
 use App\Models\System\Organizations\{User};
 use App\Models\System\Tenancy\{TenantDatabase};
@@ -136,6 +136,7 @@ final class CustomerExportTest extends TestCase {
         $this->getJson("/customers/exports/{$id}")->assertNotFound();
         $this->postJson("/customers/exports/{$id}/advance")->assertNotFound();
         $this->actingAs($this->actor);
+        $this->withoutMiddleware(ShareTenantAnnouncements::class);
         app(TenantContext::class)->set(new TenantDatabase(["public_id" => (string) Str::uuid(), "database_name" => "blapos_testing"]));
         $this->getJson("/customers/exports/{$id}")->assertNotFound();
         app(TenantContext::class)->set(null);

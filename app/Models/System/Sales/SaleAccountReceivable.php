@@ -54,12 +54,6 @@ final class SaleAccountReceivable extends Model {
 
     }
 
-    public function scopeForCustomer(Builder $query, int $customerId): Builder {
-
-        return $query->where("customer_id", $customerId);
-
-    }
-
     public function sale(): BelongsTo {
 
         return $this->belongsTo(SaleHeader::class, "sale_header_id");

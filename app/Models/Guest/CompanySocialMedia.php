@@ -51,11 +51,4 @@ class CompanySocialMedia extends Model {
 
     }
 
-    // Relationships
-    public function company() {
-
-        return $this->belongsTo(Company::class, "company_id", "id");
-
-    }
-
 }

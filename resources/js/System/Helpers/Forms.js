@@ -5,9 +5,8 @@
 
 import * as Utils from "./Utils.js";
 import * as Alerts from "./Alerts.js";
-import * as Requests from "./Requests.js";
 import { validateField } from "./ValidationHelpers.js";
-import {getValidationIssues, normalizeValidationErrors, normalizeValidationMessage} from "../../Shared/ValidationFeedback.js";
+import {getValidationIssues, normalizeValidationErrors} from "../../Shared/ValidationFeedback.js";
 
 /**
  * Inicializa la estructura de datos de un formulario CRUD
@@ -114,48 +113,6 @@ export function prepareFormData(formData, config = {}) {
 }
 
 /**
- * Convierte datos JSON a FormData cuando hay archivos seleccionados.
- * Si no hay archivos, retorna el objeto JSON original.
- * @param {Object} jsonData - Datos del formulario (objeto plano)
- * @param {Object} options - Opciones {excludeFields: string[], fileInputs: {elementId: string, fieldName: string}[]}
- * @param {string[]} options.excludeFields - Campos a excluir al convertir (ej: URLs de imágenes que serán reemplazadas por archivos)
- * @param {Array<{elementId: string, fieldName: string}>} options.fileInputs - Configuración de inputs de archivo
- * @returns {Object|FormData} Objeto JSON si no hay archivos, FormData si hay archivos
- */
-export function toFormDataWithFiles(jsonData, options = {}) {
-    const { excludeFields = [], fileInputs = [] } = options;
-
-    const hasFiles = fileInputs.some(({ elementId }) => {
-        const el = document.getElementById(elementId);
-        return el?.files?.length > 0;
-    });
-
-    // if (!hasFiles) {
-        // return jsonData;
-    // }
-
-    const formDataInstance = new FormData();
-
-    Object.keys(jsonData).forEach((key) => {
-        if (!excludeFields.includes(key)) {
-            const value = jsonData[key];
-            if (value !== undefined && value !== null) {
-                formDataInstance.append(key, value instanceof Blob ? value : String(value));
-            }
-        }
-    });
-
-    fileInputs.forEach(({ elementId, fieldName }) => {
-        const el = document.getElementById(elementId);
-        if (el?.files?.length > 0) {
-            formDataInstance.append(fieldName, el.files[0]);
-        }
-    });
-
-    return formDataInstance;
-}
-
-/**
  * Maneja errores de formulario de forma centralizada
  * @param {Object|Array} errors - Errores del servidor
  * @param {Object} formErrorsObject - Objeto donde se almacenarán los errores
@@ -163,10 +120,6 @@ export function toFormDataWithFiles(jsonData, options = {}) {
 export function handleFormErrors(errors, formErrorsObject, {errorLabels = {}, errorAliases = {}} = {}) {
     if (!formErrorsObject) return;
     Object.assign(formErrorsObject, normalizeValidationErrors(errors, errorLabels, errorAliases));
-}
-
-export function normalizeFieldError(message, knownLabels = []) {
-    return normalizeValidationMessage(message, knownLabels);
 }
 
 export function getDescriptiveErrors(errors = {}, errorLabels = {}, errorAliases = {}) {
@@ -239,60 +192,5 @@ export function handleFormResponseErrors({
             : errorMessage;
 
         Alerts.generateAlert({type: "error", messages, msgContent});
-    }
-}
-
-/**
- * Maneja la respuesta de creación/actualización de forma centralizada
- * @param {Object} response - Respuesta de la petición
- * @param {Object} options - Opciones {onSuccess, onError, modalId, formErrorsObject, reloadList}
- * @returns {Promise<boolean>} true si fue exitoso, false en caso contrario
- */
-export async function handleCreateUpdateResponse(
-    response,
-    {
-        onSuccess = null,
-        onError = null,
-        modalId = null,
-        formErrorsObject = null,
-        reloadList = null
-    } = {}
-) {
-    if (Requests.valid({ result: response })) {
-        if (modalId) {
-            Alerts.modals({ type: "hide", id: modalId });
-        }
-
-        Alerts.generateAlert({
-            type: "success",
-            msgContent: response?.data?.msg
-        });
-
-        if (onSuccess) {
-            onSuccess(response);
-        }
-
-        if (reloadList) {
-            reloadList();
-        }
-
-        return true;
-    } else {
-        if (formErrorsObject) {
-            handleFormErrors(response?.errors, formErrorsObject);
-        }
-
-        Alerts.toastrs({
-            type: "error",
-            subtitle: response?.data?.msg
-        });
-
-        Alerts.swals({ show: false });
-
-        if (onError) {
-            onError(response);
-        }
-
-        return false;
     }
 }

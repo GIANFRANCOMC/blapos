@@ -12,15 +12,21 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use PDO;
+use Tests\Support\HttpTrustState;
 use Tests\TestCase;
 
 final class SystemListPaginationTest extends TestCase {
 
+    private const HOST = "system.test";
+
     private Connection $cursorDatabase;
+    private ?HttpTrustState $httpTrust = null;
 
     protected function setUp(): void {
         parent::setUp();
         if(!in_array("sqlite", PDO::getAvailableDrivers(), true)) self::markTestSkipped("The isolated cursor fixture requires PDO SQLite.");
+        $this->httpTrust = new HttpTrustState;
+        Request::setTrustedHosts(['^'.preg_quote(self::HOST, '/').'$']);
         config(["database.connections.system_cursor_fixture" => ["driver" => "sqlite", "database" => ":memory:", "prefix" => ""]]);
         $this->cursorDatabase = DB::connection("system_cursor_fixture");
         $this->cursorDatabase->getSchemaBuilder()->create("directory_rows", function(Blueprint $table) {
@@ -38,8 +44,12 @@ final class SystemListPaginationTest extends TestCase {
     }
 
     protected function tearDown(): void {
-        DB::purge("system_cursor_fixture");
-        parent::tearDown();
+        try {
+            DB::purge("system_cursor_fixture");
+        } finally {
+            $this->httpTrust?->restore();
+            parent::tearDown();
+        }
     }
 
     public function test_mixed_directions_null_keys_and_transformed_rows_navigate_without_count_or_offset(): void {
@@ -111,7 +121,7 @@ final class SystemListPaginationTest extends TestCase {
     }
 
     private function useRequest(array $query, int $actor, string $path = "/system/records/1"): void {
-        $request = Request::create("https://system.test".$path, "GET", $query);
+        $request = Request::create("https://".self::HOST.$path, "GET", $query);
         $this->app->instance("request", $request);
         $request->setUserResolver(fn() => new GenericUser(["id" => $actor, "session_version" => 2]));
     }

@@ -16,7 +16,7 @@ El módulo separa dos conceptos:
 - Controlador de páginas: `InventoryPageController`
 - Controlador API: `StockManagementController`
 - Configuración: `StockManagementConfigService`
-- Consulta y compatibilidad: `StockManagementService`
+- Consultas y coordinación de movimientos manuales: `StockManagementService`
 - Núcleo transaccional: `InventoryMovementService`
 - Modelo de kardex: `InventoryMovement`
 - `resources/views/system/page.blade.php` monta la entrada de cada ruta de Inventario.

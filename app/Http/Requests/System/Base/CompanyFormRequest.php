@@ -70,12 +70,6 @@ abstract class CompanyFormRequest extends FormRequest {
 
     }
 
-    protected function numericMinValue(): string {
-
-        return Numbers::minValue();
-
-    }
-
     protected function numericMaxValue(): string {
 
         return Numbers::maxValue();

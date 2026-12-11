@@ -24,6 +24,8 @@ Muestra información pública de la empresa, categorías activas y catálogo com
 
 `GuestCatalogService` aplica la visibilidad del precio antes de entregar artículos al controlador. Las categorías del catálogo y las vinculadas a un artículo aplican la misma regla de estado activo.
 
+La página pública obtiene el catálogo desde `guest.home.initParams`, en `GET /{company_slug}/home/init-params`. La preparación de la vista usa `guest.home.index`.
+
 ## UI/UX Implementado
 
 - El layout público genera metadatos SEO, Open Graph y Twitter Card por empresa.

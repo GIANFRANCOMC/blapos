@@ -260,7 +260,7 @@ export default {
             if(this.captchaSiteKey) formData.append("cf-turnstile-response", captchaResponse);
 
             this.saving = true;
-            Alerts.swals({type: "saveForm"});
+            Alerts.swals();
             const result = await Requests.post({
                 route: this.config.entity.routes.store,
                 formData

@@ -1,33 +1,8 @@
 import { requestRoute } from "./Constants.js";
 
-export function swals({show = true, type = "default", timeout = 0}) {
+export function swals({show = true} = {}) {
 
     if(show) {
-
-        let message = "";
-
-        switch(type) {
-            case "default":
-                message = "Cargando.";
-                break;
-
-            case "consult":
-                message = "Consultando información.";
-                break;
-
-
-            case "externalConsult":
-                message = "Consultando.";
-                break;
-
-            case "list":
-                message = "Cargando listado.";
-                break;
-
-            case "saveForm":
-                message = "Guardando formulario.";
-                break;
-        }
 
         Swal.fire({
             allowEscapeKey: false,
@@ -45,7 +20,7 @@ export function swals({show = true, type = "default", timeout = 0}) {
                         margin: 10px auto;
                     }
                 </style>
-                <span class="h5">${message} Este proceso puede tomar algunos segundos, por favor espere.</span>
+                <span class="h5">Guardando formulario. Este proceso puede tomar algunos segundos, por favor espere.</span>
                 <img src='${requestRoute}/System/assets/img/utils/spin.gif' class="img-fluid swal-logo mt-1 mb-0">
             `,
             allowOutsideClick: false,
@@ -54,7 +29,7 @@ export function swals({show = true, type = "default", timeout = 0}) {
 
     }else {
 
-        timeout > 0 ? setTimeout(() => Swal.close(), timeout) : Swal.close();
+        Swal.close();
 
     }
 
@@ -163,73 +138,17 @@ export function tooltips(options = {}) {
 
 }
 
-export function generateAlert({messages = [], type = "warning", headerTitle = null, msgContent = null, keys = [], width = 550}) {
-
-    let tableAlertHtml = messages.length > 0 ? generateTableAlert({messages, type, keys}) : "";
+export function generateAlert({type = "warning", headerTitle = null, msgContent = null, width = 550}) {
 
     Swal.fire({title             : headerTitle,
                icon              : type,
                allowOutsideClick : false,
                allowEscapeKey    : false,
-               html              : `${msgContent ?? ""} <div>${tableAlertHtml}</div>`,
+               html              : msgContent ?? "",
                width             : width,
                confirmButtonText: "Entendido",
                customClass: {
                    confirmButton: "btn btn-primary waves-effect"
                }});
-
-}
-
-export function generateTableAlert({messages, keys = []}) {
-
-    let header = "",
-        content = "";
-
-    if(keys.length === 0) {
-
-        header = `<tr class="text-center align-middle">
-                        <td class="text-center">N°</td>
-                        <td class="text-center">Mensaje</td>
-                  </tr>`;
-
-        content = `${messages.reduce((carry, singleMessage, index)=>carry+/*html*/`
-                    <tr>
-                        <td class="text-center">${index + 1}</td>
-                        <td class="text-start">${singleMessage}</td>
-                    </tr>
-                  `, "")}`;
-
-    }else {
-
-        header = `<tr class="text-center align-middle">
-                        <td class="text-center">N°</td>
-                        ${keys.reduce((carryKey, singleMessageKey, indexKey)=>carryKey+/*html*/`
-                            <td class="text-center">${singleMessageKey?.label ?? ""}</td>
-                        `, "")}
-                  </tr>`;
-
-        content = `${messages.reduce((carry, singleMessage, index)=>carry+/*html*/`
-                    <tr>
-                        <td class="text-center">${index + 1}</td>
-                        ${keys.reduce((carryKey, singleMessageKey, indexKey)=>carryKey+/*html*/`
-                            <td class="text-start">${singleMessage.length > 0 ? (singleMessage[0][singleMessageKey?.column] ?? "") : ""}</td>
-                        `, "")}
-                    </tr>
-                   `, "")}`;
-
-    }
-
-    let result = messages.length === 0 ? "" : `
-    <table class="table table table-hover table-bordered">
-        <thead class="table-light">
-            ${header}
-        </thead>
-        <tbody class="table-border-bottom-0 bg-white">
-            ${content}
-        </tbody>
-    </table>
-    `;
-
-    return result;
 
 }

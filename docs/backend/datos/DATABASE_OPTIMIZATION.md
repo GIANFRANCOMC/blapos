@@ -138,7 +138,7 @@ Las referencias desde ventas y Kardex hacia catálogos usan `RESTRICT`. No se pu
 
 Los modelos operativos no declaran relación `company()` ni scopes redundantes. Las relaciones con empresa se limitan a `Branch`, `CompanySetting`, `CompanySocialMedia` y `CompanySubSection`.
 
-Los modelos de catálogo, inventario y ventas declaran casts numéricos, relaciones tipadas y scopes con intención de dominio como `active`, `ofType`, `forStock`, `pendingDelivery`, `issuedBetween` y `outstanding`. Los métodos públicos anteriores se conservan para mantener compatibilidad.
+Los modelos de catálogo, inventario y ventas declaran casts numéricos, relaciones tipadas y scopes que reutilizan las consultas vigentes. `availableForSale` alimenta la selección de artículos y `outstanding` delimita las cuentas por cobrar pendientes.
 
 ## Validación obligatoria
 

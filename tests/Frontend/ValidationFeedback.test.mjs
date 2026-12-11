@@ -29,9 +29,9 @@ const Utils = {
 const validators = moduleFunctions("resources/js/System/Helpers/ValidationHelpers.js", {Utils, countTextLength}, ["validateField", "validateForm"]);
 const alerts = [];
 const Forms = moduleFunctions("resources/js/System/Helpers/Forms.js", {
-    Utils, Alerts: {generateAlert: options => alerts.push(options)}, Requests: {},
-    ...validators, getValidationIssues, normalizeValidationErrors, normalizeValidationMessage
-}, ["normalizeFieldError", "getDescriptiveErrors", "handleFormErrors", "handleFormResponseErrors", "validateFormData"]);
+    Utils, Alerts: {generateAlert: options => alerts.push(options)},
+    ...validators, getValidationIssues, normalizeValidationErrors
+}, ["getDescriptiveErrors", "handleFormErrors", "handleFormResponseErrors", "validateFormData"]);
 
 test("el resumen conserva el campo y ofrece una corrección por dato, sin numerar mensajes genéricos", () => {
     assert.deepEqual(getValidationIssues({
@@ -74,9 +74,9 @@ test("una clave desconocida nunca se usa como etiqueta visible", () => {
 
 test("normalizar prefijos conocidos conserva direcciones, horarios y referencias con dos puntos", () => {
     for(const text of ["https://blapos.test", "09:30 es la hora de inicio.", "Referencia: ABC", "Nombre comercial: conserva el texto"]) {
-        assert.equal(Forms.normalizeFieldError(text), text);
+        assert.equal(normalizeValidationMessage(text), text);
     }
-    assert.equal(Forms.normalizeFieldError("Nombre del cliente: Ingresa el nombre.", ["Nombre del cliente"]), "Ingresa el nombre.");
+    assert.equal(normalizeValidationMessage("Nombre del cliente: Ingresa el nombre.", ["Nombre del cliente"]), "Ingresa el nombre.");
     assert.equal(normalizeValidationMessage("NOMBRE: Completa este dato.", {name: "Nombre"}), "Completa este dato.");
 });
 

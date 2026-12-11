@@ -2,6 +2,10 @@
 
 Alcance: exportar todas las coincidencias de errores de un origen central o tenant desde el shell Platform, manteniendo filtros aplicados, guard y versión de sesión. La preparación usa archivos privados y metadatos landlord, sin bloquear la tabla ni crear un worker o comando de activación.
 
+## Recuperación y descarga en la demo · 2026-12-11
+
+Se inició una exportación central con el filtro HTTP 599 y se recargó Platform cuando la tarea ya mostraba su contador de preparación. La interfaz recuperó el filtro y terminó de procesar los dos incidentes de prueba. Se descargó el mismo archivo en escritorio a 1286 px y en móvil a 390 px tras otra recarga. Ambas copias coincidieron en SHA-256 y se comprobó el BOM de UTF-8, las once columnas y los UUID de las dos filas. Se retiraron únicamente los dos incidentes de prueba del origen central.
+
 ## Aviso de archivo listo · 2026-12-07
 
 La sesión de Platform verificó el origen central a 1.280 px con código HTTP 503 y el tenant demo a 390 px con código HTTP 500. En ambos casos, durante **Preparando archivo…** estaban ausentes el diálogo y el enlace. **CSV generado correctamente** apareció con **Archivo listo** y el enlace vigente. **Entendido** enfocó **Descargar CSV**. La recarga móvil restauró el archivo sin repetir el diálogo.

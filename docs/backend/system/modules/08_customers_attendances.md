@@ -75,9 +75,7 @@ Los comandos son tenant-aware: iteran tenants activos, activan la conexión corr
 
 ## Biometría
 
-`TrackingAttendanceBusinessService` usa el namespace correcto `App\Services\System\Devices\BiometricDevices\BiometricDeviceService`.
-
-Para entradas biométricas, el dispositivo y `device_user_id` deben resolver una huella activa del cliente dentro de la misma empresa.
+Para entradas biométricas, `TrackingAttendanceBusinessService` delega en `BiometricDeviceService` la resolución de la huella activa del cliente dentro del tenant a partir del dispositivo y `device_user_id`.
 
 ## Pruebas
 

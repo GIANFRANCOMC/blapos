@@ -74,7 +74,7 @@ test('Guest initializes shared feedback from its real layout before opening its 
         assert.equal(calls.length, 1);
         const options = calls[0];
         assert.equal(options.icon, 'warning');
-        assert.equal(options.html, `${message} <div></div>`);
+        assert.equal(options.html, message);
         assert.equal(options.confirmButtonText, 'Entendido');
         assert.equal(options.allowOutsideClick, false);
         assert.equal(options.allowEscapeKey, false);

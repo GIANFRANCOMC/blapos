@@ -18,16 +18,6 @@ use Illuminate\Support\Facades\{DB};
 class TrackingAttendanceBusinessService {
 
     /**
-     * Validate start date format
-     */
-    public function validateStartDate(?Carbon $startDate): bool {
-
-        return Utilities::isDefined($startDate) &&
-               Utilities::isValidDateFormat($startDate->format("Y-m-d H:i:s"), "Y-m-d H:i:s");
-
-    }
-
-    /**
      * Get valid customer by code or document number
      *
      * @param  string|int  $code Customer ID or document number

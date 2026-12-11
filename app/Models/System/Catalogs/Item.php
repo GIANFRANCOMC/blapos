@@ -244,12 +244,6 @@ class Item extends Model {
 
     }
 
-    public function scopeOfType(Builder $query, string $type): Builder {
-
-        return $query->where("type", $type);
-
-    }
-
     public function scopeAvailableForSale(Builder $query): Builder {
 
         return $query->where("status", "active")

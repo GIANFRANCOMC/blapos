@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Auth;
 
-use App\Http\Middleware\{EnsureAuthenticatedSession, EnsureTenantSession, ResolveTenant, TrustHosts};
+use App\Http\Middleware\{EnsureAuthenticatedSession, EnsureTenantSession, ResolveTenant, ShareTenantAnnouncements, TrustHosts};
 use App\Models\System\Organizations\{User};
 use App\Models\System\Tenancy\{TenantDatabase};
 use App\Services\System\Organizations\Companies\{CompanyService};
@@ -21,12 +21,14 @@ final class LoginBrandingTest extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
+        config(["tenancy.landlord_connection" => "mysql"]);
         $this->provisionSystemDatabase();
         $this->withoutMiddleware([
             TrustHosts::class,
             ResolveTenant::class,
             EnsureTenantSession::class,
             EnsureAuthenticatedSession::class,
+            ShareTenantAnnouncements::class,
         ]);
         app(TenantContext::class)->set(new TenantDatabase([
             "slug" => "login-branding",

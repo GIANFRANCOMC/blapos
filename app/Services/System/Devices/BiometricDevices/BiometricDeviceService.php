@@ -313,19 +313,6 @@ class BiometricDeviceService {
 
     }
 
-    /**
-     * Find record by IP and company
-     *
-     * @param  string  $ipAddress IP
-     */
-    public static function findByIpInTenant(string $ipAddress): ?BiometricDevice {
-
-        return BiometricDevice::where("ip_address", $ipAddress)
-            ->where("status", "active")
-            ->first();
-
-    }
-
     public static function getDeviceEvents(
         int $deviceId,
         array $filters = [],
@@ -345,27 +332,6 @@ class BiometricDeviceService {
             ->when($filters["event_type"] ?? null, fn($query, $eventType) => $query->where("event_type", $eventType))
             ->orderBy("occurred_at", $direction)
             ->orderBy("id", $direction), $perPage);
-
-    }
-
-    /**
-     * Get all active records for a company
-     *
-     * @param  int|null  $branchId Branch (optional)
-     * @return \Illuminate\Database\Eloquent\Collection
-     */
-    public static function getActiveDevices(?int $branchId = null) {
-
-        $query = BiometricDevice::query()
-            ->where("status", "active");
-
-        if(Utilities::isDefined($branchId)) {
-
-            $query->where("branch_id", $branchId);
-
-        }
-
-        return $query->with(["branch", "model.brand"])->get();
 
     }
 

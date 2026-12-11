@@ -19,8 +19,6 @@ class SaleHeader extends Model {
 
     public const STATUS_ACTIVE = "active";
 
-    public const DELIVERY_PENDING = "pending";
-
     public const DELIVERY_DELIVERED = "delivered";
 
     protected $table = "sales_header";
@@ -269,21 +267,6 @@ class SaleHeader extends Model {
     public function scopeActive(Builder $query): Builder {
 
         return $query->where("status", self::STATUS_ACTIVE);
-
-    }
-
-    public function scopePendingDelivery(Builder $query): Builder {
-
-        return $query->active()
-            ->where("delivery_status", self::DELIVERY_PENDING);
-
-    }
-
-    public function scopeIssuedBetween(Builder $query, ?string $from, ?string $to): Builder {
-
-        return $query
-            ->when($from, fn(Builder $dateQuery) => $dateQuery->whereDate("issue_date", ">=", $from))
-            ->when($to, fn(Builder $dateQuery) => $dateQuery->whereDate("issue_date", "<=", $to));
 
     }
 

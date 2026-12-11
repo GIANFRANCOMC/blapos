@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\System\Sales\{SaleHeader};
-use App\Services\System\Tenancy\{PlatformTenantProvisioner};
+use App\Services\System\Tenancy\{PlatformTenantProvisioner, TenantProvisioningException};
 use App\Services\System\Warehouses\Inventory\{InventoryMovementService};
 use Illuminate\Contracts\Console\{Kernel};
 use Illuminate\Support\Facades\{Artisan, DB};
@@ -28,9 +28,9 @@ try {
                 "slug" => $parameters[0],
             ]);
 
-        }catch(RuntimeException $exception) {
+        }catch(TenantProvisioningException $exception) {
 
-            if(str_contains($exception->getMessage(), "ya se está aprovisionando")) {
+            if($exception->getMessage() === __("Platform/tenancy.provision_in_progress")) {
 
                 echo "blocked";
                 exit(0);

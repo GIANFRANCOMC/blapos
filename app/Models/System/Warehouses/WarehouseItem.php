@@ -63,13 +63,6 @@ class WarehouseItem extends Model {
 
     }
 
-    public function scopeForStock(Builder $query, int $warehouseId, int $itemId): Builder {
-
-        return $query->where("warehouse_id", $warehouseId)
-            ->where("item_id", $itemId);
-
-    }
-
     public function warehouse(): BelongsTo {
 
         return $this->belongsTo(Warehouse::class, "warehouse_id", "id");

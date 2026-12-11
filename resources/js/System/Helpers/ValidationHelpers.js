@@ -116,20 +116,3 @@ export function validateOnlyDigits(value, fieldName = "") {
     }
     return null;
 }
-
-/**
- * Reglas de validación comunes
- */
-export const CommonValidationRules = {
-    required: { required: true },
-    email: { required: true, email: true },
-    url: { required: true, url: true },
-    number: { required: true, number: true },
-    optionalEmail: { email: true },
-    optionalUrl: { url: true },
-    optionalNumber: { number: true },
-    textMaxLength: (maxLength) => ({ maxLength }),
-    textMinLength: (minLength) => ({ required: true, minLength }),
-    numberRange: (min, max) => ({ required: true, number: true, min, max }),
-    onlyDigits: (fieldName = "") => ({ custom: (value) => validateOnlyDigits(value, fieldName) })
-};
