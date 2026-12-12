@@ -7,7 +7,7 @@ import {initializeFeedback} from "../../Shared/feedback.js";
 import "../../Shared/disabled-controls.js";
 
 initializeFeedback(window.Swal);
-initializeMenu(createTooltip);
+initializeMenu();
 
 const copyResetTimers = new WeakMap();
 

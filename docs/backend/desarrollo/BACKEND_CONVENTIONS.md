@@ -21,7 +21,7 @@ Para crear o modificar un apartado o submódulo, aplica el [flujo y la lista de 
 
 ## URLs HTTP
 
-- Los segmentos fijos de las URLs de System, Guest y Platform se escriben en minúsculas con guiones. Ejemplos `GET /user-attendances`, `GET /customers/init-params` y `GET /api/http-errors/tenant-options`.
+- Los segmentos fijos de las URLs de System, Guest y Platform se escriben en minúsculas con guiones. Ejemplos `GET /biometric-devices`, `GET /customers/init-params` y `GET /api/http-errors/tenant-options`.
 - Los nombres de las rutas Laravel, los parámetros y sus valores, los permisos, las claves de consulta y los campos de API siguen sus propios contratos. Genera los enlaces, redirecciones y URLs firmadas desde nombres de ruta.
 - Registra una URL por operación. Al cambiar un segmento, actualiza los consumidores, las pruebas y las guías junto con la ruta Laravel.
 - El prefijo `_ignition` pertenece a las herramientas de diagnóstico de la dependencia de desarrollo.

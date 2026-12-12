@@ -442,7 +442,15 @@
     text-decoration: none;
 }
 
-.fg-workspace__favorite i,
+.fg-workspace__favorite-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--fg-control-icon-size);
+    block-size: var(--fg-control-icon-size);
+    color: var(--fg-primary);
+}
+
 .fg-workspace__support-links i {
     color: var(--fg-primary);
 }

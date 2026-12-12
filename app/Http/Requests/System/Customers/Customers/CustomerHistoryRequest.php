@@ -6,16 +6,9 @@ namespace App\Http\Requests\System\Customers\Customers;
 
 use App\Http\Requests\System\Base\{CompanyFormRequest};
 use App\Services\System\Customers\Customers\{CustomerHistoryService};
-use App\Services\System\Organizations\Roles\{RolePermissionService};
 use Illuminate\Validation\{Rule};
 
 final class CustomerHistoryRequest extends CompanyFormRequest {
-
-    public function authorize(): bool {
-
-        return parent::authorize() && RolePermissionService::canAccessRoute($this->user(), "customers.history", "GET");
-
-    }
 
     public function rules(): array {
 

@@ -5,12 +5,38 @@ declare(strict_types=1);
 namespace Tests\Unit\Architecture;
 
 use App\Http\Controllers\System\Essentials\WorkspaceController;
+use App\Support\System\ModuleRoutes;
+use Database\Seeders\SystemNavigationSeeder;
 use Illuminate\Foundation\Vite;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\HtmlString;
 use Tests\TestCase;
 
 final class SystemPageArchitectureTest extends TestCase {
+
+    public function test_system_routes_resolve_to_modules_in_the_navigation_catalog(): void {
+
+        $moduleRoutes = array_column(SystemNavigationSeeder::layout()["items"], "dom_route");
+        $routes = collect(app("router")->getRoutes())->filter(
+            fn($route) => in_array("module.permission", $route->gatherMiddleware(), true)
+        );
+        $this->assertNotEmpty($routes);
+
+        foreach($routes as $route) {
+            $name = $route->getName();
+            $this->assertNotNull($name, $route->uri());
+            if(ModuleRoutes::isAuthenticatedRoute($name)) continue;
+
+            $candidates = ModuleRoutes::candidates($name);
+            $this->assertNotEmpty($candidates, $name);
+            $this->assertSame([], array_diff($candidates, $moduleRoutes), $name);
+        }
+
+        foreach(config("permissions.route_contexts") as $context) {
+            $this->assertSame([], array_diff(array_values($context["modules"]), $moduleRoutes));
+        }
+
+    }
 
     public function test_controller_entries_cover_the_system_pages_registered_with_vite(): void {
 

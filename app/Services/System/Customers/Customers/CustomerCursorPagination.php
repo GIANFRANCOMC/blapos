@@ -15,10 +15,10 @@ use JsonException;
 /** Opaque alphabetical boundary bound to the current tenant, actor and applied filters. */
 final class CustomerCursorPagination {
 
-    public static function paginate(Builder $query, array $filters, int $perPage, int $actorId, int $sessionVersion, ?string $token, ?callable $fetch = null, bool $identityOnly = false): CustomerCursorPaginator {
+    public static function paginate(Builder $query, array $filters, int $perPage, int $actorId, int $sessionVersion, ?string $token, ?callable $fetch = null): CustomerCursorPaginator {
 
         $perPage = max(1, min(50, $perPage));
-        $context = self::context($filters, $perPage, $actorId, $sessionVersion, $identityOnly);
+        $context = self::context($filters, $perPage, $actorId, $sessionVersion);
         $decoded = self::decode($token, $context);
         $cursor = $decoded["cursor"];
         $previous = $cursor?->pointsToPreviousItems() ?? false;
@@ -56,7 +56,7 @@ final class CustomerCursorPagination {
 
     }
 
-    private static function context(array $filters, int $perPage, int $actorId, int $sessionVersion, bool $identityOnly = false): string {
+    private static function context(array $filters, int $perPage, int $actorId, int $sessionVersion): string {
 
         $context = [
             "tenant" => app(TenantContext::class)->cacheNamespace(), "actor" => $actorId, "session" => $sessionVersion,
@@ -64,7 +64,6 @@ final class CustomerCursorPagination {
             "sort_by" => "name", "sort_direction" => ($filters["sort_direction"] ?? null) === "desc" ? "desc" : "asc",
             "per_page" => $perPage,
         ];
-        if($identityOnly) $context["visibility"] = "identity";
 
         return hash("sha256", json_encode($context, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 

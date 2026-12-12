@@ -2,7 +2,7 @@
 
 ## Navegación con cursor · 2026-12-07
 
-`book_complaints.list` admite `pagination=cursor&per_page=10` y conserva filtros y alcance de sucursal. El orden explícito usa fecha de creación/ID, incluidos registros heredados sin fecha; sin sentido explícito conserva ID descendente. La respuesta incluye `data`, `count`, cursores y enlaces anterior/siguiente, sin total global. El cursor cifrado se vincula a filtros, ruta, tenant, actor y sesión y devuelve 422 en `errors.cursor` si es inválido o venció. La interfaz permite reiniciar y conserva el último filtro aplicado al navegar. Omitir el modo mantiene el contrato numerado. Los permisos y el flujo de respuesta no cambian. `SystemOrganizationAssetDeviceCursorTest` cubre ambas direcciones, fechas nulas y denegación sin permisos.
+`book_complaints.list` admite `pagination=cursor&per_page=10` y conserva filtros y alcance de sucursal. El orden explícito usa fecha de creación/ID, incluidos registros heredados sin fecha; sin sentido explícito conserva ID descendente. La respuesta incluye `data`, `count`, cursores y enlaces anterior/siguiente, sin total global. El cursor cifrado se vincula a filtros, ruta, tenant, actor y sesión y devuelve 422 en `errors.cursor` si es inválido o venció. La interfaz permite reiniciar y conserva el último filtro aplicado al navegar. Omitir el modo mantiene el contrato numerado. Los permisos y el flujo de respuesta no cambian. `SystemOrganizationDeviceCursorTest` cubre ambas direcciones, fechas nulas y denegación sin permisos.
 
 ## Qué hace
 

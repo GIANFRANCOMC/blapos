@@ -3,35 +3,20 @@
 namespace App\Observers\System\Organizations;
 
 use App\Models\System\Organizations\{RoleSubSection};
-use App\Services\System\Organizations\Companies\{CompanySectionService};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
+use Illuminate\Contracts\Events\{ShouldHandleEventsAfterCommit};
 
-class RoleSubSectionObserver {
+class RoleSubSectionObserver implements ShouldHandleEventsAfterCommit {
 
     public function saved(RoleSubSection $permission): void {
 
-        $this->clear($permission);
+        RolePermissionService::invalidateRole((int) $permission->role_id);
 
     }
 
     public function deleted(RoleSubSection $permission): void {
 
-        $this->clear($permission);
-
-    }
-
-    private function clear(RoleSubSection $permission): void {
-
-        $role = $permission->role;
-
-        if(!$role) {
-
-            return;
-
-        }
-
-        RolePermissionService::clearRoleCache((int) $role->id);
-        CompanySectionService::clearCache((int) $role->id);
+        RolePermissionService::invalidateRole((int) $permission->role_id);
 
     }
 

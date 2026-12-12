@@ -253,26 +253,22 @@ final class CustomerScaleHttpCase extends TestCase {
         unset($download);
         $actor = \App\Models\System\Organizations\User::query()->where('email', 'admin@example.test')->firstOrFail();
         $role = (int) $actor->role_id;
-        $module = (int) DB::table('sub_sections')->where('dom_route', 'customers.index')->value('id');
         $priorRole = DB::table('roles')->where('id', $role)->value('is_full_access');
-        $priorActions = DB::table('role_sub_sections')->where('role_id', $role)->where('sub_section_id', $module)->value('actions');
         try {
             DB::table('roles')->where('id', $role)->update(['is_full_access' => false]);
-            DB::table('role_sub_sections')->where('role_id', $role)->where('sub_section_id', $module)->update(['actions' => '["view"]']);
             \App\Services\System\Organizations\Roles\RolePermissionService::clearRoleCache($role);
             \App\Services\System\Organizations\Companies\CompanySectionService::clearTenantCache();
             foreach(['GET' => '', 'POST' => '/advance', 'DELETE' => ''] as $method => $suffix)$this->write($method, $fixture->url('b', '/customers/exports/'.$task['id'].$suffix), [])->assertForbidden();
             $this->read($fixture->url('b', $task['download_url']))->assertForbidden();
             $this->write('POST', $fixture->url('b', '/customers/exports'), [])->assertForbidden();
             $this->write('POST', $fixture->url('b', '/customers/import'), [])->assertForbidden();
-            $this->read($fixture->url('b', '/customers/list?pagination=cursor'))->assertOk();
+            $this->read($fixture->url('b', '/customers/list?pagination=cursor'))->assertForbidden();
             $this->login($fixture, 'a');
             $this->read($fixture->url('a', '/customers/exports/'.$jobA))->assertOk()->assertJsonPath('data.rows', 2000000);
             $this->assertSame(2000000, (int) DB::table('customers')->count());
         } finally {
             $fixture->connect('b');
             DB::table('roles')->where('id', $role)->update(['is_full_access' => $priorRole]);
-            DB::table('role_sub_sections')->where('role_id', $role)->where('sub_section_id', $module)->update(['actions' => $priorActions]);
             \App\Services\System\Organizations\Roles\RolePermissionService::clearRoleCache($role);
             \App\Services\System\Organizations\Companies\CompanySectionService::clearTenantCache();
         }

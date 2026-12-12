@@ -23,7 +23,7 @@ Al cerrar sesión se registra el evento, se ejecuta logout, se invalida la sesi�
 
 ## Permisos de rutas del catálogo
 
-`RolePermissionService` conserva todas las rutas registradas en `sub_sections` como identidades del catálogo, incluidas las inactivas. Sólo los módulos activos, habilitados para la empresa y autorizados por el perfil aportan acciones. Una ruta registrada inactiva nunca toma permisos de otro módulo que comparta su prefijo; por ejemplo, POS venta no puede heredar acciones de Listado de ventas. Los aliases explícitos de API en `config/permissions.php` conservan su contrato. Las claves con prefijo `role_permissions` incluyen el tenant, el perfil y la revisión de navegación. El catálogo y las habilitaciones se resuelven dentro del tenant activo.
+`RolePermissionService` resuelve la asignación del perfil para cada ruta protegida. Solo conceden acceso los módulos activos y habilitados en el tenant. Las rutas compartidas tienen un destino explícito en `config/permissions.php`. Una pantalla inactiva no hereda acceso de otra con el mismo prefijo. Las claves `role_permissions` incluyen tenant, perfil y revisión de navegación. [Contrato de perfiles](../system/modules/26_roles_profiles.md).
 
 ## Revocación
 

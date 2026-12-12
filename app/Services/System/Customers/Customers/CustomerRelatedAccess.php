@@ -16,8 +16,8 @@ final class CustomerRelatedAccess {
             default => null,
         };
 
-        return $route !== null && RolePermissionService::canAccessRoute($actor, "customers.index", "GET")
-            && RolePermissionService::canAccessRoute($actor, $route, "GET");
+        return $route !== null && RolePermissionService::canAccessModule($actor, "customers.index")
+            && RolePermissionService::canAccessModule($actor, $route);
     }
 
     public static function authorize(User $actor, string $resource): void {

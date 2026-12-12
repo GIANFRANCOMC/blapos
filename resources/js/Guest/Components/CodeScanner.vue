@@ -9,9 +9,9 @@
         <div ref="scannerContainer" class="fg-guest-code-scanner__box"></div>
 
         <div v-if="cameras.length > 0 && showControls" :class="['d-flex gap-2', isScanning ? 'mt-2' : '']">
-            <button @click="startScanner()" v-if="!isScanning" type="button" class="btn btn-success btn-sm waves-effect">
-                <i class="fa-solid fa-camera" aria-hidden="true"></i>
-                <span class="ms-2">Escanear QR</span>
+            <button @click="startScanner()" v-if="!isScanning" type="button" class="btn btn-success btn-sm d-inline-flex align-items-center gap-2 waves-effect fg-guest-code-scanner__start">
+                <AttendanceScannerIcon/>
+                <span>Escanear QR</span>
             </button>
             <button @click="stopScanner()" v-if="isScanning" type="button" class="btn btn-danger btn-sm waves-effect">
                 <i class="fa-solid fa-stop" aria-hidden="true"></i>
@@ -31,11 +31,12 @@
 <script>
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
+import AttendanceScannerIcon from "@/Shared/AttendanceScannerIcon.vue";
 import * as Alerts from "../Helpers/Alerts.js";
 
 export default {
     name: "CodeScanner",
-    components: {FgEmptyState, FgListLoading},
+    components: {FgEmptyState, FgListLoading, AttendanceScannerIcon},
     emits: ["result"],
     props: {
         showControls: {

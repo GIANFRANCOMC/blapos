@@ -14,6 +14,14 @@ La interfaz autenticada utiliza un único shell Vue. Cambiar entre el listado y 
 
 Las vistas Blade anteriores de listado y detalle se eliminaron. Ninguna página autenticada debe agregar un nuevo `@vite` propio: las funcionalidades deben incorporarse al entry `resources/js/Platform/app.js` y dividirse en componentes.
 
+### Iconos de navegación
+
+**Clientes** usa un edificio y **Errores HTTP** una ventana con un triángulo de alerta. El componente `PlatformNavigationIcon` reúne los trazos y los comparte entre la cabecera y **Consultar errores** en la ficha del cliente. **Mi perfil** usa la misma silueta en el menú de cuenta y en su diálogo. Los SVG son decorativos y las etiquetas visibles identifican los destinos. [Componente de iconos](../../../resources/js/Platform/components/PlatformNavigationIcon.vue)
+
+La sección activa usa `aria-current="page"`, una línea inferior, texto seminegrita y un SVG blanco sobre azul. Clientes conserva la selección mientras se consulta una ficha. Errores HTTP se activa tanto para la plataforma central como para un cliente específico. En móvil, las dos opciones aprovechan el ancho y usan el área táctil FG de 44 px. [Estilos de navegación](../../../resources/css/Platform/app.css)
+
+Pasaron la compilación de Vite, las 1126 pruebas de frontend y siete pruebas de arquitectura de Platform. En la demo, con vistas de 1280 y 390 px, se comprobaron los dos SVG de 16 px, las áreas de pulsación de 44 px y un único enlace con `aria-current="page"`. Clientes conservó la selección al abrir una ficha y Errores HTTP al abrir el listado central o el historial del cliente. El botón Consultar errores usó el mismo trazado que el menú en ambos tamaños. El historial móvil conservó el origen al recargar y, en escritorio, Atrás recuperó la ficha con Clientes marcado.
+
 ### Validación de formularios
 
 Los `FormRequest` de Platform y `PlatformFormFields` publican las reglas para el acceso, el perfil, la creación de clientes de la plataforma, su estado y módulos, los avisos y los filtros de Clientes de la plataforma y Errores HTTP. El acceso recibe sólo su propio contrato. Los controles de texto usan los mismos máximos Unicode que Laravel y cuentan caracteres en los editores. Los controles de contraseña conservan la indicación de longitud mínima cuando corresponde. Los filtros conservan sus controles compactos.

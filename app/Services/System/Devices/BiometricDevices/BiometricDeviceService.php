@@ -8,8 +8,7 @@ use App\Services\System\Pagination\{SystemListPagination};
 
 use App\Helpers\System\{TranslationHelper, Utilities};
 use App\Models\System\Customers\{Customer};
-use App\Models\System\Devices\{BiometricDevice, BiometricDeviceEvent, BiometricDeviceModel, CustomerBiometricFingerprint, UserBiometricFingerprint};
-use App\Models\System\Organizations\{User};
+use App\Models\System\Devices\{BiometricDevice, BiometricDeviceEvent, BiometricDeviceModel, CustomerBiometricFingerprint};
 use App\Services\System\Organizations\{BusinessAuditService};
 use DomainException;
 use Illuminate\Contracts\Pagination\{LengthAwarePaginator};
@@ -390,58 +389,6 @@ class BiometricDeviceService {
 
     }
 
-    public static function registerUserFingerprint(
-        int $employeeUserId,
-        int $biometricDeviceId,
-        int $deviceUserId,
-        int $fingerIndex = 0,
-        int $actorId = 0
-    ): UserBiometricFingerprint {
-
-        return DB::transaction(function() use ($employeeUserId, $biometricDeviceId, $deviceUserId, $fingerIndex, $actorId) {
-
-            self::lockFingerprintDevice($biometricDeviceId);
-
-            if(!User::query()->where("status", "active")->whereKey($employeeUserId)->exists()) {
-
-                throw new DomainException("El colaborador no está activo o no pertenece a la empresa.");
-
-            }
-
-            self::assertAvailableDeviceUserId($biometricDeviceId, $deviceUserId, $fingerIndex);
-
-            return UserBiometricFingerprint::create([
-                "user_id" => $employeeUserId,
-                "biometric_device_id" => $biometricDeviceId,
-                "device_user_id" => $deviceUserId,
-                "finger_index" => $fingerIndex,
-                "status" => "active",
-                "created_at" => now(),
-                "created_by" => $actorId,
-            ]);
-
-        });
-
-    }
-
-    public static function findUserByDeviceUserId(int $deviceId, int $deviceUserId): ?User {
-
-        $fingerprint = UserBiometricFingerprint::query()
-            ->where("biometric_device_id", $deviceId)
-            ->where("device_user_id", $deviceUserId)
-            ->where("status", "active")
-            ->whereHas("user", function(Builder $query) {
-
-                $query->where("status", "active");
-
-            })
-            ->with("user")
-            ->first();
-
-        return $fingerprint?->user;
-
-    }
-
     /**
      * Get next available device user for a device
      *
@@ -449,15 +396,10 @@ class BiometricDeviceService {
      */
     public static function getNextDeviceUserId(int $deviceId): int {
 
-        $customerMax = CustomerBiometricFingerprint::where("biometric_device_id", $deviceId)
+        $maxUserId = CustomerBiometricFingerprint::where("biometric_device_id", $deviceId)
             ->max("device_user_id");
 
-        $userMax = UserBiometricFingerprint::where("biometric_device_id", $deviceId)
-            ->max("device_user_id");
-
-        $maxUserId = max((int) ($customerMax ?? 0), (int) ($userMax ?? 0));
-
-        return ($maxUserId ?? 0) + 1;
+        return max(0, (int) $maxUserId) + 1;
 
     }
 
@@ -473,17 +415,13 @@ class BiometricDeviceService {
         $customerQuery = CustomerBiometricFingerprint::where("biometric_device_id", $deviceId)
             ->where("device_user_id", $deviceUserId);
 
-        $userQuery = UserBiometricFingerprint::where("biometric_device_id", $deviceId)
-            ->where("device_user_id", $deviceUserId);
-
         if(Utilities::isDefined($fingerIndex)) {
 
             $customerQuery->where("finger_index", $fingerIndex);
-            $userQuery->where("finger_index", $fingerIndex);
 
         }
 
-        return $customerQuery->exists() || $userQuery->exists();
+        return $customerQuery->exists();
 
     }
 

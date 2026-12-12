@@ -153,9 +153,7 @@ final class CustomerExportTest extends TestCase {
         $id = $this->postJson("/customers/exports", [])->assertStatus(202)->json("data.id");
         $this->finish($id);
         $role = (int) $this->actor->role_id;
-        $module = (int) DB::table("sub_sections")->where("dom_route", "customers.index")->value("id");
         DB::table("roles")->where("id", $role)->update(["is_full_access" => false]);
-        DB::table("role_sub_sections")->where("role_id", $role)->where("sub_section_id", $module)->update(["actions" => '["view"]']);
         // The service must invalidate/check its actor role; callers cannot keep a warmed full-access result.
         RolePermissionService::clearRoleCache($role);
         CompanySectionService::clearTenantCache();
@@ -279,12 +277,12 @@ final class CustomerExportTest extends TestCase {
 
     }
 
-    public function test_task_routes_require_export_without_accidentally_requiring_create_or_delete(): void {
+    public function test_customer_module_grant_includes_the_export_lifecycle(): void {
 
         $role = (int) $this->actor->role_id;
         $module = (int) DB::table("sub_sections")->where("dom_route", "customers.index")->value("id");
         DB::table("roles")->where("id", $role)->update(["is_full_access" => false]);
-        DB::table("role_sub_sections")->where("role_id", $role)->where("sub_section_id", $module)->update(["actions" => '["view","export"]']);
+        DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "status" => "active"]);
         RolePermissionService::clearRoleCache($role);
         CompanySectionService::clearTenantCache();
         $id = $this->postJson("/customers/exports", [])->assertStatus(202)->json("data.id");
@@ -294,7 +292,7 @@ final class CustomerExportTest extends TestCase {
         unset($download);
         $second = $this->postJson("/customers/exports", [])->assertStatus(202)->json("data.id");
         $this->deleteJson("/customers/exports/{$second}")->assertOk()->assertJsonPath("data.status", "cancelled");
-        $this->postJson("/customers", [])->assertForbidden();
+        $this->postJson("/customers", [])->assertUnprocessable();
 
     }
 

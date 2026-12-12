@@ -20,6 +20,12 @@
 
 `company.exists` resuelve únicamente empresas activas dentro del tenant actual. Las operaciones sensibles añaden firma, capacidad temporal, credencial de dispositivo o rate limit según el recurso.
 
+## Navegación e iconos
+
+El catálogo usa una vitrina y el Libro de reclamaciones un libro abierto. El layout publica esos símbolos SVG para los accesos de Blade y Vue. La opción actual usa `aria-current="page"`, una línea inferior, texto seminegrita y un icono blanco sobre azul. El escáner comparte su SVG de QR enmarcado con **Iniciar escaneo** de System. Guest indica la ubicación activa en la vista que abre el enlace firmado de la sucursal. [Símbolos de Guest](../../../resources/views/guest/components/navigation-icon-sprite.blade.php) · [Icono del escáner](../../../resources/js/Shared/AttendanceScannerIcon.vue)
+
+En la demo se comprobaron los SVG, el estado activo y la coincidencia de **Ver catálogo** con su enlace de navegación en escritorio y móvil emulado. En móvil, Escape cerró el menú y devolvió el foco al botón. El enlace firmado HTTPS de Sede Principal mantuvo la sucursal, el vencimiento en hora de Lima y el mismo SVG en el indicador y en **Escanear QR** en ambos tamaños. Pasaron la compilación de Vite, las 1127 pruebas de frontend y ocho pruebas dirigidas de backend con 145 aserciones.
+
 ## Lectura recomendada
 
 1. [ARCHITECTURE.md](ARCHITECTURE.md)

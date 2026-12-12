@@ -48,7 +48,7 @@ final class CashNavigationTenantIsolationTest extends TestCase {
         $a = $this->fixture->connect("a");
         $this->assertStringStartsWith("tenant:".$a->public_id.":", $keys["a"]);
         $limitedRole = (int) DB::table("roles")->insertGetId(["slug" => "cash_view_test", "name" => "Cash view test", "is_full_access" => false, "status" => "active"]);
-        DB::table("role_sub_sections")->insert(["role_id" => $limitedRole, "sub_section_id" => 100, "actions" => '["view"]', "status" => "active"]);
+        DB::table("role_sub_sections")->insert(["role_id" => $limitedRole, "sub_section_id" => 100, "status" => "active"]);
         $limitedActor = User::query()->where("email", "admin@example.test")->firstOrFail();
         $limitedActor->role_id = $limitedRole;
         $this->assertTrue(RolePermissionService::canAccessRoute($limitedActor, "cash_registers.index"));
@@ -60,7 +60,7 @@ final class CashNavigationTenantIsolationTest extends TestCase {
         DB::setDefaultConnection("cash_navigation_cli");
         app(TenantContext::class)->set(null);
         app(TenantCompanyContext::class)->forget();
-        DB::table("role_sub_sections")->where("role_id", $limitedRole)->where("sub_section_id", 100)->update(["actions" => '["update"]']);
+        DB::table("role_sub_sections")->where("role_id", $limitedRole)->where("sub_section_id", 100)->update(["status" => "inactive"]);
         CompanySectionService::clearTenantCache();
 
         $this->fixture->connect("a");

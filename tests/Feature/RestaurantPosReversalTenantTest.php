@@ -50,10 +50,9 @@ final class RestaurantPosReversalTenantTest extends TestCase {
 
             $this->login($source, 'reader');
             $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()
-                ->assertJsonPath('config.actions.cancel', false)
+                ->assertJsonPath('config.actions.cancel', true)
                 ->assertJsonPath('config.cancellationPolicy.restoreStock', $refs['restore_stock_policy'])
                 ->assertJsonPath('config.cancellationPolicy.automaticRefund', false);
-            $this->patchJson($this->url($source, $voidPath), [])->assertForbidden();
             $this->patchJson($this->url($source, $cancelPath), ['reason' => 'Sin permiso'])->assertForbidden();
             $this->assertSame($baseline, $this->snapshot());
             $this->login($source, 'cashierOnly');
@@ -204,7 +203,7 @@ final class RestaurantPosReversalTenantTest extends TestCase {
     private function snapshot(?string $source = null): array {
         if($source !== null) $this->fixture->connect($source);
         $state = $this->financialState();
-        foreach(['service_sessions', 'service_session_items', 'service_session_events', 'service_session_pauses', 'business_audit_logs', 'roles', 'role_sub_sections', 'role_branches', 'role_cash_registers'] as $table) $state[$table] = DB::table($table)->orderBy('id')->get()->toJson();
+        foreach(['service_sessions', 'service_session_items', 'service_session_events', 'service_session_pauses', 'business_audit_logs', 'roles', 'role_sub_sections', 'role_branches', 'user_cash_registers'] as $table) $state[$table] = DB::table($table)->orderBy('id')->get()->toJson();
 
         return $state;
     }

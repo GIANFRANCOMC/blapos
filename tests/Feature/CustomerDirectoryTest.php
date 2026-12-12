@@ -222,7 +222,7 @@ final class CustomerDirectoryTest extends TestCase {
 
     }
 
-    public function test_filters_are_bounded_and_view_permissions_do_not_grant_write_or_export(): void {
+    public function test_filters_are_bounded_and_the_module_grant_controls_directory_and_writes(): void {
 
         foreach([["per_page" => 0], ["per_page" => 51], ["pagination" => "cursor", "per_page" => 5], ["pagination" => "cursor", "per_page" => 25], ["word" => str_repeat("a", 256)], ["filter_by" => "created_by"], ["status" => "deleted"], ["sort_by" => "email"], ["sort_direction" => "invalid"], ["pagination" => "cursor", "cursor" => "invalid"]] as $query) {
 
@@ -231,7 +231,7 @@ final class CustomerDirectoryTest extends TestCase {
         }
         $role = DB::table("roles")->insertGetId(["slug" => "customer-reader", "name" => "Customer reader", "is_full_access" => false, "status" => "active"]);
         $module = (int) DB::table("sub_sections")->where("dom_route", "customers.index")->value("id");
-        DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "actions" => '["view"]', "status" => "active"]);
+        DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "status" => "active"]);
         $this->actor->update(["role_id" => $role]);
         CompanySectionService::clearTenantCache();
         $this->actingAs($this->actor->fresh());
@@ -239,11 +239,11 @@ final class CustomerDirectoryTest extends TestCase {
         $this->getJson(route("customers.list", ["pagination" => "cursor", "sort_by" => "name", "sort_direction" => "desc"]))->assertOk();
         $this->getJson(route("customers.show", $customer->id))->assertOk();
         $this->getJson(route("customers.initParams", ["page" => "main"]))->assertOk()->assertJsonPath("config.actions.view", true)
-            ->assertJsonPath("config.actions.create", false)->assertJsonPath("config.actions.update", false)->assertJsonPath("config.actions.import", false)->assertJsonPath("config.actions.export", false)
+            ->assertJsonPath("config.actions.create", true)->assertJsonPath("config.actions.update", true)->assertJsonPath("config.actions.import", true)->assertJsonPath("config.actions.export", true)
             ->assertJsonPath("config.biometricDevices.records", []);
-        $this->patchJson(route("customers.update", $customer->id), [])->assertForbidden();
-        $this->postJson(route("customers.store"), [])->assertForbidden();
-        $this->postJson(route("customers.export.store"), ["sort_by" => "name", "sort_direction" => "desc"])->assertForbidden();
+        $this->patchJson(route("customers.update", $customer->id), [])->assertUnprocessable();
+        $this->postJson(route("customers.store"), [])->assertUnprocessable();
+        $this->postJson(route("customers.export.store"), ["sort_by" => "name", "sort_direction" => "desc"])->assertStatus(202);
         DB::table("role_sub_sections")->where("role_id", $role)->update(["status" => "inactive"]);
         RolePermissionService::clearRoleCache($role);
         $this->getJson(route("customers.show", $customer->id))->assertForbidden();

@@ -8,7 +8,10 @@
                         <button class="platform-icon-button" type="button" title="Volver a clientes" @click="$emit('back')"><i class="fa-solid fa-arrow-left"></i></button>
                         <div><span class="platform-eyebrow">Cliente de la plataforma</span><h1 class="platform-title">{{ tenant.slug }}</h1><p class="platform-subtitle"><a v-if="tenant.url" :href="tenant.url" target="_blank" rel="noopener">{{ tenant.domain }}</a><span v-if="tenant.domain"> · </span>{{ tenant.database_name }}</p></div>
                     </div>
-                    <button v-if="canViewErrors" class="btn platform-btn-subtle platform-action-button" type="button" @click="$emit('errors', tenant)"><i class="fa-solid fa-bug" aria-hidden="true"></i><span>Consultar errores</span></button>
+                    <button v-if="canViewErrors" class="btn platform-btn-subtle platform-action-button" type="button" @click="$emit('errors', tenant)">
+                        <PlatformNavigationIcon name="httpErrors"/>
+                        <span>Consultar errores</span>
+                    </button>
                 </div>
 
                 <div class="platform-detail-grid">
@@ -114,13 +117,14 @@ import api, {errorMessage} from "../api";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
 import PlatformFormField from "../components/PlatformFormField.vue";
+import PlatformNavigationIcon from "../components/PlatformNavigationIcon.vue";
 import {platformFieldProps, platformProjection, platformServerErrors, platformValidation, platformValidationDialog} from "../formValidation.js";
 import {tenantStatusLabel, tenantStatusLabels} from "../tenantStatus.js";
 
 const emptyAnnouncement = () => ({title: "", message: "", severity: "info", starts_at: "", ends_at: "", dismissible: true});
 
 export default {
-    components: {FgEmptyState, InitialLoadTransition, PlatformFormField},
+    components: {FgEmptyState, InitialLoadTransition, PlatformFormField, PlatformNavigationIcon},
     name: "TenantDetail",
     props: {tenantId: {type: String, required: true}, apiBase: {type: String, required: true}, canViewErrors: Boolean, validation: Object},
     emits: ["back", "notify", "errors"],

@@ -8,7 +8,7 @@ use App\Http\Middleware\{EnsureAuthenticatedSession, EnsureTenantSession, Resolv
 use App\Models\System\Organizations\{User};
 use App\Services\System\Organizations\Branches\{BranchConfigService};
 use App\Services\System\Organizations\Companies\{CompanySectionService};
-use App\Services\System\Organizations\Roles\{RoleConfigService, RolePermissionService};
+use App\Services\System\Organizations\Roles\{RolePermissionService};
 use App\Services\System\Organizations\{AccessScopeService};
 use Illuminate\Foundation\Testing\{RefreshDatabase};
 use Illuminate\Support\Facades\{DB, Route};
@@ -43,10 +43,6 @@ final class BranchCashRegisterTest extends TestCase {
         $this->assertFalse(Route::has("cash_registers.store"));
         $this->postJson("/cash-registers", [])->assertStatus(405);
         $this->getJson("/cash-registers/init-params")->assertOk()->assertJsonPath("config.actions.create", false);
-        $module = RoleConfigService::getInitParams("main", (int) $this->actor->id)->config->sections->records->flatMap->subSections->firstWhere("id", 100);
-        foreach(["create", "update"] as $action) $this->assertContains($action, $module->available_actions);
-        $this->assertSame("create", RolePermissionService::actionForRoute("branches.cashRegisters.store", "POST"));
-        $this->assertSame("update", RolePermissionService::actionForRoute("branches.cashRegisters.update", "PATCH"));
         $this->assertFalse(property_exists(BranchConfigService::getInitParams("main", (int) $this->actor->id)->config, "cashRegisterActions"));
         $this->getJson("/branches/init-params")->assertOk()->assertJsonPath("config.cashRegisterActions", ["view" => true, "create" => true, "update" => true])->assertJsonPath("config.actions", ["create" => true, "update" => true]);
         $page = $this->getJson($this->path())->assertOk()->assertJsonPath("data.branch.id", $this->branch)->assertJsonPath("data.actions", ["create" => true, "update" => true]);
@@ -54,23 +50,19 @@ final class BranchCashRegisterTest extends TestCase {
         foreach(["current_amount", "open_session", "created_by", "sessions", "movements"] as $field) $page->assertJsonMissingPath("data.records.0.".$field);
     }
 
-    public function test_each_configuration_action_requires_branch_view_and_its_own_cash_permission(): void {
+    public function test_branch_cash_configuration_requires_both_modules(): void {
         $money = $this->financialSnapshot();
-        foreach([
-            [60 => ["view"]], [100 => ["view", "create", "update"]], [60 => ["update"], 100 => ["create", "update"]],
-            [60 => ["view"], 100 => ["view"]], [60 => ["view"], 100 => ["create"]], [60 => ["view"], 100 => ["update"]],
-        ] as $index => $grants) {
+        foreach([[60], [100], [60, 100]] as $index => $grants) {
             $this->role($grants);
             $navigation = CompanySectionService::getNavigationSections((int) $this->actor->role_id)->flatMap->subSections;
-            $this->assertSame(in_array("view", $grants[100] ?? [], true), $navigation->contains("id", 100));
-            $branchView = in_array("view", $grants[60] ?? [], true);
-            if($branchView) $this->getJson("/branches/init-params")->assertOk()->assertJsonPath("config.actions", ["create" => false, "update" => false]);
-            $read = $branchView && isset($grants[100]);
-            $create = $branchView && in_array("create", $grants[100] ?? [], true);
-            $update = $branchView && in_array("update", $grants[100] ?? [], true);
-            $this->getJson($this->path())->assertStatus($read ? 200 : 403);
-            $this->postJson($this->path(), $this->payload("Caja permiso {$index}"))->assertStatus($create ? 201 : 403);
-            $this->patchJson($this->path($this->register), $this->payload("Principal permiso {$index}", true))->assertStatus($update ? 200 : 403);
+            $this->assertSame(in_array(100, $grants, true), $navigation->contains("id", 100));
+            if(in_array(60, $grants, true)) {
+                $this->getJson("/branches/init-params")->assertOk()->assertJsonPath("config.actions", ["create" => true, "update" => true]);
+            }
+            $allowed = count($grants) === 2;
+            $this->getJson($this->path())->assertStatus($allowed ? 200 : 403);
+            $this->postJson($this->path(), $this->payload("Caja permiso {$index}"))->assertStatus($allowed ? 201 : 403);
+            $this->patchJson($this->path($this->register), $this->payload("Principal permiso {$index}", true))->assertStatus($allowed ? 200 : 403);
             $this->assertSame($money, $this->financialSnapshot());
         }
     }
@@ -106,15 +98,20 @@ final class BranchCashRegisterTest extends TestCase {
         $secondary = (int) DB::table("cash_registers")->insertGetId(["branch_id" => $this->branch, "name" => "Secundaria restringida", "is_main" => false, "status" => "active"]);
         $outside = (int) DB::table("branches")->insertGetId(["company_id" => 1, "internal_code" => "SUC-OTHER", "name" => "Sucursal ajena", "status" => "active"]);
         $foreign = (int) DB::table("cash_registers")->insertGetId(["branch_id" => $outside, "name" => "Caja ajena", "status" => "active"]);
-        $role = $this->role([60 => ["view"], 100 => ["view", "create", "update"]]);
-        DB::table("roles")->where("id", $role)->update(["branch_scope_mode" => "restricted", "cash_register_scope_mode" => "restricted"]);
+        $role = $this->role([60, 100]);
+        DB::table("roles")->where("id", $role)->update(["branch_scope_mode" => "restricted"]);
         DB::table("role_branches")->insert(["role_id" => $role, "branch_id" => $this->branch, "status" => "active"]);
-        DB::table("role_cash_registers")->insert(["role_id" => $role, "cash_register_id" => $secondary, "status" => "active"]);
         AccessScopeService::clearUserCache((int) $this->actor->id);
-        $this->getJson($this->path())->assertOk()->assertJsonCount(1, "data.records");
+        $this->getJson($this->path())->assertOk()->assertJsonCount(2, "data.records");
         $this->getJson("/branches/list")->assertOk()->assertJsonCount(1, "data");
         $this->getJson("/branches/{$outside}/cash-registers")->assertNotFound();
         $this->patchJson($this->path($foreign), $this->payload("No trasladar"))->assertNotFound();
+        $this->postJson($this->path(), $this->payload("Caja de la sucursal"))->assertCreated()->assertJsonPath("data.visible_in_scope", true);
+        $this->getJson($this->path())->assertOk()->assertJsonCount(3, "data.records");
+
+        $this->actor->update(["cash_register_scope_mode" => "restricted"]);
+        DB::table("user_cash_registers")->insert(["user_id" => $this->actor->id, "cash_register_id" => $secondary, "status" => "active"]);
+        AccessScopeService::clearUserCache((int) $this->actor->id);
         $this->patchJson($this->path($secondary), $this->payload("Secundaria restringida", true))->assertForbidden();
         $this->assertDatabaseHas("cash_registers", ["id" => $this->register, "is_main" => true]);
         $this->assertDatabaseHas("cash_registers", ["id" => $secondary, "is_main" => false]);
@@ -122,14 +119,14 @@ final class BranchCashRegisterTest extends TestCase {
         $this->assertStringContainsString("asignarla a tu alcance", $created->json("msg"));
         $this->getJson($this->path())->assertOk()->assertJsonCount(1, "data.records");
         $this->patchJson($this->path((int) $created->json("data.id")), $this->payload("No asignada"))->assertNotFound();
-        $this->assertDatabaseMissing("role_cash_registers", ["role_id" => $role, "cash_register_id" => $created->json("data.id")]);
+        $this->assertDatabaseMissing("user_cash_registers", ["user_id" => $this->actor->id, "cash_register_id" => $created->json("data.id")]);
     }
 
     public function test_branch_edit_scopes_the_target_and_validates_nullable_fields_and_status(): void {
         $outside = (int) DB::table("branches")->insertGetId([
             "company_id" => 1, "internal_code" => "SUC-FUERA", "name" => "Sucursal fuera de alcance", "status" => "active",
         ]);
-        $role = $this->role([60 => ["view", "update"]]);
+        $role = $this->role([60]);
         DB::table("roles")->where("id", $role)->update(["branch_scope_mode" => "restricted"]);
         DB::table("role_branches")->insert(["role_id" => $role, "branch_id" => $this->branch, "status" => "active"]);
         AccessScopeService::clearUserCache((int) $this->actor->id);
@@ -153,19 +150,14 @@ final class BranchCashRegisterTest extends TestCase {
             "address" => "Dirección inicial", "capacity" => 20, "updated_by" => $this->actor->id,
         ]);
 
-        $asset = DB::table("assets")->insertGetId(["internal_code" => "TST-BA-SCOPE", "name" => "Activo de prueba"]);
-        DB::table("asset_assignments")->insert([
-            "branch_id" => $this->branch, "asset_id" => $asset, "user_id" => $this->actor->id,
-            "currency_id" => DB::table("currencies")->value("id"), "status" => "active",
-        ]);
         $this->patchJson($route, array_replace($request, ["status" => "inactive"]))
-            ->assertUnprocessable()->assertJsonValidationErrors("status");
-        $this->assertDatabaseHas("branches", ["id" => $this->branch, "status" => "active"]);
+            ->assertOk()->assertJsonPath("bool", true);
+        $this->assertDatabaseHas("branches", ["id" => $this->branch, "status" => "inactive"]);
     }
 
     private function role(array $grants): int {
         $role = (int) DB::table("roles")->insertGetId(["slug" => "branch-cash-".bin2hex(random_bytes(3)), "name" => "Branch cash test", "status" => "active", "is_full_access" => false]);
-        foreach($grants as $module => $actions) DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "actions" => json_encode($actions), "status" => "active"]);
+        foreach($grants as $module) DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "status" => "active"]);
         $this->actor->update(["role_id" => $role]);
         $this->actor->unsetRelations();
         AccessScopeService::clearUserCache((int) $this->actor->id);

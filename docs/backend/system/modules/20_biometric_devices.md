@@ -2,9 +2,9 @@
 
 ## Navegación con cursor · 2026-12-07
 
-El directorio y `GET /biometric-devices/{id}/events` aceptan `pagination=cursor&per_page=10`. Conservan filtros y órdenes nombre/ID y fecha/ID, respectivamente; los conteos de eventos fallidos y pendientes por dispositivo permanecen disponibles. Los eventos conservan la envoltura `bool/data`. Cada página devuelve registros, `count`, cursores y enlaces anterior/siguiente, sin total global. El cursor cifrado se vincula al dispositivo de la ruta, filtros, tenant, actor y sesión: reutilizarlo para otro dispositivo o contexto produce 422 en `errors.cursor`. El listado y el historial tienen solicitudes cancelables independientes en la interfaz. Sin el modo nuevo se mantiene el contrato numerado. La regresión de ambas rutas y sus permisos está en `SystemOrganizationAssetDeviceCursorTest`.
+El directorio y `GET /biometric-devices/{id}/events` aceptan `pagination=cursor&per_page=10`. Conservan filtros y órdenes nombre/ID y fecha/ID, respectivamente; los conteos de eventos fallidos y pendientes por dispositivo permanecen disponibles. Los eventos conservan la envoltura `bool/data`. Cada página devuelve registros, `count`, cursores y enlaces anterior/siguiente, sin total global. El cursor cifrado se vincula al dispositivo de la ruta, filtros, tenant, actor y sesión: reutilizarlo para otro dispositivo o contexto produce 422 en `errors.cursor`. El listado y el historial tienen solicitudes cancelables independientes en la interfaz. Sin el modo nuevo se mantiene el contrato numerado. La regresión de ambas rutas y sus permisos está en `SystemOrganizationDeviceCursorTest`.
 
-Se encuentra en **Equipo y activos → Activos y dispositivos → Dispositivos biométricos**.
+Se encuentra en **Mi negocio → Configuración del negocio → Dispositivos biométricos**, después de Colaboradores.
 
 El directorio combina **Estado** con la búsqueda y ordena los dispositivos filtrados por nombre. **Todos los estados** incluye activos e inactivos. `GET /biometric-devices/list` acepta `status=active` o `status=inactive`. Se puede buscar por marca o modelo, también desde **Todos los filtros**. El estado aplicado se conserva al ordenar y navegar con el cursor. El historial de un dispositivo ordena los eventos por fecha. Ambas consultas aplican el orden antes de paginar.
 
@@ -24,8 +24,8 @@ El 8 de diciembre de 2026 se verificaron en la demo 12 dispositivos activos y 12
 - `last_seen_at` registra el ultimo evento procesado.
 - `biometric_device_events` conserva eventos idempotentes, intentos, error y estado.
 - `GET /biometric-devices/{id}/events` lista contactos, errores y eventos procesados por dispositivo dentro de la empresa actual.
-- Clientes y colaboradores usan tablas de huellas separadas, pero comparten la reserva de `device_user_id`.
-- Clientes usan `RegisterCustomerFingerprintRequest` y colaboradores usan `RegisterUserFingerprintRequest`. Ambos validan pertenencia empresarial del dispositivo y comparten la fuente de límites del identificador y del índice de huella.
+- `customer_biometric_fingerprints` reserva `device_user_id` para identificar a los clientes en cada dispositivo.
+- `RegisterCustomerFingerprintRequest` valida el dispositivo en la empresa y aplica los límites vigentes del identificador y del índice de huella.
 
 ## UI/UX Implementado
 
@@ -40,7 +40,7 @@ El contrato firmado se documenta en `docs/backend/guest/modules/04_biometric_dev
 
 ## Criterio Operativo
 
-El dispositivo no se crea automaticamente como activo patrimonial porque puede ser alquilado, estar en comodato o ser administrado por un tercero. La duda queda documentada: si el negocio decide tratar todo dispositivo biometrico como activo fijo, se debe crear una regla configurable para generar el registro en `assets` al guardar el dispositivo. Por ahora, el estado operativo por defecto es `active`, pero no crea activo patrimonial.
+El estado operativo inicial del dispositivo es **Activo**. Los dispositivos admiten eventos de asistencia de clientes y conservan su vínculo con la sucursal configurada.
 
 ## Estándar compartido de interfaz · 2026-12-04
 

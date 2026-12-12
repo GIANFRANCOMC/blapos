@@ -43,7 +43,6 @@ final class InternalCodePrefixTest extends TestCase {
             ["brands", "brands", "MAR", []],
             ["categories", "categories", "CAT", []],
             ["branches", "branches", "SUC", []],
-            ["assets", "assets", "ACT", []],
         ];
 
         foreach($entities as [$route, $table, $prefix, $fields]) {

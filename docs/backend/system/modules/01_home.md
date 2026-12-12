@@ -2,7 +2,7 @@
 
 ## Qué hace
 
-El directorio de accesos se encuentra en **Configuración → Mi cuenta → Mis favoritos** y es el único acceso del grupo. Permite buscar y abrir los módulos disponibles y guardar accesos por usuario. El nombre **Mis favoritos** se usa en el directorio, el buscador de módulos, el menú lateral, la barra superior, el menú del avatar e Inicio. La URL `/favorites` y el ID **10** del catálogo conservan el acceso y las preferencias existentes.
+El directorio de accesos abre desde **Inicio** o desde **Mis favoritos** en la barra superior de System. Permite buscar y abrir los módulos disponibles y guardar accesos por usuario. La URL `/favorites` y el ID **10** del catálogo conservan los permisos y las preferencias existentes.
 
 El directorio se limita a los módulos habilitados para la empresa y permitidos para su rol. La habilitación de la empresa se consulta en `companies_sub_sections`.
 
@@ -25,12 +25,12 @@ Inicio y el propio directorio quedan fuera de la lista de favoritos. Las página
 
 ## Flujo de lectura
 
-1. El layout solicita las secciones activas a `CompanySectionService`.
+1. El layout solicita las secciones navegables a `CompanySectionService`. El permiso del directorio y su habilitación se comprueban al generar los enlaces de Inicio y la barra superior.
 2. El servicio resuelve la caché `tenant:{namespace}:company_sections:role:{roleId|all}` o ejecuta una consulta optimizada.
 3. `window.sections` expone las secciones y subsecciones habilitadas a Vue.
 4. `window.preferences` expone las preferencias activas del usuario.
 5. Vue construye un directorio compacto por sección y accesos por subsección.
-6. Cada subsección muestra `dom_label` como título y `description` como contexto breve.
+6. Cada subsección muestra `dom_label` como título, `description` como contexto breve y el mismo SVG que usa el menú lateral. [Iconos de navegación](../../../frontend/patrones/TENANT_NAVIGATION.md)
 7. La búsqueda filtra localmente por sección, subsección o descripción y normaliza tildes.
 8. Si no existe preferencia para una subsección, se considera no favorita.
 9. El layout obtiene las mismas preferencias para construir el menú global de favoritos en la navbar.
@@ -54,7 +54,6 @@ La configuración incluye:
 - `empty`: mensajes para favoritos vacíos, búsquedas sin resultados y ausencia de módulos.
 - `favorites`: tooltips para agregar o quitar.
 - `confirmations`: título, mensaje y botones de cada confirmación.
-- `menu.id`: identificador usado para activar el elemento correspondiente del sidebar.
 
 Este patrón permite cambiar textos y comportamiento desde un único objeto, facilita futuras traducciones y debe repetirse en módulos con interfaces similares.
 
@@ -127,7 +126,7 @@ Estructura:
 
 ## Interfaz
 
-- El menú lateral señala Mis favoritos como la página activa dentro de Mi cuenta.
+- La estrella de la barra superior muestra los accesos guardados y el enlace de configuración. Inicio ofrece el enlace para configurar favoritos cuando la cuenta tiene acceso al directorio.
 - Encabezado configurable, sin fondo decorativo, separado del contenido por un borde gris suave.
 - En escritorio, título y controles comparten una franja compacta; en pantallas menores los controles pasan a una segunda fila.
 - Búsqueda local por módulo o acceso, tolerante a mayúsculas y tildes.

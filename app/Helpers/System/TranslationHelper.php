@@ -84,8 +84,6 @@ class TranslationHelper {
             "company" => "empresa",
             "branch" => "sucursal",
             "book_complaint" => "queja",
-            "asset" => "activo",
-            "asset_management" => "asignación",
             "sale" => "venta",
             "tracking_attendance" => "asistencia",
             "tracking_subscription" => "membresía",

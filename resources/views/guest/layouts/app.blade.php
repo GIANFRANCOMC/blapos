@@ -34,6 +34,7 @@
         </script>
     </head>
     <body class="fg-theme fg-guest-page">
+        @include('guest.components.navigation-icon-sprite')
         @if($withMenu ?? true)
             <nav class="fg-guest-nav" aria-label="Navegación del portal">
                 <div class="container">
@@ -44,12 +45,18 @@
                         <img src="{{ asset($company->logomark ? ('storage/'.$company->logomark) : $ownerApp->assets->img->logomark) }}" class="fg-guest-nav__logo" alt="{{ $company->commercial_name }}">
                         <div class="collapse navbar-collapse" id="navbarMenu">
                             <ul class="navbar-nav fg-guest-nav__links">
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ route('guest.home.index', $companyRoute, false) }}">Inicio</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ route('guest.book_complaints.index', $companyRoute, false) }}">Libro de reclamaciones</a>
-                                </li>
+                                @foreach([
+                                    ['route' => 'guest.home.index', 'icon' => 'catalog', 'label' => 'Catálogo público'],
+                                    ['route' => 'guest.book_complaints.index', 'icon' => 'complaints', 'label' => 'Libro de reclamaciones'],
+                                ] as $access)
+                                    <li class="nav-item">
+                                        <a class="nav-link fg-guest-access" href="{{ route($access['route'], $companyRoute, false) }}"
+                                            @if(request()->routeIs($access['route'])) aria-current="page" @endif>
+                                            <span class="fg-guest-access__icon">@include('guest.components.navigation-icon', ['icon' => $access['icon']])</span>
+                                            <span>{{ $access['label'] }}</span>
+                                        </a>
+                                    </li>
+                                @endforeach
                             </ul>
                         </div>
                     </div>

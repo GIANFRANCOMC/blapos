@@ -162,7 +162,7 @@ test("Traslados conserva los alcances de almacén y los selectores separados", (
     assert.match(service, /\$warehouseIds = \$page->getCollection\(\)[\s\S]*?source_warehouse_id[\s\S]*?destination_warehouse_id/);
     assert.match(service, /\$warehouseQuery->whereIn\("id", \$filters\["allowed_warehouse_ids"\]\);/);
     assert.match(service, /"transfer_source_warehouse" => \$sourceId,[\s\S]*?"transfer_destination_warehouse" => \$destinationId/);
-    assert.match(controller, /RolePermissionService::canAccessRoute\(\$this->getAuthUser\(\), "stocks_management\.transfers\.index"\)/);
+    assert.match(controller, /RolePermissionService::canAccessModule\(\$this->getAuthUser\(\), "stocks_management\.transfers\.index"\)/);
     assert.match(controller, /\$filters\["allowed_warehouse_ids"\] = AccessScopeService::allowedIds/);
 });
 

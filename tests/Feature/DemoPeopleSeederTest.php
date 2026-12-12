@@ -22,19 +22,6 @@ final class DemoPeopleSeederTest extends TestCase {
         $this->provisionSystemDatabase();
         $seeder = app(DemoPeopleSeeder::class);
         $adminId = (int) DB::table("users")->where("email", "admin@example.test")->value("id");
-        $profileGroups = (new \ReflectionClass(AccessProfilesSeeder::class))
-            ->getReflectionConstant("PROFILE_PERMISSIONS")
-            ->getValue();
-
-        $routes = array_unique(array_merge(...array_map(
-            fn(array $groups): array => array_merge(...array_column($groups, "routes")),
-            array_values($profileGroups)
-        )));
-
-        $this->assertSame([], array_values(array_diff(
-            $routes,
-            DB::table("sub_sections")->pluck("dom_route")->all()
-        )));
 
         $seeder->run(25, 25);
 
@@ -58,34 +45,24 @@ final class DemoPeopleSeederTest extends TestCase {
         ]);
 
         $profileIds = DB::table("roles")
-            ->whereIn("slug", ["vendedor", "compras", "gestion", "auditoria", "contador"])
+            ->where("is_full_access", false)
+            ->orderBy("slug")
             ->pluck("id", "slug");
 
-        $this->assertCount(5, $profileIds);
-        $this->assertDatabaseMissing("roles", ["slug" => "demo-colaborador"]);
-        $this->assertSame(5, DB::table("users")
-            ->where("email", "like", "usuario%@example.test")
-            ->distinct()
-            ->count("role_id"));
+        $this->assertDatabaseCount("roles", 3);
+        $this->assertSame(["compras", "vendedor"], $profileIds->keys()->all());
+        $this->assertCollaboratorsHaveOnlyOperationalProfiles();
 
-        $this->assertSame(0, DB::table("roles")
-            ->whereIn("id", $profileIds->values())
-            ->where("is_full_access", true)
-            ->count());
+        $buyer = new User(["role_id" => $profileIds["compras"]]);
+        $this->assertTrue(RolePermissionService::canAccessModule($buyer, "purchases.index"));
+        $this->assertTrue(RolePermissionService::canAccessModule($buyer, "stocks_management.kardex.index"));
+        $this->assertFalse(RolePermissionService::canAccessModule($buyer, "sales.pos"));
 
-        foreach($profileIds as $roleId) {
+        $seller = new User(["role_id" => $profileIds["vendedor"]]);
+        $this->assertTrue(RolePermissionService::canAccessModule($seller, "sales.pos"));
+        $this->assertFalse(RolePermissionService::canAccessModule($seller, "purchases.index"));
+        $this->assertFalse(RolePermissionService::canAccessModule($seller, "roles.index"));
 
-            $this->assertGreaterThan(0, DB::table("role_sub_sections")->where("role_id", $roleId)->count());
-
-        }
-        $auditorRoleId = $profileIds["auditoria"];
-
-        $auditorSalesActions = DB::table("role_sub_sections")
-            ->where("role_id", $auditorRoleId)
-            ->where("sub_section_id", DB::table("sub_sections")->where("dom_route", "sales.index")->value("id"))
-            ->value("actions");
-
-        $this->assertSame(["view", "export"], json_decode($auditorSalesActions, true));
         $this->assertSame(25, DB::table("users")
             ->where("email", "like", "usuario%@example.test")
             ->distinct()
@@ -109,9 +86,8 @@ final class DemoPeopleSeederTest extends TestCase {
             "status" => "active",
         ]);
 
-        $this->assertSame(5, DB::table("roles")
-            ->whereIn("slug", ["vendedor", "compras", "gestion", "auditoria", "contador"])
-            ->count());
+        $this->assertDatabaseCount("roles", 3);
+        $this->assertCollaboratorsHaveOnlyOperationalProfiles();
 
         $this->assertSame($firstCollaboratorRoleId, DB::table("users")
             ->where("email", "usuario00001@example.test")
@@ -122,33 +98,27 @@ final class DemoPeopleSeederTest extends TestCase {
     public function test_access_profiles_keep_canonical_home_and_preserve_existing_permissions_on_rerun(): void {
 
         $this->provisionSystemDatabase();
-        $slugs = ["vendedor", "compras", "gestion", "auditoria", "contador"];
+        $slugs = ["vendedor", "compras"];
         $profiles = DB::table("roles")->whereIn("slug", $slugs)->pluck("id", "slug");
         $homeId = (int) DB::table("sub_sections")->where("dom_route", "home.index")->value("id");
         $this->assertSame(11, $homeId);
         $this->assertDatabaseMissing("sub_sections", ["dom_route" => "workspace.index"]);
-        $this->assertCount(5, $profiles);
+        $this->assertCount(2, $profiles);
 
-        foreach($profiles as $slug => $roleId) {
-
-            $actions = json_decode(DB::table("role_sub_sections")->where("role_id", $roleId)
-                ->where("sub_section_id", $homeId)->value("actions"), true);
-
-            $this->assertSame(in_array($slug, ["vendedor", "compras"], true) ? ["view"] : ["view", "export"], $actions);
-            $this->assertSame([], array_values(array_diff($actions, ["view", "export"])));
-            $user = new User(["role_id" => $roleId]);
-            $this->assertTrue(RolePermissionService::canAccessRoute($user, "home.index"));
-
+        foreach($profiles as $roleId) {
+            $this->assertDatabaseMissing("role_sub_sections", ["role_id" => $roleId, "sub_section_id" => $homeId]);
+            $this->assertTrue(RolePermissionService::canAccessRoute(new User(["role_id" => $roleId]), "home.index"));
         }
 
-        $auditorId = (int) $profiles["auditoria"];
-        $salesId = (int) DB::table("sub_sections")->where("dom_route", "sales.index")->value("id");
-        DB::table("role_sub_sections")->where("role_id", $auditorId)->where("sub_section_id", $salesId)
-            ->update(["actions" => json_encode(["view"], JSON_THROW_ON_ERROR), "status" => "inactive"]);
-        DB::table("roles")->where("id", $auditorId)->update([
-            "name" => "Auditoría personalizada", "branch_scope_mode" => "restricted",
-            "cash_register_scope_mode" => "restricted", "warehouse_scope_mode" => "restricted",
+        $buyerRoleId = (int) $profiles["compras"];
+        $kardexId = (int) DB::table("sub_sections")->where("dom_route", "stocks_management.kardex.index")->value("id");
+        DB::table("role_sub_sections")->where("role_id", $buyerRoleId)->where("sub_section_id", $kardexId)
+            ->update(["status" => "inactive"]);
+        DB::table("roles")->where("id", $buyerRoleId)->update([
+            "name" => "Compras personalizadas", "branch_scope_mode" => "restricted",
         ]);
+        DB::table("roles")->where("is_full_access", true)
+            ->update(["slug" => "administracion-personalizada", "name" => "Administración personalizada"]);
 
         $catalogBefore = DB::table("sub_sections")->orderBy("id")->get()->all();
         $rolesBefore = DB::table("roles")->orderBy("id")->get()->all();
@@ -162,7 +132,7 @@ final class DemoPeopleSeederTest extends TestCase {
         $this->assertEquals($rolesBefore, DB::table("roles")->orderBy("id")->get()->all());
         $this->assertEquals($permissionsBefore, DB::table("role_sub_sections")->orderBy("id")->get()->all());
         $this->assertSame(0, DB::table("roles")->whereIn("id", $profiles->values())->where("is_full_access", true)->count());
-        $this->assertFalse(RolePermissionService::canAccessRoute(new User(["role_id" => $auditorId]), "sales.store", "POST"));
+        $this->assertFalse(RolePermissionService::canAccessRoute(new User(["role_id" => $buyerRoleId]), "sales.store"));
 
     }
 
@@ -174,6 +144,8 @@ final class DemoPeopleSeederTest extends TestCase {
 
         $this->assertSame(10001, DB::table("customers")->count());
         $this->assertSame(10001, DB::table("users")->count());
+        $this->assertDatabaseCount("roles", 3);
+        $this->assertCollaboratorsHaveOnlyOperationalProfiles();
         $this->assertSame(10000, DB::table("users")
             ->where("status", "inactive")
             ->count());
@@ -182,6 +154,18 @@ final class DemoPeopleSeederTest extends TestCase {
             ->where("email", "like", "usuario%@example.test")
             ->distinct()
             ->count("password"));
+
+    }
+
+    private function assertCollaboratorsHaveOnlyOperationalProfiles(): void {
+
+        $this->assertSame(["compras", "vendedor"], DB::table("users")
+            ->leftJoin("roles", "roles.id", "=", "users.role_id")
+            ->where("users.email", "like", "usuario%@example.test")
+            ->orderBy("roles.slug")
+            ->distinct()
+            ->pluck("roles.slug")
+            ->all());
 
     }
 

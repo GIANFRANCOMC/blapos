@@ -39,17 +39,13 @@ final class RestaurantPosCycleFixture {
             $outsideRegister = CashRegister::create(['branch_id' => $refs['outside_branch_id'], 'code' => 'POS-OUT-'.$label, 'name' => 'Caja ajena '.$label, 'is_main' => false, 'status' => 'active']);
             $outsideWarehouse = (int) $db->table('warehouses')->insertGetId(['branch_id' => $refs['outside_branch_id'], 'name' => 'Almacén ajeno '.$label, 'status' => 'active']);
 
-            // Scope and grants are fixture setup only, before sealing its baseline.
+            // Module grants are fixture setup only, before sealing its baseline.
             $operatorRole = $refs['users']['operator']['role_id'];
-            $db->table('roles')->where('id', $operatorRole)->update(['cash_register_scope_mode' => 'restricted']);
-            $db->table('role_cash_registers')->insert(['role_id' => $operatorRole, 'cash_register_id' => $register->id, 'status' => 'active']);
-            foreach([32 => ['operate'], 100 => ['view', 'history', 'operate'], 103 => ['view']] as $module => $actions) $db->table('role_sub_sections')->insert(['role_id' => $operatorRole, 'sub_section_id' => $module, 'actions' => json_encode($actions, JSON_THROW_ON_ERROR), 'status' => 'active']);
-            $refs['users']['operator']['grants'] += [32 => ['operate'], 100 => ['view', 'history', 'operate'], 103 => ['view']];
-            foreach(['restaurantOnly' => [105 => ['view', 'operate']], 'cashierOnly' => [32 => ['operate']], 'outsideScope' => [105 => ['view', 'operate'], 32 => ['operate']]] as $kind => $grants) {
-                $role = (int) $db->table('roles')->insertGetId(['slug' => 'restaurant-cycle-'.$kind, 'name' => 'QA '.$kind, 'is_full_access' => false, 'branch_scope_mode' => 'restricted', 'cash_register_scope_mode' => 'restricted', 'status' => 'active']);
-                foreach($grants as $module => $actions) $db->table('role_sub_sections')->insert(['role_id' => $role, 'sub_section_id' => $module, 'actions' => json_encode($actions, JSON_THROW_ON_ERROR), 'status' => 'active']);
+            foreach([32, 100, 103] as $module) $db->table('role_sub_sections')->insert(['role_id' => $operatorRole, 'sub_section_id' => $module, 'status' => 'active']);
+            foreach(['restaurantOnly' => [105], 'cashierOnly' => [32], 'outsideScope' => [105, 32]] as $kind => $grants) {
+                $role = (int) $db->table('roles')->insertGetId(['slug' => 'restaurant-cycle-'.$kind, 'name' => 'QA '.$kind, 'is_full_access' => false, 'branch_scope_mode' => 'restricted', 'status' => 'active']);
+                foreach($grants as $module) $db->table('role_sub_sections')->insert(['role_id' => $role, 'sub_section_id' => $module, 'status' => 'active']);
                 $db->table('role_branches')->insert(['role_id' => $role, 'branch_id' => $kind === 'outsideScope' ? $refs['outside_branch_id'] : $refs['branch_id'], 'status' => 'active']);
-                $db->table('role_cash_registers')->insert(['role_id' => $role, 'cash_register_id' => $kind === 'outsideScope' ? $outsideRegister->id : $register->id, 'status' => 'active']);
                 $actor = $admin->replicate();
                 $actor->role_id = $role;
                 $actor->email = $kind.'@example.test';
@@ -57,7 +53,7 @@ final class RestaurantPosCycleFixture {
                 $actor->document_number = '960020'.str_pad((string) (count($refs['users']) + 1), 2, '0', STR_PAD_LEFT);
                 $actor->password = 'password';
                 $actor->save();
-                $refs['users'][$kind] = ['id' => (int) $actor->id, 'email' => $actor->email, 'role_id' => $role, 'grants' => $grants];
+                $refs['users'][$kind] = ['id' => (int) $actor->id, 'email' => $actor->email, 'role_id' => $role];
             }
             $session = (int) $db->table('cash_sessions')->insertGetId(['branch_id' => $refs['branch_id'], 'cash_register_id' => $register->id, 'opened_by' => $refs['users']['operator']['id'], 'opened_at' => now()->startOfMinute(), 'opening_amount' => '100.000', 'status' => 'open', 'observation' => 'Owned restaurant cycle opening '.$label]);
             $db->table('cash_movements')->insert(['branch_id' => $refs['branch_id'], 'cash_session_id' => $session, 'user_id' => $refs['users']['operator']['id'], 'movement_type' => 'opening', 'origin_type' => 'cash_session', 'origin_id' => $session, 'amount' => '100.000', 'occurred_at' => now()->startOfMinute(), 'status' => 'active', 'created_by' => $refs['users']['operator']['id']]);

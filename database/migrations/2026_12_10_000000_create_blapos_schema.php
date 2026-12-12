@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\System\Database\{NavigationIconCatalog};
 use Illuminate\Database\Migrations\{Migration};
 use Illuminate\Database\Schema\{Blueprint};
 use Illuminate\Support\Facades\{DB, Schema};
@@ -223,12 +224,10 @@ return new class extends Migration {
         $this->createWarehouseAndCashTables();
         $this->createInventoryTables();
         $this->createRecipeTables();
-        $this->createAssetTables();
         $this->createBiometricTables();
         $this->createSalesTables();
         $this->createPurchaseTables();
         $this->createMembershipTables();
-        $this->createStaffAttendanceTables();
         $this->createServiceOperationsTables();
         $this->createExpenseAndQuotationTables();
         $this->createLoyaltyTables();
@@ -281,12 +280,6 @@ return new class extends Migration {
         Schema::dropIfExists("service_floor_areas");
         Schema::dropIfExists("service_floors");
 
-        Schema::dropIfExists("user_attendance_corrections");
-        Schema::dropIfExists("user_attendance_breaks");
-        Schema::dropIfExists("user_work_schedules");
-        Schema::dropIfExists("user_biometric_fingerprints");
-        Schema::dropIfExists("user_attendances");
-
         Schema::dropIfExists("subscription_emails");
         Schema::dropIfExists("attendance_corrections");
         Schema::dropIfExists("attendances");
@@ -318,11 +311,6 @@ return new class extends Migration {
         Schema::dropIfExists("biometric_device_models");
         Schema::dropIfExists("biometric_device_brands");
 
-        Schema::dropIfExists("asset_assignment_logs");
-        Schema::dropIfExists("asset_assignments");
-        Schema::dropIfExists("branch_assets");
-        Schema::dropIfExists("assets");
-        Schema::dropIfExists("asset_categories");
 
         Schema::dropIfExists("recipe_waste_records");
         Schema::dropIfExists("recipe_dish_option_components");
@@ -350,8 +338,6 @@ return new class extends Migration {
         Schema::dropIfExists("cash_sessions");
         Schema::dropIfExists("user_warehouses");
         Schema::dropIfExists("user_cash_registers");
-        Schema::dropIfExists("role_warehouses");
-        Schema::dropIfExists("role_cash_registers");
         Schema::dropIfExists("role_branches");
         Schema::dropIfExists("cash_registers");
         Schema::dropIfExists("warehouses");
@@ -388,6 +374,7 @@ return new class extends Migration {
         Schema::dropIfExists("menu_groups");
         Schema::dropIfExists("sections");
         Schema::dropIfExists("menu_categories");
+        Schema::dropIfExists("navigation_icons");
         Schema::dropIfExists("companies");
         Schema::dropIfExists("currencies");
         Schema::dropIfExists("document_types");
@@ -513,6 +500,8 @@ return new class extends Migration {
 
         });
 
+        NavigationIconCatalog::ensureTable();
+
         Schema::create("menu_categories", function(Blueprint $table): void {
             $table->id();
             $table->string("slug", 100)->unique();
@@ -612,10 +601,7 @@ return new class extends Migration {
             $table->string("slug", 255);
             $table->string("name", 255);
             $table->boolean("is_full_access")->default(false);
-            $table->json("module_action_limits")->nullable();
             $table->enum("branch_scope_mode", ["all", "restricted"])->default("all");
-            $table->enum("cash_register_scope_mode", ["all", "restricted"])->default("all");
-            $table->enum("warehouse_scope_mode", ["all", "restricted"])->default("all");
             $table->enum("status", ["active", "inactive"])->default("active");
 
             $table->timestamp("created_at")->useCurrent()->nullable();
@@ -629,7 +615,6 @@ return new class extends Migration {
             $table->id();
             $table->unsignedBigInteger("role_id");
             $table->unsignedBigInteger("sub_section_id");
-            $table->json("actions")->nullable();
             $table->enum("status", ["active", "inactive"])->default("active");
 
             $table->timestamp("created_at")->useCurrent()->nullable();
@@ -1195,38 +1180,6 @@ return new class extends Migration {
 
         });
 
-        Schema::create("role_cash_registers", function(Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger("role_id");
-            $table->unsignedBigInteger("cash_register_id");
-            $table->enum("status", ["active", "inactive"])->default("active");
-            $table->timestamps();
-            $table->integer("created_by")->nullable();
-            $table->integer("updated_by")->nullable();
-
-            $table->foreign("role_id")->references("id")->on("roles")->onDelete("cascade");
-            $table->foreign("cash_register_id")->references("id")->on("cash_registers")->onDelete("cascade");
-            $table->unique(["role_id", "cash_register_id"]);
-            $table->index(["role_id", "status"], "role_cash_registers_access_idx");
-
-        });
-
-        Schema::create("role_warehouses", function(Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger("role_id");
-            $table->unsignedBigInteger("warehouse_id");
-            $table->enum("status", ["active", "inactive"])->default("active");
-            $table->timestamps();
-            $table->integer("created_by")->nullable();
-            $table->integer("updated_by")->nullable();
-
-            $table->foreign("role_id")->references("id")->on("roles")->onDelete("cascade");
-            $table->foreign("warehouse_id")->references("id")->on("warehouses")->onDelete("cascade");
-            $table->unique(["role_id", "warehouse_id"]);
-            $table->index(["role_id", "status"], "role_warehouses_access_idx");
-
-        });
-
         Schema::create("user_cash_registers", function(Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger("user_id");
@@ -1725,119 +1678,6 @@ return new class extends Migration {
             $table->foreign("item_id")->references("id")->on("items")->restrictOnDelete();
             $table->foreign("inventory_movement_id")->references("id")->on("inventory_movements")->restrictOnDelete();
             $table->foreign("created_by")->references("id")->on("users")->nullOnDelete();
-
-        });
-    }
-
-    private function createAssetTables(): void {
-        Schema::create("asset_categories", function(Blueprint $table): void {
-            $table->id();
-            $table->string("name", 150);
-            $table->string("description", 500)->nullable();
-            $table->enum("status", ["active", "inactive"])->default("active");
-
-            $table->timestamp("created_at")->useCurrent()->nullable();
-            $table->integer("created_by")->nullable();
-            $table->timestamp("updated_at")->nullable();
-            $table->integer("updated_by")->nullable();
-
-        });
-
-        Schema::create("assets", function(Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger("asset_category_id")->nullable();
-            $table->string("internal_code", 255);
-            $table->string("patrimonial_code", 100)->nullable();
-            $table->string("serial_number", 150)->nullable();
-            $table->string("name", 255);
-            $table->text("description")->nullable();
-            $table->enum("management_type", ["unit", "stock"])->default("stock");
-            $table->enum("status", ["active", "inactive"])->default("active");
-
-            $table->timestamp("created_at")->useCurrent()->nullable();
-            $table->integer("created_by")->nullable();
-            $table->timestamp("updated_at")->nullable();
-            $table->integer("updated_by")->nullable();
-
-            $table->foreign("asset_category_id")->references("id")->on("asset_categories")->nullOnDelete();
-
-        });
-
-        Schema::create("branch_assets", function(Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger("branch_id");
-            $table->unsignedBigInteger("asset_id");
-            $table->unsignedBigInteger("currency_id");
-            $table->decimal("quantity", 15, 3)->nullable()->default(0);
-            $table->decimal("acquisition_value", 15, 3)->nullable()->default(0);
-            $table->date("acquisition_date")->nullable();
-            $table->text("note")->nullable();
-            $table->enum("status", ["active", "maintenance", "retired"])->default("active");
-
-            $table->timestamp("created_at")->useCurrent()->nullable();
-            $table->integer("created_by")->nullable();
-            $table->timestamp("updated_at")->nullable();
-            $table->integer("updated_by")->nullable();
-
-            $table->foreign("branch_id")->references("id")->on("branches")->onDelete("cascade");
-            $table->foreign("asset_id")->references("id")->on("assets")->onDelete("cascade");
-            $table->foreign("currency_id")->references("id")->on("currencies")->onDelete("cascade");
-            $table->unique(["branch_id", "asset_id"]);
-
-        });
-
-        Schema::create("asset_assignments", function(Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger("user_id");
-            $table->unsignedBigInteger("branch_id");
-            $table->unsignedBigInteger("asset_id");
-            $table->unsignedBigInteger("currency_id");
-            $table->decimal("quantity", 15, 3)->nullable()->default(0);
-            $table->decimal("acquisition_value", 15, 3)->nullable()->default(0);
-            $table->date("acquisition_date")->nullable();
-            $table->text("note")->nullable();
-            $table->enum("status", ["active", "maintenance", "retired"])->default("active");
-
-            $table->timestamp("created_at")->useCurrent()->nullable();
-            $table->integer("created_by")->nullable();
-            $table->timestamp("updated_at")->nullable();
-            $table->integer("updated_by")->nullable();
-
-            $table->foreign("user_id")->references("id")->on("users")->onDelete("cascade");
-            $table->foreign("branch_id")->references("id")->on("branches")->onDelete("cascade");
-            $table->foreign("asset_id")->references("id")->on("assets")->onDelete("cascade");
-            $table->foreign("currency_id")->references("id")->on("currencies")->onDelete("cascade");
-
-        });
-
-        Schema::create("asset_assignment_logs", function(Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger("action_by")->nullable();
-            $table->unsignedBigInteger("user_id")->nullable();
-            $table->unsignedBigInteger("branch_id")->nullable();
-            $table->unsignedBigInteger("asset_id");
-            $table->unsignedBigInteger("from_user_id")->nullable();
-            $table->unsignedBigInteger("to_user_id")->nullable();
-            $table->unsignedBigInteger("from_branch_id")->nullable();
-            $table->unsignedBigInteger("to_branch_id")->nullable();
-            $table->enum("action_type", ["assigned", "transferred", "returned", "retired"]);
-            $table->decimal("quantity", 15, 3);
-            $table->text("note")->nullable();
-            $table->timestamp("action_at")->useCurrent();
-
-            $table->timestamp("created_at")->useCurrent()->nullable();
-            $table->integer("created_by")->nullable();
-            $table->timestamp("updated_at")->nullable();
-            $table->integer("updated_by")->nullable();
-
-            $table->foreign("action_by")->references("id")->on("users")->nullOnDelete();
-            $table->foreign("user_id")->references("id")->on("users")->nullOnDelete();
-            $table->foreign("branch_id")->references("id")->on("branches")->nullOnDelete();
-            $table->foreign("asset_id")->references("id")->on("assets")->restrictOnDelete();
-            $table->foreign("from_user_id")->references("id")->on("users")->nullOnDelete();
-            $table->foreign("to_user_id")->references("id")->on("users")->nullOnDelete();
-            $table->foreign("from_branch_id")->references("id")->on("branches")->nullOnDelete();
-            $table->foreign("to_branch_id")->references("id")->on("branches")->nullOnDelete();
 
         });
     }
@@ -2524,122 +2364,6 @@ return new class extends Migration {
             $table->integer("updated_by")->nullable();
             $table->index(["model_type", "model_id", "id"], "subscription_emails_customer_relation_idx");
             $table->index(["model_type", "model_id", "status", "id"], "subscription_emails_customer_status_idx");
-
-        });
-    }
-
-    private function createStaffAttendanceTables(): void {
-        Schema::create("user_attendances", function(Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger("branch_id");
-            $table->unsignedBigInteger("user_id");
-            $table->date("work_date");
-            $table->dateTime("checked_in_at");
-            $table->dateTime("checked_out_at")->nullable();
-            $table->unsignedInteger("worked_minutes")->default(0);
-            $table->unsignedInteger("ordinary_minutes")->default(0);
-            $table->unsignedInteger("late_minutes")->default(0);
-            $table->unsignedInteger("overtime_minutes")->default(0);
-            $table->unsignedInteger("break_minutes")->default(0);
-            $table->string("source_type", 30)->default("manual_form");
-            $table->string("source_reference", 100)->nullable();
-            $table->string("observation", 500)->nullable();
-            $table->string("motive", 500)->nullable();
-            $table->string("status", 20)->default("active");
-
-            $table->timestamp("created_at")->useCurrent()->nullable();
-            $table->integer("created_by")->nullable();
-            $table->timestamp("updated_at")->nullable();
-            $table->integer("updated_by")->nullable();
-            $table->timestamp("canceled_at")->nullable();
-            $table->integer("canceled_by")->nullable();
-
-            $table->foreign("branch_id")->references("id")->on("branches")->restrictOnDelete();
-            $table->foreign("user_id")->references("id")->on("users")->restrictOnDelete();
-
-        });
-
-        Schema::create("user_biometric_fingerprints", function(Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger("user_id");
-            $table->unsignedBigInteger("biometric_device_id");
-            $table->integer("device_user_id");
-            $table->unsignedTinyInteger("finger_index")->default(0);
-            $table->longText("fingerprint_template")->nullable();
-            $table->string("description", 500)->nullable();
-            $table->string("status", 20)->default("active");
-
-            $table->timestamp("created_at")->useCurrent()->nullable();
-            $table->integer("created_by")->nullable();
-            $table->timestamp("updated_at")->nullable();
-            $table->integer("updated_by")->nullable();
-
-            $table->foreign("user_id")->references("id")->on("users")->restrictOnDelete();
-            $table->foreign("biometric_device_id")->references("id")->on("biometric_devices")->restrictOnDelete();
-            $table->unique(
-                ["biometric_device_id", "device_user_id", "finger_index"],
-                "ubf_company_device_user_finger_uq"
-            );
-
-        });
-
-        Schema::create("user_work_schedules", function(Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger("branch_id")->nullable();
-            $table->unsignedBigInteger("user_id")->nullable();
-            $table->string("name", 150);
-            $table->unsignedTinyInteger("weekday");
-            $table->time("starts_at");
-            $table->time("ends_at");
-            $table->unsignedSmallInteger("tolerance_minutes")->default(0);
-            $table->unsignedSmallInteger("rounding_minutes")->default(0);
-            $table->boolean("crosses_midnight")->default(false);
-            $table->boolean("is_working_day")->default(true);
-            $table->string("status", 20)->default("active");
-            $table->timestamp("created_at")->useCurrent()->nullable();
-            $table->integer("created_by")->nullable();
-            $table->timestamp("updated_at")->nullable();
-            $table->integer("updated_by")->nullable();
-
-            $table->foreign("branch_id")->references("id")->on("branches")->nullOnDelete();
-            $table->foreign("user_id")->references("id")->on("users")->nullOnDelete();
-
-        });
-
-        Schema::create("user_attendance_breaks", function(Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger("user_attendance_id");
-            $table->dateTime("started_at");
-            $table->dateTime("ended_at")->nullable();
-            $table->unsignedInteger("duration_minutes")->default(0);
-            $table->string("reason", 500)->nullable();
-            $table->string("status", 20)->default("active");
-            $table->timestamp("created_at")->useCurrent()->nullable();
-            $table->integer("created_by")->nullable();
-            $table->timestamp("updated_at")->nullable();
-            $table->integer("updated_by")->nullable();
-
-            $table->foreign("user_attendance_id")->references("id")->on("user_attendances")->onDelete("cascade");
-
-        });
-
-        Schema::create("user_attendance_corrections", function(Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger("user_attendance_id");
-            $table->unsignedBigInteger("requested_by");
-            $table->unsignedBigInteger("reviewed_by")->nullable();
-            $table->dateTime("requested_check_in_at")->nullable();
-            $table->dateTime("requested_check_out_at")->nullable();
-            $table->string("reason", 500);
-            $table->string("review_note", 500)->nullable();
-            $table->string("status", 20)->default("pending");
-            $table->timestamp("reviewed_at")->nullable();
-            $table->timestamp("created_at")->useCurrent()->nullable();
-            $table->timestamp("updated_at")->nullable();
-
-            $table->foreign("user_attendance_id")->references("id")->on("user_attendances")->onDelete("cascade");
-            $table->foreign("requested_by")->references("id")->on("users")->restrictOnDelete();
-            $table->foreign("reviewed_by")->references("id")->on("users")->nullOnDelete();
 
         });
     }

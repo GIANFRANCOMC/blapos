@@ -115,7 +115,7 @@ final class StockLevelsTest extends TestCase {
         }
         $roleId = DB::table("roles")->insertGetId([
             "slug" => "stock-read-only", "name" => "Solo lectura", "is_full_access" => false,
-            "branch_scope_mode" => "all", "cash_register_scope_mode" => "all", "warehouse_scope_mode" => "all", "status" => "active",
+            "branch_scope_mode" => "all", "status" => "active",
         ]);
         auth()->user()->update(["role_id" => $roleId]);
         $this->actingAs(auth()->user()->fresh());
@@ -138,18 +138,18 @@ final class StockLevelsTest extends TestCase {
         $data = $this->fixture();
         $roleId = DB::table("roles")->insertGetId([
             "slug" => "stock-operator-limited", "name" => "Operador limitado", "is_full_access" => false,
-            "branch_scope_mode" => "all", "cash_register_scope_mode" => "all", "warehouse_scope_mode" => "restricted", "status" => "active",
+            "branch_scope_mode" => "all", "status" => "active",
         ]);
         DB::table("role_sub_sections")->insert([
             "role_id" => $roleId,
             "sub_section_id" => DB::table("sub_sections")->where("dom_route", "stocks_management.stock.index")->value("id"),
-            "actions" => json_encode(["view", "operate"]), "status" => "active",
+            "status" => "active",
         ]);
-        auth()->user()->update(["role_id" => $roleId, "warehouse_scope_mode" => "inherit"]);
+        auth()->user()->update(["role_id" => $roleId, "warehouse_scope_mode" => "restricted"]);
         $this->actingAs(auth()->user()->fresh());
         DB::table("user_warehouses")->where("user_id", auth()->id())->delete();
         AccessScopeService::clearUserCache((int) auth()->id());
-        $this->assertTrue(RolePermissionService::canAccessRoute(auth()->user(), "stocks_management.levels.update", "POST"));
+        $this->assertTrue(RolePermissionService::canAccessRoute(auth()->user(), "stocks_management.levels.update"));
         try {
 
             app(StockManagementController::class)->updateStockLevels($this->request($data));

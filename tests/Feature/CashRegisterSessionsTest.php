@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Http\Middleware\{EnsureAuthenticatedSession, EnsureTenantSession, ResolveTenant, TrustHosts};
 use App\Models\System\Finance\{CashRegister, CashSession};
 use App\Models\System\Organizations\{User};
+use App\Services\System\Organizations\{AccessScopeService};
 use App\Services\System\Organizations\Companies\{CompanySectionService};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
 use Illuminate\Foundation\Testing\{RefreshDatabase};
@@ -39,7 +40,7 @@ final class CashRegisterSessionsTest extends TestCase {
         $this->withoutMiddleware([ResolveTenant::class, TrustHosts::class, EnsureTenantSession::class, EnsureAuthenticatedSession::class]);
         $this->register = (int) DB::table("cash_registers")->value("id");
         $this->other = (int) CashRegister::query()->create(["branch_id" => DB::table("branches")->value("id"), "name" => "Other register", "code" => "HISTORY-OTHER", "status" => "active"])->id;
-        $this->grant(["history"]);
+        $this->grant();
     }
 
     public function test_register_history_keeps_text_date_status_payment_filters_and_exact_cursor_pages(): void {
@@ -77,39 +78,25 @@ final class CashRegisterSessionsTest extends TestCase {
         $this->getJson($this->path()."?".http_build_query(["filter" => ["status" => "open"]]))->assertOk()->assertJsonCount(0, "data.data")->assertJsonPath("data.next_cursor", null);
     }
 
-    public function test_history_only_directory_hides_balances_and_does_not_grant_cash_mutations(): void {
+    public function test_cash_module_includes_balances_history_and_inventory_count(): void {
         $session = $this->historySession($this->register, "Conteo de inventario", "open");
         $inventory = "/cash-registers/sessions/{$session}/inventory-count";
+        $template = "/cash-registers/sessions/__SESSION__/inventory-count";
         $this->get("/cash-registers")->assertOk();
-        $params = $this->getJson("/cash-registers/init-params")->assertOk()->assertJsonPath("config.actions", ["view" => false, "history" => true, "create" => false, "operate" => false]);
-        $params->assertJsonPath("config.paymentMethods", [])->assertJsonMissingPath("config.inventoryCountRoutes");
-        $this->getJson("/cash-registers/list")->assertOk()->assertJsonMissingPath("data.0.open_session")->assertJsonMissingPath("data.0.current_amount")->assertJsonMissingPath("data.0.is_open");
-        $this->getJson($this->path()."/init-params")->assertOk()->assertJsonStructure(["data" => ["paymentMethods", "statuses"]]);
-        $this->postJson("/cash-registers", [])->assertMethodNotAllowed();
-        $this->assertFalse(Route::has("cash_registers.store"));
-        foreach(["/cash-registers/sessions/open", "/cash-registers/sessions/close"] as $path) $this->postJson($path, [])->assertForbidden();
-        $this->getJson("/cash-registers/sessions/1/close-preview")->assertForbidden();
-        $this->getJson($inventory)->assertForbidden();
-        $this->grant(["view"]);
+        $this->getJson("/cash-registers/init-params")->assertOk()
+            ->assertJsonPath("config.actions", ["view" => true, "history" => true, "create" => false, "operate" => true])
+            ->assertJsonPath("config.inventoryCountRoutes", ["page" => $template, "save" => $template, "fill" => $template."/use-system-stock"]);
         $this->getJson("/cash-registers/list")->assertOk()->assertJsonStructure(["data" => [["current_amount", "is_open", "open_session"]]]);
-        $this->getJson($this->path())->assertForbidden();
-        $this->getJson($this->path()."/init-params")->assertForbidden();
-        $this->getJson("/cash-registers/init-params")->assertOk()->assertJsonMissingPath("config.inventoryCountRoutes");
+        $this->getJson($this->path()."/init-params")->assertOk()->assertJsonStructure(["data" => ["paymentMethods", "statuses"]]);
+        $this->getJson($inventory."?pending_only=no")->assertUnprocessable()->assertJsonValidationErrors("pending_only");
+        $this->postJson("/cash-registers", [])->assertMethodNotAllowed();
+        foreach(["cash_registers.store", "cash_sessions.index", "cash_sessions.initParams", "cash_sessions.list"] as $route) $this->assertFalse(Route::has($route));
+
+        $this->grant(false);
         $this->getJson($inventory)->assertForbidden();
         $this->putJson($inventory, [])->assertForbidden();
         $this->postJson($inventory."/use-system-stock")->assertForbidden();
-        $this->grant(["operate"]);
-        $this->get("/cash-registers")->assertOk();
-        $template = "/cash-registers/sessions/__SESSION__/inventory-count";
-        $this->getJson("/cash-registers/init-params")->assertOk()->assertJsonPath("config.inventoryCountRoutes", [
-            "page" => $template,
-            "save" => $template,
-            "fill" => $template."/use-system-stock",
-        ]);
-        $this->getJson($inventory."?pending_only=no")->assertUnprocessable()->assertJsonValidationErrors("pending_only");
-        $this->getJson("/cash-registers/list")->assertOk()->assertJsonStructure(["data" => [["is_open", "open_session"]]])->assertJsonMissingPath("data.0.current_amount");
         $this->getJson($this->path())->assertForbidden();
-        foreach(["cash_sessions.index", "cash_sessions.initParams", "cash_sessions.list"] as $route) $this->assertFalse(Route::has($route));
     }
 
     public function test_cursor_is_bound_to_the_register_actor_filters_and_current_operational_scope(): void {
@@ -127,14 +114,14 @@ final class CashRegisterSessionsTest extends TestCase {
         $this->getJson($this->path()."?".http_build_query(["cursor" => $token, "filter" => ["status" => "closed"]]))->assertUnprocessable()->assertJsonValidationErrors("cursor");
         $this->getJson($this->path()."?cursor=tampered")->assertUnprocessable()->assertJsonValidationErrors("cursor");
         foreach([["per_page" => 11], ["page" => 2], ["filter" => ["cash_register_id" => $this->other]], ["filter" => ["branch_id" => DB::table("cash_registers")->where("id", $this->register)->value("branch_id")]], ["filter" => ["date_from" => "2026-12-02", "date_to" => "2026-12-01"]]] as $bad) $this->getJson($this->path()."?".http_build_query($bad))->assertUnprocessable();
-        DB::table("roles")->where("id", $this->role)->update(["cash_register_scope_mode" => "restricted"]);
-        DB::table("role_cash_registers")->insert(["role_id" => $this->role, "cash_register_id" => $this->register, "status" => "active"]);
-        RolePermissionService::clearRoleCache($this->role);
+        $this->actor->update(["cash_register_scope_mode" => "restricted"]);
+        DB::table("user_cash_registers")->insert(["user_id" => $this->actor->id, "cash_register_id" => $this->register, "status" => "active"]);
+        AccessScopeService::clearUserCache((int) $this->actor->id);
         $this->getJson($first->json("data.next_page_url"))->assertUnprocessable()->assertJsonValidationErrors("cursor");
         $this->getJson($this->path())->assertOk();
         $this->getJson($this->path($this->other))->assertNotFound();
         $this->getJson($this->path($this->other)."/init-params")->assertNotFound();
-        $this->grant(["view"]);
+        $this->grant(false);
         $this->getJson($first->json("data.next_page_url"))->assertForbidden();
     }
 
@@ -146,8 +133,8 @@ final class CashRegisterSessionsTest extends TestCase {
         return "/cash-registers/".($register ?? $this->register)."/sessions";
     }
 
-    private function grant(array $actions): void {
-        DB::table("role_sub_sections")->updateOrInsert(["role_id" => $this->role, "sub_section_id" => 100], ["actions" => json_encode($actions), "status" => "active"]);
+    private function grant(bool $allowed = true): void {
+        DB::table("role_sub_sections")->updateOrInsert(["role_id" => $this->role, "sub_section_id" => 100], ["status" => $allowed ? "active" : "inactive"]);
         RolePermissionService::clearRoleCache($this->role);
         CompanySectionService::clearCache($this->role);
     }

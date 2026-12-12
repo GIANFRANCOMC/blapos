@@ -169,10 +169,9 @@ final class CatalogImageLinksTest extends TestCase {
         $this->assertSame(1, DB::table('company_settings')->where('group', 'catalog')->where('key', 'max_images_per_item')->count());
     }
 
-    public function test_read_only_roles_cannot_change_images_in_any_catalog_editor(): void {
+    public function test_users_without_the_catalog_module_cannot_change_its_images(): void {
         $item = Item::create(['type' => 'product', 'internal_code' => 'PHOTO-PERM', 'name' => 'Foto protegida', 'price' => 10, 'currency_id' => DB::table('currencies')->value('id'), 'status' => 'active', 'image_urls' => $this->urls(1)]);
         $role = DB::table('roles')->insertGetId(['slug' => 'image-reader', 'name' => 'Image reader', 'is_full_access' => false, 'status' => 'active']);
-        foreach([50,51,52,59] as $module) DB::table('role_sub_sections')->insert(['role_id' => $role, 'sub_section_id' => $module, 'actions' => '["view"]', 'status' => 'active']);
         $reader = $this->actor->replicate();$reader->email = 'image-reader@example.test';$reader->document_number = '90000991';$reader->role_id = $role;$reader->save();
         RolePermissionService::clearRoleCache($role);$this->actingAs($reader);
         foreach(['products','services','subscriptions','recipes'] as $resource) {

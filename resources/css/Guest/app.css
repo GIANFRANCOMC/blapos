@@ -34,19 +34,63 @@
 .fg-guest-nav__links {
     gap: var(--fg-space-2);
 }
-.fg-guest-nav__links a,
 .fg-guest-nav__toggle {
     color: var(--fg-surface);
 }
-.fg-guest-nav__links a {
-    padding: var(--fg-space-2) var(--fg-space-3);
-    font-weight: var(--fg-label-weight);
-    text-transform: uppercase;
+.fg-guest-icon-sprite {
+    position: absolute;
+    pointer-events: none;
 }
-.fg-guest-nav__links a:is(:hover, :focus-visible),
+.fg-guest-navigation-icon {
+    display: block;
+    flex: none;
+    inline-size: var(--fg-control-icon-size);
+    block-size: var(--fg-control-icon-size);
+}
+.fg-guest-access {
+    display: flex;
+    align-items: center;
+    gap: var(--fg-space-2);
+    min-block-size: var(--fg-control-height);
+    padding: var(--fg-space-2) var(--fg-space-3);
+    border: 1px solid transparent;
+    border-block-end-width: 3px;
+    border-radius: var(--fg-radius);
+    color: var(--fg-surface);
+    font-size: var(--fg-body-size);
+    font-weight: var(--fg-label-weight);
+    line-height: 1.25;
+    text-decoration: none;
+}
+.fg-guest-access__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--fg-space-6);
+    block-size: var(--fg-space-6);
+    border-radius: var(--fg-radius);
+    background: var(--fg-table-head);
+    color: var(--fg-text);
+}
+.fg-guest-access[aria-current="page"] {
+    border-color: var(--fg-border);
+    border-block-end-color: currentColor;
+    background: var(--fg-primary-soft);
+    color: var(--fg-primary);
+    font-weight: var(--fg-title-weight);
+}
+.fg-guest-access[aria-current="page"] .fg-guest-access__icon {
+    background: var(--fg-primary);
+    color: var(--fg-surface);
+}
+.fg-guest-nav__links .fg-guest-access:not([aria-current="page"]):hover,
 .fg-guest-nav__toggle:is(:hover, :focus-visible) {
     color: var(--fg-primary-muted);
     background: transparent;
+}
+.fg-guest-nav__links .fg-guest-access:focus-visible {
+    outline: 2px solid var(--fg-surface);
+    outline-offset: 2px;
 }
 @media (min-width: 992px) {
     .fg-guest-nav__toggle {
@@ -527,6 +571,9 @@
     max-height: 4.5rem;
     object-fit: contain;
 }
+.fg-guest-attendance__location {
+    justify-self: start;
+}
 .fg-guest-attendance__branch,
 .fg-guest-attendance__expires,
 .fg-guest-scanner-state {
@@ -589,6 +636,9 @@
     width: 100%;
     overflow: hidden;
     border-radius: 0.65rem;
+}
+.fg-guest-code-scanner__start {
+    min-block-size: var(--fg-control-height);
 }
 .fg-guest-btn:focus-visible,
 .fg-guest-category:focus-visible,

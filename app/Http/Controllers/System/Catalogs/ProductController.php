@@ -47,14 +47,8 @@ class ProductController extends BaseController {
         $params->config->reference_validation = CatalogReferenceValidation::forQuickCreate();
         $params->config->catalog_image_validation = CatalogImageValidation::forClient();
         $params->config->import_validation = CatalogImportValidation::forClient();
-        $actor = $this->getAuthUser();
-        $params->config->actions = [
-            "view" => RolePermissionService::canAccessRoute($actor, "products.index", "GET"),
-            "create" => RolePermissionService::canAccessRoute($actor, "products.store", "POST"),
-            "update" => RolePermissionService::canAccessRoute($actor, "products.update", "PATCH"),
-            "import" => RolePermissionService::canAccessRoute($actor, "products.import", "POST"),
-            "export" => RolePermissionService::canAccessRoute($actor, "products.export", "GET"),
-        ];
+        $allowed = RolePermissionService::canAccessModule($this->getAuthUser(), "products.index");
+        $params->config->actions = array_fill_keys(["view", "create", "update", "import", "export"], $allowed);
 
         return $params;
 

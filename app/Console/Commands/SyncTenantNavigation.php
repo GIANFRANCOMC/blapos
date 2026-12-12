@@ -14,7 +14,8 @@ use Throwable;
 final class SyncTenantNavigation extends Command {
 
     protected $signature = "tenant:navigation-sync {slug? : Tenant específico; omitir para sincronizar todos}
-        {--apply-layout : Aplica la distribución vigente al tenant indicado}";
+        {--apply-layout : Aplica la distribución vigente al tenant indicado}
+        {--icons-only : Incorpora el catálogo SVG de mundos y submódulos al tenant indicado}";
 
     protected $description = "Completa los registros de navegación y aplica la distribución vigente cuando se solicita.";
 
@@ -26,6 +27,15 @@ final class SyncTenantNavigation extends Command {
 
         $slug = $this->argument("slug");
         $applyLayout = $this->option("apply-layout");
+        $iconsOnly = $this->option("icons-only");
+        if($iconsOnly && (!$slug || $applyLayout)) {
+
+            $this->error("Indica un tenant para incorporar los iconos sin aplicar la distribución.");
+
+            return self::FAILURE;
+
+        }
+
         if($applyLayout && !$slug) {
 
             $this->error("Indica el tenant al que quieres aplicar la distribución.");
@@ -53,11 +63,15 @@ final class SyncTenantNavigation extends Command {
             try {
 
                 $connections->connect($tenant);
-                $navigation->run();
-                if($applyLayout) {
-                    $catalog->applyLayout(SystemNavigationSeeder::layout());
+                if($iconsOnly) {
+                    $catalog->applyIcons(SystemNavigationSeeder::layout(), SystemNavigationSeeder::icons());
                 }else {
-                    $catalog->sync();
+                    $navigation->run();
+                    if($applyLayout) {
+                        $catalog->applyLayout(SystemNavigationSeeder::layout());
+                    }else {
+                        $catalog->sync();
+                    }
                 }
                 $this->info("Navegación verificada: {$tenant->slug}.");
 

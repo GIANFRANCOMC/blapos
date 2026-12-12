@@ -147,7 +147,7 @@ class UserService {
 
         DB::transaction(function() use ($data, $userId, &$user) {
 
-            self::assertRoleAssignable((int) $userId, (int) ($data["role_id"] ?? 0));
+            self::assertAccessAssignable($userId, (int) ($data["role_id"] ?? 0), $data);
 
             // Prepare data with only allowed fields
             $userData = self::prepareUserDataForCreate($data, $userId);
@@ -176,10 +176,7 @@ class UserService {
 
         DB::transaction(function() use ($user, $data, $userId) {
 
-            self::assertRoleAssignable(
-                (int) $userId,
-                (int) ($data["role_id"] ?? $user->role_id)
-            );
+            self::assertAccessAssignable($userId, (int) ($data["role_id"] ?? $user->role_id), $data);
 
             $sensitiveBefore = self::sensitiveSnapshot($user);
 
@@ -304,7 +301,7 @@ class UserService {
 
     }
 
-    private static function assertRoleAssignable(int $actorId, int $roleId): void {
+    private static function assertAccessAssignable(int $actorId, int $roleId, array $data): void {
 
         $actor = User::query()->findOrFail($actorId);
         $role = Role::query()->findOrFail($roleId);
@@ -312,6 +309,20 @@ class UserService {
         if(!RolePermissionService::canAssignRole($actor, $role)) {
 
             throw new AuthorizationException("No puedes asignar un perfil con permisos superiores a los tuyos.");
+
+        }
+
+        foreach([AccessScopeService::CASH_REGISTER, AccessScopeService::WAREHOUSE] as $type) {
+
+            if($actor->{"{$type}_scope_mode"} !== "restricted") continue;
+
+            $allowedIds = AccessScopeService::allowedIds($actor, $type);
+            if($allowedIds === null) continue;
+
+            if(($data["{$type}_scope_mode"] ?? "inherit") !== "restricted"
+                || array_diff($data["{$type}_ids"] ?? [], $allowedIds)) {
+                throw new AuthorizationException("Limita las cajas o almacenes del colaborador a tus recursos permitidos.");
+            }
 
         }
 

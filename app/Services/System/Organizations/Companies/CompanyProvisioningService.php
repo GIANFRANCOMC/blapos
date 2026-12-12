@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\System\Organizations\Companies;
 
-use App\Helpers\System\{Numbers, Utilities};
+use App\Helpers\System\{Numbers};
 use App\Services\System\Tenancy\{TenantCompanyContext};
 use Database\Seeders\AccessProfilesSeeder;
 use Illuminate\Support\Facades\{DB, Hash, Schema};
@@ -66,7 +66,6 @@ final class CompanyProvisioningService {
 
             if($enableModules) {
 
-                $this->ensureAdminRole();
                 app(AccessProfilesSeeder::class)->run();
 
             }
@@ -227,7 +226,6 @@ final class CompanyProvisioningService {
             ["group" => "internal_code_prefixes", "key" => "brand", "value" => "MAR", "description" => "Prefijo usado para generar códigos internos de marcas. Si el valor queda vacío, el código se guarda sin prefijo.", "value_type" => "string"],
             ["group" => "internal_code_prefixes", "key" => "category", "value" => "CAT", "description" => "Prefijo usado para generar códigos internos de categorías. Si el valor queda vacío, el código se guarda sin prefijo.", "value_type" => "string"],
             ["group" => "internal_code_prefixes", "key" => "branch", "value" => "SUC", "description" => "Prefijo usado para generar códigos internos de sucursales. Si el valor queda vacío, el código se guarda sin prefijo.", "value_type" => "string"],
-            ["group" => "internal_code_prefixes", "key" => "asset", "value" => "ACT", "description" => "Prefijo usado para generar códigos internos de activos. Si el valor queda vacío, el código se guarda sin prefijo.", "value_type" => "string"],
             ["group" => "internal_code_prefixes", "key" => "recipe", "value" => "REC", "description" => "Prefijo sugerido para identificar recetas, platillos y configuraciones operativas de cocina. Si el valor queda vacío, el código se guarda sin prefijo.", "value_type" => "string"],
             ["group" => "inventory", "key" => "allow_negative_stock_on_sale", "value" => "false", "description" => "Define si una venta normal o POS/caja puede dejar productos con stock negativo. Por defecto es false: si la salida supera el stock disponible, la venta se bloquea antes de confirmar.", "value_type" => "boolean"],
             ["group" => "inventory", "key" => "restore_stock_on_sale_cancellation", "value" => "false", "description" => "Define si al anular una venta se devuelven automáticamente los productos al almacén original. Por defecto es false: la devolución física debe registrarse desde Inventario si corresponde.", "value_type" => "boolean"],
@@ -504,49 +502,6 @@ final class CompanyProvisioningService {
         if($series !== []) {
 
             DB::table("series")->insertOrIgnore($series);
-
-        }
-
-    }
-
-    private function ensureAdminRole(): void {
-
-        $existingRoleId = DB::table("roles")
-            ->where("is_full_access", true)
-            ->value("id");
-
-        if(!$existingRoleId) {
-
-            DB::table("roles")->insert([
-                "slug" => Utilities::generateCode(),
-                "name" => "Administrador",
-                "is_full_access" => true,
-                "status" => "active",
-            ]);
-
-            $existingRoleId = DB::table("roles")
-                ->where("is_full_access", true)
-                ->value("id");
-
-        }
-
-        $subSectionIds = DB::table("sub_sections")->where("status", "active")->pluck("id");
-
-        $roleSubSections = $subSectionIds
-            ->map(fn($subSectionId) => [
-                "role_id" => (int) $existingRoleId,
-                "sub_section_id" => (int) $subSectionId,
-                "status" => "active",
-            ])
-            ->all();
-
-        if($roleSubSections !== []) {
-
-            DB::table("role_sub_sections")->upsert(
-                $roleSubSections,
-                ["role_id", "sub_section_id"],
-                ["status"]
-            );
 
         }
 

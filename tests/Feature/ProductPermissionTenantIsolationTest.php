@@ -31,9 +31,8 @@ final class ProductPermissionTenantIsolationTest extends TestCase {
             $this->fixture->connect($source);
             $admin = User::query()->where("email", "admin@example.test")->firstOrFail();
             $role = DB::table("roles")->insertGetId(["slug" => "qa-product-reader", "name" => "Product reader", "is_full_access" => false, "status" => "active"]);
-            $actions = $source === "a" ? ["view"] : ["view", "import"];
             $module = (int) DB::table("sub_sections")->where("dom_route", "products.index")->value("id");
-            DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "actions" => json_encode($actions, JSON_THROW_ON_ERROR), "status" => "active"]);
+            DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "status" => "active"]);
             $reader = $admin->replicate();
             $reader->role_id = $role;
             $reader->email = "reader@example.test";
@@ -61,7 +60,6 @@ final class ProductPermissionTenantIsolationTest extends TestCase {
     public function test_actions_follow_current_actor_and_tenant_without_polluting_warm_catalogs(): void {
 
         $all = ["view" => true, "create" => true, "update" => true, "import" => true, "export" => true];
-        $view = ["view" => true, "create" => false, "update" => false, "import" => false, "export" => false];
         $this->assertSame($this->readers["a"]["id"], $this->readers["b"]["id"]);
 
         $this->login("a", "admin@example.test");
@@ -72,31 +70,33 @@ final class ProductPermissionTenantIsolationTest extends TestCase {
         $this->assertFalse(property_exists($cachedAdmin->config, "actions"));
 
         $this->login("a", "reader@example.test");
-        $first = $this->read("a", "/products/init-params")->assertOk()->assertJsonPath("config.actions", $view);
+        $first = $this->read("a", "/products/init-params")->assertOk()->assertJsonPath("config.actions", $all);
         $this->assertSame("Tenant a brand", $first->json("config.brands.records.0.name"));
         $cachedReader = ProductConfigService::getInitParams("main", $this->readers["a"]["id"]);
         $this->assertFalse(property_exists($cachedReader->config, "actions"));
         $this->read("a", "/products/list")->assertOk()->assertJsonPath("data.0.name", "Tenant a product")
             ->assertJsonPath("data.0.image_urls.0", "https://images.example.test/tenant-a.webp");
-        $this->postJson($this->fixture->url("a", "/products"), [])->assertForbidden();
-        $this->patchJson($this->fixture->url("a", "/products/1"), [])->assertForbidden();
-        $this->postJson($this->fixture->url("a", "/products/import"), [])->assertForbidden();
-        $this->read("a", "/products/import")->assertForbidden();
-        $this->read("a", "/products/export")->assertForbidden();
+        $this->postJson($this->fixture->url("a", "/products"), [])->assertUnprocessable();
+        $this->patchJson($this->fixture->url("a", "/products/1"), [])->assertUnprocessable();
+        $this->postJson($this->fixture->url("a", "/products/import"), [])->assertUnprocessable();
+        $this->read("a", "/products/import")->assertOk();
+        $this->read("a", "/products/export")->assertOk();
 
         auth("web")->forgetUser();
         $this->getJson($this->fixture->url("b", "/products/init-params"))->assertUnauthorized();
         $this->login("b", "reader@example.test");
-        $this->read("b", "/products/init-params")->assertOk()->assertJsonPath("config.actions", [...$view, "import" => true])->assertJsonPath("config.brands.records.0.name", "Tenant b brand");
+        $this->read("b", "/products/init-params")->assertOk()->assertJsonPath("config.actions", $all)->assertJsonPath("config.brands.records.0.name", "Tenant b brand");
         $this->read("b", "/products/list")->assertOk()->assertJsonPath("data.0.name", "Tenant b product")
             ->assertJsonPath("data.0.image_urls.0", "https://images.example.test/tenant-b.webp");
 
         $this->login("a", "reader@example.test");
-        $this->read("a", "/products/init-params")->assertOk()->assertJsonPath("config.actions", $view);
+        $this->read("a", "/products/init-params")->assertOk()->assertJsonPath("config.actions", $all);
         $this->assertSame($cachedReader, ProductConfigService::getInitParams("main", $this->readers["a"]["id"]));
-        DB::table("role_sub_sections")->where("role_id", $this->readers["a"]["role_id"])->update(["actions" => '["view","update"]']);
+        DB::table("role_sub_sections")->where("role_id", $this->readers["a"]["role_id"])->update(["status" => "inactive"]);
         RolePermissionService::clearRoleCache($this->readers["a"]["role_id"]);
-        $this->read("a", "/products/init-params")->assertOk()->assertJsonPath("config.actions", [...$view, "update" => true]);
+        $this->read("a", "/products/init-params")->assertForbidden();
+        $this->read("a", "/products/list")->assertForbidden();
+        $this->read("a", "/products/export")->assertForbidden();
         $this->assertSame($cachedReader, ProductConfigService::getInitParams("main", $this->readers["a"]["id"]));
         $this->assertFalse(property_exists($cachedReader->config, "actions"));
         $this->assertFalse(property_exists($cachedAdmin->config, "actions"));

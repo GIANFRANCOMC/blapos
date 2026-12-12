@@ -27,7 +27,7 @@ final class CustomerDirectorySearch {
     }
 
     /** Boundary uses the effective fetch direction: ascending > and descending <. */
-    public static function fetch(array $filters, array $columns, int $limit, string $direction, ?array $boundary = null, ?int $snapshotId = null, array $relations = [], bool $identityOnly = false): Collection {
+    public static function fetch(array $filters, array $columns, int $limit, string $direction, ?array $boundary = null, ?int $snapshotId = null, array $relations = []): Collection {
 
         if($limit < 1 || $limit > 20000 || !in_array($direction, ['asc', 'desc'], true)) throw new InvalidArgumentException('Invalid customer search window.');
         $qualified = [];
@@ -38,19 +38,15 @@ final class CustomerDirectorySearch {
         }
         if(!$columns || ($boundary !== null && (!isset($boundary['name'], $boundary['id']) || !is_string($boundary['name'])))) throw new InvalidArgumentException('Invalid customer search projection or boundary.');
         if(!self::hasSearch($filters)) {
-            $query = CustomerService::getFilteredListQuery($filters, $identityOnly)->setEagerLoads([])->select($qualified)->with($relations)->reorder()->orderBy('customers.name', $direction)->orderBy('customers.id', $direction);
+            $query = CustomerService::getFilteredListQuery($filters)->setEagerLoads([])->select($qualified)->with($relations)->reorder()->orderBy('customers.name', $direction)->orderBy('customers.id', $direction);
             self::window($query, $direction, $boundary, $snapshotId);
 
             return $query->limit($limit)->get();
         }
         $filter = $filters['filter_by'];
-        if($identityOnly && !in_array($filter, ['all', 'document_number', 'name'], true)) throw new InvalidArgumentException('Invalid customer identity filter.');
         $groups = $filter === 'all'
             ? [[self::CONTACT_INDEX, ['name', 'email', 'phone_number']], [self::DOCUMENT_INDEX, ['document_number']]]
             : [[$filter === 'document_number' ? self::DOCUMENT_INDEX : ($filter === 'name' && !in_array($filters['status'] ?? null, ['active', 'inactive'], true) ? 'customers_name_id_idx' : self::CONTACT_INDEX), [$filter]]];
-        if($identityOnly) {
-            $groups = [[self::DOCUMENT_INDEX, $filter === 'all' ? ['document_number', 'name'] : [$filter]]];
-        }
         $branches = [];
         foreach($groups as [$index, $fields]) {
             $branch = DB::table('customers')->forceIndex($index)->select(['customers.id', 'customers.name']);

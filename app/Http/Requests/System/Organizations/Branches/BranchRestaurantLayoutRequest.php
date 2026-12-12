@@ -10,10 +10,7 @@ use App\Services\System\Organizations\Branches\{BranchRestaurantLayoutService};
 class BranchRestaurantLayoutRequest extends CompanyFormRequest {
     public function authorize(): bool {
         if(!parent::authorize()) return false;
-        $action = match($this->method()) {
-            "POST" => "create", "PATCH" => "update", default => "view"
-        };
-        if(!BranchRestaurantLayoutService::actions($this->user())[$action]) return false;
+        if(!BranchRestaurantLayoutService::canConfigure($this->user())) return false;
         $branchId = (int) $this->route("branchId");
         BranchRestaurantLayoutService::branch((int) $this->user()->id, $branchId);
         if($this->route("floorId") !== null) BranchRestaurantLayoutService::floor($branchId, (int) $this->route("floorId"));

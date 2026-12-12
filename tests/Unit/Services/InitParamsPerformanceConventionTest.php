@@ -13,7 +13,6 @@ final class InitParamsPerformanceConventionTest extends TestCase {
 
         $unboundedMethods = [
             "activeCustomers",
-            "assets",
             "customers",
             "saleItems",
             "subscriptionItems",
@@ -48,7 +47,6 @@ final class InitParamsPerformanceConventionTest extends TestCase {
         sort($currentUsages);
 
         $knownLegacyUsages = [
-            "Assets/AssetManagementConfigService.php:assets",
             "Customers/Tracking/TrackingAttendanceConfigService.php:activeCustomers",
             "Customers/Tracking/TrackingSubscriptionConfigService.php:activeCustomers",
             "Customers/Tracking/TrackingSubscriptionConfigService.php:subscriptionItems",

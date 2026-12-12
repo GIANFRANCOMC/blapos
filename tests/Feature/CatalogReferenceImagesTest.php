@@ -162,13 +162,16 @@ final class CatalogReferenceImagesTest extends TestCase {
         $roleId = DB::table('roles')->insertGetId(['slug' => 'reference-image-reader', 'name' => 'Referencias lectura', 'is_full_access' => false, 'status' => 'active']);
         foreach(['brands', 'categories'] as $resource) {
             $moduleId = (int) DB::table('sub_sections')->where('dom_route', "{$resource}.index")->value('id');
-            DB::table('role_sub_sections')->insert(['role_id' => $roleId, 'sub_section_id' => $moduleId, 'actions' => '["view"]', 'status' => 'active']);
+            DB::table('role_sub_sections')->insert(['role_id' => $roleId, 'sub_section_id' => $moduleId, 'status' => 'active']);
         }
         $this->actor->update(['role_id' => $roleId]);
         RolePermissionService::clearRoleCache($roleId);
         foreach(['brands' => Brand::class, 'categories' => Category::class] as $resource => $model) {
             $record = $model::create([...$this->payload($resource), 'image_urls' => $this->urls(1)]);
             $this->getJson(route("{$resource}.list"))->assertOk();
+            DB::table("role_sub_sections")->where("role_id", $roleId)->where("sub_section_id", DB::table("sub_sections")->where("dom_route", "{$resource}.index")->value("id"))->update(["status" => "inactive"]);
+            RolePermissionService::clearRoleCache($roleId);
+            $this->getJson(route("{$resource}.list"))->assertForbidden();
             $this->postJson(route("{$resource}.store"), [...$this->payload($resource, 'DENIED'), 'image_urls' => $this->urls(1)])->assertForbidden();
             $this->patchJson(route("{$resource}.update", $record->id), [...$this->payload($resource), 'image_urls' => []])->assertForbidden();
             $this->assertSame($this->urls(1), $record->fresh()->image_urls);

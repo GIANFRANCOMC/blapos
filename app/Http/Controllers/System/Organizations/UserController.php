@@ -9,12 +9,11 @@ use App\Exports\System\Organizations\{UserImportTemplateExport, UserListExport};
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
 use App\Http\Requests\System\Catalogs\{CatalogImportValidation};
-use App\Http\Requests\System\Organizations\Users\{ChangeUserPasswordRequest, ImportUsersRequest, RegisterUserFingerprintRequest, StoreUserRequest, UpdateUserRequest, UserDirectoryRequest};
+use App\Http\Requests\System\Organizations\Users\{ChangeUserPasswordRequest, ImportUsersRequest, StoreUserRequest, UpdateUserRequest, UserDirectoryRequest};
 use App\Imports\System\Organizations\{UserImport};
 use App\Models\System\Organizations\{AuthenticationEvent};
 use App\Services\System\Auth\{AuthenticationAuditService};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
-use App\Services\System\Devices\BiometricDevices\{BiometricDeviceService};
 use App\Services\System\Organizations\Users\{UserConfigService, UserService};
 use App\Services\System\Pagination\{SystemListPagination};
 use Illuminate\Http\{JsonResponse, Request};
@@ -243,56 +242,6 @@ class UserController extends BaseController {
         }catch(\Exception $e) {
 
             return $this->handleException($e, "update");
-
-        }
-
-    }
-
-    public function registerBiometricFingerprint(RegisterUserFingerprintRequest $request, int $id): JsonResponse {
-
-        $data = $request->validated();
-
-        try {
-
-            $user = UserService::findByIdInTenant($id, ["active"]);
-
-            if(!$user) {
-
-                return $this->notFoundResponse();
-
-            }
-
-            $deviceId = (int) $data["biometric_device_id"];
-
-            $device = BiometricDeviceService::findByIdInTenant($deviceId, ["active"]);
-
-            if(!$device) {
-
-                return $this->errorResponse("not_found", ["msg" => "El dispositivo biométrico no está disponible."], 404);
-
-            }
-
-            $deviceUserId = isset($data["device_user_id"])
-                ? (int) $data["device_user_id"]
-                : BiometricDeviceService::getNextDeviceUserId($deviceId);
-
-            $fingerprint = BiometricDeviceService::registerUserFingerprint(
-                (int) $user->id,
-                $deviceId,
-                $deviceUserId,
-                (int) ($data["finger_index"] ?? 0),
-                $this->getUserId()
-            );
-
-            return $this->createdResponse($fingerprint, "fingerprint_registered", "biometric_fingerprint");
-
-        }catch(\DomainException $exception) {
-
-            return response()->json(["bool" => false, "msg" => $exception->getMessage()], 422);
-
-        }catch(\Throwable $exception) {
-
-            return $this->handleException($exception, "register_fingerprint");
 
         }
 

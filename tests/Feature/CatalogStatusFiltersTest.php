@@ -269,13 +269,13 @@ final class CatalogStatusFiltersTest extends TestCase {
         }
     }
 
-    public function test_filtering_does_not_grant_export_or_list_permissions_from_other_modules(): void {
+    public function test_filters_pagination_and_exports_require_access_to_the_catalog_module(): void {
         $this->createCursorFixtures('products');
         $roleId = DB::table('roles')->insertGetId(['slug' => 'catalog-filter-reader', 'name' => 'Lectura catálogo', 'is_full_access' => false, 'status' => 'active']);
         foreach(self::RESOURCES as $resource) {
             DB::table('role_sub_sections')->insert(['role_id' => $roleId,
                 'sub_section_id' => DB::table('sub_sections')->where('dom_route', "{$resource}.index")->value('id'),
-                'actions' => '["view"]', 'status' => 'active']);
+                'status' => 'active']);
         }
         $this->actor->update(['role_id' => $roleId]);
         RolePermissionService::clearRoleCache($roleId);
@@ -283,7 +283,7 @@ final class CatalogStatusFiltersTest extends TestCase {
             $this->getJson(route("{$resource}.list", ['status' => 'inactive']))->assertOk();
             $this->getJson(route("{$resource}.list", ['pagination' => 'cursor', 'status' => 'inactive']))
                 ->assertOk()->assertJsonPath('pagination_type', 'cursor');
-            if($resource !== 'recipes') $this->getJson(route("{$resource}.export", ['status' => 'inactive']))->assertForbidden();
+            if($resource !== 'recipes') $this->get(route("{$resource}.export", ['status' => 'inactive']))->assertOk();
         }
         $filters = ['pagination' => 'cursor', 'filter_by' => 'name', 'word' => 'Cursor products', 'status' => 'inactive'];
         $next = $this->getJson(route('products.list', $filters))->assertOk()->json('next_page_url');
@@ -295,6 +295,7 @@ final class CatalogStatusFiltersTest extends TestCase {
         foreach(self::RESOURCES as $resource) {
             $this->getJson(route("{$resource}.list", ['status' => 'active']))->assertForbidden();
             $this->getJson(route("{$resource}.list", ['pagination' => 'cursor', 'status' => 'active']))->assertForbidden();
+            if($resource !== 'recipes') $this->getJson(route("{$resource}.export"))->assertForbidden();
         }
         $this->getJson($next)->assertForbidden();
     }

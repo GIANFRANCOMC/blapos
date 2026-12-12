@@ -24,8 +24,8 @@ final class SaleRefundService {
 
     public static function canRefund(User $actor): bool {
         return $actor->status === "active"
-            && RolePermissionService::canAccessRoute($actor, "sales.refund.store", "POST")
-            && RolePermissionService::canAccessRoute($actor, "cash_registers.workspace.movements.store", "POST");
+            && RolePermissionService::canAccessModule($actor, "sales.index")
+            && RolePermissionService::canAccessModule($actor, "cash_movements.index");
     }
 
     public function preview(int $saleId, int $userId): array {

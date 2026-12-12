@@ -361,14 +361,6 @@ const ENTITY_SPECIAL_ROUTES = {
         getSubscriptions: "get-subscriptions",
         registerBiometricFingerprint: "register-biometric-fingerprint"
     },
-    assets_management: {
-        assignAssetToBranch: "assign-asset-to-branch",
-        unassignAssetFromBranch: "unassign-asset-from-branch",
-        getAssetAssignments: "get-asset-assignments",
-        assetInBranch: "asset-in-branch",
-        assignToUser: "assign-to-user",
-        unassignToUser: "unassign-to-user"
-    },
     reports: {
         sale: "sale",
         saleShareLink: "sale/share-link"
@@ -390,17 +382,6 @@ const ENTITY_SPECIAL_ROUTES = {
     "cash-sessions": {
         open: "open",
         close: "close"
-    },
-    user_attendances: {
-        export: "export",
-        weekly: "weekly-summary",
-        checkIn: "check-in",
-        biometricCheckIn: "biometric/check-in",
-        checkOut: "check-out",
-        breakStart: "breaks",
-        breakEnd: "breaks/end",
-        correction: "corrections",
-        correctionReview: "corrections"
     },
     users: {
         import: "import",

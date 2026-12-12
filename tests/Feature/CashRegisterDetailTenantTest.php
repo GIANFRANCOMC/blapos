@@ -89,15 +89,15 @@ final class CashRegisterDetailTenantTest extends TestCase {
             $globalIds = [...$refs['expense_ids'], $refs['global_expense_id']];
             rsort($globalIds);
             $this->walk($global, $globalIds, [10, 10, 4]);
-            foreach(['historyOnly' => ['summary' => false, 'history' => true, 'movements' => false], 'movementOnly' => ['summary' => false, 'history' => false, 'movements' => true], 'expenseOnly' => ['summary' => false, 'history' => false, 'movements' => true], 'viewer' => ['summary' => false, 'history' => false, 'movements' => false], 'summaryOnly' => ['summary' => true, 'history' => false, 'movements' => false]]as$actor => $expectedTabs) {
+            foreach(['historyOnly' => ['summary' => false, 'history' => true, 'movements' => false], 'movementOnly' => ['summary' => false, 'history' => false, 'movements' => true], 'expenseOnly' => ['summary' => false, 'history' => false, 'movements' => true], 'summaryOnly' => ['summary' => true, 'history' => false, 'movements' => false]]as$actor => $expectedTabs) {
                 $this->login($source, $actor);
                 $before = $this->snapshot();
                 $config = $this->getJson($this->url($source, '/init-params'))->assertOk();
                 $this->assertTabs($expectedTabs, $config->json('config.tabs'));
-                $this->assertSame($actor === 'viewer', $config->json('config.actions.view'));
-                $this->assertFalse($config->json('config.actions.operate'));
+                $this->assertSame($actor === 'historyOnly', $config->json('config.actions.view'));
+                $this->assertSame($actor === 'historyOnly', $config->json('config.actions.operate'));
                 $directory = $this->getJson($this->url($source, '/list'))->assertOk()->assertJsonCount(2, 'data');
-                if($actor !== 'viewer')foreach($directory->json('data')as$row)foreach(['open_session', 'is_open', 'current_amount']as$key)$this->assertArrayNotHasKey($key, $row);
+                if($actor !== 'historyOnly')foreach($directory->json('data')as$row)foreach(['open_session', 'is_open', 'current_amount']as$key)$this->assertArrayNotHasKey($key, $row);
                 foreach(['summary' => 'summary', 'sessions' => 'history', 'movements' => 'ledger', 'movements/expenses' => 'expenses']as$kind => $tab) {
                     foreach(['', '/init-params']as$suffix) {
                         $response = $this->getJson($this->url($source, '/'.$register.'/'.$kind.$suffix));
@@ -105,10 +105,10 @@ final class CashRegisterDetailTenantTest extends TestCase {
                         else$response->assertForbidden();
                     }
                 }
-                $this->postJson($this->url($source, '/'.$register.'/movements'), [])->assertForbidden();
-                $this->postJson($this->url($source, '/'.$register.'/movements/expenses'), [])->assertForbidden();
-                $this->patchJson($this->url($source, '/'.$register.'/movements/expenses/'.$refs['expense_ids'][0].'/cancel'), [])->assertForbidden();
-                $this->getJson($this->url($source, '/'.$register.'/movements/export'))->assertForbidden();
+                $this->postJson($this->url($source, '/'.$register.'/movements'), [])->assertStatus($actor === 'movementOnly' ? 422 : 403);
+                $this->postJson($this->url($source, '/'.$register.'/movements/expenses'), [])->assertStatus($actor === 'expenseOnly' ? 422 : 403);
+                $this->patchJson($this->url($source, '/'.$register.'/movements/expenses/'.$refs['expense_ids'][0].'/cancel'), [])->assertStatus($actor === 'expenseOnly' ? 422 : 403);
+                $this->getJson($this->url($source, '/'.$register.'/movements/export'))->assertStatus($actor === 'movementOnly' ? 200 : 403);
                 $this->assertSame($before, $this->snapshot());
             }
         }

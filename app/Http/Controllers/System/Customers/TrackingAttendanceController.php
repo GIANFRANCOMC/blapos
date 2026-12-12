@@ -6,7 +6,7 @@ namespace App\Http\Controllers\System\Customers;
 
 use App\Helpers\System\{Utilities};
 use App\Http\Controllers\System\Base\{BaseController};
-use App\Http\Requests\System\Customers\TrackingAttendances\{CancelTrackingAttendanceRequest, CheckoutTrackingAttendanceRequest, ProcessTrackingAttendanceBatchRequest, ReviewAttendanceCorrectionRequest, StoreAttendanceCorrectionRequest, StoreTrackingAttendanceRequest};
+use App\Http\Requests\System\Customers\TrackingAttendances\{CancelTrackingAttendanceRequest, CheckoutTrackingAttendanceRequest, GeneratePublicAttendanceLinkRequest, ProcessTrackingAttendanceBatchRequest, ReviewAttendanceCorrectionRequest, StoreAttendanceCorrectionRequest, StoreTrackingAttendanceRequest};
 use App\Models\System\Customers\{Attendance, AttendanceCorrection};
 use App\Services\System\Customers\Tracking\{PublicAttendanceLinkService, TrackingAttendanceBusinessService, TrackingAttendanceConfigService, TrackingAttendanceService};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
@@ -119,6 +119,7 @@ class TrackingAttendanceController extends BaseController {
         $mountData = [];
         if(RolePermissionService::canAccessRoute($this->getAuthUser(), "tracking_attendances.public-access")) {
             $mountData["public-attendance-url"] = route("tracking_attendances.public-access", ["branchId" => "__branch__"], false);
+            $mountData["public-attendance-validity"] = json_encode(PublicAttendanceLinkService::validityConfig(), JSON_THROW_ON_ERROR);
         }
 
         return view("system.page", [
@@ -128,12 +129,18 @@ class TrackingAttendanceController extends BaseController {
 
     }
 
-    public function publicAccess(int $branchId): RedirectResponse {
+    public function publicAccess(GeneratePublicAttendanceLinkRequest $request, int $branchId): RedirectResponse|JsonResponse {
 
-        $link = PublicAttendanceLinkService::create($this->getAuthUser(), $branchId);
+        $minutes = (int) $request->validated("expires_in_minutes", PublicAttendanceLinkService::DEFAULT_MINUTES);
+        $link = PublicAttendanceLinkService::create($this->getAuthUser(), $branchId, $minutes);
         abort_if($link === null, 404, "La sucursal no está disponible.");
 
-        return redirect()->away($link["url"], 302, ["Cache-Control" => "no-store, private"]);
+        $headers = ["Cache-Control" => "no-store, private"];
+        if($request->validated("format") === "json") {
+            return response()->json(["bool" => true, "data" => $link], 200, $headers);
+        }
+
+        return redirect()->away($link["url"], 302, $headers);
     }
 
     public function store(StoreTrackingAttendanceRequest $request, TrackingAttendanceBusinessService $businessService): JsonResponse {

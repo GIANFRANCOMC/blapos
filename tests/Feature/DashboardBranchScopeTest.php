@@ -67,7 +67,7 @@ final class DashboardBranchScopeTest extends TestCase {
         DB::table("role_branches")->insert(["role_id" => $roleId, "branch_id" => $branchId]);
         $dashboardId = DB::table("sub_sections")->where("dom_route", "dashboard.index")->value("id");
         DB::table("role_sub_sections")->insert([
-            "role_id" => $roleId, "sub_section_id" => $dashboardId, "actions" => '["view"]', "status" => "active",
+            "role_id" => $roleId, "sub_section_id" => $dashboardId, "status" => "active",
         ]);
         $admin->update(["role_id" => $roleId]);
         AccessScopeService::clearUserCache($admin->id);

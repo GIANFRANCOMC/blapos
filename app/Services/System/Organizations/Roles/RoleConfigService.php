@@ -7,6 +7,7 @@ namespace App\Services\System\Organizations\Roles;
 use App\Models\System\Organizations\{Role, User};
 use App\Services\System\Base\{BaseConfigService, CompanyReferenceDataService};
 use App\Services\System\Organizations\Companies\{CompanySectionService};
+use App\Support\System\{ModuleRoutes};
 use stdClass;
 
 final class RoleConfigService extends BaseConfigService {
@@ -25,36 +26,26 @@ final class RoleConfigService extends BaseConfigService {
             ? User::query()->find($userId)
             : null;
 
-        $sections = CompanySectionService::getSections($user?->role_id);
+        $sections = CompanySectionService::getSections($user?->role_id)
+            ->map(function($section) {
+                $catalogSection = clone $section;
+                $modules = $section->subSections
+                    ->reject(fn($module) => ModuleRoutes::isAuthenticatedRoute($module->dom_route))
+                    ->values();
 
-        $delegableActions = $user ? RolePermissionService::allowedActionsBySubSection($user) : [];
+                return $catalogSection->setRelation("subSections", $modules);
+            })
+            ->filter(fn($section) => $section->subSections->isNotEmpty())
+            ->values();
         $references = CompanyReferenceDataService::forUser($userId);
-
-        $sections->each(function($section) use ($delegableActions): void {
-
-            $section->subSections->each(function($subSection) use ($delegableActions): void {
-
-                $route = (string) $subSection->dom_route;
-                $subSection->setAttribute("available_actions", RolePermissionService::actionCodesForModule($route));
-                $subSection->setAttribute("independent_actions", RolePermissionService::independentActionsForModule($route));
-
-                $subSection->setAttribute(
-                    "delegable_actions",
-                    $delegableActions[(int) $subSection->id] ?? null
-                );
-
-            });
-
-        });
 
         return self::data([
             "sections" => self::data([
                 "records" => $sections,
             ]),
-            "permissionActions" => config("permissions.actions", []),
+            "canGrantFullAccess" => $user?->role_id && RolePermissionService::isFullAccess((int) $user->role_id),
+            "duplicateRoute" => route("roles.duplicate", ["id" => "__profile__"], false),
             "branches" => $references->activeBranches(),
-            "cashRegisters" => $references->cashRegisters(),
-            "warehouses" => $references->stockWarehouses(),
             "statuses" => Role::getStatuses(),
         ]);
 

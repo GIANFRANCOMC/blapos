@@ -39,7 +39,7 @@ POS restaurante abre con el panel de submódulos colapsado para dar espacio al p
 
 ## Configuración física en Sucursales
 
-El alta y la edición de pisos, áreas y mesas se realizan en `/branches/{branchId}/restaurant-layout`. La consulta requiere `branches:view` junto a `view`, `create` o `update` del módulo105. Crear requiere `create` del módulo105 y editar requiere `update`, además de `branches:view`. Un perfil que sólo configura conserva sus acciones de configuración. [Rutas y permisos de Sucursales](17_branches.md#pisos-y-mesas-del-restaurante).
+El alta y la edición de pisos, áreas y mesas se realizan en `/branches/{branchId}/restaurant-layout`. La consulta y los cambios requieren los módulos Sucursales y POS restaurante. [Rutas y permisos de Sucursales](17_branches.md#pisos-y-mesas-del-restaurante).
 
 La sucursal del path es inmutable. Piso y mesa deben pertenecer exactamente a ella y a la base tenant activa; no se acepta contexto alternativo en el cuerpo. Un piso inactivo no admite mesas nuevas y una sucursal inactiva no admite configuración. Las descripciones se pueden borrar enviando `null`; omitirlas conserva su valor.
 
@@ -85,7 +85,7 @@ La [revisión visual y funcional de sincronización](../../../frontend/calidad/R
 
 Abrir mesa y agregar pedidos crean la atención y sus detalles, sin descontar existencias ni registrar ingresos. Cocina avanza `pending → preparing → ready → delivered`, con fecha, actor y evento por transición. Repetir el mismo estado es una lectura confirmada y no duplica el evento; saltar un paso se rechaza.
 
-El cobro utiliza `sales.store` con `source_channel=pos` y el permiso independiente32:operate. La venta, pagos, movimientos de caja, salida de inventario, correlativo y finalización de la atención se confirman en la misma transacción. `complete` comprueba que la sucursal de la venta, obtenida desde su serie, coincida con la de la atención antes de vincularlas. Un actor autorizado en varias sucursales tampoco puede mezclar esos contextos. La atención cerrada o pausada impide completar el cobro y revierte incluso los efectos generados antes de esa comprobación.
+El cobro utiliza `sales.store` con `source_channel=pos` y el acceso a POS venta (32). La venta, pagos, movimientos de caja, salida de inventario, correlativo y finalización de la atención se confirman en la misma transacción. `complete` comprueba que la sucursal de la venta, obtenida desde su serie, coincida con la de la atención antes de vincularlas. Un actor autorizado en varias sucursales tampoco puede mezclar esos contextos. La atención cerrada o pausada impide completar el cobro y revierte incluso los efectos generados antes de esa comprobación.
 
 El turno de caja autorizado se lee con `lockForUpdate()` y permanece bloqueado hasta confirmar o revertir la venta, utilizando el mismo registro que bloquea el cierre de turno. No cambia la regla vigente del ledger: cada método de pago genera su movimiento; en un cobro mixto se conservan los importes por método y el saldo global incluye todas las líneas. No se redefine ese agregado como efectivo físico.
 
@@ -125,7 +125,7 @@ La [validación visual de cancelación y anulación](../../../frontend/calidad/R
 
 ## Reembolso después de anular
 
-La venta anulada puede registrar un reembolso total mediante el [flujo del Listado de ventas](03_sales_list.md#reembolso-de-ventas-anuladas-de-restaurante). Requiere permiso propio `refund`, permiso de crear movimientos, motivo, constancias de los métodos externos y confirmación del dinero ya devuelto. La devolución no ejecuta una pasarela ni vuelve a reponer inventario. Una atención completada y otra atención nueva de la misma mesa permanecen intactas.
+La venta anulada puede registrar un reembolso total mediante el [flujo del Listado de ventas](03_sales_list.md#reembolso-de-ventas-anuladas-de-restaurante). Requiere acceso a Listado de ventas y Movimientos de caja, motivo, constancias de los métodos externos y confirmación del dinero devuelto. La devolución no ejecuta una pasarela ni vuelve a reponer inventario. Una atención completada y otra atención nueva de la misma mesa permanecen intactas.
 
 La salida se registra por método original en un turno abierto de la misma sucursal; nunca altera un arqueo cerrado. El UUID enlaza cabecera, pagos originales y movimientos compensatorios dentro del tenant. Los reintentos devuelven la misma auditoría sin duplicar salidas. [Implementación y validación](../../../frontend/calidad/RESTAURANT_POS_REFUND_REVIEW.md).
 

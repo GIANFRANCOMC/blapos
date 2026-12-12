@@ -54,7 +54,7 @@ final class RestaurantPosCycleTenantTest extends TestCase {
             $refs = $this->refs[$source];
             $other = $source === 'a' ? 'b' : 'a';
             $otherBefore = $this->snapshot($other);
-            $this->login($source, 'reader');
+            $this->login($source, 'branchesOnly');
             $before = $this->snapshot();
             $this->postJson($this->url($source, '/service-operations/sessions'), $this->openPayload($refs))->assertForbidden();
             $this->postJson($this->url($source, '/sales'), $this->salePayload($refs, 999999))->assertForbidden();
@@ -196,7 +196,7 @@ final class RestaurantPosCycleTenantTest extends TestCase {
     private function snapshot(?string $source = null): array {
         if($source !== null) $this->fixture->connect($source);
         $state = [];
-        foreach(['service_sessions', 'service_session_items', 'service_session_events', 'service_session_pauses', 'sales_header', 'sales_body', 'sale_payments', 'sale_taxes', 'series', 'series_correlative_movements', 'cash_sessions', 'cash_movements', 'warehouse_items', 'inventory_movements', 'inventory_stock_alerts', 'sale_accounts_receivable', 'sale_receivable_installments', 'sale_receivable_payments', 'customer_point_balances', 'customer_point_movements', 'business_audit_logs', 'roles', 'role_sub_sections', 'role_branches', 'role_cash_registers'] as $table) $state[$table] = DB::table($table)->orderBy('id')->get()->toJson();
+        foreach(['service_sessions', 'service_session_items', 'service_session_events', 'service_session_pauses', 'sales_header', 'sales_body', 'sale_payments', 'sale_taxes', 'series', 'series_correlative_movements', 'cash_sessions', 'cash_movements', 'warehouse_items', 'inventory_movements', 'inventory_stock_alerts', 'sale_accounts_receivable', 'sale_receivable_installments', 'sale_receivable_payments', 'customer_point_balances', 'customer_point_movements', 'business_audit_logs', 'roles', 'role_sub_sections', 'role_branches', 'user_cash_registers'] as $table) $state[$table] = DB::table($table)->orderBy('id')->get()->toJson();
 
         return $state;
     }

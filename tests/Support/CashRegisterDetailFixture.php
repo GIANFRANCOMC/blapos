@@ -36,18 +36,19 @@ final class CashRegisterDetailFixture {
             $method = (int) $db->table('payment_methods')->where('code', 'CASH')->value('id');
             if(!$currency || !$method || !$history)throw new RuntimeException('Missing provisioned cash catalogs.');
             $actors = [];
-            foreach(['operator' => [100 => ['view', 'history', 'operate'], 102 => ['view', 'create', 'export'], 103 => ['view'], 109 => ['view', 'create', 'operate']], 'historyOnly' => [100 => ['history']], 'movementOnly' => [102 => ['view']], 'expenseOnly' => [109 => ['view']], 'viewer' => [100 => ['view']], 'summaryOnly' => [103 => ['view']]]as$kind => $grants) {
-                $role = (int) $db->table('roles')->insertGetId(['slug' => 'detail-'.$kind, 'name' => 'QA '.$kind, 'is_full_access' => false, 'branch_scope_mode' => 'restricted', 'cash_register_scope_mode' => 'restricted', 'status' => 'active']);
-                foreach($grants as$module => $actions)$db->table('role_sub_sections')->insert(['role_id' => $role, 'sub_section_id' => $module, 'actions' => json_encode($actions, JSON_THROW_ON_ERROR), 'status' => 'active']);
+            foreach(['operator' => [100, 102, 103, 109], 'historyOnly' => [100], 'movementOnly' => [102], 'expenseOnly' => [109], 'summaryOnly' => [103]]as$kind => $grants) {
+                $role = (int) $db->table('roles')->insertGetId(['slug' => 'detail-'.$kind, 'name' => 'QA '.$kind, 'is_full_access' => false, 'branch_scope_mode' => 'restricted', 'status' => 'active']);
+                foreach($grants as $module)$db->table('role_sub_sections')->insert(['role_id' => $role, 'sub_section_id' => $module, 'status' => 'active']);
                 $db->table('role_branches')->insert(['role_id' => $role, 'branch_id' => $branch, 'status' => 'active']);
-                foreach([$history, (int) $cycle->id]as$register)$db->table('role_cash_registers')->insert(['role_id' => $role, 'cash_register_id' => $register, 'status' => 'active']);
                 $actor = $admin->replicate();
                 $actor->role_id = $role;
+                $actor->cash_register_scope_mode = 'restricted';
                 $actor->email = $kind.'@example.test';
                 $actor->document_number = '900008'.str_pad((string) (count($actors) + 1), 2, '0', STR_PAD_LEFT);
                 $actor->name = 'QA '.$kind.' '.$label;
                 $actor->password = 'password';
                 $actor->save();
+                foreach([$history, (int) $cycle->id] as $register) $db->table('user_cash_registers')->insert(['user_id' => $actor->id, 'cash_register_id' => $register, 'status' => 'active']);
                 $actors[$kind] = ['id' => (int) $actor->id, 'email' => $actor->email, 'role_id' => $role, 'grants' => $grants, 'branch_ids' => [$branch], 'cash_register_ids' => [$history, (int) $cycle->id]];
             }
             // Deliberately preserve saved references to the now-internal modules: navigation must hide them, not revive their links.

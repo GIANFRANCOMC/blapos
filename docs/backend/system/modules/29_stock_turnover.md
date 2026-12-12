@@ -1,6 +1,6 @@
 # Rotación y reposición
 
-En **Configuración → Analítica → Rotación y reposición** se puede revisar el inventario disponible y priorizar la reposición por producto y almacén. La tabla presenta la ubicación, el saldo actual, el mínimo configurado, las salidas comerciales netas y el estado de stock.
+En **Mi negocio → Analítica → Rotación y reposición** se puede revisar el inventario disponible y priorizar la reposición por producto y almacén. La tabla presenta la ubicación, el saldo actual, el mínimo configurado, las salidas comerciales netas y el estado de stock.
 
 ## Consulta
 
@@ -28,7 +28,7 @@ Los campos de fechas usan `AnalyticsPeriodFields`, el mismo componente de [Rendi
 | GET | `/analytics/stock-turnover/init-params` | Devuelve el periodo inicial y las ubicaciones permitidas. |
 | GET | `/analytics/stock-turnover/list` | Devuelve cantidades y estado por producto y almacén. |
 
-Las tres rutas requieren el módulo habilitado y permiso `view` para `analytics.stock_turnover_replenishment.index`. La consulta usa la conexión activa del tenant y aplica la intersección de los permisos de sucursal y almacén, incluso cuando el filtro dice «Todos». Una ubicación fuera del alcance devuelve 403. Una combinación de sucursal y almacén que no corresponde devuelve 422 si ambas ubicaciones son accesibles.
+Las tres rutas requieren acceso al módulo habilitado `analytics.stock_turnover_replenishment.index`. La consulta usa la conexión activa del tenant y aplica la intersección de los permisos de sucursal y almacén, incluso cuando el filtro dice «Todos». Una ubicación fuera del alcance devuelve 403. Una combinación de sucursal y almacén que no corresponde devuelve 422 si ambas ubicaciones son accesibles.
 
 Se reutiliza el submódulo de catálogo **111**. Las instalaciones nuevas lo habilitan por defecto. Las existentes aplican la distribución con `php artisan tenant:navigation-sync <slug> --apply-layout`, conservando la selección de la empresa y los permisos de los perfiles restringidos. El informe solo consulta las tablas operativas existentes.
 

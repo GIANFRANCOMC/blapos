@@ -109,7 +109,9 @@ final class PlatformAdministrationArchitectureTest extends TestCase {
 
         $migration = file_get_contents(database_path("migrations/2026_12_10_000000_create_blapos_schema.php"));
 
-        $this->assertStringContainsString("\$table->json(\"actions\")", $migration);
+        $this->assertStringNotContainsString("\$table->json(\"actions\")", $migration);
+        $this->assertStringNotContainsString("module_action_limits", $migration);
+        $this->assertStringContainsString("Schema::create(\"role_sub_sections\"", $migration);
         $this->assertStringContainsString("Schema::create(\"role_branches\"", $migration);
         $this->assertStringContainsString("Schema::create(\"user_warehouses\"", $migration);
         $this->assertStringContainsString("Schema::create(\"sale_delivery_methods\"", $migration);

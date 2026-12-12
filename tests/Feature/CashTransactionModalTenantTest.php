@@ -56,7 +56,7 @@ final class CashTransactionModalTenantTest extends TestCase {
             foreach(['branch_id' => $refs['branch_id'], 'register_id' => $refs['outside_register_id'], 'tenant_id' => 'another-tenant', 'company_id' => 1] as $field => $value) $this->postJson($this->url($source, $path), $payload + [$field => $value])->assertUnprocessable()->assertJsonValidationErrors($field);
             $this->postJson($this->url($source, $path), $payload + ['branch_id' => $refs['outside_branch_id']])->assertForbidden();
             $this->assertSame($beforeRegisters, DB::table('cash_registers')->count());
-            $this->configurationRegisters($source);
+            $this->collaboratorRegisterOptions($source);
             $otherSource = $source === 'a' ? 'b' : 'a';
             $otherScope = $this->scopeState($otherSource);
             $warmScope = $this->scopeState($source);
@@ -92,7 +92,7 @@ final class CashTransactionModalTenantTest extends TestCase {
             $this->assertSame($before, $this->financialSnapshot());
 
             $this->login($source, 'branchReader');
-            $this->getJson($this->url($source, $path))->assertOk()->assertJsonPath('data.actions', ['create' => false, 'update' => false]);
+            $this->getJson($this->url($source, $path))->assertForbidden();
             $this->postJson($this->url($source, $path), $payload)->assertForbidden();
             $this->patchJson($this->url($source, $path.'/'.$register), $updated)->assertForbidden();
             $this->login($source, 'cashManagerWithoutBranches');
@@ -103,7 +103,7 @@ final class CashTransactionModalTenantTest extends TestCase {
         }
     }
 
-    public function test_global_and_scoped_transaction_validation_rejects_closed_foreign_and_read_only_submissions_without_writes(): void {
+    public function test_global_and_scoped_transaction_validation_rejects_closed_foreign_and_unauthorized_submissions_without_writes(): void {
         foreach(['a', 'b'] as $source) {
             $this->login($source, 'operator');
             $refs = $this->refs[$source];
@@ -152,23 +152,23 @@ final class CashTransactionModalTenantTest extends TestCase {
         return $this->fixture->url($source, $path);
     }
 
-    private function configurationRegisters(string $source): array {
+    private function collaboratorRegisterOptions(string $source): array {
         $this->fixture->connect($source);
         $id = $this->refs[$source]['admin']['id'];
-        $role = RoleConfigService::getInitParams('main', $id)->config->cashRegisters;
+        $roleConfig = RoleConfigService::getInitParams('main', $id)->config;
+        $this->assertObjectNotHasProperty('cashRegisters', $roleConfig);
         $user = UserConfigService::getInitParams('main', $id)->config->cashRegisters->records;
 
-        return ['roles' => json_decode(json_encode($role, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR), 'users' => json_decode(json_encode($user, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR)];
+        return json_decode(json_encode($user, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
     }
 
     private function assertConfigurationRegister(string $source, int $id, ?string $name): void {
-        foreach($this->configurationRegisters($source) as $catalog => $rows) {
-            $record = collect($rows)->firstWhere('id', $id);
-            if($name === null) $this->assertNull($record, $catalog.' must remove an inactive register from fresh references.');
-            else {
-                $this->assertIsArray($record);
-                $this->assertSame($name, $record['name'], $catalog.' must invalidate a warm register catalog after commit.');
-            }
+        $record = collect($this->collaboratorRegisterOptions($source))->firstWhere('id', $id);
+        if($name === null) {
+            $this->assertNull($record, 'Collaborator options must remove an inactive register.');
+        }else {
+            $this->assertIsArray($record);
+            $this->assertSame($name, $record['name'], 'Collaborator options must refresh after saving a register.');
         }
     }
 

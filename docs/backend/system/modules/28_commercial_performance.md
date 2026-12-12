@@ -1,6 +1,6 @@
 # Rendimiento comercial
 
-En **Configuración → Analítica → Rendimiento comercial** se pueden consultar las ventas vigentes de productos, servicios y planes de membresía. El informe muestra la evolución diaria de los importes y una tabla por ítem.
+En **Mi negocio → Analítica → Rendimiento comercial** se pueden consultar las ventas vigentes de productos, servicios y planes de membresía. El informe muestra la evolución diaria de los importes y una tabla por ítem.
 
 ## Consulta
 

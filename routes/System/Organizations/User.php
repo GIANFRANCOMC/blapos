@@ -17,4 +17,3 @@ Route::post("", [UserController::class, "store"])->name("$entity.store");
 Route::patch("/{id}", [UserController::class, "update"])->name("$entity.update");
 Route::patch("/{id}/password", [UserController::class, "changePassword"])->name("$entity.password.update");
 Route::get("/{id}/authentication-events", [UserController::class, "authenticationEvents"])->name("$entity.authentication-events");
-Route::post("/{id}/biometric-fingerprints", [UserController::class, "registerBiometricFingerprint"])->name("{$entity}.biometric-fingerprints.store");

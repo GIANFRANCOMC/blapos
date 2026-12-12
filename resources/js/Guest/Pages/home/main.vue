@@ -15,7 +15,7 @@
                             <span>Consultar por WhatsApp</span>
                         </a>
                         <a class="fg-guest-btn fg-guest-btn-secondary" href="#catalogo">
-                            <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
+                            <GuestNavigationIcon name="catalog"/>
                             <span>Ver catálogo</span>
                         </a>
                     </div>
@@ -132,6 +132,7 @@
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
+import GuestNavigationIcon from "../../Components/GuestNavigationIcon.vue";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import {createLatestRequest} from "@System/Helpers/LatestRequest.js";
 import * as Constants from "../../Helpers/Constants.js";
@@ -140,7 +141,7 @@ import {getAsset, isDefined} from "../../Helpers/Utils.js";
 import {separatorNumber} from "@/Shared/Numbers.js";
 
 export default {
-    components: {FgButton, FgEmptyState, FgListLoading},
+    components: {FgButton, FgEmptyState, FgListLoading, GuestNavigationIcon},
     mixins: [InitialPageMixin],
     data() {
         return {

@@ -365,7 +365,7 @@
                                         :searchable="cashRegisters.length > 6"
                                         multiple
                                         append-to-body
-                                        placeholder="Heredar cajas del perfil"
+                                        placeholder="Cajas de las sucursales permitidas"
                                         @close="tooltips({show: true, time: 500})">
                                         <template #selected-option="{label}">
                                             <span class="fg-select-selected-text" :title="label">{{ label }}</span>
@@ -390,7 +390,7 @@
                                         :searchable="warehouses.length > 6"
                                         multiple
                                         append-to-body
-                                        placeholder="Heredar almacenes del perfil"
+                                        placeholder="Almacenes de las sucursales permitidas"
                                         @close="tooltips({show: true, time: 500})">
                                         <template #selected-option="{label}">
                                             <span class="fg-select-selected-text" :title="label">{{ label }}</span>
@@ -831,7 +831,7 @@ export default {
     beforeUnmount() { this.authenticationEventsRequest?.cancel(); },
     mounted: async function() {
 
-        navbarItem("menu-parent-people", {addClass: "open"});
+        navbarItem("menu-parent-configuration", {addClass: "open"});
         navbarItem(this.config.entity.page.menu.id, {});
 
         let initialized;

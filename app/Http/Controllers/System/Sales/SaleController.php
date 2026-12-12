@@ -35,14 +35,14 @@ class SaleController extends BaseController {
         $params = clone SaleConfigService::getInitParams($page, $this->getUserId());
         $params->config = clone $params->config;
         $params->config->customerHistory = (object) [
-            "allowed" => RolePermissionService::canAccessRoute($this->getAuthUser(), "customers.history", "GET"),
+            "allowed" => RolePermissionService::canAccessRoute($this->getAuthUser(), "customers.history"),
         ];
 
         if($page === "list") {
 
             $params->config->actions = (object) [
-                "create" => RolePermissionService::canAccessRoute($this->getAuthUser(), "sales.create", "GET"),
-                "cancel" => RolePermissionService::canAccessRoute($this->getAuthUser(), "sales.cancel", "PATCH"),
+                "create" => RolePermissionService::canAccessRoute($this->getAuthUser(), "sales.create"),
+                "cancel" => RolePermissionService::canAccessRoute($this->getAuthUser(), "sales.cancel"),
                 "refund" => SaleRefundService::canRefund($this->getAuthUser()),
             ];
             $params->config->cancellationPolicy = (object) [

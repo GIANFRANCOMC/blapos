@@ -21,11 +21,11 @@ Para una instalación ya poblada, `php artisan tenant:navigation-sync demo --app
 2. habilitadas en `companies_sub_sections`;
 3. permitidas para el rol cuando no tiene acceso total.
 
-`getNavigationSections()` carga categoría y grupo, aplica el orden empresarial y excluye módulos internos y rutas inexistentes. `getSections()` conserva el catálogo de autorización y configuración, incluidos los módulos internos. El layout Blade agrupa la proyección navegable; no reconstruye el catálogo y no muestra encabezados vacíos cuando las preferencias ocultan todas sus opciones.
+`getNavigationSections()` carga categoría y grupo, aplica el orden empresarial y excluye módulos internos, rutas inexistentes y rutas reservadas a controles específicos. `getSections()` conserva el catálogo de autorización y configuración. El layout Blade muestra los grupos con páginas visibles.
 
 ## Mapa de mundos
 
-La distribución base tiene seis mundos en el riel lateral e Inicio en el isotipo del navbar. **Operaciones y clientes** es el primer mundo. Empieza por **PUNTOS DE VENTA**, que reúne POS venta, POS restaurante y Gestión de cajas. El isotipo lleva a `/home`, donde se muestran los accesos frecuentes y la ficha de la empresa. Los mundos agrupan las tareas por propósito. [Ubicación de Inicio y controles del panel](TENANT_NAVIGATION.md#modelo-visual).
+La distribución base tiene cinco mundos en el riel lateral e Inicio en el isotipo del navbar. **Operaciones y clientes** es el primer mundo. Empieza por **PUNTOS DE VENTA**, que reúne POS venta, POS restaurante y Gestión de cajas. El isotipo lleva a `/home`, donde se muestran los accesos frecuentes y la ficha de la empresa. Los mundos agrupan las tareas por propósito. [Ubicación de Inicio y controles del panel](TENANT_NAVIGATION.md#modelo-visual).
 
 | Mundo | Grupo | Páginas |
 | --- | --- | --- |
@@ -42,13 +42,10 @@ La distribución base tiene seis mundos en el riel lateral e Inicio en el isotip
 | Inventario y catálogo | Gestión de inventario | Control de stock, Traslados, Guías, Kardex, Kardex valorizado |
 | | Oferta comercial | Recetas y platillos, Productos, Servicios, Planes de membresía |
 | | Clasificación | Categorías, Marcas |
-| Equipo y activos | Personal | Asistencia del personal, Colaboradores |
-| | Activos y dispositivos | Gestión de activos, Activos, Dispositivos biométricos |
-| Configuración | Analítica | Resumen del negocio, Rendimiento comercial, Rotación y reposición, Reportes |
-| | Mi cuenta | Mis favoritos |
-| | Configuración del negocio | Mi empresa, Sucursales, Perfiles de acceso, Maestros internos |
+| Mi negocio | Analítica | Resumen del negocio, Rendimiento comercial, Rotación y reposición, Reportes |
+| | Configuración del negocio | Mi empresa, Sucursales, Perfiles de acceso, Maestros internos, Colaboradores, Dispositivos biométricos |
 
-**Operaciones y clientes** empieza con **PUNTOS DE VENTA**, seguido de **Servicios y asistencias** y **Gestión de clientes**. Gestión de cajas ofrece Cajas y Movimientos; la ficha de una caja reúne Resumen, Aperturas y cierres y Movimientos. Dentro de Movimientos se elige Movimientos de caja o Gastos, según permisos. **Gestión de clientes** reúne Clientes, Membresías de clientes y Libro de reclamaciones. Dentro de **Clientes → Ver ficha**, Actividad y Notificaciones conservan sus permisos propios, sin accesos independientes en el menú, buscador o favoritos. Caja deja de ser un mundo independiente. **Equipo y activos** agrupa el trabajo con personal, bienes y dispositivos biométricos.
+**Operaciones y clientes** empieza con **PUNTOS DE VENTA**, seguido de **Servicios y asistencias** y **Gestión de clientes**. Gestión de cajas ofrece Cajas y Movimientos. La ficha de una caja reúne Resumen, Aperturas y cierres y Movimientos. Dentro de Movimientos se elige Movimientos de caja o Gastos, según permisos. **Gestión de clientes** reúne Clientes, Membresías de clientes y Libro de reclamaciones. Dentro de **Clientes → Ver ficha**, Actividad y Notificaciones conservan sus permisos propios. **Mi negocio** agrupa los indicadores, la configuración de la empresa, los colaboradores y los dispositivos biométricos.
 
 El seeder crea directamente los grupos y opciones de la tabla. **Inventario y catálogo (6)** empieza por **Gestión de inventario (15)**, seguido de **Oferta comercial (13)** y **Clasificación (28)**. **Recetas y platillos (59)** abre Oferta comercial. Al aplicar el diseño a un tenant existente, se retiran los antiguos grupos **Traslados y guías (26)** y **Movimientos y costos (27)** si quedan vacíos. El mundo **Catálogo comercial (5)** y el grupo **Cocina (29)** quedan reservados para reconocer catálogos anteriores.
 
@@ -56,7 +53,7 @@ En Demo se comprobó la agrupación de inventario, la conservación de rutas, pe
 
 En un tenant de prueba, el menú mostró los 11 accesos del mundo en Chrome a 1440 y 390 px. Las 11 rutas respondieron correctamente y Recetas y platillos quedó resaltado al abrirlo. La cuenta limitada solo vio Control de stock y Recetas y platillos en el menú y Favoritos. El buscador mostró el mundo nuevo y ocultó los resultados sin permiso.
 
-La demo local se verificó a 1280 y 390 px. Los grupos muestran el mismo orden en ambos tamaños. Gestión de activos y Dispositivos biométricos conservaron su ruta y estado activo, y el buscador encontró los accesos de Equipo y activos.
+Durante la revisión del antiguo mundo Equipo y activos en la demo local, se comprobó el mismo orden de grupos a 1280 y 390 px. Gestión de activos y Dispositivos biométricos conservaron su ruta y estado activo, y el buscador encontró ambos accesos.
 
 El 2026-12-02 se retiró el antiguo ID **41** (`sc_customers-history`) y se mantuvo Clientes en el **40**. El ID retirado queda reservado en `removed_items`; no se recicla ni se crea otra opción con la misma ruta. La consolidación histórica trasladó el permiso efectivo a `customers.history` y fusionó favoritos, visibilidad y métricas. Un perfil de historial sólo conserva acceso al directorio mínimo y al historial, sin heredar CRUD. [Contrato del historial integrado](../../backend/system/modules/06_customers_history.md).
 
@@ -64,21 +61,34 @@ Se aplicó el cambio de grupos de Operaciones y clientes en la demo local. Se co
 
 Ambos POS y Gestión de cajas se encuentran en **Operaciones y clientes → PUNTOS DE VENTA**. **Ventas** conserva el registro de ventas, las cotizaciones, las entregas y los cobros. **Inventario y catálogo** reúne existencias, traslados, costos y la definición de la oferta. Las vigencias asignadas se consultan en **Operaciones y clientes → Gestión de clientes → Membresías de clientes**.
 
-El riel muestra los nombres del catálogo y representa los mundos estándar con SVG y rótulos breves. Para mundos adicionales usa el icono configurado. El panel contextual muestra grupos compactos y resalta la página actual. Mundo, grupo y página permanecen en la navegación; ningún apartado añade un breadcrumb al contenido. Los submódulos sin grupo aparecen primero. El riel se centra cuando cabe y usa desplazamiento vertical cuando debe mostrar más mundos.
+El riel muestra los iconos del catálogo con rótulos breves y mantiene el nombre completo accesible. El panel contextual muestra grupos compactos y resalta la página actual. Mundo, grupo y página permanecen en la navegación. Los submódulos sin grupo aparecen primero. El riel se centra cuando cabe y usa desplazamiento vertical cuando debe mostrar más mundos.
 
-## Analítica en Configuración
+## Mi negocio
 
-**Analítica (24)** es el primer grupo de **Configuración (7)**. El catálogo retira del riel el antiguo mundo Analítica (8). Resumen del negocio (20), Rendimiento comercial (110), Rotación y reposición (111) y Reportes (80) conservan sus rutas y su orden dentro del grupo. Con los mismos IDs, la sincronización preserva habilitación, permisos, favoritos y métricas de visitas. [Rendimiento comercial](../../backend/system/modules/28_commercial_performance.md) · [Rotación y reposición](../../backend/system/modules/29_stock_turnover.md).
+El mundo **Mi negocio (7)** conserva el identificador `sc_configuration` y el engranaje. El riel muestra el rótulo breve **Negocio** y anuncia el nombre completo **Mi negocio**. En una base existente, la conciliación desactiva `sc_people` (11) cuando sus grupos y páginas ya están en la nueva sección. El movimiento conserva los IDs y las rutas de cada acceso, además de su habilitación, permisos, favoritos y métricas de visitas.
 
-## Mi cuenta y Configuración del negocio
+### Orden de los grupos
 
-**Mi cuenta (23)** sigue a Analítica y reúne un solo acceso, **Mis favoritos (10)**. Mis favoritos conserva su ruta `/favorites`, sus permisos y las preferencias guardadas. La antigua pantalla de autoservicio (12) sigue retirada. La edición de datos personales se gestiona en **Equipo y activos → Personal → Colaboradores**, con el permiso correspondiente. [Pantalla retirada de Mi cuenta](../../backend/system/modules/01_account.md) · [Mis favoritos](../../backend/system/modules/01_home.md)
+1. **Analítica (24)** reúne Resumen del negocio (20), Rendimiento comercial (110), Rotación y reposición (111) y Reportes (80). [Rendimiento comercial](../../backend/system/modules/28_commercial_performance.md) · [Rotación y reposición](../../backend/system/modules/29_stock_turnover.md).
+2. **Configuración del negocio (21)** reúne Mi empresa (70), Sucursales (60), Perfiles de acceso (72), Maestros internos (73), Colaboradores (71) y Dispositivos biométricos (63). [Colaboradores](../../backend/system/modules/22_users.md) · [Dispositivos biométricos](../../backend/system/modules/20_biometric_devices.md).
 
-**Configuración del negocio (21)** cierra el panel de Configuración. Sus accesos, en orden, son **Mi empresa (70)**, **Sucursales (60)**, **Perfiles de acceso (72)** y **Maestros internos (73)**. Cada acceso conserva sus permisos y su ruta.
+**Mis favoritos (10)** se abre desde Inicio y la barra superior. Conserva la ruta `/favorites`, sus permisos y las preferencias guardadas. [Mis favoritos](../../backend/system/modules/01_home.md).
 
-En tenants existentes, la sincronización retira el antiguo grupo **Empresa y sedes (20)** cuando queda vacío.
+En tenants existentes, la sincronización retira los grupos anteriores **Activos y dispositivos (19)**, **Empresa y sedes (20)**, **Mi cuenta (23)** y **Personal (30)** cuando quedan vacíos o solo contienen submódulos retirados del catálogo. Los accesos locales inactivos conservan su grupo.
 
-### Verificación de la distribución actual
+En la demo, a 1412 y 433 px, se comprobó que **Colaboradores** aparece en **Mi negocio → Configuración del negocio** y que el menú lateral omite **Mis favoritos** y **Asistencia del personal**. **Mis favoritos** abrió desde Inicio en escritorio y desde la barra superior en móvil. **Asistencias de clientes** siguió disponible en su ruta habitual.
+
+La migración consolidada dejó de crear las tablas de asistencia, pausas, correcciones, turnos de trabajo y huellas de colaboradores. En la demo se respaldó su estructura y se retiraron las cinco tablas después de verificar que estaban vacías. Se conservaron los registros de Colaboradores, las asistencias y huellas de clientes y los dispositivos biométricos.
+
+Activos y Gestión de activos se retiraron de System y de la migración consolidada. En la demo se comprobó que sus cinco tablas estaban vacías y se respaldó su estructura antes de retirarlas. A 1422 y 433 px, Dispositivos biométricos quedó activo en Configuración del negocio y su listado cargó. Sucursales abrió desde el menú móvil. El buscador devolvió un resultado vacío para Gestión de activos y las dos URLs anteriores devolvieron 404.
+
+Pasaron 84 pruebas funcionales con bases aisladas, 195 unitarias de PHP y 1.128 de frontend. La compilación de Vite conserva las entradas de Sucursales y Dispositivos biométricos.
+
+### Verificación histórica de la unificación de mundos
+
+En la demo se comprobaron los cinco mundos visibles y el orden de Mi negocio a 1422 y 433 px. Los cinco submódulos trasladados abrieron y quedaron activos en ambos tamaños. El buscador mostró Colaboradores bajo Mi negocio y el directorio de Mis favoritos agrupó sus accesos con el mismo nombre. La conciliación conservó rutas, iconos, permisos, habilitación, favoritos y métricas existentes. Pasaron 50 pruebas de integración en MySQL aislado, 1138 de frontend y la compilación de Vite.
+
+### Verificación previa de Mi cuenta y Configuración del negocio
 
 En la demo local se comprobó el orden de ambos grupos y se abrieron los cinco accesos a 1600 y 390 px. Cada página mostró su grupo como activo. Mis favoritos abrió desde el panel de la estrella en escritorio y desde el buscador de módulos en móvil. La conciliación del catálogo conservó la habilitación de los accesos, los permisos, las preferencias y las métricas de navegación.
 
@@ -98,13 +108,13 @@ El 10 de diciembre de 2026 se aplicó el traslado únicamente en el tenant de la
 - `sections.order` ordena secciones dentro de la categoría.
 - `menu_groups.order` ordena grupos dentro de la sección.
 - `sections.description` contiene el resumen breve que acompaña al nombre e icono del mundo.
-- `sections.dom_icon` define el icono del mundo. Configuración usa `fa-solid fa-gear`.
-- `menu_groups.dom_icon` define el icono de cada grupo; la vista no asigna iconos por nombre o ruta.
-- `sub_sections.dom_icon` define el icono propio del submódulo que se muestra junto al rótulo. [Estándar visual del panel](TENANT_NAVIGATION.md#colapsado-y-responsive).
+- `sections.dom_icon` y `sub_sections.dom_icon` asignan el SVG del mundo y del submódulo mediante `navigation_icons.key`. La tabla tenant guarda el dibujo. [Configurar iconos](../../backend/system/modules/91_menu_roles_permissions.md#configurar-iconos).
+- `menu_groups.dom_icon` es metadato del grupo. El panel contextual muestra el nombre del grupo como encabezado.
 - `sub_sections.order` ordena opciones dentro del grupo.
 - `companies_sub_sections.section_order` y `sub_section_order` almacenan la proyección ordenada por organización; el segundo combina el orden del grupo con el de la opción para mantener juntos sus accesos.
 - `SystemCatalogSyncService` y la administración central usan el mismo cálculo para componer categoría, sección, grupo y opción; así los grupos no se intercalan al sincronizar o guardar módulos.
 - `tenant:navigation-sync` completa faltantes. La opción `--apply-layout` exige un único slug y actualiza la composición del menú y su orden dentro de ese tenant en una transacción.
+- `tenant:navigation-sync demo --icons-only` incorpora el catálogo SVG al tenant seleccionado y conserva los dibujos y las asignaciones personalizados.
 
 ## Permisos y preferencias
 
@@ -123,7 +133,7 @@ Los IDs **102, 103 y 109** permanecen como identidades internas de permisos de M
 No existen archivos `.sql` de Caja en el repositorio ni en sus archivos ignorados. La retirada solicitada corresponde al antiguo mundo de navegación persistido; no elimina el respaldo y restauración genéricos de tenants ni las migraciones y consultas financieras.
 
 - `companies_sub_sections` habilita una opción para una organización.
-- `role_sub_sections` restringe opciones y acciones para perfiles sin acceso total.
+- `role_sub_sections` vincula módulos con perfiles parciales.
 - `user_preferences`, mediante `config_companies_sub_sections`, conserva favoritos y visibilidad individual.
 - Una preferencia nunca puede habilitar un módulo que la organización o el rol no tengan permitido.
 - El aprovisionamiento habilita los módulos vigentes por defecto. Platform permite cambiar su selección después de la instalación.
@@ -133,7 +143,7 @@ No existen archivos `.sql` de Caja en el repositorio ni en sus archivos ignorado
 1. Crear y nombrar la ruta.
 2. Incorporar la opción con ID estable en `SystemNavigationSeeder`. Para adaptar un tenant existente, usar la aplicación explícita del diseño de navegación.
 3. Asociarla a una sección y, cuando corresponda, a un grupo.
-4. Mapear permisos compartidos en `config/permissions.php` si la ruta no tiene correspondencia directa.
+4. Mapear en `config/permissions.php` las rutas de cada módulo y los endpoints compartidos.
 5. Ejecutar `php artisan system:sync`.
 6. Ejecutar `php artisan system:doctor` para verificar la ruta.
 7. Actualizar este documento y el archivo del módulo.

@@ -144,28 +144,23 @@ final class CustomerNotificationsTest extends TestCase {
         $this->patchJson($this->url()."/".$this->notification()->id."/retry", ["status" => "pending"])->assertUnprocessable();
     }
 
-    public function test_notification_only_permission_exposes_identity_without_customer_crud_or_retry(): void {
+    public function test_customer_module_access_includes_notifications_and_retry(): void {
         $notification = $this->notification();
-        foreach([null, [], "view", [["view"]], ["view"]] as $actions) {
-            $this->grant($actions);
-            if($actions !== ["view"]) $this->getJson("/customers/init-params")->assertForbidden();
-            $this->getJson($this->url())->assertForbidden();
-            $this->patchJson($this->url()."/".$notification->id."/retry")->assertForbidden();
-        }
-        $this->grant(["notifications"]);
-        $this->get("/customers")->assertOk();
-        $this->getJson("/customers/init-params")->assertOk()->assertJsonPath("config.actions.notifications", true)->assertJsonPath("config.actions.retryNotification", false)->assertJsonPath("config.actions.view", false);
-        $this->getJson("/customers/list?pagination=cursor")->assertOk()->assertJsonMissingPath("data.0.email");
-        $this->getJson($this->url())->assertOk()->assertJsonPath("data.page.data.0.can_retry", false);
-        $this->getJson($this->url()."/".$notification->id)->assertOk();
-        $this->getJson("/customers/".$this->customer)->assertForbidden();
-        $this->getJson("/customers/".$this->customer."/history")->assertForbidden();
-        $this->postJson("/customers", [])->assertForbidden();
-        $this->postJson("/customers/import", [])->assertForbidden();
-        $this->postJson("/customers/exports")->assertForbidden();
+        $this->grant(false);
+        $this->getJson("/customers/init-params")->assertForbidden();
+        $this->getJson($this->url())->assertForbidden();
         $this->patchJson($this->url()."/".$notification->id."/retry")->assertForbidden();
-        $this->grant(["notifications", "retryNotification"]);
+
+        $this->grant();
+        $this->get("/customers")->assertOk();
+        $this->getJson("/customers/init-params")->assertOk()->assertJsonPath("config.actions.notifications", true)
+            ->assertJsonPath("config.actions.retryNotification", true)->assertJsonPath("config.actions.view", true);
+        $this->getJson("/customers/list?pagination=cursor")->assertOk();
         $this->getJson($this->url())->assertOk()->assertJsonPath("data.page.data.0.can_retry", true);
+        $this->getJson($this->url()."/".$notification->id)->assertOk();
+        $this->getJson("/customers/".$this->customer)->assertOk();
+        $this->getJson("/customers/".$this->customer."/history")->assertOk();
+        $this->patchJson($this->url()."/".$notification->id."/retry")->assertOk();
     }
 
     public function test_cursor_rejects_changed_filters_customer_actor_session_branches_tampering_and_expiry(): void {
@@ -189,21 +184,17 @@ final class CustomerNotificationsTest extends TestCase {
         $this->actingAs($other);
         $this->getJson($this->url(["cursor" => $token]))->assertUnprocessable();
         $this->actingAs($this->actor);
-        $this->grant(["notifications", "retryNotification"]);
+        $this->grant();
         DB::table("roles")->where("id", $this->actor->role_id)->update(["branch_scope_mode" => "restricted"]);
         $this->clearPermissions();
         $this->getJson($this->url(["cursor" => $token]))->assertUnprocessable();
     }
 
-    public function test_branch_scope_filters_rows_detail_and_retry_and_new_actions_never_auto_grant_crud(): void {
+    public function test_branch_scope_filters_notification_rows_detail_and_retry(): void {
         $valid = $this->notification();
         $otherBranch = (int) DB::table("branches")->insertGetId(["company_id" => DB::table("companies")->value("id"), "internal_code" => "NOTIFICATION-B", "name" => "Private branch"]);
         $hidden = $this->notification(["model_id" => $this->membership($this->customer, $otherBranch)]);
-        $this->postJson("/roles", ["name" => "Notification-only profile", "is_full_access" => false, "status" => "active", "permissions" => [["sub_section_id" => 40, "actions" => ["notifications", "retryNotification"]]]])->assertCreated();
-        $role = (int) DB::table("roles")->where("name", "Notification-only profile")->value("id");
-        $this->assertSame(["notifications", "retryNotification"], json_decode(DB::table("role_sub_sections")->where("role_id", $role)->where("sub_section_id", 40)->value("actions"), true));
-        $this->postJson("/roles", ["name" => "Invalid notification module", "is_full_access" => false, "status" => "active", "permissions" => [["sub_section_id" => 50, "actions" => ["notifications"]]]])->assertUnprocessable();
-        $this->grant(["notifications", "retryNotification"]);
+        $this->grant();
         DB::table("roles")->where("id", $this->actor->role_id)->update(["branch_scope_mode" => "restricted"]);
         DB::table("role_branches")->insertOrIgnore(["role_id" => $this->actor->role_id, "branch_id" => $this->branch, "status" => "active"]);
         $this->clearPermissions();
@@ -226,9 +217,9 @@ final class CustomerNotificationsTest extends TestCase {
         return "/customers/{$this->customer}/notifications".($filters === [] ? "" : "?".http_build_query($filters));
     }
 
-    private function grant(array|string|null $actions): void {
+    private function grant(bool $allowed = true): void {
         DB::table("roles")->where("id", $this->actor->role_id)->update(["is_full_access" => false]);
-        DB::table("role_sub_sections")->updateOrInsert(["role_id" => $this->actor->role_id, "sub_section_id" => 40], ["actions" => $actions === null ? null : json_encode($actions), "status" => "active"]);
+        DB::table("role_sub_sections")->updateOrInsert(["role_id" => $this->actor->role_id, "sub_section_id" => 40], ["status" => $allowed ? "active" : "inactive"]);
         $this->clearPermissions();
     }
 

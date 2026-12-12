@@ -8,7 +8,6 @@ Asistencias de clientes se encuentra en **Operaciones y clientes → Servicios y
 
 El registro permite ordenar por fecha de ingreso. El orden se aplica antes de paginar y se conserva al exportar el CSV con los filtros aplicados.
 
-Esta lógica es independiente de `user_attendances`, que controla jornadas laborales de colaboradores.
 
 ## Archivos
 
@@ -97,7 +96,12 @@ La comprobación dirigida de `ProcessTrackingAttendanceBatchRequest` verifica qu
 
 ## Estado UI Implementado
 
-- **Modo público → Iniciar escaneo** abre Guest en otra pestaña para la sucursal elegida. El servidor exige permiso de registrar asistencias y verifica que la sucursal esté activa y dentro del alcance del usuario. Guest muestra el vencimiento en hora de Lima. [Asistencia pública](../../guest/modules/03_tracking_attendances.md)
+- **Modo público** permite elegir la **Vigencia del enlace** entre 5 minutos y 7 días, con 24 horas preseleccionadas en cada apertura. **Iniciar escaneo** usa el SVG de **Escanear QR** y abre Guest en otra pestaña para la sucursal elegida. El servidor valida la duración, exige acceso a Asistencias de clientes y verifica que la sucursal esté activa y dentro del alcance del usuario. Guest muestra el vencimiento en hora de Lima. [Asistencia pública](../../guest/modules/03_tracking_attendances.md)
+- **Copiar enlace** aparece junto a **Iniciar escaneo** en cada sucursal. Copia la URL firmada de Guest con la vigencia elegida y confirma la sucursal copiada en el diálogo. Ambas acciones usan el mismo emisor y la misma comprobación de permisos y alcance.
+- En la demo, el acceso de escritorio abrió **Sede Principal** y el de móvil emulado abrió **Sucursal QA Pisos 1210**. En ambos casos se comprobó la correspondencia de la sucursal, la apertura mediante el enlace firmado HTTPS y el mismo trazado SVG en el acceso, el encabezado del escáner y **Escanear QR**.
+- El 11 de diciembre de 2026, `SystemPublicAttendanceLinkTest` pasó sus tres casos con 52 aserciones en una instancia MySQL temporal. Se verificaron las conexiones de Laravel al directorio y puerto de esa instancia. La prueba confirmó el destino de la sucursal seleccionada, los rechazos por permisos y alcance, el rechazo de enlaces alterados o vencidos y la apertura del lector sin crear una asistencia.
+- En la demo se comparó el vencimiento de la firma con la hora de Lima mostrada por Guest. Coincidió con **24 horas** en escritorio para **Sede Principal** y con **15 minutos** en móvil emulado para **Sucursal QA Pisos 1210**. Al reabrir Modo público, el selector volvió a 24 horas. Pasaron diez pruebas dirigidas de frontend, tres pruebas MySQL aisladas con 133 aserciones y la compilación de Vite.
+- La prueba de **Copiar enlace** abrió en Guest las URLs del portapapeles para **Sede Principal** con 24 horas en escritorio y **Sucursal QA Pisos 1210** con 15 minutos en móvil emulado. En ambos casos coincidieron la sucursal y el vencimiento en hora de Lima. Pasaron 13 pruebas dirigidas de frontend, tres pruebas MySQL aisladas con 159 aserciones y la compilación de Vite.
 - El listado muestra el origen del registro: dispositivo biometrico, fuente informada o registro manual.
 - Se agrego exportacion desde la vista con los filtros activos del listado.
 - Cada asistencia activa o finalizada permite solicitar una correccion auditada con fechas opcionales y motivo obligatorio.

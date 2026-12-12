@@ -556,7 +556,7 @@ export default {
     beforeUnmount() { this.deviceEventsRequest?.cancel(); },
     mounted: async function() {
 
-        navbarItem("menu-parent-people", {addClass: "open"});
+        navbarItem("menu-parent-configuration", {addClass: "open"});
         navbarItem(this.config.entity.page.menu.id, {});
 
         const initParams = await this.loadInitialParams(() => this.initParams());

@@ -25,10 +25,9 @@ final class RestaurantPosReversalFixture {
             $label = strtoupper($source);
             $module = (int) $db->table('sub_sections')->where('dom_route', 'sales.index')->value('id');
             if($module <= 0) throw new RuntimeException('Missing sales list module.');
-            foreach(['operator' => ['view', 'operate'], 'reader' => ['view']] as $kind => $actions) {
-                $db->table('role_sub_sections')->updateOrInsert(['role_id' => $refs['users'][$kind]['role_id'], 'sub_section_id' => $module], ['actions' => json_encode($actions, JSON_THROW_ON_ERROR), 'status' => 'active']);
+            foreach(['operator', 'reader'] as $kind) {
+                $db->table('role_sub_sections')->updateOrInsert(['role_id' => $refs['users'][$kind]['role_id'], 'sub_section_id' => $module], ['status' => 'active']);
                 RolePermissionService::clearRoleCache($refs['users'][$kind]['role_id']);
-                $refs['users'][$kind]['grants'][$module] = $actions;
             }
             $policy = $source === 'b';
             $db->table('company_settings')->updateOrInsert(['company_id' => $db->table('companies')->value('id'), 'group' => 'inventory', 'key' => 'restore_stock_on_sale_cancellation'], ['value' => $policy ? 'true' : 'false', 'value_type' => 'boolean', 'status' => 'active']);
@@ -55,8 +54,8 @@ final class RestaurantPosReversalFixture {
             }
             $operator = User::findOrFail($actor);
             $reader = User::findOrFail($refs['users']['reader']['id']);
-            if(!RolePermissionService::canAccessRoute($operator, 'sales.cancel', 'PATCH') || RolePermissionService::canAccessRoute($reader, 'sales.cancel', 'PATCH')) throw new RuntimeException('Unexpected cancellation grants.');
-            $refs += ['sales_module_id' => $module, 'void_action' => RolePermissionService::actionForRoute('sales.cancel', 'PATCH'), 'paid_session_id' => (int) $paid->id, 'paid_item_id' => (int) $paidItem->id, 'sale_id' => (int) $sale->id, 'sale_body_id' => (int) $db->table('sales_body')->where('sale_header_id', $sale->id)->value('id'), 'sale_sequential' => (int) $sale->sequential, 'cancel_session_id' => (int) $cancel->id, 'cancel_item_id' => (int) $cancelItem->id, 'cancel_pause_id' => $pause === null ? null : (int) $pause['id'], 'restore_stock_policy' => $policy, 'baseline_stock' => $source === 'a' ? '18.000' : '17.000', 'baseline_ledger' => $source === 'a' ? '125.000' : '137.500', 'expected_void_stock' => $source === 'a' ? '18.000' : '20.000'];
+            if(!RolePermissionService::canAccessRoute($operator, 'sales.cancel', 'PATCH') || !RolePermissionService::canAccessRoute($reader, 'sales.cancel', 'PATCH')) throw new RuntimeException('Unexpected cancellation grants.');
+            $refs += ['sales_module_id' => $module, 'paid_session_id' => (int) $paid->id, 'paid_item_id' => (int) $paidItem->id, 'sale_id' => (int) $sale->id, 'sale_body_id' => (int) $db->table('sales_body')->where('sale_header_id', $sale->id)->value('id'), 'sale_sequential' => (int) $sale->sequential, 'cancel_session_id' => (int) $cancel->id, 'cancel_item_id' => (int) $cancelItem->id, 'cancel_pause_id' => $pause === null ? null : (int) $pause['id'], 'restore_stock_policy' => $policy, 'baseline_stock' => $source === 'a' ? '18.000' : '17.000', 'baseline_ledger' => $source === 'a' ? '125.000' : '137.500', 'expected_void_stock' => $source === 'a' ? '18.000' : '20.000'];
             $refs['ui'] += ['cancel_table_name' => $tableName, 'cancel_reason' => 'Cancelación de atención de prueba '.$label, 'void_reason' => 'Anulación de venta de prueba '.$label, 'sale_reference' => 'BV1-'.str_pad((string) $sale->sequential, 8, '0', STR_PAD_LEFT)];
             $refs['ui']['cancel_reference'] = $cancel->reference;
             $refs['ui']['paid_reference'] = $paid->reference;

@@ -26,10 +26,10 @@ final class AutomaticMasterDataService {
             "module_route" => "tracking_attendances.index",
         ],
         self::MENU_FAVORITES => [
-            "name" => "Menú de favoritos",
-            "description" => "Muestra los accesos favoritos cuando Menú y favoritos está activo.",
+            "name" => "Accesos favoritos",
+            "description" => "Muestra los accesos favoritos en Inicio y la barra superior.",
             "source" => "Módulos del tenant",
-            "condition_label" => "Menú y favoritos activo",
+            "condition_label" => "Módulo Mis favoritos activo",
             "condition" => "module_enabled",
             "module_route" => "favorites.index",
         ],

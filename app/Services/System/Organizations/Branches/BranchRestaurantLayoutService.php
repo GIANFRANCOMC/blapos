@@ -18,12 +18,13 @@ final class BranchRestaurantLayoutService {
     private const FLOOR_FIELDS = ["id", "code", "name", "level_number", "sort_order", "background_color", "description", "status"];
     private const TABLE_FIELDS = ["id", "service_floor_id", "service_floor_area_id", "code", "name", "station_type", "capacity", "position_x", "position_y", "color", "material", "shape", "description", "status"];
 
-    public static function actions(?User $actor): array {
-        $branch = $actor !== null && RolePermissionService::canPerformAction($actor, "branches.index", "view");
-        $actions = [];
-        foreach(["view", "create", "update"] as $action) $actions[$action] = $branch && RolePermissionService::canPerformAction($actor, "restaurant_pos.index", $action);
+    public static function canConfigure(?User $actor): bool {
+        return $actor !== null && RolePermissionService::canAccessModule($actor, "branches.index")
+            && RolePermissionService::canAccessModule($actor, "restaurant_pos.index");
+    }
 
-        return ["view" => in_array(true, $actions, true), "create" => $actions["create"], "update" => $actions["update"]];
+    public static function actions(?User $actor): array {
+        return array_fill_keys(["view", "create", "update"], self::canConfigure($actor));
     }
 
     public static function routes(): array {

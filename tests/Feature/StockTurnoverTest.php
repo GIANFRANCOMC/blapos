@@ -137,22 +137,29 @@ final class StockTurnoverTest extends TestCase {
 
         $roleId = DB::table("roles")->insertGetId([
             "slug" => "rotacion-reader", "name" => "Perfil de reposición", "is_full_access" => false,
-            "branch_scope_mode" => "restricted", "warehouse_scope_mode" => "restricted", "status" => "active",
+            "branch_scope_mode" => "restricted", "status" => "active",
         ]);
         DB::table("role_branches")->insert(["role_id" => $roleId, "branch_id" => $this->branchId]);
-        DB::table("role_warehouses")->insert([
-            ["role_id" => $roleId, "warehouse_id" => $this->warehouseId],
-            ["role_id" => $roleId, "warehouse_id" => $this->secondBranchWarehouseId],
-        ]);
-        DB::table("role_sub_sections")->insert(["role_id" => $roleId, "sub_section_id" => 110, "actions" => '["view"]', "status" => "active"]);
+        DB::table("role_sub_sections")->insert(["role_id" => $roleId, "sub_section_id" => 110, "status" => "active"]);
         $this->admin->update(["role_id" => $roleId]);
         $this->actingAs($this->admin->fresh());
         $this->getJson(route(self::ROUTE."index"))->assertForbidden();
         $this->getJson(route(self::ROUTE."initParams"))->assertForbidden();
         $this->getJson($this->listUrl())->assertForbidden();
 
-        DB::table("role_sub_sections")->insert(["role_id" => $roleId, "sub_section_id" => 111, "actions" => '["view"]', "status" => "active"]);
+        DB::table("role_sub_sections")->insert(["role_id" => $roleId, "sub_section_id" => 111, "status" => "active"]);
         CompanySectionService::clearTenantCache();
+        $this->getJson(route(self::ROUTE."initParams"))->assertOk()
+            ->assertJsonCount(2, "data.warehouses")->assertJsonCount(1, "data.branches");
+        $this->getJson($this->listUrl())->assertOk()->assertJsonPath("data.total", 2);
+
+        $this->admin->update(["warehouse_scope_mode" => "restricted"]);
+        DB::table("user_warehouses")->insert([
+            ["user_id" => $this->admin->id, "warehouse_id" => $this->warehouseId],
+            ["user_id" => $this->admin->id, "warehouse_id" => $this->secondBranchWarehouseId],
+        ]);
+        AccessScopeService::clearUserCache($this->admin->id);
+        $this->actingAs($this->admin->fresh());
         $this->getJson(route(self::ROUTE."initParams"))->assertOk()
             ->assertJsonCount(1, "data.warehouses")->assertJsonPath("data.warehouses.0.id", $this->warehouseId)
             ->assertJsonCount(1, "data.branches")->assertJsonPath("data.branches.0.id", $this->branchId);
@@ -162,7 +169,7 @@ final class StockTurnoverTest extends TestCase {
         $this->getJson($this->listUrl(["warehouse_id" => $this->secondBranchWarehouseId]))->assertForbidden();
         $this->getJson($this->listUrl(["branch_id" => $this->secondBranchId]))->assertForbidden();
 
-        DB::table("role_warehouses")->where("role_id", $roleId)->delete();
+        DB::table("user_warehouses")->where("user_id", $this->admin->id)->delete();
         AccessScopeService::clearUserCache($this->admin->id);
         $this->getJson($this->listUrl())->assertOk()->assertJsonPath("data.total", 0);
 

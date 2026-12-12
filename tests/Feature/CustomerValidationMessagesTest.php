@@ -112,7 +112,7 @@ final class CustomerValidationMessagesTest extends TestCase {
 
         $role = (int) $this->actor->role_id;
         DB::table("roles")->where("id", $role)->update(["is_full_access" => false]);
-        DB::table("role_sub_sections")->where("role_id", $role)->where("sub_section_id", 40)->update(["actions" => '["view"]']);
+
         RolePermissionService::clearRoleCache($role);
         CompanySectionService::clearTenantCache();
         $this->postJson(route("customers.store"), [])->assertForbidden()->assertJsonMissingPath("errors.name");

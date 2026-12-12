@@ -18,12 +18,13 @@ use Illuminate\Validation\{ValidationException};
 
 /** Manual physical-register configuration; no sessions, ledger entries or balances are written here. */
 final class BranchCashRegisterService {
-    public static function actions(?User $actor): array {
-        $branch = $actor !== null && RolePermissionService::canPerformAction($actor, "branches.index", "view");
-        $actions = [];
-        foreach(["view", "create", "update"] as $action) $actions[$action] = $branch && RolePermissionService::canPerformAction($actor, "cash_registers.index", $action);
+    public static function canConfigure(?User $actor): bool {
+        return $actor !== null && RolePermissionService::canAccessModule($actor, "branches.index")
+            && RolePermissionService::canAccessModule($actor, "cash_registers.index");
+    }
 
-        return ["view" => in_array(true, $actions, true), "create" => $actions["create"], "update" => $actions["update"]];
+    public static function actions(?User $actor): array {
+        return array_fill_keys(["view", "create", "update"], self::canConfigure($actor));
     }
 
     public static function branch(int $actorId, int $branchId): Branch {

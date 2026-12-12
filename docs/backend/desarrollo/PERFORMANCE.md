@@ -33,7 +33,7 @@ La prueba `ServiceOperationPerformanceTest` protege el caso de restaurante: impi
 
 ## Auditoría transversal realizada
 
-Se revisaron todos los `*ConfigService` del sistema. Además de retirar clientes e ítems de la operación de restaurante, los módulos de gestión de activos y asistencia del personal ahora reciben opciones mínimas de usuario (`id` y `name`) en vez del modelo completo.
+Se revisaron todos los `*ConfigService` del sistema. Se retiraron clientes e ítems de la configuración de restaurante.
 
 Los flujos de ventas, recetas, seguimiento de clientes, asistencias y membresías todavía utilizan catálogos operativos completos porque sus formularios consumen atributos y relaciones adicionales. Están identificados como migraciones progresivas al mismo patrón remoto; no deben agregarse nuevos usos equivalentes mientras se desacoplan esos formularios.
 

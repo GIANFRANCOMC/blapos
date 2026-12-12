@@ -91,7 +91,7 @@ La pestaña **Historial**, dentro del acceso único **Ver ficha** del directorio
 
 - `GET /customers/{id}/history` (`customers.history`) entrega la identidad mínima y diez eventos por cursor. `type=all|sales|subscriptions|attendances`; las fechas filtran la creación de los hechos, conservando la regla anterior. Se mantienen periodos predefinidos y fechas personalizadas; POS conserva soporte de `last_12_months`.
 - `GET /customers/{id}/history-summary` (`customers.historySummary`) conserva el resumen bajo demanda para Ventas y otros consumidores autorizados. El panel incrustado en la ficha de Clientes no muestra el resumen del periodo ni solicita este endpoint. La operación conservada agrupa montos en SQL por moneda/estado, cuenta actividad y calcula horas/promedios como cadenas decimales con la precisión de la empresa. No suma solamente las diez filas visibles ni retiene el periodo completo en PHP.
-- El permiso **Ver historial** (`history`) es independiente de `view`, editar, importar/exportar y operar. Un usuario con sólo historial puede entrar al directorio para localizar al cliente, pero no obtiene contactos, salud, emergencia o el detalle de CRUD. Conceder consulta ordinaria de Clientes no concede por sí solo historial.
+- El historial forma parte del acceso a Clientes. Las tres fuentes conservan el alcance de sucursal de cada consulta.
 - El `{id}` de la ruta manda; el request rechaza `customer_id`, `company_id` y `tenant_id` enviados por el cliente. La conexión tenant y las sucursales efectivas del actor delimitan las tres fuentes antes de paginar, sumar o consultar vigencias.
 - El orden estable es creación descendente, tipo e ID. Cada fuente aporta como máximo once filas y SQL reúne la página global; no se descargan tres listas completas para ordenarlas en Vue. El cursor cifrado contiene la frontera y está ligado a tenant, actor, sesión, cliente, filtros, rango y sucursales. Reutilizarlo en otro contexto responde 422.
 - Para los consumidores del resumen, las vigencias actuales de membresía son independientes del periodo de creación seleccionado, pero conservan el alcance por sucursal. El endpoint devuelve el máximo de vigencia por cada sede autorizada mediante agrupación SQL, sin truncar sedes ni cargar modelos de todas las membresías. No se precarga desde el panel incrustado de Clientes.
@@ -100,13 +100,13 @@ La [migración única](../../../../database/migrations/2026_12_10_000000_create_
 
 ## Notificaciones integradas en Clientes
 
-La pestaña **Notificaciones**, dentro de **Ver ficha**, consulta los correos de membresías del cliente mediante `GET /customers/{id}/notifications`, con filtros de estado, tipo y fecha y diez filas por cursor. No hay un atajo separado de notificaciones en el menú de la fila. El detalle se solicita por separado y entrega texto seguro, sin cargar cuerpo o extras en el listado. **Reintentar notificaciones** usa `PATCH /customers/{id}/notifications/{notification}/retry`, sólo sobre fallidos y bajo bloqueo transaccional. Las capacidades `notifications` y `retryNotification` son independientes del CRUD y del historial; un usuario con sólo consulta de notificaciones usa el directorio mínimo, sin contactos ni el contenido protegido de la pestaña Ficha.
+La pestaña **Notificaciones**, dentro de **Ver ficha**, consulta los correos de membresías del cliente mediante `GET /customers/{id}/notifications`, con filtros de estado, tipo y fecha y diez filas por cursor. No hay un atajo separado de notificaciones en el menú de la fila. El detalle se solicita por separado y entrega texto seguro, sin cargar cuerpo o extras en el listado. **Reintentar notificaciones** usa `PATCH /customers/{id}/notifications/{notification}/retry`, sólo sobre fallidos y bajo bloqueo transaccional. La consulta y el reintento forman parte del módulo Clientes y respetan el alcance de la membresía.
 
 El catálogo inicial concentra Notificaciones en Clientes. `subscription_emails` conserva su generación y envío. La pertenencia se deriva de la membresía real y sus sucursales. La ficha [09 · Notificaciones de clientes](09_customers_notifications.md) documenta API, navegación, reintento y pruebas de aislamiento.
 
 ## Membresías y reclamaciones desde la ficha
 
-Las pestañas **Membresías** y **Reclamaciones** son de consulta. `config.actions.subscriptions` y `config.actions.complaints` se calculan por actor fuera de la caché y exigen dos permisos a la vez: acceso actual al directorio de Clientes (`view`, `history` o `notifications`) y `view` de `tracking_subscriptions.index` o `book_complaints.index`, respectivamente. No son códigos nuevos de permisos. Tener únicamente el módulo de membresías o de reclamaciones no abre Clientes ni concede datos de Ficha, Carnet o CRUD.
+Las pestañas **Membresías** y **Reclamaciones** requieren acceso a Clientes y al módulo de origen de cada pestaña. `config.actions.subscriptions` y `config.actions.complaints` proyectan ese acceso para el actor actual. Las consultas mantienen el alcance de sucursal.
 
 - `GET /customers/{id}/subscriptions` y `GET /customers/{id}/subscriptions/{subscription}` consultan las membresías del cliente real mediante `subscriptions.customer_id`.
 - `GET /customers/{id}/complaints` y `GET /customers/{id}/complaints/{complaint}` consultan sólo reclamaciones con un `book_complaints.customer_id` persistido. No se infiere pertenencia al leer por coincidencias de nombre, correo o documento actual.
@@ -122,20 +122,20 @@ La relación estable de reclamaciones y la preservación del documento declarado
 
 ## Detalle unificado y carga por permiso
 
-**Ver ficha** es el único acceso de consulta de cada fila y se ofrece con `view || history || notifications`. Abre el contenedor de pestañas, no concede por sí mismo acceso al detalle CRUD. Ficha, Membresías, Historial, Notificaciones, Reclamaciones y Carnet comparten la identidad del cliente y cargan sólo su contenido autorizado al visitarlo. El menú de la fila queda sólo para Editar cliente y Registrar huella según sus permisos y habilitación; se oculta cuando está vacío. No contiene atajos de consulta. Organizar el detalle en pestañas no amplía los permisos ni requiere una API que reúna todos los datos en la primera respuesta.
+**Ver ficha** es el único acceso de consulta de cada fila. Las pestañas cargan sus datos al visitarlas. El menú de fila incluye Editar cliente y Registrar huella, según la configuración biométrica.
 
 La presentación vigente usa navegación vertical y un contenido simplificado. Los paneles incrustados de Historial y Notificaciones no ofrecen un botón Actualizar; Historial tampoco muestra el resumen del periodo. Se conservan la carga al visitar una sección, la aplicación de filtros, la paginación por cursor, la recuperación de errores y las comprobaciones de permisos y tenant. El retiro de esos controles de Clientes no elimina endpoints ni cambia el comportamiento de Ventas u otros consumidores compartidos; tampoco afecta Editar cliente.
 
 | Pestaña | Permiso y consulta permitida |
 | --- | --- |
-| Ficha | `view`: `GET /customers/{id}`, solicitado al abrir esta información. |
-| Membresías | Acceso vigente a Clientes y `view` de Membresías de clientes, con alcance por sucursal. Listado por cursor y detalle independiente. |
-| Historial | `history`: `GET /customers/{id}/history`, sin resumen del periodo en el panel incrustado de Clientes. `historySummary` conserva su contrato para otros consumidores autorizados. No requiere `view`. |
-| Notificaciones | `notifications`: listado por cursor y detalle de un correo solicitado por separado. El reintento conserva `retryNotification` independiente. No requiere `view`. |
+| Ficha | Acceso a Clientes. `GET /customers/{id}`, solicitado al abrir esta información. |
+| Membresías | Acceso a Clientes y Membresías de clientes, con alcance por sucursal. Listado por cursor y detalle independiente. |
+| Historial | Acceso a Clientes. `GET /customers/{id}/history`, sin resumen del periodo en el panel incrustado de Clientes. `historySummary` conserva su contrato para otros consumidores autorizados. |
+| Notificaciones | Acceso a Clientes. Incluye listado, detalle y reintento de correos fallidos. |
 | Reclamaciones | Acceso vigente a Clientes y `view` del Libro de reclamaciones, con alcance por sucursal. Detalle y adjuntos se autorizan por separado. |
-| Carnet | `view`: usa el detalle autorizado de `GET /customers/{id}` y genera el QR con el componente existente. No existe un permiso o endpoint nuevo que eluda la ficha. |
+| Carnet | Acceso a Clientes. usa el detalle autorizado de `GET /customers/{id}` y genera el QR con el componente existente. No existe un permiso o endpoint nuevo que eluda la ficha. |
 
-La interfaz elige la primera pestaña inicial autorizada en el orden Ficha, Membresías, Historial, Notificaciones, Reclamaciones y Carnet, y consulta sólo la pestaña visitada. Los paneles relacionados reutilizan `id/name/document_number` de la fila o de sus respuestas, sin solicitar antes el detalle CRUD. Si el actor carece de `view`, el directorio conserva su proyección de identidad y restringe los filtros a documento o nombre; no expone contactos, nacimiento, emergencia o salud. Las nuevas pestañas siguen exigiendo el permiso del dominio respectivo además del acceso vigente a Clientes. Las peticiones directas se autorizan en servidor aunque una pestaña esté oculta.
+La interfaz elige la primera pestaña inicial autorizada en el orden Ficha, Membresías, Historial, Notificaciones, Reclamaciones y Carnet, y consulta sólo la pestaña visitada. Los paneles relacionados reutilizan `id/name/document_number` de la fila o de sus respuestas, sin solicitar antes el detalle CRUD. Las nuevas pestañas siguen exigiendo el permiso del dominio respectivo además del acceso vigente a Clientes. Las peticiones directas se autorizan en servidor aunque una pestaña esté oculta.
 
 La ampliación de consulta se verificó con **20 pruebas y 7123 aserciones**: `CustomerRelatedRecordsTest`, `CustomerRelatedTenantIsolationTest` y `TenantCompanyBoundaryTest`, con evidencias en `storage/app/customer-related-tabs-qa/backend-verified.log/.xml` y el caso adicional `creation-channel-link.log/.xml`. Incluye permisos combinados, proyecciones y cursores, zona horaria, vigencias, protección de las rutas antiguas, almacenamiento de adjuntos, backfill exacto/ambiguo/Unicode/ceros, canales Guest y System, rechazo de un vínculo inyectado, conservación legal al eliminar el cliente y aislamiento real entre tenants. Las bases privadas de las pruebas se destruyen con nombre y nonce; no se usa Demo como sustituto. Las nuevas cargas masivas y mediciones permanecen pendientes.
 
@@ -150,7 +150,7 @@ El directorio de `/customers` pide `GET /customers/list?pagination=cursor`. La m
 | Consulta | Datos y costo acotado |
 | --- | --- |
 | Directorio con cursor | Identidad, nombre, correo, teléfono y estado; documento relacionado sólo `id/code/name`. Lee `per_page + 1` clientes y sus tipos de documento en una segunda consulta. No trae género, nacimiento, salud, emergencia ni auditoría. No ejecuta `COUNT` ni `OFFSET`. |
-| `GET /customers/{id}` (`customers.show`) | Carga bajo demanda todos los campos del formulario y sus etiquetas, incluidos emergencia y salud. Excluye auditoría. Conserva `view` y responde 404 si el ID no existe en la conexión tenant actual. |
+| `GET /customers/{id}` (`customers.show`) | Carga bajo demanda todos los campos del formulario y sus etiquetas, incluidos emergencia y salud. Excluye auditoría. Exige acceso a Clientes y responde 404 si el ID no existe en la conexión tenant actual. |
 | `/customers/init-params` | Tipos de documento sólo `id/code/name/min_length/max_length/is_searchable`; géneros y estados. No carga el catálogo de clientes. |
 | Opciones biométricas | Sólo `id/name/branch_id/ip_address` y sucursal `id/name`. Se calculan para el usuario actual fuera del caché del formulario, únicamente si la función automática y el permiso están habilitados. No se consultan dispositivos al estar deshabilitada; no se serializan credenciales ni appends que disparen consultas de marca/modelo. |
 | Exportación XLSX del listado | Prepara un archivo privado por tandas de hasta 20 000 clientes y conserva las ocho columnas existentes. Selecciona nueve campos de clientes y sólo `id/name` de sus tipos de documento. Aplica búsqueda, estado, orden y watermark antes del límite de cada tanda. El escritor genera XML y ZIP por flujo, sin retener el libro entero en memoria. |
@@ -163,7 +163,7 @@ Los cursores son opacos y autenticados con el cifrado de Laravel. Vinculan names
 
 La [migración única](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) crea `customers_name_id_idx (name,id)` para el recorrido sin estado y `customers_operation_search_index (status,name)` para el recorrido por estado. También define las dos proyecciones de búsqueda cubiertas descritas al final de esta guía. Las verificaciones de escala emplean bases aisladas y datos sintéticos.
 
-`initParams.config.actions` comunica `view/history/notifications/retryNotification/create/update/import/export/registerBiometricFingerprint`, calculados con `RolePermissionService` para el actor de la petición fuera del caché. La interfaz puede ocultar acciones no autorizadas, pero la autorización sigue en los middleware del servidor. Los permisos de importación/exportación y el requisito automático de Asistencias para registrar huella se conservan.
+`initParams.config.actions` proyecta las opciones del módulo Clientes para el actor. Membresías y Reclamaciones comprueban sus módulos por separado. Registrar huella aplica la configuración biométrica y el alcance de sucursal.
 
 Los campos opcionales pueden vaciarse al editar: un `null` validado se guarda, en lugar de ignorarse por `isset`. Un campo omitido en PATCH conserva su valor anterior. Los campos obligatorios mantienen sus reglas de documento, nombre y estado.
 
@@ -181,7 +181,7 @@ La transacción de Excel usa `TenantExcelTransactionHandler`, registrado como ex
 
 Exportar desde el listado usa siempre la preparación por tandas, también si hay pocas coincidencias. El XLSX conserva Tipo de documento, Número de documento, Nombre, Correo electrónico, Celular, Género, Fecha de nacimiento y Estado. No se limita al cursor ni a las diez filas visibles. Cada celda de datos se escribe como texto para conservar ceros iniciales y evitar ejecutar valores que comiencen por una fórmula. Una hoja admite **1 048 575 clientes y una cabecera**; el escritor abre otra hoja antes de superar ese límite y repite la cabecera. No cambia a CSV ni recorta el resultado.
 
-Los permisos de importar y exportar son independientes: la plantilla requiere importar y una subida denegada no escribe. Tenant, actor y sesión se obtienen del contexto resuelto por el servidor; los archivos y sus filas no eligen otra conexión. En frontend `requestRoute` conserva el origen completo, incluido el puerto, mediante `window.location.origin`.
+La plantilla, la importación y la exportación requieren acceso a Clientes. Tenant, actor y sesión se obtienen del contexto resuelto por el servidor; los archivos y sus filas no eligen otra conexión. En frontend `requestRoute` conserva el origen completo, incluido el puerto, mediante `window.location.origin`.
 
 ### Preparación y descarga de XLSX
 
@@ -193,7 +193,7 @@ Los permisos de importar y exportar son independientes: la plantilla requiere im
 | `DELETE /customers/exports/{uuid}` | Cancela una preparación activa y libera sus archivos cuando termina cualquier operación que los esté utilizando. |
 | `GET /customers/exports/{uuid}/download` | Descarga binaria privada disponible únicamente en estado `ready`; vuelve a autorizar actor, sesión, tenant y permiso. |
 
-Los nombres de ruta son `customers.export.store/show/advance/destroy/download`. Todas las operaciones requieren **exportar**; no se interpreta iniciar o cancelar una exportación como crear o eliminar clientes. El servidor recarga actor y permisos, incluso después de preparar el archivo. Otra persona, otro tenant o una nueva versión de sesión no pueden consultar ni descargar la tarea. Un permiso revocado responde 403; una tarea ajena responde 404. El archivo pendiente responde 409 y el vencido 410.
+Los nombres de ruta son `customers.export.store/show/advance/destroy/download`. Todas las rutas requieren acceso vigente a **Clientes**. El servidor recarga actor y permisos, incluso después de preparar el archivo. Otra persona, otro tenant o una nueva versión de sesión no pueden consultar ni descargar la tarea. Un permiso revocado responde 403; una tarea ajena responde 404. El archivo pendiente responde 409 y el vencido 410.
 
 `customer_exports` pertenece a la conexión tenant. La [migración única](../../../../database/migrations/2026_12_10_000000_create_blapos_schema.php) crea la tabla con UUID, actor, versión de sesión, namespace del origen, filtros, watermark, cursor, checkpoint del escritor, estado, vencimiento y reserva de espacio. Las filas exportadas se escriben en un archivo privado y el alcance se obtiene del tenant resuelto.
 

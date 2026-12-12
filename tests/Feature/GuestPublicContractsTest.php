@@ -6,6 +6,8 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\{ResolveTenant, TrustHosts};
 use App\Http\Requests\Guest\{StoreBookComplaintRequest};
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Database\Schema\{Blueprint};
 use Illuminate\Support\Facades\{Crypt, DB, Schema, URL};
 use PDO;
@@ -51,6 +53,47 @@ final class GuestPublicContractsTest extends TestCase {
             DB::setDefaultConnection($this->previousConnection);
         }
         parent::tearDown();
+    }
+
+    public function test_public_links_share_stable_svg_icons_and_mark_only_the_current_page(): void {
+        $routes = [
+            "/empresa-publica/home" => ["catalog", "Catálogo público"],
+            "/empresa-publica/book-complaints" => ["complaints", "Libro de reclamaciones"],
+        ];
+        $nav = "//nav[contains(concat(' ', normalize-space(@class), ' '), ' fg-guest-nav ')]";
+        $signatures = [];
+
+        foreach(array_keys($routes) as $current) {
+            $html = $this->get($current)->assertOk()->getContent();
+            $markup = $this->guestMarkup($html);
+            self::assertSame(1.0, $markup->evaluate("count($nav//a[@aria-current='page'])"));
+            self::assertSame($current, $markup->evaluate("string($nav//a[@aria-current='page']/@href)"));
+            self::assertSame(0.0, $markup->evaluate("count($nav//a[contains(@href, 'tracking-attendances')])"));
+
+            foreach($routes as $href => [$name, $label]) {
+                $link = "$nav//a[@href='$href']";
+                $icon = "fg-guest-icon-$name";
+                self::assertSame($label, $markup->evaluate("normalize-space($link)"));
+                self::assertSame("#$icon", $markup->evaluate("string($link//svg[@aria-hidden='true' and @focusable='false']/use/@href)"));
+                $signature = $this->navigationIconPaths($markup, $name);
+                self::assertNotEmpty($signature);
+                $signatures[$name] ??= $signature;
+                self::assertSame($signatures[$name], $signature);
+            }
+        }
+
+        self::assertNotSame($signatures["catalog"], $signatures["complaints"]);
+    }
+
+    private function guestMarkup(string $html): DOMXPath {
+        $document = new DOMDocument("1.0", "UTF-8");
+        $document->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+        return new DOMXPath($document);
+    }
+
+    private function navigationIconPaths(DOMXPath $markup, string $name): array {
+        $paths = $markup->query("//*[@id='fg-guest-icon-sprite']/symbol[@id='fg-guest-icon-$name']/path/@d");
+        return array_map(fn($path) => $path->nodeValue, iterator_to_array($paths));
     }
 
     public function test_public_catalog_only_produces_published_items_and_authorized_prices(): void {
@@ -208,7 +251,7 @@ final class GuestPublicContractsTest extends TestCase {
         $this->postJson($path."/qr-camera", ["branch_id" => 1, "customers" => []])->assertForbidden();
         $this->getJson($signed(2))->assertNotFound();
         self::assertSame($path."/access/1", parse_url($signed(1), PHP_URL_PATH));
-        $this->get($signed(1))->assertOk()
+        $scanner = $this->get($signed(1))->assertOk()
             ->assertViewIs("guest.page")
             ->assertViewHas("entry", "resources/js/Guest/Pages/tracking_attendances/main.js")
             ->assertViewHas("mountData.company-logo", asset(config("app.owner_app")->assets->img->logomark))
@@ -218,6 +261,9 @@ final class GuestPublicContractsTest extends TestCase {
             ->assertViewHas("publicAttendanceAccess", [
                 "branch_id" => 1, "branch_name" => "Sucursal activa", "branch_address" => null, "expires_at" => $expiry->timestamp,
             ]);
+        $markup = $this->guestMarkup($scanner->getContent());
+        self::assertSame(0.0, $markup->evaluate("count(//a[contains(@href, 'tracking-attendances')])"));
+
         $this->postJson($path."/qr-camera", ["branch_id" => 2, "customers" => []])->assertForbidden();
         $this->postJson($path."/qr-camera", ["branch_id" => 1, "customers" => []])->assertUnprocessable()
             ->assertJsonValidationErrors("customers")
@@ -293,13 +339,18 @@ final class GuestPublicContractsTest extends TestCase {
         $path = "/api/empresa-publica/biometric/events";
         $this->postJson($path, ["event_type" => "unsupported"])->assertUnprocessable()
             ->assertJsonValidationErrors(["event_type", "event_uuid", "subject_type", "device_user_id", "occurred_at"]);
-        $this->postJson($path, [
+        $payload = [
             "event_uuid" => "fixture-event",
             "event_type" => "check_in",
             "subject_type" => "customer",
             "device_user_id" => 1,
             "occurred_at" => "2026-12-08T10:00:00-05:00",
-        ], ["X-Device-Key" => "fixture-device", "X-Device-Signature" => "invalid"])
+        ];
+
+        $this->postJson($path, array_replace($payload, ["subject_type" => "user"]), [
+            "X-Device-Key" => "fixture-device",
+        ])->assertUnprocessable()->assertJsonValidationErrors("subject_type");
+        $this->postJson($path, $payload, ["X-Device-Key" => "fixture-device", "X-Device-Signature" => "invalid"])
             ->assertUnprocessable()
             ->assertJsonPath("bool", false)
             ->assertJsonPath("msg", "La firma del evento biométrico no es válida.");

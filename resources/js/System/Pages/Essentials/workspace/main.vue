@@ -46,6 +46,7 @@
                 <section v-if="loadError" class="fg-workspace__empty">
                     <p role="alert">{{ loadError }}</p>
                     <button type="button" class="fg-button fg-button--secondary" @click="loadWorkspace">Reintentar</button>
+                    <a v-if="favoritesSettingsUrl" :href="favoritesSettingsUrl" class="fg-link">Mis favoritos</a>
                 </section>
                 <div v-else class="fg-workspace__layout">
                     <div class="fg-workspace__main">
@@ -56,7 +57,7 @@
 
                             <nav v-if="actions.length" class="fg-workspace__links" aria-labelledby="workspace-popular-title">
                                 <a v-for="item in actions" :key="item.id" :href="item.url" class="fg-workspace__link">
-                                    <span class="fg-workspace__link-icon" aria-hidden="true"><i :class="item.icon || 'fa-regular fa-file'"></i></span>
+                                    <FgNavigationIcon class="fg-workspace__link-icon" :navigation-id="item.id" :icon="item.icon"/>
                                     <span class="fg-workspace__link-copy">
                                         <strong>{{ item.label }}</strong>
                                         <small v-if="item.description">{{ item.description }}</small>
@@ -72,7 +73,7 @@
                             <ul v-if="favoriteItems.length" class="fg-workspace__favorites-list">
                                 <li v-for="item in favoriteItems" :key="item.url">
                                     <a class="fg-workspace__favorite" :href="item.url">
-                                        <i :class="item.icon" aria-hidden="true"></i>
+                                        <FgNavigationIcon class="fg-workspace__favorite-icon" :navigation-id="item.id" :icon="item.icon"/>
                                         <span>{{ item.label }}</span>
                                     </a>
                                 </li>
@@ -118,6 +119,7 @@
 <script>
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
+import FgNavigationIcon from "@System/Components/Layout/FgNavigationIcon.vue";
 import * as Requests from "@System/Helpers/Requests.js";
 import {getFavoriteGroups} from "@System/Layout/Menu.js";
 
@@ -128,7 +130,7 @@ const queueStates = new Map([
 ]);
 
 export default {
-    components: {InitialLoadTransition, FgEmptyState},
+    components: {InitialLoadTransition, FgEmptyState, FgNavigationIcon},
     data() {
         return {
             firstName: "",

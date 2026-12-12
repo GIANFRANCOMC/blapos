@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Exports\System\Organizations\{UserListExport};
-use App\Services\System\Assets\{AssetManagementService};
 use App\Services\System\Organizations\Branches\{BranchService};
 use App\Services\System\Organizations\Users\{UserService};
 use Illuminate\Foundation\Testing\{RefreshDatabase};
@@ -68,28 +67,4 @@ final class SystemOrganizationListOrderTest extends TestCase {
         $this->assertSame(["Delta Orden", "Beta Orden", "Alfa Orden"], $export->query()->pluck("name")->all());
     }
 
-    public function test_branch_assets_use_the_linked_asset_name_and_track_assignments_across_pages(): void {
-        $branchId = (int) DB::table("branches")->value("id");
-        $assetIds = [];
-        foreach(["Delta", "Alfa", "Beta", "Zulu"] as $index => $name) {
-            $assetIds[] = (int) DB::table("assets")->insertGetId([
-                "internal_code" => "SORT-ASSET-{$index}",
-                "name" => $name,
-                "status" => "active",
-            ]);
-        }
-
-        $assigned = array_slice($assetIds, 0, 3);
-        AssetManagementService::assignAssetsToBranch($branchId, array_map(
-            fn(int $id): array => ["asset_id" => $id, "quantity" => 1],
-            $assigned
-        ));
-        $ascending = AssetManagementService::getBranchAssetsList($branchId, 1, "asc");
-        $descending = AssetManagementService::getBranchAssetsList($branchId, 1, "desc");
-
-        $this->assertSame(3, $ascending->total());
-        $this->assertSame("Alfa", $ascending->items()[0]->asset->name);
-        $this->assertSame("Delta", $descending->items()[0]->asset->name);
-        $this->assertEqualsCanonicalizing($assigned, AssetManagementService::getAssignedAssetIds($branchId));
-    }
 }

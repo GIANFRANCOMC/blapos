@@ -63,7 +63,7 @@ class StockManagementController extends BaseController {
 
         }
 
-        if(!RolePermissionService::canAccessRoute($this->getAuthUser(), "stocks_management.{$page}.index")) {
+        if(!RolePermissionService::canAccessModule($this->getAuthUser(), "stocks_management.{$page}.index")) {
 
             abort(403, "No tienes permiso para consultar esta página.");
 
@@ -73,7 +73,7 @@ class StockManagementController extends BaseController {
         if($page === "transfers") {
             unset($params->config->products);
             $params->config->movement_users = InventoryTransferService::getUsers($this->transferWarehouseScope());
-            $params->config->can_operate_transfers = RolePermissionService::canAccessRoute($this->getAuthUser(), "stocks_management.transfers.store", "POST");
+            $params->config->can_operate_transfers = true;
             $params->config->transfer_statuses = array_map(fn(InventoryTransferStatus $status) => [
                 "code" => $status->value,
                 "label" => $status->label(),
@@ -83,7 +83,7 @@ class StockManagementController extends BaseController {
                 "can_register" => $status->canRegister(),
             ], InventoryTransferStatus::cases());
         }
-        $params->config->can_update_stock = RolePermissionService::canAccessRoute($this->getAuthUser(), "stocks_management.operations.store", "POST");
+        $params->config->can_update_stock = RolePermissionService::canAccessModule($this->getAuthUser(), "stocks_management.stock.index");
         if($page === "stock" && $params->config->can_update_stock) {
             $params->config->operation_file_validation = PreviewInventoryOperationRequest::fileValidationForClient();
         }
@@ -175,7 +175,7 @@ class StockManagementController extends BaseController {
 
         if($allWarehouses) {
 
-            if(!RolePermissionService::canAccessRoute($this->getAuthUser(), "stocks_management.transfers.index")) {
+            if(!RolePermissionService::canAccessModule($this->getAuthUser(), "stocks_management.transfers.index")) {
 
                 abort(403, "No tienes permiso para consultar los traslados.");
 
@@ -203,7 +203,7 @@ class StockManagementController extends BaseController {
 
     public function traceability(Request $request) {
 
-        abort_unless(RolePermissionService::canAccessRoute($this->getAuthUser(), "stocks_management.stock.index"), 403);
+        abort_unless(RolePermissionService::canAccessModule($this->getAuthUser(), "stocks_management.stock.index"), 403);
         $filters = $request->validate([
             "warehouse_id" => ["required", "integer", "min:1"],
             "item_id" => ["required", "integer", "min:1"],
@@ -320,8 +320,7 @@ class StockManagementController extends BaseController {
 
         $user = $this->getAuthUser();
 
-        if(!RolePermissionService::canAccessRoute($user, "stocks_management.stock.index")
-            || !RolePermissionService::canAccessRoute($user, "stocks_management.alerts.export")
+        if(!RolePermissionService::canAccessModule($user, "stocks_management.stock.index")
             || !AccessScopeService::canAccess($user, AccessScopeService::WAREHOUSE, $warehouseId)) {
             abort(403, "No tienes permiso para descargar las alertas de este almacén.");
         }
@@ -480,7 +479,7 @@ class StockManagementController extends BaseController {
 
     private function authorizedOperationWarehouse(int $warehouseId): Warehouse {
 
-        if(!RolePermissionService::canAccessRoute($this->getAuthUser(), "stocks_management.operations.store", "POST")) {
+        if(!RolePermissionService::canAccessModule($this->getAuthUser(), "stocks_management.stock.index")) {
 
             abort(403, "No tienes permiso para registrar operaciones de inventario.");
 
@@ -508,7 +507,7 @@ class StockManagementController extends BaseController {
 
         }
 
-        if(!RolePermissionService::canAccessRoute($this->getAuthUser(), "stocks_management.{$view}.index")) {
+        if(!RolePermissionService::canAccessModule($this->getAuthUser(), "stocks_management.{$view}.index")) {
 
             abort(403, "No tienes permiso para descargar este reporte.");
 
@@ -636,10 +635,8 @@ class StockManagementController extends BaseController {
             "expected_version" => ["required", "integer", "min:0"],
             "cancellation_reason" => ["nullable", "string", SystemFormLimits::rule("inventoryTransferCancellation", "cancellation_reason")],
         ], SystemFormLimits::messages("inventoryTransferCancellation"));
-        $user = $this->getAuthUser();
         $record = $this->authorizedTransfer($transfer);
-        abort_unless($this->transferWarehouseAllowed($record->source_warehouse_id)
-            && RolePermissionService::canAccessRoute($user, "stocks_management.transfers.advance", "PATCH"), 403);
+        abort_unless($this->transferWarehouseAllowed($record->source_warehouse_id), 403);
 
         try {
             $reason = trim($data["cancellation_reason"] ?? "");
@@ -670,16 +667,12 @@ class StockManagementController extends BaseController {
         $record = InventoryTransferService::withItems(InventoryTransferService::query([
             "allowed_warehouse_ids" => $this->transferWarehouseScope(),
         ]))->findOrFail($id);
-        $user = $this->getAuthUser();
         $source = $this->transferWarehouseAllowed($record->source_warehouse_id);
         $destination = $this->transferWarehouseAllowed($record->destination_warehouse_id);
-        $advance = $source && RolePermissionService::canAccessRoute($user, "stocks_management.transfers.advance", "PATCH");
-        $record->setAttribute("can_dispatch", $advance && $record->status === InventoryTransferStatus::AwaitingDispatch);
-        $record->setAttribute("can_cancel", $advance && $record->status->canCancel());
-        $record->setAttribute("can_receive", $destination && $record->status->canReceive()
-            && RolePermissionService::canAccessRoute($user, "stocks_management.transfers.receive", "POST"));
-        $record->setAttribute("can_resolve", $source && $destination && $record->status->canReceive()
-            && RolePermissionService::canAccessRoute($user, "stocks_management.transfers.resolve", "POST"));
+        $record->setAttribute("can_dispatch", $source && $record->status === InventoryTransferStatus::AwaitingDispatch);
+        $record->setAttribute("can_cancel", $source && $record->status->canCancel());
+        $record->setAttribute("can_receive", $destination && $record->status->canReceive());
+        $record->setAttribute("can_resolve", $source && $destination && $record->status->canReceive());
         return $record;
     }
 
@@ -701,8 +694,7 @@ class StockManagementController extends BaseController {
     private function processTransferOperation(StoreTransferOperationRequest $request, int $id, string $kind): JsonResponse {
         $record = $this->authorizedTransfer($id);
         $receipt = $kind === "receipt";
-        abort_unless(RolePermissionService::canAccessRoute($this->getAuthUser(), "stocks_management.transfers.".($receipt ? "receive" : "resolve"), "POST")
-            && $this->transferWarehouseAllowed($record->destination_warehouse_id)
+        abort_unless($this->transferWarehouseAllowed($record->destination_warehouse_id)
             && ($receipt || $this->transferWarehouseAllowed($record->source_warehouse_id)), 403);
         try {
             $operation = InventoryTransferService::operate($id, $kind, $request->validated(), $this->getUserId());
@@ -715,7 +707,7 @@ class StockManagementController extends BaseController {
 
     private function transferWarehouseScope(): ?array {
         $user = $this->getAuthUser();
-        abort_unless(RolePermissionService::canAccessRoute($user, "stocks_management.transfers.index"), 403);
+        abort_unless(RolePermissionService::canAccessModule($user, "stocks_management.transfers.index"), 403);
 
         return AccessScopeService::allowedIds($user, AccessScopeService::WAREHOUSE);
     }

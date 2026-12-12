@@ -11,7 +11,7 @@
                     </button>
                     <div v-if="showUserMenu" class="platform-user-menu__dropdown">
                         <div class="platform-user-menu__identity"><strong>{{ currentUser.name }}</strong><small>{{ currentUser.email }}</small></div>
-                        <button type="button" @click="openProfile"><i class="fa-regular fa-user"></i><span>Mi perfil</span></button>
+                        <button type="button" @click="openProfile"><PlatformNavigationIcon name="profile"/><span>Mi perfil</span></button>
                         <button class="is-danger" type="button" :disabled="loggingOut" @click="logout"><i class="fa-solid fa-arrow-right-from-bracket"></i><span>Cerrar sesión</span></button>
                     </div>
                 </div>
@@ -19,8 +19,14 @@
         </header>
 
         <nav v-if="config.routes.httpErrors" class="platform-sections" aria-label="Secciones de Platform">
-            <a :href="config.routes.tenants" :aria-current="section === 'tenants' ? 'page' : undefined" @click="navigateSection($event, 'tenants')"><i class="fa-regular fa-building" aria-hidden="true"></i><span>Clientes</span></a>
-            <a :href="config.routes.httpErrors" :aria-current="section === 'httpErrors' ? 'page' : undefined" @click="navigateSection($event, 'httpErrors')"><i class="fa-solid fa-bug" aria-hidden="true"></i><span>Errores HTTP</span></a>
+            <a :href="config.routes.tenants" :aria-current="section === 'tenants' ? 'page' : undefined" @click="navigateSection($event, 'tenants')">
+                <span class="platform-sections__icon"><PlatformNavigationIcon name="tenants"/></span>
+                <span>Clientes</span>
+            </a>
+            <a :href="config.routes.httpErrors" :aria-current="section === 'httpErrors' ? 'page' : undefined" @click="navigateSection($event, 'httpErrors')">
+                <span class="platform-sections__icon"><PlatformNavigationIcon name="httpErrors"/></span>
+                <span>Errores HTTP</span>
+            </a>
         </nav>
 
         <div v-if="notice.message" :class="['platform-notice', `is-${notice.type}`]" role="status">
@@ -64,7 +70,7 @@
             <form ref="profileEditor" class="platform-modal__dialog platform-modal__dialog--compact" novalidate @submit.prevent="saveProfile">
                 <header class="platform-modal__head">
                     <div class="platform-modal__title-wrap">
-                        <span class="platform-modal__icon"><i class="fa-regular fa-user"></i></span>
+                        <span class="platform-modal__icon"><PlatformNavigationIcon name="profile"/></span>
                         <div><span class="platform-eyebrow">Cuenta</span><h2 id="platformProfileTitle">Mi perfil</h2><p>Actualiza tus datos de acceso a la administración.</p></div>
                     </div>
                     <button class="platform-icon-button" type="button" aria-label="Cerrar" :disabled="savingProfile" @click="closeProfile"><i class="fa-solid fa-xmark"></i></button>
@@ -98,12 +104,13 @@ import TenantDetail from "./pages/TenantDetail.vue";
 import TenantIndex from "./pages/TenantIndex.vue";
 import HttpErrorIndex from "./pages/HttpErrorIndex.vue";
 import PlatformFormField from "./components/PlatformFormField.vue";
+import PlatformNavigationIcon from "./components/PlatformNavigationIcon.vue";
 import {passwordHelp, platformFieldProps, platformProjection, platformServerErrors, platformValidation, platformValidationDialog} from "./formValidation.js";
 import {centralErrorContext, emptyErrorFilters, errorLocationState, errorLocationUrl, resolvePlatformPage} from "./httpErrors.js";
 
 export default {
     name: "PlatformApp",
-    components: {TenantDetail, TenantIndex, HttpErrorIndex, PlatformFormField},
+    components: {TenantDetail, TenantIndex, HttpErrorIndex, PlatformFormField, PlatformNavigationIcon},
     props: {
         config: {type: Object, required: true}
     },

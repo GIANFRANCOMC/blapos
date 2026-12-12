@@ -43,7 +43,6 @@ test("las etiquetas compartidas añaden dos puntos sin duplicarlos", () => {
 
 test("PDF y Excel usan una consulta plana, permisos y descargas con Swal sin navegar", () => {
     const route = read("routes/System/Warehouses/StockManagement.php");
-    const permissions = read("config/permissions.php");
     const controller = read("app/Http/Controllers/System/Warehouses/StockManagementController.php");
     const service = read("app/Services/System/Warehouses/StockManagement/StockManagementService.php");
     const pdf = read("app/Services/System/Warehouses/StockManagement/StockAlertsPdfRenderer.php");
@@ -53,9 +52,8 @@ test("PDF y Excel usan una consulta plana, permisos y descargas con Swal sin nav
 
     assert.match(route, /Route::get\("\/alerts\/export"[\s\S]*?->name\("\$entity\.alerts\.export"\)/);
     assert.doesNotMatch(route, /Route::get\("\/alerts\/excel"/);
-    assert.match(permissions, /"stocks_management\.alerts\.export" => \["stocks_management\.stock\.index"\]/);
     assert.match(controller, /function exportAlerts\([\s\S]*?"export" => \["required", "in:excel,pdf"\][\s\S]*?new StockAlertsExport[\s\S]*?stockAlertsReportQuery[\s\S]*?StockAlertsPdfRenderer/);
-    assert.match(controller, /function authorizedAlertWarehouse\([\s\S]*?AccessScopeService::canAccess/);
+    assert.match(controller, /function authorizedAlertWarehouse\([\s\S]*?RolePermissionService::canAccessModule\(\$user, "stocks_management\.stock\.index"\)[\s\S]*?AccessScopeService::canAccess/);
     assert.match(service, /function getStockAlerts\([\s\S]*?\$query = self::stockAlertsQuery\([\s\S]*?SystemListPagination::paginate\(\$query, \$perPage/);
     assert.match(service, /function stockAlertsQuery\([\s\S]*?join\("warehouse_items as alert_warehouse_items"[\s\S]*?warehouseItem\.item\.measurementUnit:id,abbreviation/);
     assert.match(service, /function stockAlertsReportQuery\([\s\S]*?DB::table\("items as products"\)[\s\S]*?leftJoinSub\(\$stock[\s\S]*?COALESCE\(stock\.quantity, 0\) <= 0[\s\S]*?products\.barcode[\s\S]*?units\.abbreviation as unit_abbreviation/);

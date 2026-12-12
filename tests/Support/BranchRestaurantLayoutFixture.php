@@ -31,15 +31,13 @@ final class BranchRestaurantLayoutFixture {
             if(!$branchModule || !$posModule) throw new RuntimeException('Missing module identities.');
             $users = [];
             foreach([
-                'configManager' => [$branchModule => ['view'], $posModule => ['create', 'update']],
-                'operator' => [$posModule => ['view', 'create', 'operate']],
-                'reader' => [$branchModule => ['view'], $posModule => ['view']],
-                'creatorOnly' => [$branchModule => ['view'], $posModule => ['create']],
-                'editorOnly' => [$branchModule => ['view'], $posModule => ['update']],
-                'branchesOnly' => [$branchModule => ['view']],
+                'configManager' => [$branchModule, $posModule],
+                'operator' => [$posModule],
+                'branchesOnly' => [$branchModule],
+                'reader' => [],
             ] as $kind => $grants) {
-                $role = (int) $db->table('roles')->insertGetId(['slug' => 'layout-'.$kind, 'name' => 'QA '.$kind, 'is_full_access' => false, 'branch_scope_mode' => 'restricted', 'cash_register_scope_mode' => 'all', 'status' => 'active']);
-                foreach($grants as $module => $actions) $db->table('role_sub_sections')->insert(['role_id' => $role, 'sub_section_id' => $module, 'actions' => json_encode($actions, JSON_THROW_ON_ERROR), 'status' => 'active']);
+                $role = (int) $db->table('roles')->insertGetId(['slug' => 'layout-'.$kind, 'name' => 'QA '.$kind, 'is_full_access' => false, 'branch_scope_mode' => 'restricted', 'status' => 'active']);
+                foreach($grants as $module) $db->table('role_sub_sections')->insert(['role_id' => $role, 'sub_section_id' => $module, 'status' => 'active']);
                 $db->table('role_branches')->insert(['role_id' => $role, 'branch_id' => $branch, 'status' => 'active']);
                 $actor = $admin->replicate();
                 $actor->role_id = $role;

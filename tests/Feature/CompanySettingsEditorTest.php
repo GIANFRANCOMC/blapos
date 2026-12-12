@@ -43,18 +43,22 @@ final class CompanySettingsEditorTest extends TestCase {
             ->assertJsonPath("config.brandingUpload.extensions", ["png", "jpg", "jpeg"])
             ->assertJsonMissingPath("config.company.records.0.token_api_misc");
 
-        $readOnly = DB::table("roles")->insertGetId([
-            "slug" => "company-reader-test", "name" => "Consulta de empresa", "status" => "active", "is_full_access" => false,
+        $companyRole = DB::table("roles")->insertGetId([
+            "slug" => "company-module-test", "name" => "Configuración de empresa", "status" => "active", "is_full_access" => false,
         ]);
         DB::table("role_sub_sections")->insert([
-            "role_id" => $readOnly, "sub_section_id" => 70, "actions" => json_encode(["view"]), "status" => "active",
+            "role_id" => $companyRole, "sub_section_id" => 70, "status" => "active",
         ]);
-        $this->actor->update(["role_id" => $readOnly]);
+        $this->actor->update(["role_id" => $companyRole]);
         $this->actor->unsetRelations();
-        RolePermissionService::clearRoleCache($readOnly);
+        RolePermissionService::clearRoleCache($companyRole);
 
-        $this->getJson($config)->assertOk()->assertJsonPath("config.actions.update", false)
+        $this->getJson($config)->assertOk()->assertJsonPath("config.actions.update", true)
             ->assertJsonMissingPath("config.company.records.0.token_api_misc");
+        $this->patchJson($this->updateRoute(), $this->payload())->assertOk();
+        DB::table("role_sub_sections")->where("role_id", $companyRole)->update(["status" => "inactive"]);
+        RolePermissionService::clearRoleCache($companyRole);
+        $this->getJson($config)->assertForbidden();
         $this->patchJson($this->updateRoute(), $this->payload())->assertForbidden();
     }
 

@@ -21,10 +21,9 @@ final class RestaurantPosRefundFixture {
             $refs = &$tenants[$source];
             $actor = $refs['users']['operator']['id'];
             $role = $refs['users']['operator']['role_id'];
-            $grants = [$refs['sales_module_id'] => ['view', 'operate', 'refund'], 102 => ['view', 'create']];
-            foreach($grants as $module => $actions) {
-                DB::table('role_sub_sections')->updateOrInsert(['role_id' => $role, 'sub_section_id' => $module], ['actions' => json_encode($actions, JSON_THROW_ON_ERROR), 'status' => 'active']);
-                $refs['users']['operator']['grants'][$module] = $actions;
+            $grants = [$refs['sales_module_id'], 102];
+            foreach($grants as $module) {
+                DB::table('role_sub_sections')->updateOrInsert(['role_id' => $role, 'sub_section_id' => $module], ['status' => 'active']);
             }
             RolePermissionService::clearRoleCache($role);
             SaleService::cancel(SaleHeader::findOrFail($refs['sale_id']), $actor);

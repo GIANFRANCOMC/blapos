@@ -56,61 +56,76 @@ final class CustomerHistoryNavigationTest extends TestCase {
 
     }
 
-    public function test_history_only_permission_opens_directory_without_gaining_details_or_crud_and_can_be_saved(): void {
+    public function test_customer_grant_covers_the_page_and_its_endpoints(): void {
 
         $admin = User::query()->where("email", "admin@example.test")->firstOrFail();
-        $role = RoleService::create((int) $admin->id, ["name" => "History only saved", "is_full_access" => false, "status" => "active", "permissions" => [["sub_section_id" => 40, "actions" => ["history"]]]]);
-        $this->assertSame(["history"], $role->roleSubSections->first()->actions);
-        $admin->role_id = $role->id;
-        $admin->save();
-        foreach(["customers.index", "customers.initParams", "customers.list", "customers.history", "customers.historySummary"] as $route) $this->assertTrue(RolePermissionService::canAccessRoute($admin, $route), $route);
-        foreach([["customers.show", "GET"], ["customers.store", "POST"], ["customers.update", "PATCH"], ["customers.export.store", "POST"], ["customers.import", "POST"]] as [$route, $method]) $this->assertFalse(RolePermissionService::canAccessRoute($admin, $route, $method), $route);
-        $this->assertFalse(RolePermissionService::canAccessRoute($admin, "customers.list", "POST"));
+        $role = RoleService::create((int) $admin->id, [
+            "name" => "Acceso a Clientes",
+            "is_full_access" => false,
+            "status" => "active",
+            "sub_section_ids" => [40],
+        ]);
+        $this->assertSame([40], RolePermissionService::allowedSubSectionIds((int) $role->id));
+        $admin->update(["role_id" => $role->id]);
+        foreach(["index", "initParams", "list", "show", "history", "historySummary", "store", "update", "export.store", "import", "notifications"] as $suffix) {
+            $this->assertTrue(RolePermissionService::canAccessRoute($admin, "customers.".$suffix), $suffix);
+        }
+        foreach(["products.index", "roles.index", "tracking_subscriptions.index", "customers.subscriptions", "customers.complaints"] as $route) {
+            $this->assertFalse(RolePermissionService::canAccessRoute($admin, $route), $route);
+        }
         $sections = CompanySectionService::getSections((int) $role->id);
         $this->assertSame([40], $sections->flatMap->subSections->pluck("id")->all());
-        $this->assertNotContains("history", RolePermissionService::actionCodesForModule("products.index"));
-        $this->assertContains("history", RolePermissionService::actionCodesForModule("customers.index"));
 
     }
 
-    public function test_duplicate_copies_explicit_customer_grants_and_other_modules_reject_history(): void {
+    public function test_profile_contract_saves_duplicates_validates_and_revokes_module_ids(): void {
 
-        $role = $this->role("View without history");
-        DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => 40, "actions" => '["view"]', "status" => "active"]);
         $actor = User::query()->where("email", "admin@example.test")->firstOrFail();
-        $actor->role_id = $role;
-        $this->assertTrue(RolePermissionService::canAccessRoute($actor, "customers.show"));
-        $this->assertFalse(RolePermissionService::canAccessRoute($actor, "customers.history"));
-        $actor->role_id = (int) DB::table("roles")->where("is_full_access", true)->value("id");
-        $actor->save();
-        $copy = RoleService::duplicate($role, (int) $actor->id, "Duplicated customer permissions");
-        $this->assertSame(["view"], $copy->roleSubSections->firstOrFail()->actions);
         $this->actingAs($actor);
         $this->withoutMiddleware([ResolveTenant::class, TrustHosts::class, EnsureTenantSession::class, EnsureAuthenticatedSession::class]);
-        $this->postJson("/roles", ["name" => "Invalid history module", "is_full_access" => false, "status" => "active", "permissions" => [["sub_section_id" => 50, "actions" => ["history"]]]])->assertUnprocessable()->assertJsonValidationErrors("permissions.0.actions");
-        $this->patchJson("/roles/".$copy->id, ["name" => $copy->name, "is_full_access" => false, "status" => "active"])
-            ->assertUnprocessable()->assertJsonValidationErrors("permissions");
-        $this->assertSame(["view"], $copy->roleSubSections()->firstOrFail()->actions);
+        $payload = ["name" => "Clientes y fichas", "is_full_access" => false, "status" => "active"];
+        $this->postJson("/roles", $payload)->assertUnprocessable()->assertJsonValidationErrors("sub_section_ids");
+        $this->postJson("/roles", $payload + ["sub_section_ids" => [40, 40]])->assertUnprocessable()
+            ->assertJsonValidationErrors(["sub_section_ids.0", "sub_section_ids.1"]);
+        $this->postJson("/roles", $payload + ["sub_section_ids" => [["sub_section_id" => 40, "actions" => ["view"]]]])
+            ->assertUnprocessable()->assertJsonValidationErrors("sub_section_ids.0");
+        $this->postJson("/roles", $payload + ["sub_section_ids" => [11]])->assertUnprocessable();
+        DB::table("companies_sub_sections")->where("sub_section_id", 50)->update(["status" => "inactive"]);
+        CompanySectionService::clearTenantCache();
+        $this->postJson("/roles", $payload + ["sub_section_ids" => [50]])->assertUnprocessable();
+
+        $roleId = (int) $this->postJson("/roles", $payload + ["sub_section_ids" => [40]])->assertCreated()
+            ->assertJsonPath("data.sub_section_ids", [40])->json("data.id");
+        $copyId = (int) $this->postJson("/roles/".$roleId."/duplicate", ["name" => "Copia de Clientes"])->assertCreated()
+            ->assertJsonPath("data.sub_section_ids", [40])->json("data.id");
+        $this->getJson("/roles/".$copyId)->assertOk()->assertJsonPath("sub_section_ids", [40]);
+
+        $this->assertTrue(RolePermissionService::canAccessRoute(new User(["role_id" => $roleId]), "customers.history"));
+        $this->patchJson("/roles/".$roleId, $payload + ["sub_section_ids" => []])->assertOk()
+            ->assertJsonPath("data.sub_section_ids", []);
+        $this->assertFalse(RolePermissionService::canAccessRoute(new User(["role_id" => $roleId]), "customers.history"));
+        $this->assertTrue(RolePermissionService::canAccessRoute(new User(["role_id" => $copyId]), "customers.history"));
+
         $config = RoleConfigService::getInitParams("main", (int) $actor->id);
         $modules = collect($config->config->sections->records)->flatMap->subSections;
-        $this->assertContains("history", $modules->firstWhere("id", 40)->available_actions);
-        $this->assertNotContains("history", $modules->firstWhere("id", 50)->available_actions);
+        $this->assertNotNull($modules->firstWhere("id", 40));
+        $this->assertNull($modules->firstWhere("id", 50));
+        $this->assertArrayNotHasKey("available_actions", (array) $modules->firstWhere("id", 40));
 
     }
 
-    public function test_delegation_copies_only_requested_product_actions(): void {
+    public function test_delegation_grants_only_modules_held_by_the_actor(): void {
 
-        $module = (int) DB::table("sub_sections")->where("dom_route", "products.index")->value("id");
-        $this->assertGreaterThan(0, $module);
-        $role = $this->role("Product delegation");
-        DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "actions" => '["view","update"]', "status" => "active"]);
+        $role = $this->role("Delegación de catálogo");
+        DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => 50, "status" => "active"]);
         $actor = User::query()->where("email", "admin@example.test")->firstOrFail();
-        $actor->role_id = $role;
-        $actor->save();
-        $delegated = RoleService::create((int) $actor->id, ["name" => "Delegated products", "is_full_access" => false, "status" => "active", "permissions" => [["sub_section_id" => $module, "actions" => ["view"]]]]);
-        $permission = $delegated->roleSubSections->firstOrFail();
-        $this->assertSame($module, (int) $permission->sub_section_id);
-        $this->assertSame(["view"], $permission->actions);
+        $actor->update(["role_id" => $role]);
+        $attributes = ["name" => "Acceso delegado a Productos", "is_full_access" => false, "status" => "active"];
+        $delegated = RoleService::create((int) $actor->id, $attributes + ["sub_section_ids" => [50]]);
+        $this->assertSame([50], RolePermissionService::allowedSubSectionIds((int) $delegated->id));
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        RoleService::create((int) $actor->id, array_replace($attributes, ["name" => "Acceso fuera de alcance", "sub_section_ids" => [40]]));
 
     }
 

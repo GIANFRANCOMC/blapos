@@ -3,7 +3,6 @@
 namespace App\Models\System\General;
 
 use App\Helpers\System\{Utilities};
-use App\Models\System\Assets\{BranchAsset};
 use App\Models\System\Catalogs\{Item};
 use App\Models\System\Sales\{SaleBody, SaleHeader};
 use Illuminate\Database\Eloquent\{Model};
@@ -56,12 +55,6 @@ class Currency extends Model {
     }
 
     // Relationships
-    public function branchAssetsAll() {
-
-        return $this->hasMany(BranchAsset::class, "currency_id", "id");
-
-    }
-
     public function items() {
 
         return $this->hasMany(Item::class, "currency_id", "id")

@@ -19,12 +19,6 @@ Membresias:
 - Limite diario configurable desde item.
 - Beneficios del plan.
 
-Activos:
-
-- Codigo patrimonial.
-- Numero de serie fisico.
-- Categoria de activo.
-
 ## Impacto cerrado
 
 Las migraciones, modelos, requests y servicios ya incorporan estos campos. Su representación visual permanece fuera de este documento.

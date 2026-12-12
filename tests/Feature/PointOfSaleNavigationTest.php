@@ -59,8 +59,8 @@ final class PointOfSaleNavigationTest extends TestCase {
         $this->fixture->connect("a");
         $admin = User::query()->where("email", "admin@example.test")->firstOrFail();
         $role = (int) DB::table("roles")->insertGetId(["slug" => "pos-navigation-partial", "name" => "POS navigation", "status" => "active", "is_full_access" => false]);
-        foreach([32 => ["operate"], 105 => ["view"]] as $module => $actions) {
-            DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "actions" => json_encode($actions), "status" => "active"]);
+        foreach([32, 105] as $module) {
+            DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "status" => "active"]);
         }
         $operator = new User;
         $operator->forceFill(["id" => $admin->id, "role_id" => $role]);
@@ -93,7 +93,7 @@ final class PointOfSaleNavigationTest extends TestCase {
     }
 
     private function permissions(User $actor): array {
-        return [RolePermissionService::canAccessRoute($actor, "sales.pos"), RolePermissionService::canAccessRoute($actor, "restaurant_pos.index"), RolePermissionService::canAccessRoute($actor, "sales.store", "POST", "pos"), RolePermissionService::canAccessRoute($actor, "sales.store", "POST")];
+        return [RolePermissionService::canAccessRoute($actor, "sales.pos"), RolePermissionService::canAccessRoute($actor, "restaurant_pos.index"), RolePermissionService::canAccessRoute($actor, "sales.store", "pos"), RolePermissionService::canAccessRoute($actor, "sales.store")];
     }
 
     private function snapshot(array $tables): array {

@@ -101,8 +101,8 @@ final class CustomerTransferTest extends TestCase {
         $this->assertSame($documentNumber, $export->map($customer)[1]);
         $this->assertCount(8, $export->headings());
         $this->assertCount(11, (new CustomerImportTemplateExport())->headings());
-        $this->assertSame("import", RolePermissionService::actionForRoute("customers.import.template", "GET"));
-        $this->assertSame("export", RolePermissionService::actionForRoute("customers.export.store", "POST"));
+
+
 
     }
 
@@ -324,13 +324,13 @@ final class CustomerTransferTest extends TestCase {
 
     }
 
-    public function test_http_import_and_export_permissions_are_independent_and_block_database_writes(): void {
+    public function test_http_import_and_export_share_the_customers_grant_and_protect_database_writes(): void {
 
         $file = $this->csv("clientes_permisos.csv", [["dni", "00000401", "Permiso sintético", null, null, null, null, null, null, null, "active"]]);
         $before = Customer::query()->count();
         $role = DB::table("roles")->insertGetId(["slug" => "customer-transfer-limited", "name" => "Transferencias limitadas", "is_full_access" => false, "status" => "active"]);
         $module = (int) DB::table("sub_sections")->where("dom_route", "customers.index")->value("id");
-        DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "actions" => '["view"]', "status" => "active"]);
+        DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "status" => "inactive"]);
         $this->actor->update(["role_id" => $role]);
         $this->actingAs($this->actor->fresh());
         CompanySectionService::clearTenantCache();
@@ -338,15 +338,10 @@ final class CustomerTransferTest extends TestCase {
         $this->getJson(route("customers.import.template"))->assertForbidden();
         $this->postJson(route("customers.export.store"))->assertForbidden();
         $this->assertSame($before, Customer::query()->count());
-        DB::table("role_sub_sections")->where("role_id", $role)->update(["actions" => '["view","import"]']);
+        DB::table("role_sub_sections")->where("role_id", $role)->update(["status" => "active"]);
         RolePermissionService::clearRoleCache($role);
         $this->download("customers.import.template", [], "plantilla_permiso_importar.xlsx");
         $this->upload($file)->assertOk()->assertJsonPath("data.imported", 1);
-        $this->postJson(route("customers.export.store"))->assertForbidden();
-        DB::table("role_sub_sections")->where("role_id", $role)->update(["actions" => '["view","export"]']);
-        RolePermissionService::clearRoleCache($role);
-        $this->getJson(route("customers.import.template"))->assertForbidden();
-        $this->upload($file)->assertForbidden();
         $this->export(["word" => "Permiso sintético"], "clientes_permiso_exportar.xlsx");
         $this->assertSame($before + 1, Customer::query()->count());
 

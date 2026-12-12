@@ -31,8 +31,8 @@ final class RegisterCustomerFingerprintRequest extends CompanyFormRequest {
                     "El dispositivo biométrico no está disponible."
                 ),
             ],
-            "device_user_id" => ["nullable", "integer", SystemFormLimits::rule("staffFingerprint", "device_user_id", "min")],
-            "finger_index" => ["nullable", "integer", SystemFormLimits::rule("staffFingerprint", "finger_index", "min"), SystemFormLimits::rule("staffFingerprint", "finger_index", "max")],
+            "device_user_id" => ["nullable", "integer", SystemFormLimits::rule("customerFingerprint", "device_user_id", "min")],
+            "finger_index" => ["nullable", "integer", SystemFormLimits::rule("customerFingerprint", "finger_index", "min"), SystemFormLimits::rule("customerFingerprint", "finger_index", "max")],
         ];
 
     }

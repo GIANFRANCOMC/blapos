@@ -207,20 +207,4 @@ class User extends Authenticatable {
 
     }
 
-    public function attendances() {
-
-        return $this->hasMany(UserAttendance::class, "user_id", "id");
-
-    }
-
-    public function biometricFingerprints() {
-
-        return $this->hasMany(
-            \App\Models\System\Devices\UserBiometricFingerprint::class,
-            "user_id",
-            "id"
-        )->where("status", "active");
-
-    }
-
 }

@@ -44,7 +44,7 @@ final class ServiceSessionReportAccessTest extends TestCase {
         $this->insertServiceSession($this->branchId, "catalog_service", "QA-SERVICE-ALLOWED");
         $this->insertServiceSession($this->branchId, "restaurant", "QA-RESTAURANT-ALLOWED-BRANCH");
         $this->insertServiceSession($otherBranchId, "catalog_service", "QA-SERVICE-OUTSIDE-BRANCH");
-        $this->loginWithGrant(self::SERVICES_MODULE, ["view"]);
+        $this->loginWithGrant(self::SERVICES_MODULE);
 
         $this->getJson(route(self::REPORT_ROUTE))->assertOk()
             ->assertJsonPath("bool", true)
@@ -58,19 +58,16 @@ final class ServiceSessionReportAccessTest extends TestCase {
         $this->getJson(route(self::REPORT_ROUTE, ["branch_id" => $otherBranchId]))->assertForbidden();
         $this->getJson(route(self::REPORT_ROUTE, ["session_type" => "restaurant"]))
             ->assertUnprocessable()->assertJsonValidationErrors("session_type");
-        $this->postJson(route("service_operations.sessions.store"), ["branch_id" => $this->branchId])->assertForbidden();
+        $this->postJson(route("service_operations.sessions.store"), ["branch_id" => $otherBranchId, "session_type" => "catalog_service"])->assertForbidden();
 
     }
 
-    public function test_report_requires_the_enabled_services_module_and_its_view_permission(): void {
+    public function test_report_requires_the_enabled_services_module_and_its_access_grant(): void {
 
-        $this->loginWithGrant("restaurant_pos.index", ["view", "operate"]);
+        $this->loginWithGrant("restaurant_pos.index");
         $this->getJson(route(self::REPORT_ROUTE))->assertForbidden();
 
-        $this->loginWithGrant(self::SERVICES_MODULE, ["operate"]);
-        $this->getJson(route(self::REPORT_ROUTE))->assertForbidden();
-
-        $this->loginWithGrant(self::SERVICES_MODULE, ["view"]);
+        $this->loginWithGrant(self::SERVICES_MODULE);
         $this->getJson(route(self::REPORT_ROUTE))->assertOk();
         DB::table("companies_sub_sections")->where("company_id", 1)
             ->where("sub_section_id", $this->moduleId(self::SERVICES_MODULE))->update(["status" => "inactive"]);
@@ -79,11 +76,11 @@ final class ServiceSessionReportAccessTest extends TestCase {
 
     }
 
-    private function loginWithGrant(string $module, array $actions): void {
+    private function loginWithGrant(string $module): void {
 
         $moduleId = $this->moduleId($module);
         $roleId = DB::table("roles")->insertGetId([
-            "slug" => "qa-service-report-".$moduleId."-".implode("-", $actions),
+            "slug" => "qa-service-report-".$moduleId,
             "name" => "Perfil de prueba del resumen",
             "is_full_access" => false,
             "branch_scope_mode" => "restricted",
@@ -93,7 +90,6 @@ final class ServiceSessionReportAccessTest extends TestCase {
         DB::table("role_sub_sections")->insert([
             "role_id" => $roleId,
             "sub_section_id" => $moduleId,
-            "actions" => json_encode($actions, JSON_THROW_ON_ERROR),
             "status" => "active",
         ]);
         $this->actor->update(["role_id" => $roleId]);

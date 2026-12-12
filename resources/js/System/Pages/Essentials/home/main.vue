@@ -72,7 +72,7 @@
                 <section v-else class="fg-home__grid" :aria-label="page.modulesAriaLabel">
                     <article v-for="section in sections" :key="section.id" class="fg-home-section">
                         <header class="fg-home-section__header">
-                            <i :class="[section.dom_icon, 'fg-home-section__icon']" aria-hidden="true"></i>
+                            <FgNavigationIcon class="fg-home-section__icon" kind="world" :navigation-id="section.id" :icon="section.dom_icon"/>
                             <h2 class="fg-home-section__title">{{ section.dom_label }}</h2>
                         </header>
 
@@ -82,6 +82,7 @@
                                 v-for="subSection in section.sub_sections"
                                 :key="subSection.id">
                                 <a class="fg-home-access__link" :href="subSection.dom_route_url">
+                                    <FgNavigationIcon class="fg-home-access__icon" :navigation-id="subSection.id" :icon="subSection.dom_icon"/>
                                     <span class="fg-home-access__content">
                                         <span class="fg-home-access__label">{{ subSection.dom_label }}</span>
                                         <span v-if="showDescriptions && subSection.description" class="fg-home-access__description">
@@ -117,7 +118,8 @@
 <script>
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
-import {canFavoritePage, navbarItem, updateMenuPreferences} from "@System/Layout/Menu.js";
+import FgNavigationIcon from "@System/Components/Layout/FgNavigationIcon.vue";
+import {canFavoritePage, updateMenuPreferences} from "@System/Layout/Menu.js";
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import {markRaw} from "vue";
 import * as Alerts from "@System/Helpers/Alerts.js";
@@ -128,9 +130,6 @@ import * as Utils from "@System/Helpers/Utils.js";
 const PAGE_CONFIG = {
     modulesAriaLabel: "Módulos disponibles",
     active: true,
-    menu: {
-        id: "menu-parent-configuration"
-    },
     filters: {
         search: {
             placeholder: "Buscar módulo o acceso",
@@ -222,11 +221,9 @@ function createConfirmationContent(section, subSection, confirmation) {
 }
 
 export default {
-    components: {FgEmptyState, FgPageHeader},
+    components: {FgEmptyState, FgPageHeader, FgNavigationIcon},
     mixins: [InitialPageMixin],
     async mounted() {
-
-        navbarItem(this.page.menu.id, {});
 
         await this.loadInitialParams(() => this.initParams({}));
 

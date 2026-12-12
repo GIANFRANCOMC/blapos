@@ -99,6 +99,7 @@
                                         <TableActionsDropdown :label="`Acciones de ${record.name}`">
                                             <li v-if="cashRegisterActions.view"><button type="button" class="dropdown-item" @click="$refs.cashRegisters.open(record, $event.currentTarget)">Gestionar cajas</button></li>
                                             <li v-if="restaurantLayoutActions.view"><button type="button" class="dropdown-item" @click="$refs.restaurantLayout.open(record, $event.currentTarget)">Pisos y mesas</button></li>
+                                            <li v-if="branchAttendanceLinkRoute && record.status === 'active'"><button type="button" class="dropdown-item" @click="$refs.attendanceLink.open(record, $event.currentTarget)">Enlace de asistencia</button></li>
                                             <li v-if="branchActions.update">
                                                 <button type="button" class="dropdown-item" @click="openModal(record)">
                                                     Editar sucursal
@@ -131,6 +132,8 @@
 
     <BranchCashRegistersModal ref="cashRegisters"/>
     <BranchRestaurantLayoutModal ref="restaurantLayout" :allowed="restaurantLayoutActions.view" :routes="restaurantLayoutRoutes"/>
+    <BranchAttendanceLinkModal v-if="branchAttendanceLinkRoute" ref="attendanceLink" :route-template="branchAttendanceLinkRoute"
+        :validity="branchAttendanceLinkValidity"/>
     <FormModal
         :modal-id="forms[entity].createUpdate.extras.modals.default.id"
         :title="isUpdate ? 'Editar sucursal' : 'Agregar sucursal'"
@@ -265,6 +268,7 @@ import SectionNavigation from "@/Shared/SectionNavigation.vue";
 import FormModal from "@System/Components/Generics/FormModal.vue";
 import BranchCashRegistersModal from "./BranchCashRegistersModal.vue";
 import BranchRestaurantLayoutModal from "./BranchRestaurantLayoutModal.vue";
+import BranchAttendanceLinkModal from "./BranchAttendanceLinkModal.vue";
 
 const FORM_TABS = [
     {id: "general", label: "SUCURSAL", description: "Identidad y aforo", icon: "fa-solid fa-building", fields: ["internal_code", "name", "capacity", "status"]},
@@ -355,7 +359,7 @@ const MODULE = {
 export default {
     name: "BranchesMain",
     mixins: [EntityFormFeedback, LatestListRequestMixin, InternalCodePrefixMixin],
-    components: {ListOrderSelect, SearchInput, ResponsiveTable, CursorPaginator, FgButton, FgField, FgFilterActions, FgListLoading, FgSelect, FgEmptyState, FgPageHeader, InternalCodeInput, InitialLoadTransition, SectionNavigation, CatalogListSkeleton, FormModal, BranchCashRegistersModal, BranchRestaurantLayoutModal},
+    components: {ListOrderSelect, SearchInput, ResponsiveTable, CursorPaginator, FgButton, FgField, FgFilterActions, FgListLoading, FgSelect, FgEmptyState, FgPageHeader, InternalCodeInput, InitialLoadTransition, SectionNavigation, CatalogListSkeleton, FormModal, BranchCashRegistersModal, BranchRestaurantLayoutModal, BranchAttendanceLinkModal},
     data() {
 
         const crudModule = initCrudModule({
@@ -378,6 +382,8 @@ export default {
             cashRegisterActions: {view: false, create: false, update: false},
             restaurantLayoutActions: {view: false, create: false, update: false},
             restaurantLayoutRoutes: {},
+            branchAttendanceLinkRoute: null,
+            branchAttendanceLinkValidity: null,
             branchActions: {create: false, update: false},
             activeFormTab: FORM_TABS[0].id,
             initialLoading: true,
@@ -427,6 +433,8 @@ export default {
             this.cashRegisterActions = {view: config.cashRegisterActions?.view === true, create: config.cashRegisterActions?.create === true, update: config.cashRegisterActions?.update === true};
             this.restaurantLayoutRoutes = config.restaurantLayoutRoutes ?? {};
             this.restaurantLayoutActions = {view: config.restaurantLayoutActions?.view === true, create: config.restaurantLayoutActions?.create === true, update: config.restaurantLayoutActions?.update === true};
+            this.branchAttendanceLinkValidity = config.branchAttendanceLinkValidity ?? null;
+            this.branchAttendanceLinkRoute = this.branchAttendanceLinkValidity ? config.branchAttendanceLinkRoute ?? null : null;
             this.branchActions = {create: config.actions?.create === true, update: config.actions?.update === true};
             this.options.internal_code_prefixes = config.internal_code_prefixes ?? {};
             return true;

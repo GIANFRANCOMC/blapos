@@ -40,26 +40,28 @@ final class CashTransactionModalFixture {
             if(!$currency || !$method) throw new RuntimeException('Missing provisioned financial references.');
             $users = [];
             $roles = [
-                'operator' => [100 => ['view', 'history', 'operate'], 102 => ['view', 'create', 'export'], 103 => ['view'], 109 => ['view', 'create', 'operate']],
-                'reader' => [100 => ['view', 'history'], 102 => ['view'], 109 => ['view']],
-                'expenseOnly' => [109 => ['view']],
-                'movementOnly' => [102 => ['view', 'create']],
-                'branchManager' => [$branchModule => ['view'], 100 => ['create', 'update']],
-                'branchReader' => [$branchModule => ['view'], 100 => ['view']],
-                'cashManagerWithoutBranches' => [100 => ['view', 'create', 'update']],
+                'operator' => [100, 102, 103, 109],
+                'reader' => [100],
+                'expenseOnly' => [109],
+                'movementOnly' => [102],
+                'branchManager' => [$branchModule, 100],
+                'branchReader' => [$branchModule],
+                'cashManagerWithoutBranches' => [100],
             ];
             foreach($roles as $kind => $grants) {
-                $role = (int) $db->table('roles')->insertGetId(['slug' => 'modal-'.$kind, 'name' => 'QA '.$kind, 'is_full_access' => false, 'branch_scope_mode' => 'restricted', 'cash_register_scope_mode' => $kind === 'branchManager' || $kind === 'branchReader' ? 'all' : 'restricted', 'status' => 'active']);
-                foreach($grants as $module => $actions) $db->table('role_sub_sections')->insert(['role_id' => $role, 'sub_section_id' => $module, 'actions' => json_encode($actions, JSON_THROW_ON_ERROR), 'status' => 'active']);
+                $role = (int) $db->table('roles')->insertGetId(['slug' => 'modal-'.$kind, 'name' => 'QA '.$kind, 'is_full_access' => false, 'branch_scope_mode' => 'restricted', 'status' => 'active']);
+                foreach($grants as $module) $db->table('role_sub_sections')->insert(['role_id' => $role, 'sub_section_id' => $module, 'status' => 'active']);
                 $db->table('role_branches')->insert(['role_id' => $role, 'branch_id' => $branch, 'status' => 'active']);
-                if(!in_array($kind, ['branchManager', 'branchReader'], true)) $db->table('role_cash_registers')->insert(['role_id' => $role, 'cash_register_id' => $cycle->id, 'status' => 'active']);
+                $restrictRegisters = !in_array($kind, ['branchManager', 'branchReader'], true);
                 $actor = $admin->replicate();
                 $actor->role_id = $role;
+                $actor->cash_register_scope_mode = $restrictRegisters ? 'restricted' : 'inherit';
                 $actor->email = $kind.'@example.test';
                 $actor->name = 'QA '.$kind.' '.$label;
                 $actor->document_number = '980009'.str_pad((string) (count($users) + 1), 2, '0', STR_PAD_LEFT);
                 $actor->password = 'password';
                 $actor->save();
+                if($restrictRegisters) $db->table('user_cash_registers')->insert(['user_id' => $actor->id, 'cash_register_id' => $cycle->id, 'status' => 'active']);
                 $users[$kind] = ['id' => (int) $actor->id, 'email' => $actor->email, 'role_id' => $role, 'grants' => $grants];
             }
             $session = $source === 'a' ? 1 : 20;

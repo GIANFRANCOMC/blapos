@@ -1,6 +1,6 @@
 # Blapos
 
-Plataforma multiempresa para ventas, POS, clientes, membresías, asistencias, catálogo, inventario, compras, caja, activos, biometría, restaurantes y servicios en curso.
+Plataforma multiempresa para ventas, POS, clientes, membresías, asistencias, catálogo, inventario, compras, caja, biometría, restaurantes y servicios en curso.
 
 ## Arquitectura
 

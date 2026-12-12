@@ -167,8 +167,9 @@ final class AutomaticMasterDataTest extends TestCase {
             ->assertSee('id="brFabFavoritesToggle"', false);
         $this->get(route("favorites.index"))
             ->assertOk()
-            ->assertSee('data-navigation-world="Configuración"', false)
-            ->assertSee('data-navigation-group="Mi cuenta"', false);
+            ->assertSee('data-fg-favorites-settings', false)
+            ->assertDontSee('data-search-label="Mis favoritos"', false)
+            ->assertDontSee('data-navigation-group="Mi cuenta"', false);
 
         $this->setModuleStatus($moduleId, "inactive");
 

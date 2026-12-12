@@ -7,12 +7,10 @@ namespace Tests\Feature;
 use App\Http\Middleware\{EnsureAuthenticatedSession, EnsureTenantSession, ResolveTenant, TrustHosts};
 use App\Models\System\Organizations\{User};
 use App\Services\System\Customers\Tracking\{TrackingAttendanceBusinessService};
-use App\Services\System\Organizations\Users\{UserAttendanceService};
 use App\Services\System\Sales\{SaleService};
 use Carbon\{Carbon};
-use DomainException;
 use Illuminate\Foundation\Testing\{RefreshDatabase};
-use Illuminate\Support\Facades\{DB};
+use Illuminate\Support\Facades\{DB, Route, Schema};
 use Tests\Concerns\{ProvisionsSystemDatabase};
 use Tests\{TestCase};
 
@@ -250,65 +248,21 @@ final class AttendanceFlowsTest extends TestCase {
 
     }
 
-    public function test_collaborator_check_in_check_out_and_weekly_hours(): void {
+    public function test_only_customer_attendance_remains_in_new_tenants(): void {
 
-        $checkInAt = Carbon::parse("2026-07-02 08:00:00");
-
-        $attendance = UserAttendanceService::checkIn([
-            "branch_id" => $this->branchId,
-            "user_id" => $this->userId,
-            "actor_id" => $this->userId,
-            "checked_in_at" => $checkInAt,
-        ]);
-
-        $this->assertSame(UserAttendanceService::STATUS_ACTIVE, $attendance->status);
-
-        $attendance = UserAttendanceService::checkOut([
-            "branch_id" => $this->branchId,
-            "user_id" => $this->userId,
-            "actor_id" => $this->userId,
-            "checked_out_at" => $checkInAt->copy()->addHours(8),
-        ]);
-
-        $this->assertSame(UserAttendanceService::STATUS_FINALIZED, $attendance->status);
-        $this->assertSame(480, $attendance->worked_minutes);
-
-        $summary = UserAttendanceService::weeklySummary($this->userId, "2026-06-29");
-
-        $this->assertSame(480, $summary["total_minutes"]);
-        $this->assertSame(8.0, $summary["total_hours"]);
-        $this->assertCount(1, $summary["days"]);
-
-    }
-
-    public function test_collaborator_cannot_open_simultaneous_shifts_in_two_branches(): void {
-
-        DB::table("branches")->insert([
-            "company_id" => 1,
-            "internal_code" => "SUC-TEST-2",
-            "name" => "Sede secundaria",
-            "status" => "active",
-            "created_at" => now(),
-        ]);
-
-        $secondBranchId = (int) DB::table("branches")->where("internal_code", "SUC-TEST-2")->value("id");
-
-        UserAttendanceService::checkIn([
-            "branch_id" => $this->branchId,
-            "user_id" => $this->userId,
-            "actor_id" => $this->userId,
-            "checked_in_at" => "2026-07-02 08:00:00",
-        ]);
-
-        $this->expectException(DomainException::class);
-        $this->expectExceptionMessage("jornada en curso");
-
-        UserAttendanceService::checkIn([
-            "branch_id" => $secondBranchId,
-            "user_id" => $this->userId,
-            "actor_id" => $this->userId,
-            "checked_in_at" => "2026-07-02 09:00:00",
-        ]);
+        foreach([
+            "user_attendances", "user_attendance_breaks", "user_attendance_corrections", "user_work_schedules",
+            "user_biometric_fingerprints",
+        ] as $table) {
+            $this->assertFalse(Schema::hasTable($table), $table);
+        }
+        $this->assertFalse(Route::has("user_attendances.index"));
+        $this->assertFalse(Route::has("user_attendances.checkin"));
+        $this->assertTrue(Schema::hasTable("attendances"));
+        $this->assertTrue(Schema::hasTable("customer_biometric_fingerprints"));
+        $this->assertTrue(Route::has("tracking_attendances.index"));
+        $this->assertFalse(Route::has("users.biometric-fingerprints.store"));
+        $this->assertTrue(Route::has("customers.registerBiometricFingerprint"));
 
     }
 

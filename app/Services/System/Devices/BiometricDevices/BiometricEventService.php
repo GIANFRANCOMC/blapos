@@ -6,7 +6,6 @@ namespace App\Services\System\Devices\BiometricDevices;
 
 use App\Models\System\Devices\{BiometricDevice, BiometricDeviceEvent};
 use App\Services\System\Customers\Tracking\{TrackingAttendanceBusinessService};
-use App\Services\System\Organizations\Users\{UserAttendanceService};
 use DomainException;
 use Illuminate\Support\Facades\{Crypt, DB};
 use Throwable;
@@ -57,6 +56,12 @@ final class BiometricEventService {
                 ]
             );
 
+            if($event->subject_type !== "customer") {
+
+                throw new DomainException("El evento biométrico debe corresponder a un cliente.");
+
+            }
+
             if($event->processing_status === "processed") {
 
                 return $event;
@@ -103,57 +108,22 @@ final class BiometricEventService {
 
         $isCheckout = $event->event_type === "check_out";
 
-        if($event->subject_type === "customer") {
-
-            $result = app(TrackingAttendanceBusinessService::class)->validateAndCreateAttendance([
-                "branch_id" => $device->branch_id,
-                "device_id" => $device->id,
-                "device_user_id" => $event->device_user_id,
-                "source_reference" => "event:{$event->event_uuid}",
-                "start_date" => $isCheckout ? null : $event->occurred_at,
-                "end_date" => $isCheckout ? $event->occurred_at : null,
-                "type" => "biometric",
-                "action" => $isCheckout ? "checkout" : "automatic",
-                "observation" => "Evento biométrico {$event->event_uuid}",
-                "user_id" => null,
-            ]);
-
-            if(!($result["bool"] ?? false)) {
-
-                throw new DomainException((string) ($result["msg"] ?? "No se procesó la asistencia del cliente."));
-
-            }
-
-            return;
-
-        }
-
-        $user = BiometricDeviceService::findUserByDeviceUserId(
-            (int) $device->id,
-            (int) $event->device_user_id
-        );
-
-        if(!$user) {
-
-            throw new DomainException("No existe un colaborador vinculado con la identidad biométrica.");
-
-        }
-
-        $data = [
+        $result = app(TrackingAttendanceBusinessService::class)->validateAndCreateAttendance([
             "branch_id" => $device->branch_id,
-            "user_id" => $user->id,
-            "actor_id" => null,
-            "source_type" => UserAttendanceService::SOURCE_BIOMETRIC,
+            "device_id" => $device->id,
+            "device_user_id" => $event->device_user_id,
             "source_reference" => "event:{$event->event_uuid}",
-        ];
+            "start_date" => $isCheckout ? null : $event->occurred_at,
+            "end_date" => $isCheckout ? $event->occurred_at : null,
+            "type" => "biometric",
+            "action" => $isCheckout ? "checkout" : "automatic",
+            "observation" => "Evento biométrico {$event->event_uuid}",
+            "user_id" => null,
+        ]);
 
-        if($isCheckout) {
+        if(!($result["bool"] ?? false)) {
 
-            UserAttendanceService::checkOut([...$data, "checked_out_at" => $event->occurred_at]);
-
-        }else {
-
-            UserAttendanceService::checkIn([...$data, "checked_in_at" => $event->occurred_at]);
+            throw new DomainException((string) ($result["msg"] ?? "No se procesó la asistencia del cliente."));
 
         }
 

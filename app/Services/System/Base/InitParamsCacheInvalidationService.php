@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\System\Base;
 
-use App\Services\System\Assets\Assets\{AssetConfigService};
-use App\Services\System\Assets\{AssetManagementConfigService};
 use App\Services\System\Catalogs\Brands\{BrandConfigService};
 use App\Services\System\Catalogs\Categories\{CategoryConfigService};
 use App\Services\System\Catalogs\Products\{ProductConfigService};
@@ -22,7 +20,7 @@ use App\Services\System\Organizations\BookComplaints\{BookComplaintConfigService
 use App\Services\System\Organizations\Branches\{BranchConfigService};
 use App\Services\System\Organizations\Companies\{CompanyConfigService};
 use App\Services\System\Organizations\Roles\{RoleConfigService};
-use App\Services\System\Organizations\Users\{UserAttendanceConfigService, UserConfigService};
+use App\Services\System\Organizations\Users\{UserConfigService};
 use App\Services\System\Purchases\{PurchaseConfigService};
 use App\Services\System\Sales\{SaleConfigService};
 use App\Services\System\Warehouses\StockManagement\{StockManagementConfigService};
@@ -32,8 +30,6 @@ use InvalidArgumentException;
  * Invalidates initParams caches according to shared domain dependencies.
  */
 final class InitParamsCacheInvalidationService {
-
-    public const ASSETS = "assets";
 
     public const BIOMETRIC_DEVICES = "biometric_devices";
 
@@ -76,7 +72,6 @@ final class InitParamsCacheInvalidationService {
         self::CASH_REGISTERS => [
             CashRegisterConfigService::class,
             SaleConfigService::class,
-            RoleConfigService::class,
             UserConfigService::class,
         ],
         self::BRANDS => [
@@ -110,6 +105,7 @@ final class InitParamsCacheInvalidationService {
         ],
         self::BRANCHES => [
             BranchConfigService::class,
+            RoleConfigService::class,
             UserConfigService::class,
             CashRegisterConfigService::class,
             ProductConfigService::class,
@@ -117,21 +113,13 @@ final class InitParamsCacheInvalidationService {
             TrackingAttendanceConfigService::class,
             TrackingSubscriptionConfigService::class,
             BiometricDeviceConfigService::class,
-            AssetManagementConfigService::class,
             StockManagementConfigService::class,
             PurchaseConfigService::class,
             ServiceOperationConfigService::class,
-            UserAttendanceConfigService::class,
-        ],
-        self::ASSETS => [
-            AssetConfigService::class,
-            AssetManagementConfigService::class,
         ],
         self::USERS => [
             UserConfigService::class,
-            AssetManagementConfigService::class,
             ServiceOperationConfigService::class,
-            UserAttendanceConfigService::class,
         ],
         self::ROLES => [
             RoleConfigService::class,
@@ -172,8 +160,6 @@ final class InitParamsCacheInvalidationService {
             PurchaseConfigService::class,
         ],
         self::COMPANY_SETTINGS => [
-            AssetConfigService::class,
-            AssetManagementConfigService::class,
             BiometricDeviceConfigService::class,
             BookComplaintConfigService::class,
             BranchConfigService::class,
@@ -195,7 +181,6 @@ final class InitParamsCacheInvalidationService {
             SubscriptionConfigService::class,
             TrackingAttendanceConfigService::class,
             TrackingSubscriptionConfigService::class,
-            UserAttendanceConfigService::class,
             UserConfigService::class,
         ],
     ];

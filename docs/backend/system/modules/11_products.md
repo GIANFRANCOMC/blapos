@@ -31,7 +31,7 @@ Aunque productos, servicios y membresías comparten la tabla `items`, este módu
 
 La barra conserva `Agregar producto` como acción principal. El menú `Acciones` contiene `Importar productos` y `Exportar productos`, únicamente con texto. Las acciones por registro muestran `Editar producto` y `Descargar código de barras`, también sin iconos. Los disparadores conservan su flecha o tres puntos y las opciones respetan permisos y estados disabled. Se reutilizan los componentes FG compartidos.
 
-`GET /products/init-params` proyecta `config.actions` para el actor autenticado: `view`, `create`, `update`, `import` y `export`. El controlador clona la respuesta y su configuración antes de añadir esas capacidades mediante `RolePermissionService::canAccessRoute`, fuera de la caché de catálogos por usuario y tenant. La importación y su plantilla usan el mismo permiso `import`. La interfaz oculta acciones no autorizadas; el middleware conserva la autoridad sobre cada ruta. Alternar usuarios o tenants, o cambiar permisos manteniendo caliente la configuración, no debe reutilizar las capacidades de otro contexto.
+`GET /products/init-params` proyecta las opciones del módulo Productos para el actor actual fuera de la caché de catálogos. El acceso a Productos habilita consulta, altas, edición, importación y exportación. El servidor comprueba el módulo también en cada endpoint.
 
 Los endpoints `GET /products/list` y `GET /products/export` reciben `filter_by`, `word` y `sort_direction`. El orden admite exclusivamente `asc` o `desc`; al omitirse usa `asc` y un valor distinto devuelve 422. La columna se mantiene fija en Nombre y el ID desempata en la misma dirección, para obtener paginación estable incluso con nombres repetidos. No se aceptan columnas SQL enviadas por el cliente.
 
@@ -313,7 +313,7 @@ Si un almacén activo no tiene valores explícitos, se crea con cantidad y míni
 
 Productos ofrece **Cargar masivamente** dentro del menú **Acciones**.
 
-La operación usa `GET /products/import` para descargar la plantilla y `POST /products/import` para cargar el archivo. `GET /products/export` descarga el listado filtrado. La plantilla requiere permiso `import`, no `export`.
+La operación usa `GET /products/import` para descargar la plantilla y `POST /products/import` para cargar el archivo. `GET /products/export` descarga el listado filtrado. La plantilla y las operaciones de archivos requieren acceso a Productos.
 
 - La modal permite descargar la plantilla oficial.
 - Descargar la plantilla muestra un loading global mientras se genera el archivo y lo cierra al finalizar.

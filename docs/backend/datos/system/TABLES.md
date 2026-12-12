@@ -68,9 +68,10 @@ El bloque landlord de la migración inicial crea los metadatos de [exportación 
 | `company_settings` | Configuración extensible por grupo y clave. |
 | `company_socials_media` | Enlaces públicos del perfil empresarial. |
 | `companies_sub_sections` | Módulos habilitados y ordenados para la empresa. |
-| `menu_categories`, `sections`, `menu_groups`, `sub_sections` | Catálogo de navegación. |
-| `roles`, `role_sub_sections` | Perfiles y permisos por módulo. Los perfiles parciales guardan las acciones concedidas en `role_sub_sections.actions`. `roles.module_action_limits` es el JSON interno de los perfiles de acceso total con restricciones individuales por ruta y acción. La migración inicial lo declara como nullable y el formulario de perfiles lo excluye del contrato público. |
-| `role_branches`, `role_cash_registers`, `role_warehouses` | Alcances operativos de perfiles. |
+| `menu_categories`, `sections`, `menu_groups`, `sub_sections` | Catálogo de navegación. Los mundos y submódulos referencian su SVG mediante `dom_icon`. |
+| `navigation_icons` | Catálogo SVG del tenant. Conserva la clave estable y los trazados en `paths` como un arreglo JSON. |
+| `roles`, `role_sub_sections` | Perfiles y asignaciones de módulos. Cada fila activa del vínculo concede el módulo al perfil parcial. La clave `(role_id, sub_section_id)` evita duplicados. El acceso total usa los módulos habilitados por la empresa. |
+| `role_branches` | Sucursales asignadas a perfiles con alcance restringido. |
 | `users` | Colaboradores autenticables del tenant. |
 | `user_branches`, `user_cash_registers`, `user_warehouses` | Restricciones adicionales del usuario. |
 | `user_preferences`, `user_navigation_metrics` | Preferencias y contadores de uso para accesos frecuentes. |
@@ -230,12 +231,9 @@ La sucursal de `service_floor_areas` se deriva de `service_floor_id`. El código
 
 `service_stations.material` es un `VARCHAR(20)` nullable. Registra el acabado de la mesa de forma independiente de `color`, `shape` y `capacity`. El valor nulo conserva el acabado liso de las mesas anteriores. [Configuración de pisos y mesas](../../system/modules/17_branches.md#pisos-y-mesas-del-restaurante).
 
-## Organización, asistencia y activos
+## Organización, biometría y activos
 
-- `user_attendances`, `user_attendance_breaks`, `user_attendance_corrections`, `user_work_schedules`;
-- `biometric_device_brands`, `biometric_device_models`, `biometric_devices`, `biometric_device_events`;
-- `user_biometric_fingerprints`;
-- `asset_categories`, `assets`, `asset_assignments`, `asset_assignment_logs`, `branch_assets`.
+- `biometric_device_brands`, `biometric_device_models`, `biometric_devices`, `biometric_device_events`.
 
 La pertenencia se deriva de usuario, sucursal o dispositivo. Los servicios deben aplicar los alcances autorizados antes de mutar datos.
 

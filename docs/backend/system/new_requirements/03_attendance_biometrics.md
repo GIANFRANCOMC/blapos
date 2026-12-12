@@ -15,7 +15,6 @@ La asistencia es un flujo crítico compartido por System, Guest y biometría. Se
 ## Decision biometrica vigente
 
 - Al crear un dispositivo biometrico sin estado explicito, el backend lo registra como `active`.
-- Queda documentada la duda de negocio: decidir si un dispositivo biometrico debe generar automaticamente un activo patrimonial. Por ahora no se hace, porque puede ser alquilado o administrado por terceros.
 
 ## Impacto cerrado
 

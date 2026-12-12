@@ -29,10 +29,6 @@ export default defineConfig({
                 'resources/js/Guest/Pages/book_complaints/main.js',
                 'resources/js/Guest/Pages/tracking_attendances/main.js',
 
-                // System Pages - Assets
-                'resources/js/System/Pages/Assets/assets/main.js',
-                'resources/js/System/Pages/Assets/assets_management/main.js',
-
                 // System Pages - Catalogs
                 'resources/js/System/Pages/Catalogs/brands/main.js',
                 'resources/js/System/Pages/Catalogs/categories/main.js',
@@ -63,7 +59,6 @@ export default defineConfig({
                 'resources/js/System/Pages/Organizations/companies/main.js',
                 'resources/js/System/Pages/Organizations/roles/main.js',
                 'resources/js/System/Pages/Organizations/users/main.js',
-                'resources/js/System/Pages/Organizations/user_attendances/main.js',
 
                 // System Pages - Operations
                 'resources/js/System/Pages/Operations/service_operations/main.js',

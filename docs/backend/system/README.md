@@ -1,6 +1,6 @@
 # System - Plataforma Principal
 
-`System` es la plataforma interna usada por empresas y sus usuarios autenticados. Representa la operacion principal del negocio: configuracion de empresa, usuarios, clientes, ventas, membresias, asistencias, catalogos, inventario, activos, biometricos, dashboard y reportes.
+`System` es la plataforma interna de las empresas. Reúne configuración de empresa, colaboradores, clientes, ventas, membresías, asistencias, catálogos, inventario, dispositivos biométricos, analítica y reportes.
 
 ## Separacion De Responsabilidad
 
@@ -33,7 +33,7 @@ System no debe asumir comportamiento de visitantes publicos. Si una funcionalida
 
 ## Modulos Por Menu
 
-El menú se consulta desde `menu_categories`, `sections`, `menu_groups` y `sub_sections`. La distribución base reúne Inicio y nueve mundos. El botón de la barra superior controla el panel de grupos y páginas en escritorio y tablet, y la navegación lateral completa en móvil. [Mapa de System](../../frontend/patrones/00_menu_order.md).
+El menú se consulta desde `menu_categories`, `sections`, `menu_groups` y `sub_sections`. La distribución base reúne Inicio y cinco mundos. El botón del riel controla el panel de grupos y páginas en escritorio y tablet. En móvil, el botón de la barra superior controla la navegación lateral completa. [Mapa de System](../../frontend/patrones/00_menu_order.md).
 
 Las cuatro categorías se conservan para organización interna y aprovisionamiento, pero ya no se muestran como encabezados permanentes:
 
@@ -44,7 +44,7 @@ Las cuatro categorías se conservan para organización interna y aprovisionamien
 
 Dentro de cada seccion, los archivos de `modules` siguen la numeracion del menu y luego agregan modulos tecnicos de soporte.
 
-**Configuración → Mi cuenta** reúne únicamente **Mis favoritos**, que conserva la ruta `/favorites` y las preferencias existentes. Tras el retiro de la pantalla de autoservicio, la edición de datos personales se gestiona en **Colaboradores** con los permisos del módulo. [Mis favoritos](modules/01_home.md) · [Pantalla retirada de Mi cuenta](modules/01_account.md) · [Colaboradores](modules/22_users.md)
+**Mi negocio** reúne Analítica y Configuración del negocio. En Configuración del negocio se administran Colaboradores y Dispositivos biométricos. **Mis favoritos** se abre desde Inicio y la barra superior. [Mis favoritos](modules/01_home.md) · [Colaboradores](modules/22_users.md) · [Dispositivos biométricos](modules/20_biometric_devices.md)
 
 [Rendimiento comercial](modules/28_commercial_performance.md) documenta los indicadores de ventas por periodo, sucursal e ítem y sus permisos.
 

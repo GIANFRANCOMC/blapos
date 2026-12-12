@@ -94,7 +94,7 @@ function saveMethod(path, dependencies) {
     const method = options.properties.find(node => node.key?.name === "methods").value.properties.find(node => node.key?.name === "saveEntity");
     return new Function(...Object.keys(dependencies), `return async function() ${script.slice(method.body.start, method.body.end)}`)(...Object.values(dependencies));
 }
-const modules = ["Catalogs/services", "Catalogs/subscriptions", "Catalogs/categories", "Catalogs/brands", "Organizations/branches", "Organizations/users", "Assets/assets", "Devices/biometric_devices", "Organizations/book_complaints"];
+const modules = ["Catalogs/services", "Catalogs/subscriptions", "Catalogs/categories", "Catalogs/brands", "Organizations/branches", "Organizations/users", "Devices/biometric_devices", "Organizations/book_complaints"];
 for(const module of modules) {
     test(`${module}: validación local, 422, permisos, fallo operativo y éxito conservan el ciclo del editor`, async () => {
         for(const scenario of ["local", "422", "403", "500", "success"]) {

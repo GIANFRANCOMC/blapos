@@ -2,7 +2,7 @@
 
 ## Operación
 
-El historial pertenece ahora a **Clientes**, mediante **Ver historial** en sus acciones. Se consultan ventas, membresías y asistencias del cliente seleccionado, con periodo, vista de actividad, resumen bajo demanda y navegación anterior/siguiente. Esta ficha conserva su numeración documental; no representa un apartado ni un permiso de menú independiente.
+El historial pertenece a **Clientes → Ver ficha → Historial**. Reúne ventas, membresías y asistencias del cliente seleccionado, con filtros de periodo y navegación por cursor.
 
 Se retiraron el controlador, configuración inicial, vista, rutas y entrada de navegación del apartado anterior. Los hechos de negocio permanecen en `sales_header`, `subscriptions` y `attendances`; no existía una tabla propia que debiera reemplazarlos. Las correcciones, renovaciones y reglas de escritura siguen en sus módulos responsables.
 
@@ -17,8 +17,8 @@ Se retiraron el controlador, configuración inicial, vista, rutas y entrada de n
 
 | Ruta | Permiso y respuesta |
 | --- | --- |
-| `GET /customers/{id}/history` | Acción `history` de Clientes. Devuelve `{bool:true,data:{customer,type,available_types,range,page}}`. |
-| `GET /customers/{id}/history-summary` | La misma acción `history`, independiente de `view` y del permiso de ventas. Devuelve `{bool:true,data:{customer,type,available_types,range,summary}}`. No acepta un cursor. |
+| `GET /customers/{id}/history` | Acceso a Clientes. Devuelve `{bool:true,data:{customer,type,available_types,range,page}}`. |
+| `GET /customers/{id}/history-summary` | Acceso a Clientes. Devuelve `{bool:true,data:{customer,type,available_types,range,summary}}`. No acepta un cursor. |
 
 `customer` contiene únicamente ID, nombre, documento, estado y tipo de documento (`id/name/code`). No serializa el modelo completo, contactos, salud, emergencia o auditoría. Un ID que no existe en la conexión tenant responde 404. El ID de la ruta manda; el request rechaza los selectores de cliente, empresa y tenant del cuerpo/query.
 
@@ -58,7 +58,7 @@ La interfaz solicita el resumen con los filtros **aplicados** y sin cursor, sól
 
 ## Seguridad y datos
 
-La conexión activa determina el tenant. La autorización `history` no habilita editar clientes, consultar su ficha privada, importar, exportar ni modificar ventas/membresías/asistencias. Un permiso `view` de Clientes tampoco sustituye `history`. Un usuario con sólo historial puede usar el directorio mínimo para localizar a la persona; la ficha de CRUD conserva su permiso propio.
+La conexión activa determina el tenant. El módulo Clientes autoriza el historial. Las operaciones sobre ventas, membresías y asistencias se realizan en sus módulos de origen.
 
 `AccessScopeService::allowedIds(actor, BRANCH)` se aplica a las tres fuentes, totales y vigencias. En ventas se resuelve la sede mediante la serie. Una lista vacía de sucursales retorna actividad vacía, sin convertirla en acceso irrestricto. Los cursores cambian de contexto cuando cambia el alcance efectivo.
 
@@ -66,22 +66,7 @@ La conexión activa determina el tenant. La autorización `history` no habilita 
 
 El [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php) registra **Clientes (40)** como acceso único y reserva el antiguo **Historial (41)**. Después de la regeneración, la instalación usa ese catálogo desde el inicio.
 
-La migración incremental que retiró Historial (41) había aplicado las siguientes reglas de transición y se conserva como evidencia histórica en Git.
-
-- Materializaba los siete códigos anteriores en permisos de Clientes con `NULL/[]` para conservar sus acciones efectivas durante la transición.
-- Traslada la consulta del antiguo historial activo a `history` en Clientes sólo si también estaba habilitado para la empresa. Un permiso dormido detrás de una habilitación inactiva no se activa. Conserva los permisos efectivos existentes; si un permiso de Clientes estaba inactivo, no reactiva su CRUD y recibe sólo `history`.
-- Si Clientes estaba deshabilitado en el catálogo o para la empresa, desactiva sus grants anteriores antes de habilitar la entrada fusionada. Los perfiles con acceso efectivo al antiguo historial reciben sólo `history`; los perfiles con CRUD de Clientes dormido y sin ese acceso siguen sin permiso. Así, habilitar el menú no revive capacidades que antes no podían usarse.
-- Habilita la entrada Clientes para la empresa que tenía habilitado el historial activo. Un perfil restringido sigue limitado a la acción trasladada: sólo `customers.index/initParams/list`, GET/HEAD, admiten `view OR history`; ficha, escritura, importación y exportación conservan sus permisos.
-- Fusiona preferencias 41→40 sin duplicar la entrada. Favorito y visible se unen con OR; sólo permanece oculto si ambas entradas lo estaban. Se conservan los otros metadatos de Clientes y las preferencias generales.
-- Suma `user_navigation_metrics.visit_count` mediante SQL BIGINT, sin pasar por float; esta tabla no tiene fecha de última visita. Después elimina la fila 41 y sus proyecciones antiguas mediante las FK.
-
-La transición histórica conservó clientes, ventas, membresías y asistencias. [Límite tenant–empresa](../../tenancy/TENANT_COMPANY_BOUNDARY.md).
-
-En Clientes, el editor permite guardar **Ver historial** sin `view`. El servidor valida las acciones que admite cada módulo y el servicio persiste la selección explícita. La autorización de perfiles restringidos exige una asignación de `history` para el apartado habilitado. Los perfiles de acceso total obtienen las acciones del apartado habilitado según sus límites internos.
-
-La caché de permisos y menú usa revisión y contexto tenant. Cada base recién generada obtiene el catálogo actual al aprovisionar la empresa.
-
-La validación histórica de navegación cubrió acciones heredadas, habilitación de empresa, preferencias, duplicados, contadores superiores a 2^53, delegación y acciones fuera de Clientes. `CustomerHistoryPermissions.test.mjs` comprueba el editor de permisos, el alcance delegable y la selección de sólo historial.
+[Contrato de perfiles de acceso](26_roles_profiles.md).
 
 ## Índices y verificación
 
@@ -89,4 +74,4 @@ La [migración única](../../../../database/migrations/2026_12_10_000000_create_
 
 Ventas conserva `sales_header_holder_status_date_idx` como soporte de su FK. La instalación crea los índices y restricciones de las tres fuentes como parte del esquema tenant.
 
-`CustomerHistoryTest` cubre páginas mixtas, empates entre fuentes, ida/vuelta, proyecciones sin campos privados, ausencia de COUNT/OFFSET, filtros, sucursales, vigencias fuera del periodo, más de cien sucursales autorizadas con máximos agrupados y exclusión de sedes no permitidas, permiso independiente y rechazo de cursores en otros clientes, actores o tenants. `CustomerHistoryTenantIsolationTest` verifica el resolver y las sesiones reales de dos tenants con IDs y documentos iguales, datos distintos, rechazo de cursor cruzado y permiso de sólo historial. `CompanyDecimalPrecisionTest` conserva los totales exactos por moneda a través del servicio nuevo. Las mediciones de millones y el resultado final se registran en la campaña enlazada desde [Clientes](05_customers.md) y el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md); no se atribuyen resultados de la consulta anterior a este código sin repetirlos.
+`CustomerHistoryTest` cubre páginas mixtas, empates entre fuentes, ida/vuelta, proyecciones sin campos privados, ausencia de COUNT/OFFSET, filtros, sucursales, vigencias fuera del periodo, más de cien sucursales autorizadas con máximos agrupados y exclusión de sedes no permitidas, autorización del módulo y rechazo de cursores en otros clientes, actores o tenants. `CustomerHistoryTenantIsolationTest` verifica el resolver y las sesiones reales de dos tenants con IDs y documentos iguales, datos distintos, rechazo de cursor cruzado y autorización por módulo. `CompanyDecimalPrecisionTest` conserva los totales exactos por moneda a través del servicio nuevo. Las mediciones de millones y el resultado final se registran en la campaña enlazada desde [Clientes](05_customers.md) y el [registro de rendimiento](../../proyecto/PENDIENTES_RENDIMIENTO.md); no se atribuyen resultados de la consulta anterior a este código sin repetirlos.

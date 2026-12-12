@@ -20,7 +20,7 @@ final class BiometricDeviceEventRequest extends FormRequest {
         return [
             "event_uuid" => ["required", "string", "max:64"],
             "event_type" => ["required", Rule::in(["check_in", "check_out", "attendance"])],
-            "subject_type" => ["required", Rule::in(["customer", "user"])],
+            "subject_type" => ["required", Rule::in(["customer"])],
             "device_user_id" => ["required", "integer", "min:1"],
             "occurred_at" => ["required", "date"],
             "payload" => ["nullable", "array"],

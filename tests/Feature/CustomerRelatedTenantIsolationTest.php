@@ -105,7 +105,7 @@ final class CustomerRelatedTenantIsolationTest extends TestCase {
             $otherBranch["name"] = "Restricted branch ".$source;
             $otherBranchId = (int) DB::table("branches")->insertGetId($otherBranch);
             $role = (int) DB::table("roles")->insertGetId(["slug" => "related-kernel-reader", "name" => "Related kernel reader", "is_full_access" => false, "branch_scope_mode" => "restricted", "status" => "active"]);
-            foreach([40 => ["history"], 42 => ["view"], 45 => ["view"]] as $module => $actions) DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "actions" => json_encode($actions, JSON_THROW_ON_ERROR), "status" => "active"]);
+            foreach([40, 42, 45] as $module) DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "status" => "active"]);
             DB::table("role_branches")->insert(["role_id" => $role, "branch_id" => $branch, "status" => "active"]);
             $reader = User::query()->where("email", "admin@example.test")->firstOrFail()->replicate();
             $reader->role_id = $role;
@@ -128,8 +128,8 @@ final class CustomerRelatedTenantIsolationTest extends TestCase {
         foreach(["a", "b"] as $source) {
             $this->login($source, "related-reader@example.test");
             $case = $cases[$source];
-            $this->getJson($this->fixture->url($source, "/customers/{$this->customers[$source]}"))->assertForbidden();
-            $this->getJson($this->fixture->url($source, "/customers/init-params"))->assertOk()->assertJsonPath("config.actions.view", false)->assertJsonPath("config.actions.subscriptions", true)->assertJsonPath("config.actions.complaints", true);
+            $this->getJson($this->fixture->url($source, "/customers/{$this->customers[$source]}"))->assertOk();
+            $this->getJson($this->fixture->url($source, "/customers/init-params"))->assertOk()->assertJsonPath("config.actions.view", true)->assertJsonPath("config.actions.subscriptions", true)->assertJsonPath("config.actions.complaints", true);
             foreach(["subscriptions", "complaints"] as $resource) {
                 $first = $this->read($source, $resource)->assertOk()->assertJsonCount(10, "data.page.data");
                 if($source === "a") $cursors[$resource] = $first->json("data.page.next_cursor");

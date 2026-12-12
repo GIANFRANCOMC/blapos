@@ -355,7 +355,7 @@ const RESOURCES = [
         singular: "moneda",
         icon: "fa-solid fa-coins",
         shortHelp: "Signo y nombre",
-        help: "Define monedas disponibles para empresa, catálogo, ventas, compras y activos.",
+        help: "Define monedas disponibles para empresa, catálogo, ventas y compras.",
         notice: "No inactives monedas usadas por productos, compras, ventas o empresa.",
         deactivationImpact: "El backend bloqueará la inactivación si la moneda está referenciada.",
         fields: [

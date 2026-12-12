@@ -29,7 +29,7 @@ El sistema combina administracion interna y portal publico por empresa. Internam
 ## Conceptos centrales
 
 - Empresa (`companies`): tenant funcional del sistema. Casi todos los datos operativos pertenecen a una empresa.
-- Sucursal (`branches`): unidad fisica dentro de una empresa. Se usa en ventas, asistencia, almacenes, activos y dispositivos.
+- Sucursal (`branches`). Unidad física de una empresa que se usa en ventas, asistencia, almacenes y dispositivos.
 - Usuario (`users`): operador interno autenticado. Tiene empresa, rol y datos personales.
 - Cliente (`customers`): persona que compra, recibe membresias y registra asistencias.
 - Item (`items`): entidad compartida para productos, servicios y membresias de catalogo.
@@ -38,7 +38,6 @@ El sistema combina administracion interna y portal publico por empresa. Internam
 - Venta (`sales_header`, `sales_body`): transaccion comercial con detalle de productos, servicios o membresias.
 - Puntos (`customer_point_balances`, `customer_point_movements`): beneficio configurable por empresa que puede acumularse por monto vendido, cantidad de items, venta de membresias o items seleccionados.
 - Almacen (`warehouses`, `warehouse_items`): stock por sucursal para productos.
-- Activo (`assets`, `branch_assets`, `asset_assignments`): bienes administrados por sucursal y usuario.
 - Portal publico: rutas por `company_slug` para home, reclamos y asistencia QR/publica.
 
 ## Reglas transversales entendidas

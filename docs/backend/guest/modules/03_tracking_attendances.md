@@ -15,12 +15,14 @@ Permite registrar asistencia de clientes desde un enlace firmado y temporal asoc
 
 ## Flujo Seguro
 
-1. En System, **Modo público → Iniciar escaneo** abre `GET /tracking-attendances/public-access/{branchId}` en otra pestaña. Requiere permiso de registrar asistencias y acceso a la sucursal elegida.
-2. El servidor comprueba la empresa y la sucursal activa, genera la URL firmada y redirige a Guest. El enlace del botón vence en 24 horas.
+1. En System, **Modo público** permite elegir la **Vigencia del enlace** entre 5 minutos y 7 días, con 24 horas por defecto. **Iniciar escaneo** abre `GET /tracking-attendances/public-access/{branchId}` en otra pestaña y envía la vigencia en `expires_in_minutes`. Requiere permiso de registrar asistencias y acceso a la sucursal elegida.
+2. El servidor valida la vigencia, comprueba la empresa y la sucursal activa, genera la URL firmada y redirige a Guest. Si la solicitud omite la vigencia, usa 24 horas.
 3. Guest valida la firma y guarda en sesión la sucursal y el vencimiento del acceso temporal.
 4. El POST de lectura QR exige esa capacidad, coincidencia de empresa y sucursal y límite de solicitudes.
 
-La integración de Sucursales usa `GET /branches/{id}/public-attendance-link`. Devuelve la URL en JSON y admite una vigencia de 5 minutos a 7 días.
+En **Modo público**, **Copiar enlace** solicita la misma emisión con `format=json` y copia la URL firmada que devuelve el servidor. La respuesta conserva la misma vigencia y autorización, con caché privada y almacenamiento desactivado.
+
+La integración de Sucursales usa `GET /branches/{id}/public-attendance-link`. Devuelve la URL en JSON y admite una vigencia de 5 minutos a 7 días. El diálogo **Enlace de asistencia** permite elegir la vigencia, empieza en 24 horas y comparte el icono y el formato del vencimiento del escáner. [Sucursales](../../system/modules/17_branches.md#enlace-de-asistencia-pública)
 
 La ruta pública base responde 404. La ruta de una sucursal con firma ausente o inválida responde 403.
 
@@ -37,6 +39,7 @@ La ruta pública base responde 404. La ruta de una sucursal con firma ausente o 
 ## UI/UX Implementado
 
 - La pantalla muestra empresa, sucursal y vencimiento del enlace en `America/Lima`, con la indicación «hora de Lima». La firma conserva el vencimiento original en segundos Unix.
+- **Escáner de asistencia** indica la ubicación activa y comparte el SVG con **Escanear QR**. [Navegación e iconos de Guest](../README.md#navegación-e-iconos)
 - El estado del scanner indica: listo, validando, aceptado, advertencia o error.
 - El POST usa la sucursal del enlace firmado como prioridad sobre cualquier contexto visual.
 - Los mensajes de error no revelan datos internos ni datos personales del cliente.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
-import {canFavoritePage} from "../../resources/js/System/Layout/Menu.js";
+import {canFavoritePage, getNavigationFallbackIcon, getNavigationIconHref} from "../../resources/js/System/Layout/Menu.js";
 const read=p=>readFileSync(new URL("../../"+p,import.meta.url),"utf8");
 const layout=read("resources/views/system/layouts/app.blade.php");
 const nav=read("resources/views/system/layouts/partials/navigation.blade.php");
@@ -103,7 +103,6 @@ test("la barra centra el buscador y el isotipo enlaza a Inicio cuando está auto
 });
 test("el riel usa iconos legibles, rótulos breves y el indicador activo",()=>{
  assert.match(nav,/class="fg-rail"/);
- assert.match(world,/data-bs-custom-class="fg-tooltip"/);
  assert.doesNotMatch(nav,/fg-world--logout|fa-power-off|route\('logout'\)/);
  assert.match(css,/\.fg-world\.is-active::before/);
  assert.match(css,/\.fg-world:focus-visible \{ outline: 2px solid var\(--fg-primary-muted\)/);
@@ -114,59 +113,70 @@ test("el riel usa iconos legibles, rótulos breves y el indicador activo",()=>{
  assert.doesNotMatch(css, /@media\s*\(max-height:/);
  assert.match(css, /min-height: 0; overflow-y: auto/);
 });
-test("cada mundo estándar comparte el componente SVG en enlaces y botones", () => {
- for(const slug of ["sc_workspace", "sc_operations", "sc_sales", "sc_purchases", "sc_inventory", "sc_people", "sc_configuration"]) {
-     assert.ok(worldIcon.includes('"' + slug + '" => ['), slug);
-     assert.ok(world.includes('"' + slug + '" =>'), slug);
- }
+test("los mundos comparten el componente SVG en enlaces y botones", () => {
  assert.equal([...world.matchAll(/@include\("system\.components\.world-icon"\)/g)].length, 2);
  assert.equal([...world.matchAll(/class="fg-world__label" aria-hidden="true"/g)].length, 2);
- assert.match(worldIcon, /<svg class="fg-world__icon"[^>]*viewBox="0 0 24 24"[^>]*stroke="currentColor"[^>]*aria-hidden="true" focusable="false"/);
- assert.match(worldIcon, /@else\s+<i class="fg-world__icon \{\{ \$worldIcon \?: 'fa-solid fa-folder' \}\}" aria-hidden="true"><\/i>/);
+ assert.match(worldIcon, /<svg class="fg-world__icon"[^>]*viewBox="0 0 24 24"[^>]*aria-hidden="true"[^>]*focusable="false"/);
+ assert.doesNotMatch(worldIcon, /sc_workspace|sc_operations|sc_configuration/);
 });
 test("los submódulos tienen iconos legibles y una marca asociada a la página actual", () => {
  assert.match(nav, /aria-current="[^"]*\$isActivePage[^"]*">\s*@include\("system\.components\.submodule-icon"\)\s*<span class="fg-context__page-label">\{\{ \$subSection->dom_label \}\}<\/span>/);
  assert.match(css, /\.fg-context__page \{[^}]*align-items: center;[^}]*gap: var\(--fg-space-2\);[^}]*min-height: var\(--fg-control-height-small\)[^}]*font-size: var\(--fg-help-size\)/);
  assert.match(css, /@media \(max-width: 767px\) \{[\s\S]*?\.fg-context__page \{ min-height: var\(--fg-control-height\); \}/);
  assert.match(css, /\.fg-context__page-icon \{[^}]*inline-size: var\(--fg-space-6\);[^}]*block-size: var\(--fg-space-6\)/);
- assert.match(css, /\.fg-context__page-icon > svg \{[^}]*inline-size: var\(--fg-control-icon-size\)/);
+ assert.match(css, /\.fg-submodule-icon \{[^}]*inline-size: var\(--fg-control-icon-size\)/);
  assert.match(css, /\.fg-context__page-icon > i \{[^}]*font-size: var\(--fg-control-icon-size\)/);
  assert.match(css, /\.fg-context__page\[aria-current="page"\]::before \{[^}]*border-inline-start: 3px solid currentColor/);
  assert.match(css, /\.fg-context__page\[aria-current="page"\] \.fg-context__page-icon \{[^}]*background: var\(--fg-primary\);[^}]*color: var\(--fg-surface\)/);
  assert.match(css, /\.fg-context__header \{[^}]*min-height: var\(--fg-topbar-height\);/);
  assert.doesNotMatch(css, /\.fg-context__page::?before/);
 });
-test("cada acceso público del menú lateral tiene un SVG propio", () => {
- const catalog = read("database/seeders/SystemNavigationSeeder.php");
- const permissionConfig = read("config/permissions.php");
- const internalModules = permissionConfig.match(/"internal_modules"\s*=>\s*\[([^\]]*)\]/)?.[1];
- assert.ok(internalModules, "el catálogo distingue las rutas internas");
- const excludedRoutes = new Set(["home.index", ...[...internalModules.matchAll(/"([^"]+)"/g)].map(entry => entry[1])]);
- const sidebarRoutes = [...catalog.matchAll(/"dom_route"\s*=>\s*"([^"]+)"/g)]
-     .map(entry => entry[1]).filter(route => !excludedRoutes.has(route));
- const svgDefinitions = [...submoduleIcon.matchAll(/^ {8}"([^"]+)" => \[([\s\S]*?)^ {8}\],\r?$/gm)];
- assert.deepEqual(svgDefinitions.map(entry => entry[1]).sort(), sidebarRoutes.sort());
- const shapes = svgDefinitions.map(([, route, definition]) => {
-     const paths = [...definition.matchAll(/"([^"]+)"/g)].map(entry => entry[1]);
-     assert.ok(paths.length && paths.every(path => /^[Mm]\s*[-.\d]/.test(path)), route);
-     return paths.join(" ");
+test("el menú lateral, el buscador y los favoritos usan los símbolos de los accesos autorizados", () => {
+ const sprite = read("resources/views/system/components/navigation-icon-sprite.blade.php");
+ assert.match(layout, /@include\("system\.components\.navigation-icon-sprite", \["spriteId" => "fg-world-icon", "entries" => \$navigationSections/);
+ assert.match(layout, /@include\("system\.components\.navigation-icon-sprite", \["spriteId" => "fg-submodule-icon", "entries" => \$allowedNavigationPages/);
+ assert.match(sprite, /<symbol[^\n]*viewBox="0 0 24 24"[^>]*stroke="currentColor"/);
+ assert.match(sprite, /\$navigationIconPaths\[\$entry->dom_icon\]/);
+ assert.match(submoduleIcon, /<span class="\{\{ \$iconClass \?\? 'fg-context__page-icon' \}\}" aria-hidden="true">/);
+ assert.match(submoduleIcon, /<svg[^>]*focusable="false">\s*<use href="#[^"]+"\/>/);
+ assert.match(navbar, /data-fg-search-item[^\n]*>\s*@include\("system\.components\.submodule-icon", \["iconClass" => "fg-topbar__module-icon"\]\)/);
+ assert.match(navbar, /@foreach\(\$group\['items'\] as \$favoritePage\)[\s\S]*?@include\("system\.components\.submodule-icon", \["subSection" => \$favoritePage,/);
+ assert.match(behavior, /getNavigationIconHref\(item\.id\)[\s\S]*?use.setAttribute\("href", href\)[\s\S]*?icon.className = getNavigationFallbackIcon\(item\.icon\)/);
+});
+test("las referencias SVG dependen del ID estable y del tipo de acceso", t => {
+ const symbolIds = new Set(["fg-submodule-icon-40", "fg-world-icon-7"]);
+ const document = {getElementById: id => symbolIds.has(id) ? {id} : null};
+ const previousDocument = globalThis.document;
+ globalThis.document = document;
+ t.after(() => {
+     if(previousDocument === undefined) delete globalThis.document;
+     else globalThis.document = previousDocument;
  });
- assert.equal(new Set(shapes).size, svgDefinitions.length);
- assert.match(submoduleIcon, /<span class="fg-context__page-icon" aria-hidden="true">/);
- assert.match(submoduleIcon, /<svg viewBox="0 0 24 24"[^>]*stroke="currentColor"[^>]*focusable="false"/);
- assert.match(submoduleIcon, /<i class="\{\{ \$subSection->dom_icon \?: 'fa-regular fa-file' \}\}"><\/i>/);
+ assert.equal(getNavigationIconHref(40), "#fg-submodule-icon-40");
+ assert.equal(getNavigationIconHref("40"), "#fg-submodule-icon-40");
+ assert.equal(getNavigationIconHref(7, "world"), "#fg-world-icon-7");
+ assert.equal(getNavigationIconHref(7), null);
+ assert.equal(getNavigationIconHref(999), null);
 });
-test("los tooltips del riel se retiran en móvil y conservan los nombres accesibles", () => {
- const alerts = read("resources/js/System/Helpers/Alerts.js");
- assert.match(world, /aria-label="\{\{ \$worldLabel \}\}"[^>]*data-fg-desktop-tooltip/);
- assert.doesNotMatch(world, /\btitle="/);
- assert.match(behavior, /mobile.addEventListener\("change", \(\) => \{\s*syncRailTooltips\(\)/);
- assert.match(alerts, /existing\?\.dispose\(\);[\s\S]*?desktopOnly && window\.matchMedia\("\(max-width: 767px\)"\)\.matches\) \{\s*element.removeAttribute\("title"\);\s*return null/);
+test("si falta el símbolo, solo se admiten clases de icono y se muestra una alternativa por tipo", () => {
+ assert.equal(getNavigationFallbackIcon("fa-solid fa-compass"), "fa-solid fa-compass");
+ assert.equal(getNavigationFallbackIcon("fg-submodule-customers"), "fa-regular fa-file");
+ assert.equal(getNavigationFallbackIcon('fa-solid" aria-hidden="false', "world"), "fa-solid fa-folder");
+ assert.equal(getNavigationFallbackIcon(null, "world"), "fa-solid fa-folder");
 });
-test("Mi cuenta agrupa Mis favoritos en Configuración y conserva el acceso autorizado a su ruta",()=>{
+test("los mundos conservan sus nombres accesibles sin tooltips en ningún ancho", () => {
+ assert.equal([...world.matchAll(/aria-label="\{\{ \$worldLabel \}\}"/g)].length, 2);
+ assert.match(world, /"sc_configuration" => "Negocio"/);
+ assert.doesNotMatch(world, /"sc_people"/);
+ assert.doesNotMatch(world, /(?:\btitle|data-bs-toggle|data-fg-desktop-tooltip)\b/);
+ assert.doesNotMatch(behavior, /createTooltip|syncRailTooltips|data-fg-desktop-tooltip/);
+});
+test("Mis favoritos conserva su ruta y se oculta del catálogo de navegación",()=>{
  const catalog=read("database/seeders/SystemNavigationSeeder.php");
- assert.match(catalog,/"id" => 23, "section_id" => 7[^\n]*"label" => "Mi cuenta"/);
- assert.match(catalog,/"id" => 10, "section_id" => 7, "menu_group_id" => 23[^\n]*"dom_label" => "Mis favoritos", "dom_route" => "favorites\.index"/);
+ const config=read("config/permissions.php");
+ assert.doesNotMatch(catalog,/"id" => 23, "section_id" => 7[^\n]*"label" => "Mi cuenta"/);
+ assert.match(catalog,/"id" => 10, "section_id" => 1, "menu_group_id" => null[^\n]*"dom_label" => "Mis favoritos", "dom_route" => "favorites\.index"/);
+ assert.match(config,/"navigation_hidden_routes" => \["favorites\.index"\]/);
  assert.doesNotMatch(catalog,/"dom_route" => "account\.index"/);
  assert.doesNotMatch(read("vite.config.js"),/Pages\/Essentials\/account\/main\.js/);
  assert.match(layout,/\$favoritesEnabled =/);

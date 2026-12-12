@@ -208,7 +208,7 @@ final class CustomerBirthdateValidationTest extends TestCase {
         $before = Customer::query()->count();
         $role = (int) $this->actor->role_id;
         DB::table("roles")->where("id", $role)->update(["is_full_access" => false]);
-        DB::table("role_sub_sections")->where("role_id", $role)->where("sub_section_id", 40)->update(["actions" => '["view"]']);
+
         RolePermissionService::clearRoleCache($role);
         CompanySectionService::clearTenantCache();
         $payload = $this->payload("2027-01-01");

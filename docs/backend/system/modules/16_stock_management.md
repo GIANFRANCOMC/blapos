@@ -211,7 +211,7 @@ El flujo se centraliza en InventoryTransferService. Crear una cabecera no implic
 
 - GET /stocks-management/transfers pagina cabeceras (10 por defecto). Listado, detalle, PDF y Excel respetan los almacenes accesibles.
 - POST /stocks-management/transfers registra Por enviar o registra y envía si se eligió En tránsito; requiere permiso de crear y acceso a ambos almacenes.
-- PATCH /stocks-management/transfers/{id}/status solo admite confirmar envío o cancelar, con expected_version. Requiere permiso operate y acceso al origen. Solo se cancela Por enviar.
+- PATCH /stocks-management/transfers/{id}/status solo admite confirmar envío o cancelar, con expected_version. Requiere acceso a Traslados y al almacén de origen. Solo se cancela Por enviar.
 - POST /stocks-management/transfers/{id}/receipts confirma una recepción. Requiere operate y acceso al destino; el operador receptor no necesita acceso al origen.
 - POST /stocks-management/transfers/{id}/resolutions resuelve cantidades pendientes por return o loss, con motivo. Requiere operate y acceso a ambos almacenes.
 - El detalle devuelve can_dispatch, can_cancel, can_receive y can_resolve calculados en servidor. La autorización se verifica nuevamente al ejecutar cada acción y se mantiene al reintentar una operación ya confirmada.

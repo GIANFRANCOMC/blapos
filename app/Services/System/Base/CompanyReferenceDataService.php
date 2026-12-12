@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\System\Base;
 
-use App\Models\System\Assets\{Asset};
 use App\Models\System\Catalogs\{Brand, Category, Item};
 use App\Models\System\Customers\{Customer};
 use App\Models\System\Devices\{BiometricDevice};
@@ -200,15 +199,6 @@ final class CompanyReferenceDataService {
             ->where("status", "active")
             ->orderByDesc("is_default")
             ->orderBy("sort_order")
-            ->orderBy("name")
-            ->get();
-
-    }
-
-    public function assets(): Collection {
-
-        return Asset::query()
-            ->where("status", "active")
             ->orderBy("name")
             ->get();
 

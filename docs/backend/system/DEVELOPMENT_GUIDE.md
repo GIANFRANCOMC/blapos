@@ -59,9 +59,8 @@ Dependencias registradas:
 - `categories`: Categorías, Productos, Servicios y Membresías.
 - `items`: Productos, Servicios, Membresías y Ventas.
 - `customers`: Clientes, Ventas y seguimientos de asistencia, clientes y membresías.
-- `branches`: Sucursales, Productos, Ventas, seguimientos, dispositivos biométricos, asignación de activos y gestión de stock.
-- `assets`: Activos y asignación de activos.
-- `users`: Usuarios y asignación de activos.
+- `branches`: Sucursales, Productos, Ventas, seguimientos, dispositivos biométricos y gestión de stock.
+- `users`: Colaboradores.
 - `roles`: Roles y Colaboradores.
 - `biometric_devices`: Dispositivos biométricos y Clientes.
 
@@ -99,8 +98,8 @@ $config->currencies->records = MasterReferenceDataService::currencies($companyId
 - Obtener módulos habilitados mediante `CompanySectionService::getSections($companyId)`.
 - Obtener módulos visibles para un colaborador mediante `CompanySectionService::getSections($companyId, $roleId)`.
 - Las rutas internas usan `module.permission`; todo módulo nuevo debe registrar `sub_sections.dom_route` y mapear endpoints compartidos en `config/permissions.php`.
-- `role_sub_sections.actions` implementa permisos por módulo + acción sin romper registros anteriores: `null` conserva todas las acciones.
-- Las acciones estándar son `view`, `create`, `update`, `delete`, `export`, `import` y `operate`.
+- Una relación activa en `role_sub_sections` concede a un perfil parcial el módulo habilitado.
+- Las rutas de System se asignan a módulos en `config/permissions.php`. Las validaciones de negocio y el alcance operativo se aplican en sus propios contratos.
 - Las rutas que reciben sucursal, caja o almacén usan también `resource.scope`; los listados e `initParams` deben aplicar el mismo alcance mediante `CompanyReferenceDataService`.
 - El alcance del colaborador solo puede heredar o reducir el del perfil. Nunca debe ampliarlo desde frontend ni backend.
 - No leer ni escribir manualmente la clave de caché desde controladores, listeners o Blade.

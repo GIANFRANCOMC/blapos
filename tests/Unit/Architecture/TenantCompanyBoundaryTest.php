@@ -33,7 +33,6 @@ final class TenantCompanyBoundaryTest extends TestCase {
         "app/Services/System/Organizations/Companies/CompanySectionService.php" => 5,
         "app/Services/System/Organizations/Companies/CompanyService.php" => 2,
         "app/Services/System/Organizations/Companies/CompanySettingService.php" => 1,
-        "app/Services/System/Organizations/Roles/RolePermissionService.php" => 2,
         "app/Services/System/Tenancy/PlatformTenantService.php" => 3,
     ];
 
@@ -206,7 +205,7 @@ final class TenantCompanyBoundaryTest extends TestCase {
         );
 
         $this->assertStringContainsString('DB::table("companies_sub_sections")->insertOrIgnore($companyModules)', $catalogSync);
-        $this->assertStringContainsString('DB::table("role_sub_sections")->insertOrIgnore($roleModules)', $catalogSync);
+        $this->assertStringNotContainsString('DB::table("role_sub_sections")->insertOrIgnore($roleModules)', $catalogSync);
         $this->assertMatchesRegularExpression(
             '/DB::table\("companies_sub_sections"\)->upsert\(\s*\$reordered,\s*\["company_id", "sub_section_id"\],\s*\["section_order", "sub_section_order"\]\s*\)/',
             $catalogSync

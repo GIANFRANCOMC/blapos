@@ -2,7 +2,7 @@
 
 ## Qué hace
 
-En **Configuración → Configuración del negocio → Mi empresa** se administran los datos de la empresa visibles interna y públicamente.
+En **Mi negocio → Configuración del negocio → Mi empresa** se administran los datos de la empresa visibles interna y públicamente.
 
 ## Archivos
 

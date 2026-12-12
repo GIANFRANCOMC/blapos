@@ -4,7 +4,7 @@
             <FgButton icon="fa-solid fa-check" :disabled="initialLoading || !parametersReady" @click="selectModeEntity('manual', true)">
                 Registrar asistencia
             </FgButton>
-            <FgButton v-if="publicAttendanceUrl" tone="secondary" icon="fa-solid fa-globe"
+            <FgButton v-if="publicAttendanceUrl && publicAttendanceValidity" tone="secondary" icon="fa-solid fa-globe"
                 :disabled="initialLoading || !parametersReady" @click="openPublicAttendanceModal">
                 Modo público
             </FgButton>
@@ -271,29 +271,43 @@
         </template>
     </FormModal>
 
-    <FormModal v-if="publicAttendanceUrl"
+    <FormModal v-if="publicAttendanceUrl && publicAttendanceValidity"
         :modal-id="publicAttendanceModalId" title="Modo público"
-        :show-submit="false" dialog-class="fg-attendance-modal" body-class="fg-attendance-modal__body">
-        <p class="fg-help">Elige la sucursal para abrir el escáner en otra pestaña.</p>
+        :show-submit="false" dialog-class="fg-attendance-modal" body-class="fg-attendance-modal__body"
+        @hide="resetPublicAttendanceCopy">
+        <FgField v-if="branches.length" label="Vigencia del enlace" required>
+            <FgSelect v-model="publicAttendanceMinutes" :options="publicAttendanceValidity.options"
+                :reduce="option => option.minutes" :clearable="false" :searchable="false"
+                :disabled="publicAttendanceCopyBranch !== null" @update:model-value="resetPublicAttendanceCopy"/>
+        </FgField>
+        <p v-if="branches.length" class="fg-help">Abre el escáner o copia el enlace firmado de la sucursal elegida.</p>
         <ul v-if="branches.length" class="fg-attendance-branches">
             <li v-for="record in branches" :key="record.code">
                 <div class="fg-attendance-client">
                     <strong>{{ record.label }}</strong>
                     <small v-if="record.data?.address" class="fg-help">{{ record.data.address }}</small>
                 </div>
-                <a class="fg-button fg-button--secondary" :href="publicAttendanceUrl.replace('__branch__', record.code)"
-                    :aria-label="`Iniciar escaneo en ${record.label}`" target="_blank" rel="noopener noreferrer">
-                    <i class="fa-solid fa-camera" aria-hidden="true"></i>
-                    <span>Iniciar escaneo</span>
-                </a>
+                <div class="d-flex flex-wrap gap-2">
+                    <FgButton tone="secondary" icon="fa-solid fa-clipboard" :aria-label="`Copiar enlace de ${record.label}`"
+                        :disabled="publicAttendanceCopyBranch !== null" :loading="publicAttendanceCopyBranch === record.code"
+                        @click="copyPublicAttendanceLink(record)">Copiar enlace</FgButton>
+                    <a class="fg-button fg-button--secondary" :href="publicAttendanceHref(record.code)"
+                        :aria-label="`Iniciar escaneo en ${record.label}`" target="_blank" rel="noopener noreferrer">
+                        <AttendanceScannerIcon/>
+                        <span>Iniciar escaneo</span>
+                    </a>
+                </div>
             </li>
         </ul>
         <FgEmptyState v-else illustration="locations" title="No hay sucursales disponibles para activar el escáner"/>
+        <p v-if="publicAttendanceCopyFailed" class="fg-error mb-0" role="alert">{{ publicAttendanceCopyMessage }}</p>
+        <p v-else class="fg-help mb-0" role="status" :class="{'visually-hidden': !publicAttendanceCopyMessage}">{{ publicAttendanceCopyMessage }}</p>
     </FormModal>
 </template>
 
 <script>
 import { mountLocalizedDateFields } from "@/Shared/mountLocalizedDateField.js";
+import AttendanceScannerIcon from "@/Shared/AttendanceScannerIcon.vue";
 import LocalizedDateField from "@/Shared/LocalizedDateField.vue";
 import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
@@ -312,6 +326,8 @@ import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import * as Alerts    from "@System/Helpers/Alerts.js";
 import * as Constants from "@System/Helpers/Constants.js";
 import * as Requests  from "@System/Helpers/Requests.js";
+import {writeClipboard} from "@System/Helpers/Clipboard.js";
+import {createLatestRequest} from "@System/Helpers/LatestRequest.js";
 import {cursorRequest, emptyCursorPagination, hasListCursor} from "@System/Helpers/CursorPagination.js";
 import * as Utils     from "@System/Helpers/Utils.js";
 import {bindSystemTextLimit, systemFormBound} from "@System/Helpers/SystemFormLimits.js";
@@ -319,8 +335,11 @@ import {submitTrackingForm, trackingReasonError} from "../trackingFormValidation
 
 export default {
     mixins: [InitialPageMixin],
-    components: {LocalizedDateField, ListOrderSelect, ActionsDropdown, AttendanceModeTabs, FgButton, FgEmptyState, FgField, FgFilterActions, FgListLoading, FgPageHeader, FgSelect, FormModal, ResponsiveTable},
-    props: {publicAttendanceUrl: {type: String, default: ""}},
+    components: {LocalizedDateField, ListOrderSelect, ActionsDropdown, AttendanceModeTabs, AttendanceScannerIcon, FgButton, FgEmptyState, FgField, FgFilterActions, FgListLoading, FgPageHeader, FgSelect, FormModal, ResponsiveTable},
+    props: {
+        publicAttendanceUrl: {type: String, default: ""},
+        publicAttendanceValidity: {type: Object, default: null},
+    },
     mounted() {
         navbarItem("menu-parent-operations", {addClass: "open"});
         navbarItem(this.config.entity.page.menu.id, {});
@@ -332,6 +351,7 @@ export default {
         this.initialize();
     },
     beforeUnmount() {
+        this.publicAttendanceCopyRequest?.cancel();
         const camera = document.getElementById(this.forms.entity.qrCamera.extras.modals.default.id);
         camera?.removeEventListener("shown.bs.modal", this.activateCamera);
         camera?.removeEventListener("hidden.bs.modal", this.deactivateCamera);
@@ -340,6 +360,11 @@ export default {
         return {
             parametersReady: false,
             publicAttendanceModalId: Utils.uuid(),
+            publicAttendanceMinutes: this.publicAttendanceValidity?.defaultMinutes ?? null,
+            publicAttendanceCopyBranch: null,
+            publicAttendanceCopyRequest: null,
+            publicAttendanceCopyMessage: "",
+            publicAttendanceCopyFailed: false,
             exportingAttendance: false,
             sortDirection: "desc",
             sortOptions: [{code: "desc", label: "Ingreso más reciente"}, {code: "asc", label: "Ingreso más antiguo"}],
@@ -1408,7 +1433,48 @@ export default {
             Alerts.toastrs({type: "error", subtitle: Object.values(response?.errors || {}).flat()[0] || response?.data?.msg});
         },
         openPublicAttendanceModal() {
+            this.publicAttendanceMinutes = this.publicAttendanceValidity.defaultMinutes;
             Alerts.modals({type: "show", id: this.publicAttendanceModalId});
+        },
+        publicAttendanceHref(branchId) {
+            const path = this.publicAttendanceUrl.replace("__branch__", branchId);
+            const query = new URLSearchParams({expires_in_minutes: this.publicAttendanceMinutes});
+            return `${path}?${query}`;
+        },
+        resetPublicAttendanceCopy() {
+            this.publicAttendanceCopyRequest?.cancel();
+            this.publicAttendanceCopyBranch = null;
+            this.publicAttendanceCopyMessage = "";
+            this.publicAttendanceCopyFailed = false;
+        },
+        async copyPublicAttendanceLink(record) {
+            if(this.publicAttendanceCopyBranch !== null) return;
+
+            const request = this.publicAttendanceCopyRequest ??= createLatestRequest();
+            const ticket = request.start();
+            this.publicAttendanceCopyBranch = record.code;
+            this.publicAttendanceCopyMessage = "";
+            this.publicAttendanceCopyFailed = false;
+
+            try {
+                const route = this.publicAttendanceHref(record.code);
+                const result = await Requests.get({route, data: {format: "json"}, signal: ticket.signal});
+                if(!ticket.current()) return;
+
+                const url = result?.data?.data?.url;
+                if(!Requests.valid({result}) || typeof url !== "string" || !url) throw new Error();
+                await writeClipboard(url);
+                if(ticket.current()) this.publicAttendanceCopyMessage = `Enlace copiado para ${record.label}.`;
+            } catch {
+                if(!ticket.current()) return;
+                this.publicAttendanceCopyFailed = true;
+                this.publicAttendanceCopyMessage = `No se pudo copiar el enlace de ${record.label}. Vuelve a intentarlo.`;
+            } finally {
+                if(ticket.current()) {
+                    this.publicAttendanceCopyBranch = null;
+                    request.finish(ticket);
+                }
+            }
         },
         // Forms utils
         clearForm({functionName}) {

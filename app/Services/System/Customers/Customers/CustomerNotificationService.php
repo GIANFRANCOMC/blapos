@@ -42,12 +42,11 @@ final class CustomerNotificationService {
         $next = $hasNext ? CustomerRelatedCursor::encode($records->last(), $context, $cursor["expires"], false) : null;
         $previous = $hasPrevious ? CustomerRelatedCursor::encode($records->first(), $context, $cursor["expires"], true) : null;
         $url = fn(?string $value) => $value === null ? null : route("customers.notifications", ["id" => $customerId])."?".http_build_query(array_filter($filters, static fn($filter) => $filter !== null) + ["per_page" => 10, "cursor" => $value], "", "&", PHP_QUERY_RFC3986);
-        $retry = RolePermissionService::canAccessRoute($actor, "customers.retryNotification", "PATCH");
 
         return ["customer" => $customer, "filters" => $filters,
             "available_statuses" => [["code" => "all", "label" => "Todos los estados"], ...SubscriptionEmail::getStatuses()],
             "available_types" => [["code" => "all", "label" => "Todos los tipos"], ...SubscriptionEmail::getTypes()],
-            "page" => ["pagination_type" => "cursor", "data" => $records->map(fn($row) => $this->record($row, $retry))->all(), "per_page" => 10, "count" => $records->count(),
+            "page" => ["pagination_type" => "cursor", "data" => $records->map(fn($row) => $this->record($row))->all(), "per_page" => 10, "count" => $records->count(),
                 "next_cursor" => $next, "prev_cursor" => $previous, "next_page_url" => $url($next), "prev_page_url" => $url($previous), "has_next_page" => $hasNext, "has_previous_page" => $hasPrevious]];
     }
 
@@ -59,12 +58,12 @@ final class CustomerNotificationService {
         $body = preg_replace('~</(?:p|div|li|h[1-6])\s*>|<br\s*/?>~i', "\n", $body) ?? "";
         $body = strip_tags(html_entity_decode(strip_tags($body), ENT_QUOTES | ENT_HTML5, "UTF-8"));
 
-        return ["customer" => $customer, "notification" => $this->record($notification, RolePermissionService::canAccessRoute($actor, "customers.retryNotification", "PATCH"))
+        return ["customer" => $customer, "notification" => $this->record($notification)
             + ["body_text" => trim($body), "last_error" => $notification->last_error]];
     }
 
     public function retry(int $customerId, int $id, User $actor): array {
-        $this->authorize($actor, true);
+        $this->authorize($actor);
 
         return DB::transaction(function() use ($customerId, $id, $actor): array {
             $this->customer($customerId);
@@ -93,16 +92,16 @@ final class CustomerNotificationService {
         return Customer::query()->select(["id", "name", "document_number"])->findOrFail($id)->only(["id", "name", "document_number"]);
     }
 
-    private function authorize(User $actor, bool $retry = false): void {
-        if(!RolePermissionService::canAccessRoute($actor, $retry ? "customers.retryNotification" : "customers.notifications", $retry ? "PATCH" : "GET")) throw new AuthorizationException;
+    private function authorize(User $actor): void {
+        if(!RolePermissionService::canAccessModule($actor, "customers.index")) throw new AuthorizationException;
     }
 
-    private function record(SubscriptionEmail $row, bool $retry): array {
+    private function record(SubscriptionEmail $row): array {
         $result = $row->only(self::COLUMNS);
         foreach(["created_at", "next_attempt_at", "sent_at", "failed_at"] as $field) $result[$field] = $row->getAttribute($field)?->format("Y-m-d H:i:s");
         $result["id"] = (int) $row->id;
 
         return $result + ["formatted_type" => SubscriptionEmail::getTypes("first", $row->type)["label"] ?? $row->type,
-            "formatted_status" => SubscriptionEmail::getStatuses("first", $row->status)["label"] ?? $row->status, "can_retry" => $retry && $row->status === "failed"];
+            "formatted_status" => SubscriptionEmail::getStatuses("first", $row->status)["label"] ?? $row->status, "can_retry" => $row->status === "failed"];
     }
 }

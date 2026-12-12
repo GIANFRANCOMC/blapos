@@ -41,10 +41,6 @@ Route::middleware("guest")->group(function() {
 
 Route::middleware(["auth", "verified", "module.permission", "resource.scope", "navigation.track"])->group(function() use ($systemRoute) {
 
-    // Assets
-    Route::prefix("/assets")->group($systemRoute."/Assets/Asset.php");
-    Route::prefix("/assets-management")->group($systemRoute."/Assets/AssetManagement.php");
-
     // Catalogs
     Route::prefix("/brands")->group($systemRoute."/Catalogs/Brand.php");
     Route::prefix("/categories")->group($systemRoute."/Catalogs/Category.php");
@@ -78,7 +74,6 @@ Route::middleware(["auth", "verified", "module.permission", "resource.scope", "n
     Route::prefix("/companies")->group($systemRoute."/Organizations/Company.php");
     Route::prefix("/roles")->group($systemRoute."/Organizations/Role.php");
     Route::prefix("/users")->group($systemRoute."/Organizations/User.php");
-    Route::prefix("/user-attendances")->group($systemRoute."/Organizations/UserAttendance.php");
 
     // Operations
     Route::prefix("/service-operations")->group($systemRoute."/Operations/ServiceOperation.php");

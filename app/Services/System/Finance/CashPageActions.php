@@ -14,52 +14,45 @@ final class CashPageActions {
         $sources = self::movementSourcesForActor($actor);
 
         return [
-            "summary" => $actor !== null && RolePermissionService::canPerformAction($actor, "cash_summary.index", "view"),
-            "history" => $actor !== null && RolePermissionService::canPerformAction($actor, "cash_registers.index", "history"),
+            "summary" => self::canAccess($actor, "cash_summary.index"),
+            "history" => self::canAccess($actor, "cash_registers.index"),
             "movements" => $sources["ledger"] || $sources["expenses"],
         ];
     }
 
     public static function movementSourcesForActor(?User $actor): array {
-        return ["ledger" => $actor !== null && RolePermissionService::canPerformAction($actor, "cash_movements.index", "view"),
-            "expenses" => $actor !== null && RolePermissionService::canPerformAction($actor, "misc_expenses.index", "view")];
+        return ["ledger" => self::canAccess($actor, "cash_movements.index"),
+            "expenses" => self::canAccess($actor, "misc_expenses.index")];
     }
 
     public static function movementActionsForActor(?User $actor): array {
         $sources = self::movementSourcesForActor($actor);
 
-        return ["createMovement" => $sources["ledger"] && self::forActor($actor, "movements")["create"],
-            "createExpense" => $sources["expenses"] && self::forActor($actor, "expenses")["create"]];
+        return ["createMovement" => $sources["ledger"], "createExpense" => $sources["expenses"]];
     }
 
     public static function workspaceForActor(?User $actor): array {
-        $tabs = self::tabsForActor($actor);
-        $registers = self::forActor($actor, "registers");
         $sources = self::movementSourcesForActor($actor);
 
-        return ["registers" => $registers["view"] || $registers["history"] || $registers["create"] || $registers["operate"] || $tabs["summary"] || $sources["ledger"],
-            "movements" => $tabs["movements"]];
+        return ["registers" => self::canAccess($actor, "cash_registers.index") || self::canAccess($actor, "cash_summary.index") || $sources["ledger"],
+            "movements" => $sources["ledger"] || $sources["expenses"]];
     }
 
     public static function forActor(?User $actor, string $page): array {
-        $routes = match($page) {
-            "registers" => ["history" => [["cash_registers.sessions", "GET"]], "create" => [], "operate" => [["cash_sessions.open", "POST"], ["cash_sessions.close", "POST"]]],
-            "movements" => ["create" => [["cash_registers.movements.store", "POST"]], "export" => [["cash_registers.movements.export", "GET"]]],
-            "expenses" => ["create" => [["cash_registers.workspace.expenses.store", "POST"]], "operate" => [["cash_registers.workspace.expenses.cancel", "PATCH"]]],
+        [$module, $actions] = match($page) {
+            "registers" => ["cash_registers.index", ["view", "history", "create", "operate"]],
+            "movements" => ["cash_movements.index", ["create", "export"]],
+            "expenses" => ["misc_expenses.index", ["create", "operate"]],
             default => throw new InvalidArgumentException("Unknown cash page."),
         };
-        $actions = $page === "registers" ? ["view" => $actor !== null && RolePermissionService::canPerformAction($actor, "cash_registers.index", "view")] : [];
-        foreach($routes as $action => $requirements) {
-            $allowed = $actor !== null && $requirements !== [];
-            foreach($requirements as [$route, $method]) {
-                if(!$allowed || !RolePermissionService::canAccessRoute($actor, $route, $method)) {
-                    $allowed = false;
-                    break;
-                }
-            }
-            $actions[$action] = $allowed;
-        }
 
-        return $actions;
+        $flags = array_fill_keys($actions, self::canAccess($actor, $module));
+        if($page === "registers") $flags["create"] = false;
+
+        return $flags;
+    }
+
+    private static function canAccess(?User $actor, string $module): bool {
+        return $actor !== null && RolePermissionService::canAccessModule($actor, $module);
     }
 }

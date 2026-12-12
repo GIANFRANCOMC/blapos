@@ -114,8 +114,6 @@ El aprovisionamiento de datos iniciales usa inserciones idempotentes para config
 
 Los comandos de asistencia, membresías y notificaciones recorren el registro landlord en bloques de 100 tenants y emiten tablas en lotes de 50 filas para limitar el uso de memoria. Los avisos visibles usan una caché de 30 segundos por UUID de tenant, se invalidan al publicarse o cambiar de estado y se filtran por fecha en cada solicitud.
 
-La asignación y el retiro de activos precargan los registros de la sucursal en una consulta por lote; las escrituras y los eventos de auditoría permanecen individuales para conservar su trazabilidad. Una prueba comprueba el límite de consultas de lectura.
-
 En `blapos_testing`, `EXPLAIN` seleccionó los índices de estado y fecha de ventas y compras, y los índices de estado y vencimiento de cuentas por cobrar y pagar. El conjunto de prueba es pequeño, por lo que estos planes confirman la estructura disponible, pero no sustituyen una medición con datos de volumen real.
 
 Nueva venta y Nueva cotización conservan el cliente genérico inicial y los metadatos del formulario en `initParams`. `OptionController` delega en `CommercialSelectionService` para buscar clientes e ítems en páginas de 25. Ambos componentes Vue solicitan páginas al abrir y buscar mediante `Options.js`, ofrecen «Cargar más» y descartan respuestas obsoletas. Al aplicar una cotización, el borrador incluye el cliente y los ítems seleccionados para mantenerlos visibles aunque no formen parte de la página remota actual. Los orígenes `sales-create` y `quotations-create` requieren el permiso de su módulo.

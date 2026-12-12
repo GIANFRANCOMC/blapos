@@ -51,7 +51,6 @@ final class CompanySettingService {
         "brand" => "MAR",
         "category" => "CAT",
         "branch" => "SUC",
-        "asset" => "ACT",
     ];
 
     private const DEFAULT_INVENTORY_POLICIES = [

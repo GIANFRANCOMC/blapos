@@ -35,12 +35,10 @@ final class CashFinancialCycleTenantTest extends TestCase {
             $otherBranchId = (int) DB::table("branches")->insertGetId($otherBranch);
             $outside = CashRegister::create(["branch_id" => $otherBranchId, "code" => "OUTSIDE-".$source, "name" => "Outside scope ".$source, "is_main" => false, "status" => "active"]);
             $users = [];
-            foreach(["operator" => [100 => ["view", "history", "operate"], 102 => ["view", "create"], 103 => ["view"], 109 => ["view", "create", "operate"]], "viewer" => [100 => ["view"], 102 => ["view"], 109 => ["view"]]] as $kind => $grants) {
-                $role = (int) DB::table("roles")->insertGetId(["slug" => "financial-".$kind, "name" => "Financial ".$kind, "is_full_access" => false, "branch_scope_mode" => "restricted", "cash_register_scope_mode" => "restricted", "status" => "active"]);
-                foreach($grants as $module => $actions) DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "actions" => json_encode($actions, JSON_THROW_ON_ERROR), "status" => "active"]);
+            foreach(["operator" => [100, 102, 103, 109], "viewer" => [103]] as $kind => $grants) {
+                $role = (int) DB::table("roles")->insertGetId(["slug" => "financial-".$kind, "name" => "Financial ".$kind, "is_full_access" => false, "branch_scope_mode" => "restricted", "status" => "active"]);
+                foreach($grants as $module) DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "status" => "active"]);
                 DB::table("role_branches")->insert(["role_id" => $role, "branch_id" => $branch, "status" => "active"]);
-                DB::table("role_cash_registers")->insert(["role_id" => $role, "cash_register_id" => (int) DB::table("cash_registers")->where("is_main", true)->value("id"), "status" => "active"]);
-                DB::table("role_cash_registers")->insert(["role_id" => $role, "cash_register_id" => $register->id, "status" => "active"]);
                 $user = $admin->replicate();
                 $user->role_id = $role;
                 $user->email = $kind."@example.test";
@@ -142,6 +140,7 @@ final class CashFinancialCycleTenantTest extends TestCase {
 
     public function test_viewer_scope_decimal_and_closed_session_rejections_do_not_write_money(): void {
         $this->login("a", "viewer");
+        $this->getJson($this->url("a", "/".$this->references["a"]["register"]."/summary/init-params"))->assertOk();
         $this->getJson($this->url("a", "/".$this->references["a"]["register"]."/sessions"))->assertForbidden();
         $before = $this->financialSnapshot();
         foreach(["/sessions/open", "/sessions/close", "/".$this->references["a"]["register"]."/movements", "/movements/expenses"] as $path) $this->postJson($this->url("a", $path), [])->assertForbidden();

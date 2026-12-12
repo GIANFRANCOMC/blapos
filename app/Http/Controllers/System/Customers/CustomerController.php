@@ -45,18 +45,13 @@ class CustomerController extends BaseController {
             AutomaticMasterDataService::CUSTOMER_FINGERPRINT_REGISTRATION => $fingerprintEnabled,
         ];
         $actor = $this->getAuthUser();
-        $params->config->actions = [
-            "view" => RolePermissionService::canAccessRoute($actor, "customers.show", "GET"),
-            "history" => RolePermissionService::canAccessRoute($actor, "customers.history", "GET"),
-            "notifications" => RolePermissionService::canAccessRoute($actor, "customers.notifications", "GET"),
+        $canAccess = RolePermissionService::canAccessModule($actor, "customers.index");
+        $params->config->actions = array_fill_keys([
+            "view", "history", "notifications", "retryNotification", "create", "update", "import", "export",
+            "registerBiometricFingerprint",
+        ], $canAccess) + [
             "subscriptions" => CustomerRelatedAccess::allows($actor, "subscriptions"),
             "complaints" => CustomerRelatedAccess::allows($actor, "complaints"),
-            "retryNotification" => RolePermissionService::canAccessRoute($actor, "customers.retryNotification", "PATCH"),
-            "create" => RolePermissionService::canAccessRoute($actor, "customers.store", "POST"),
-            "update" => RolePermissionService::canAccessRoute($actor, "customers.update", "PATCH"),
-            "import" => RolePermissionService::canAccessRoute($actor, "customers.import", "POST"),
-            "export" => RolePermissionService::canAccessRoute($actor, "customers.export.store", "POST"),
-            "registerBiometricFingerprint" => RolePermissionService::canAccessRoute($actor, "customers.registerBiometricFingerprint", "POST"),
         ];
         $params->config->customerExportUrl = $params->config->actions["export"]
             ? route("customers.export.store", absolute: false) : null;
@@ -78,11 +73,10 @@ class CustomerController extends BaseController {
         $data = $request->validated();
         $filters = array_intersect_key($data, array_flip(["filter_by", "word", "status", "sort_by", "sort_direction"]));
         $perPage = (int) ($data["per_page"] ?? Utilities::$per_page_default);
-        $identityOnly = !RolePermissionService::canAccessRoute($this->getAuthUser(), "customers.show", "GET");
 
-        if($identityOnly || ($data["pagination"] ?? null) === "cursor") {
+        if(($data["pagination"] ?? null) === "cursor") {
 
-            return CustomerService::getCursorList($filters, $perPage, $this->getUserId(), (int) $this->getAuthUser()->session_version, $data["cursor"] ?? null, $identityOnly);
+            return CustomerService::getCursorList($filters, $perPage, $this->getUserId(), (int) $this->getAuthUser()->session_version, $data["cursor"] ?? null);
 
         }
 

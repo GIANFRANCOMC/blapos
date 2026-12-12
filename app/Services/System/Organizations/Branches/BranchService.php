@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\System\Organizations\Branches;
 
 use App\Helpers\System\{Utilities};
-use App\Models\System\Assets\{AssetAssignment};
 use App\Models\System\Organizations\{Branch};
 use App\Services\System\Base\{CompanyReferenceDataService};
 use App\Services\System\Pagination\{SystemListCursorPaginator, SystemListPagination};
@@ -15,7 +14,6 @@ use Exception;
 use Illuminate\Contracts\Pagination\{LengthAwarePaginator};
 use Illuminate\Database\Eloquent\{Builder};
 use Illuminate\Support\Facades\{DB};
-use Illuminate\Validation\{ValidationException};
 
 /**
  * Service class for managing module operations
@@ -132,18 +130,6 @@ class BranchService {
             if($branch === null) return null;
 
             $branch->fill(array_intersect_key($data, array_flip(self::ALLOWED_FIELDS)));
-            if($branch->isDirty("status") && $branch->status === Branch::STATUS_INACTIVE
-                && AssetAssignment::query()
-                    ->where("branch_id", $branch->id)
-                    ->whereIn("status", ["active", "maintenance"])
-                    ->exists()) {
-
-                throw ValidationException::withMessages([
-                    "status" => ["Reasigna los activos de esta sucursal antes de inactivarla."],
-                ]);
-
-            }
-
             if($branch->isDirty()) {
                 $nameChanged = $branch->isDirty("name");
                 $branch->updated_by = $userId;

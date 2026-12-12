@@ -29,7 +29,7 @@
                                 $isCurrentResult = $activeNavigationSubSection?->id === $subSection->id;
                             @endphp
                             <a href="{{ $subSection->dom_route_url }}" class="fg-global-search__item" data-fg-search-item data-search-label="{{ $subSection->dom_label }}" data-search-world="{{ $section->dom_label }}" data-search-group="{{ $subSection->menuGroup?->name }}" data-search-description="{{ $subSection->description }}" @if($isCurrentResult) aria-current="page" @endif>
-                                <span class="fg-topbar__module-icon" aria-hidden="true"><i class="{{ $subSection->dom_icon ?: 'fa-regular fa-file' }}"></i></span>
+                                @include("system.components.submodule-icon", ["iconClass" => "fg-topbar__module-icon"])
                                 <span class="fg-global-search__item-text">
                                     <strong>{{ $subSection->dom_label }}</strong>
                                     <small>{{ $section->dom_label }}</small>
@@ -60,10 +60,10 @@
                         @foreach($favoriteMenuGroups as $group)
                             <section class="fg-topbar__favorite-group">
                                 <h3 class="fg-topbar__group-label">{{ $group['section'] }}</h3>
-                                @foreach($group['items'] as $favoriteItem)
-                                    <a href="{{ $favoriteItem['url'] }}" class="dropdown-item fg-menu__item">
-                                        <span class="fg-topbar__module-icon" aria-hidden="true"><i class="{{ $favoriteItem['icon'] }}"></i></span>
-                                        {{ $favoriteItem['label'] }}
+                                @foreach($group['items'] as $favoritePage)
+                                    <a href="{{ $favoritePage->dom_route_url }}" class="dropdown-item fg-menu__item">
+                                        @include("system.components.submodule-icon", ["subSection" => $favoritePage, "iconClass" => "fg-topbar__module-icon"])
+                                        {{ $favoritePage->dom_label }}
                                     </a>
                                 @endforeach
                             </section>
@@ -73,7 +73,8 @@
                         <i class="fa-regular fa-star" aria-hidden="true"></i>Aún no tienes favoritos.
                     </p>
                     @slot("footer")
-                        <a href="{{ route('favorites.index') }}" class="dropdown-item fg-menu__item fg-topbar__panel-action" data-fg-favorites-settings>
+                        <a href="{{ route('favorites.index') }}" class="dropdown-item fg-menu__item fg-topbar__panel-action"
+                           @if(request()->routeIs('favorites.index')) aria-current="page" @endif data-fg-favorites-settings>
                             <i class="fa-solid fa-gear" aria-hidden="true"></i>Configurar mis favoritos
                         </a>
                     @endslot
@@ -136,7 +137,7 @@
                     </div>
                 @endslot
                 @if($favoritesEnabled)
-                    <a href="{{ route('favorites.index') }}" class="dropdown-item fg-menu__item"><i class="fa-regular fa-star" aria-hidden="true"></i>Mis favoritos</a>
+                    <a href="{{ route('favorites.index') }}" class="dropdown-item fg-menu__item" @if(request()->routeIs('favorites.index')) aria-current="page" @endif><i class="fa-regular fa-star" aria-hidden="true"></i>Mis favoritos</a>
                 @endif
                 @slot("footer")
                     <button class="dropdown-item fg-menu__item fg-user-logout" type="button"><i class="fa-solid fa-power-off" aria-hidden="true"></i>Cerrar sesión</button>

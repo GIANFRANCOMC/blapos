@@ -1,47 +1,23 @@
 # 01 - Seguridad y permisos
 
-## Estado
-
-Implementado en backend.
-
-System separa cuatro decisiones:
+## Contrato de System
 
 1. La empresa habilita módulos mediante `companies_sub_sections`.
-2. El perfil concede módulos y acciones mediante `role_sub_sections.actions`.
-3. Perfil y colaborador delimitan sucursales, cajas y almacenes.
-4. Las mutaciones sensibles generan registros en `business_audit_logs`.
+2. Un perfil parcial concede módulos o vistas mediante `role_sub_sections`. El perfil de acceso total abarca los módulos activos habilitados.
+3. El perfil delimita sucursales. El alcance individual puede acotar las sucursales y sus cajas y almacenes.
+4. Las operaciones de negocio aplican sus validaciones y registran los cambios auditables.
 
-Ocultar una opción del menú no autoriza ni bloquea por sí solo. Las rutas protegidas usan `module.permission` y `resource.scope` y responden `403` cuando la operación no está permitida.
+`RolePermissionService` resuelve el acceso a través de `config/permissions.php`. Una ruta compartida usa el módulo de la pantalla o canal correspondiente. `module.permission` y `resource.scope` aplican el acceso y el alcance en el servidor. Una ruta no autorizada devuelve 403.
 
-## Acciones
+## Perfiles y alcances
 
-- `view`: consultar páginas, listados y detalles.
-- `create`: registrar datos.
-- `update`: modificar datos y revisar correcciones.
-- `delete`: eliminar cuando el módulo lo admita.
-- `export`: descargar archivos.
-- `import`: ejecutar cargas masivas.
-- `operate`: ventas, movimientos, cierres, recepciones, pausas o traslados.
-
-`RolePermissionService` resuelve acción y módulo desde `config/permissions.php`. Los endpoints técnicos compartidos se mapean a sus módulos visibles para evitar permisos implícitos.
-
-## Alcances operativos
-
-- Perfil: `all` o `restricted` para sucursal, caja y almacén.
-- Colaborador: `inherit` o `restricted`; solo puede reducir el perfil.
-- Alcance efectivo: intersección entre perfil y colaborador.
-- Cajas y almacenes se filtran además por las sucursales efectivas.
-- `is_full_access = true` identifica al administrador.
-
-El backend impide que un usuario delegue módulos, acciones o recursos que no posee. También impide retirar o inactivar el último acceso total si no existe otro usuario administrador activo.
-
-## Perfiles
-
-- Crear y editar sincroniza módulos, acciones y alcances dentro de una transacción.
-- Duplicar crea un perfil independiente, sin acceso total, copiando permisos y alcances válidos.
-- Los cambios invalidan cachés de permisos, menú e `initParams` afectados.
-- Usuarios, perfiles, permisos, configuraciones, impuestos, métodos de pago, sucursales y cajas se auditan automáticamente.
+- Crear y editar un perfil sincroniza módulos y sucursales en una transacción. Duplicar crea un perfil parcial con los módulos y sucursales efectivos de origen.
+- Un colaborador puede heredar o reducir su alcance. Las cajas y almacenes también se acotan por las sucursales efectivas.
+- La delegación de perfiles se limita a los módulos y sucursales del actor. Al asignar acceso a un colaborador también se aplican las restricciones individuales del gestor. La empresa conserva al menos un administrador activo.
+- Los cambios invalidan la caché del perfil y la navegación dentro de su tenant.
 
 ## Auditoría
 
-`business_audit_logs` conserva empresa, sucursal, actor, módulo, acción, modelo, registro, resumen, valores anteriores/nuevos, contexto, IP, agente y fecha. Secretos, contraseñas, tokens y plantillas biométricas se excluyen del payload.
+`business_audit_logs` registra actor, sucursal, módulo, evento, entidad y valores afectados. Los secretos, las contraseñas, los tokens y las plantillas biométricas se excluyen del registro.
+
+[Perfiles de acceso](../modules/26_roles_profiles.md) · [Menú y rutas](../modules/91_menu_roles_permissions.md)

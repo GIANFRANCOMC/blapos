@@ -213,7 +213,7 @@ final class InventoryTransferTest extends TestCase {
         $id=InventoryTransferService::register($data+['status'=>'in_transit'])['id'];
         $role=\App\Models\System\Organizations\Role::firstOrFail()->replicate();
         $role->slug='receipt-operator'; $role->name='Recepción de almacén'; $role->is_full_access=false; $role->save();
-        DB::table('role_sub_sections')->insert(['role_id'=>$role->id,'sub_section_id'=>DB::table('sub_sections')->where('dom_route','stocks_management.transfers.index')->value('id'),'actions'=>json_encode(['view','operate']),'status'=>'active']);
+        DB::table('role_sub_sections')->insert(['role_id'=>$role->id,'sub_section_id'=>DB::table('sub_sections')->where('dom_route','stocks_management.transfers.index')->value('id'),'status'=>'active']);
         $actor=User::firstOrFail()->replicate(); $actor->role_id=$role->id; $actor->name='Operador destino'; $actor->email='destination@example.test'; $actor->document_number='87654320'; $actor->warehouse_scope_mode='restricted'; $actor->save();
         DB::table('user_warehouses')->insert(['user_id'=>$actor->id,'warehouse_id'=>$data['destination_warehouse_id'],'status'=>'active']);
         $this->actingAs($actor);

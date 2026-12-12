@@ -22,9 +22,12 @@ class ReferenceDataServiceTest extends TestCase {
 
     public function test_guest_catalog_uses_the_current_tenant_without_a_company_selector(): void {
 
-        $method = new \ReflectionMethod(GuestCatalogService::class, "publicItems");
+        $method = new \ReflectionMethod(GuestCatalogService::class, "catalogPage");
 
-        $this->assertSame(0, $method->getNumberOfParameters());
+        $this->assertSame(["categoryId", "cursor"], array_map(
+            static fn(\ReflectionParameter $parameter): string => $parameter->getName(),
+            $method->getParameters()
+        ));
 
     }
 

@@ -35,7 +35,7 @@ final class CashRegisterSummaryTest extends TestCase {
         $admin = User::query()->where("email", "admin@example.test")->firstOrFail();
         $this->responsible = (int) $admin->id;
         $role = (int) DB::table("roles")->insertGetId(["slug" => "summary-reader", "name" => "Summary reader", "status" => "active", "is_full_access" => false]);
-        DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => 103, "actions" => '["view"]', "status" => "active"]);
+        DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => 103, "status" => "active"]);
         $this->actor = $admin->replicate();
         $this->actor->email = "summary-reader@example.test";
         $this->actor->document_number = "97770004";

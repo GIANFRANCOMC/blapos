@@ -157,7 +157,7 @@ final class CommercialPerformanceTest extends TestCase {
             "status" => "active",
         ]);
         DB::table("role_branches")->insert(["role_id" => $roleId, "branch_id" => $this->branchId]);
-        DB::table("role_sub_sections")->insert(["role_id" => $roleId, "sub_section_id" => 20, "actions" => '["view"]', "status" => "active"]);
+        DB::table("role_sub_sections")->insert(["role_id" => $roleId, "sub_section_id" => 20, "status" => "active"]);
         $this->admin->update(["role_id" => $roleId]);
         $this->actingAs($this->admin->fresh());
 
@@ -165,7 +165,7 @@ final class CommercialPerformanceTest extends TestCase {
         $this->getJson(route(self::ROUTE."initParams"))->assertForbidden();
         $this->getJson($this->listUrl())->assertForbidden();
 
-        DB::table("role_sub_sections")->insert(["role_id" => $roleId, "sub_section_id" => 110, "actions" => '["view"]', "status" => "active"]);
+        DB::table("role_sub_sections")->insert(["role_id" => $roleId, "sub_section_id" => 110, "status" => "active"]);
         CompanySectionService::clearTenantCache();
 
         $this->getJson(route(self::ROUTE."initParams"))->assertOk()

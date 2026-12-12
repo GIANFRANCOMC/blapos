@@ -36,8 +36,6 @@ final class BranchContextTest extends TestCase {
             "name" => "Acceso limitado",
             "is_full_access" => false,
             "branch_scope_mode" => "all",
-            "cash_register_scope_mode" => "all",
-            "warehouse_scope_mode" => "all",
             "status" => "active",
         ]);
 

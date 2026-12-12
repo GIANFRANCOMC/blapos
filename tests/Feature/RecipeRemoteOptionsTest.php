@@ -93,7 +93,7 @@ final class RecipeRemoteOptionsTest extends TestCase {
     public function test_remote_choices_follow_recipe_permissions_module_status_and_query_validation(): void {
         $roleId = DB::table('roles')->insertGetId(['slug' => 'recipe-options', 'name' => 'Recetas', 'is_full_access' => false, 'status' => 'active']);
         $moduleId = (int) DB::table('sub_sections')->where('dom_route', 'recipes.index')->value('id');
-        DB::table('role_sub_sections')->insert(['role_id' => $roleId, 'sub_section_id' => $moduleId, 'actions' => '["view"]', 'status' => 'active']);
+        DB::table('role_sub_sections')->insert(['role_id' => $roleId, 'sub_section_id' => $moduleId, 'status' => 'active']);
         $this->actor->update(['role_id' => $roleId]);
         RolePermissionService::clearRoleCache($roleId);
         foreach(['items', 'ingredients'] as $entity) $this->getJson(route('options.recipes', ['entity' => $entity]))->assertOk()->assertJsonPath('bool', true);

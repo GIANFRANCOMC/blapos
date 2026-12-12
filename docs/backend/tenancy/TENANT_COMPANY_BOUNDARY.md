@@ -38,30 +38,30 @@ Cajas es la única entrada pública del grupo financiero en System. El espacio d
 
 | Rutas scoped, base /cash-registers/{id} | Permiso independiente |
 | --- | --- |
-| GET /summary y /summary/init-params |103:view; agregado completo sin paginación. |
-| GET /sessions y /sessions/init-params |100:history. |
-| GET /movements y /movements/init-params |102:view; la puerta visual OR102/109 no concede esta lectura. |
-| POST /movements y GET /movements/export |102:create y102:export. |
-| GET /movements/expenses, /init-params y /{expenseId} |109:view. |
-| POST /movements/expenses y PATCH /movements/expenses/{expenseId}/cancel |109:create y109:operate. |
+| GET /summary y /summary/init-params |Resumen de caja (103); agregado completo sin paginación. |
+| GET /sessions y /sessions/init-params |Gestión de cajas (100). |
+| GET /movements y /movements/init-params |Movimientos de caja (102); la puerta visual OR102/109 no concede esta lectura. |
+| POST /movements y GET /movements/export |Movimientos de caja (102). |
+| GET /movements/expenses, /init-params y /{expenseId} |Gastos varios (109). |
+| POST /movements/expenses y PATCH /movements/expenses/{expenseId}/cancel |Gastos varios (109). |
 
 Las rutas globales de Movimientos parten de /cash-registers/movements, con la misma separación102/109; no hay página independiente Gastos. Gastos global admite NULLsession y filter.cash_source=register/unlinked para encontrarlos explícitamente. Crear exige cash_source: register requiere turno abierto y deriva sucursal, sin branch_id alternativo; unlinked prohíbe sesión y conserva sucursal opcional autorizada. No crea un movimiento ficticio ni asocia gastos por compartir sucursal. La relación de ficha es exclusivamente cash_session_id → cash_register_id.
 
 CashRegisterContextRequest rechaza company_id/tenant_id/branch_id/register_id/cash_register_id alternativos. CashWorkspaceRequest rechaza empresa/tenant y contexto raíz fuera de los campos admitidos por alta. Los filtros usan whitelists; los servicios reautorizan sesión/caja y estado bajo bloqueo. Cada listado público usa diez filas por cursor, ligado a tenant/actor/fuente/alcance/filtros/tamaño y, scoped, caja/sucursal derivada; no transfiere permisos. Summary conserva agregado completo y rechaza cursor/page/per_page.
 
-La entrada/init/directorio permite pares ID100:view/history/operate,102:view,103:view o109:view, sólo GET/HEAD. No otorga100:view ni saldos. config.tabs summary/history/movements y movementSources ledger/expenses expresan capacidades independientes fuera de caché. El directorio de otras fuentes es mínimo; las referencias de alta y turnos abiertos se cargan sólo con create.
+La entrada y la configuración de Gestión de cajas permiten abrir las vistas asignadas. Resumen y Movimientos pueden usar el directorio mínimo. El saldo, los turnos y su historial requieren el módulo Gestión de cajas. Cada vista aplica su autorización y alcance al consultar o modificar un recurso.
 
 getNavigationSections() añade el destino100 sólo si está habilitado y oculta102/103/109 y rutas inexistentes. getSections() mantiene el catálogo administrativo sin convertir esa entrada virtual en grant. No se escriben permisos, favoritos o métricas para lograrlo. Las cachés de navegación y catálogo usan claves separadas bajo `company_sections`, con revisión y namespace del tenant. Las preferencias históricas no producen enlaces '#'.
 
-La migración normal 000008 actualiza sólo descripciones buscables100/109 y valida identidades reservadas, sin DDL ni escrituras financieras, de grants, estados o layout local.000007 conserva su reorganización histórica de grupos;000005/000006 conservan los límites efectivos de roles. Se retiran los antiguos endpoints HTTP miscExpenses; sus tablas/modelos/servicios permanecen. Recursos ajenos404, permiso ausente403, validación/negocio422; errores inesperados siguen Handler/UUID. [Contrato y evidencia](../system/modules/25_cash_registers.md).
+El catálogo inicial define las entradas y las vistas internas en SystemNavigationSeeder. Los recursos fuera de alcance devuelven 404, la vista sin acceso devuelve 403 y los errores de negocio se validan con 422. [Contrato de Gestión de cajas](../system/modules/25_cash_registers.md).
 
 La selección histórica de integración de gastos del 4 de diciembre aprobó 253 casos únicos / 172428 aserciones y Pint 36, con cuatro casos de QA entre dos tenants dentro del total. Verifica permisos independientes, entradas mínimas, cambios de contexto/cursor y dos ciclos financieros A/B; no es toda la suite Feature ni una campaña de escala. El [manifiesto](../../../storage/app/cash-expense-integration-qa/backend-results.json) deduplica classname/name y conserva los intentos corregidos sin sumarlos dos veces.
 
 ## Configuración de caja desde Sucursales
 
-Las rutas `/branches/{branchId}/cash-registers` (GET y POST) y `/branches/{branchId}/cash-registers/{registerId}` (PATCH) exigen branches:view y permisos100 independientes: view/create/update para consulta, create para alta y update para edición. BranchCashRegisterRequest compone las prohibiciones de CashWorkspaceRequest, autoriza sucursal/caja exactas del path y no acepta otra empresa/tenant/sucursal. La configuración sólo escribe cash_registers y su auditoría; no mueve sesiones ni escribe saldos. Turnos abiertos bloquean cambios de estado/principal y un principal inaccesible nunca se desmarca. La sucursal del registro no cambia.
+Las rutas `/branches/{branchId}/cash-registers` (GET y POST) y `/branches/{branchId}/cash-registers/{registerId}` (PATCH) exigen acceso a Sucursales y Gestión de cajas. BranchCashRegisterRequest compone las prohibiciones de CashWorkspaceRequest, autoriza sucursal/caja exactas del path y no acepta otra empresa/tenant/sucursal. La configuración sólo escribe cash_registers y su auditoría; no mueve sesiones ni escribe saldos. Turnos abiertos bloquean cambios de estado/principal y un principal inaccesible nunca se desmarca. La sucursal del registro no cambia.
 
-El resultado visible_in_scope no asigna alcances: con selección restringida, una caja recién creada puede quedar oculta hasta asignación explícita; cashScope all derivado de sucursales incorpora el nuevoID tras commit. AccessScopeService incorpora NavigationCacheRevision al namespace de caché; el giro manual es por identidad física/tenant, en O(1), sin invalidar otros tenants. No altera los IDs autorizados ni consulta landlord. Se conservan las reglas de cursor que firman la huella del alcance efectivo.
+`visible_in_scope` indica si el colaborador puede consultar la caja creada. Una restricción individual puede requerir que se le asigne. El alcance derivado de sucursales incorpora la caja al confirmar el guardado. AccessScopeService incorpora NavigationCacheRevision al namespace de caché y limita la invalidación al tenant conectado. Los cursores firman la huella del alcance efectivo.
 
 `SystemNavigationSeeder` define Gestión de cajas con el ID 100. El aprovisionamiento conserva la creación automática de la caja predeterminada. La retirada de POST /cash-registers produce 405 natural, sin mutador ni alias. [Contrato de Sucursales](../system/modules/17_branches.md#configuración-de-cajas-físicas).
 
@@ -81,7 +81,7 @@ Sus claves de caché incorporan además la revisión de `NavigationCacheRevision
 
 `CompanySectionService` concentra la consulta de rutas habilitadas para la empresa. Marcas y Categorías usan esa consulta para presentar los tipos de catálogo. La ficha de Mi espacio resuelve la empresa raíz dentro de `CompanyCardDataService`.
 
-La sincronización habitual de `SystemCatalogSyncService` agrega registros faltantes con `insertOrIgnore` en `companies_sub_sections` y `role_sub_sections`. Conserva el estado, el orden y los permisos guardados en el tenant. La aplicación explícita del diseño mediante `tenant:navigation-sync <slug> --apply-layout` puede cambiar la ubicación y el orden de las opciones del catálogo dentro del tenant indicado. Los IDs, el estado de habilitación, los permisos, los favoritos y las métricas permanecen vinculados a los mismos submódulos. [Mapa y reglas del menú](../../frontend/patrones/00_menu_order.md).
+La sincronización habitual de `SystemCatalogSyncService` agrega habilitaciones faltantes en `companies_sub_sections`. Conserva el estado, el orden y los permisos guardados en el tenant. La aplicación explícita del diseño mediante `tenant:navigation-sync <slug> --apply-layout` puede cambiar la ubicación y el orden de las opciones del catálogo dentro del tenant indicado. Los IDs, el estado de habilitación, los permisos, los favoritos y las métricas permanecen vinculados a los mismos submódulos. [Mapa y reglas del menú](../../frontend/patrones/00_menu_order.md).
 
 Las reglas de precisión se concentran en `app/Helpers/System/Numbers.php`. La configuración se lee con `CompanySettingService` desde la empresa activa del tenant.
 

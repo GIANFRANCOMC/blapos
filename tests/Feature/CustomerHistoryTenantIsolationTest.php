@@ -90,14 +90,15 @@ final class CustomerHistoryTenantIsolationTest extends TestCase {
         $this->read("b", "/customers/{$id}/history?cursor=".rawurlencode($tokenA))->assertUnprocessable()
             ->assertJsonValidationErrors("cursor");
 
-        $this->restrictToHistory();
+        $this->restrictToCustomers();
         $this->read("b", "/customers/{$id}/history")->assertOk();
         $this->read("b", "/customers/{$id}/history-summary")->assertOk();
         $directory = $this->read("b", "/customers/list?pagination=cursor&filter_by=document_number&word=08001889")->assertOk();
         $this->assertSame(["Tenant B · Ñandú"], array_column($directory->json("data"), "name"));
-        $directory->assertJsonMissingPath("data.0.email")->assertJsonMissingPath("data.0.phone_number")
-            ->assertJsonMissingPath("data.0.emergency_contact_name")->assertJsonMissingPath("data.0.medical_notes");
-        $this->read("b", "/customers/{$id}")->assertForbidden();
+        $directory->assertJsonPath("data.0.email", "b@private.test")->assertJsonMissingPath("data.0.medical_notes");
+        $this->read("b", "/customers/{$id}")->assertOk();
+        $this->revokeCustomers();
+        $this->read("b", "/customers/{$id}/history")->assertForbidden();
         auth("web")->forgetUser();
         $this->postJson($this->fixture->url("b", "/customers/exports"))->assertForbidden();
         auth("web")->forgetUser();
@@ -145,16 +146,24 @@ final class CustomerHistoryTenantIsolationTest extends TestCase {
 
     }
 
-    private function restrictToHistory(): void {
+    private function restrictToCustomers(): void {
 
         $actor = User::query()->where("email", "admin@example.test")->firstOrFail();
         $role = (int) $actor->role_id;
         $module = (int) DB::table("sub_sections")->where("dom_route", "customers.index")->value("id");
         DB::table("roles")->where("id", $role)->update(["is_full_access" => false]);
-        DB::table("role_sub_sections")->where("role_id", $role)->where("sub_section_id", $module)->update(["actions" => '["history"]', "status" => "active"]);
+        DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "status" => "active"]);
         RolePermissionService::clearRoleCache($role);
         AccessScopeService::clearUserCache((int) $actor->id);
         CompanySectionService::clearTenantCache();
+
+    }
+
+    private function revokeCustomers(): void {
+
+        $role = (int) User::query()->where("email", "admin@example.test")->value("role_id");
+        DB::table("role_sub_sections")->where("role_id", $role)->update(["status" => "inactive"]);
+        RolePermissionService::clearRoleCache($role);
 
     }
 

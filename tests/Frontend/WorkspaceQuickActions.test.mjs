@@ -7,25 +7,33 @@ test("Inicio conserva las descripciones y usa los iconos del catálogo autorizad
     const view = readFileSync(new URL("../../resources/js/System/Pages/Essentials/workspace/main.vue", import.meta.url), "utf8");
     const service = readFileSync(new URL("../../app/Services/System/Essentials/UserNavigationService.php", import.meta.url), "utf8");
     const controller = readFileSync(new URL("../../app/Http/Controllers/System/Essentials/WorkspaceController.php", import.meta.url), "utf8");
-    const seeder = readFileSync(new URL("../../database/seeders/SystemNavigationSeeder.php", import.meta.url), "utf8");
     const styles = readFileSync(new URL("../../resources/css/System/fg/modules/workspace.css", import.meta.url), "utf8");
 
     assert.match(view, /<header class="fg-workspace__welcome">[\s\S]*?Hola, /);
     assert.match(view, /<h2 id="workspace-popular-title">Accesos frecuentes<\/h2>/);
     assert.match(controller, /\$firstName = Str::before\(trim\(\$user->name\), " "\);/);
-    assert.match(view, /fg-workspace__link-icon[^>]*><i :class="item\.icon/);
+    assert.match(view, /<FgNavigationIcon class="fg-workspace__link-icon" :navigation-id="item\.id" :icon="item\.icon"/);
     assert.doesNotMatch(view, /Elige un módulo para empezar/);
     assert.match(view, /item\.description/);
     assert.match(view, /item\.url && item\.url !== "#"/);
     assert.match(view, /getElementById\("brNavbarSearchInput"\)\?\.focus\(\)/);
     assert.match(service, /"icon" => \$subSection->dom_icon/);
-    const items = seeder.match(/"items" => \[([\s\S]*?)\n            \],/)?.[1];
-    assert.ok(items);
-    const records = items.split("\n").filter(line => line.includes('"dom_route" =>'));
-    assert.ok(records.length > 0);
-    assert.ok(records.every(line => /"dom_icon" => "fa-(?:solid|regular) fa-[a-z-]+"/.test(line)));
     assert.match(styles, /\.fg-workspace__links\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
     assert.match(styles, /\.fg-workspace__link-copy small\s*\{[^}]*text-overflow: ellipsis/);
+});
+
+test("Inicio y el directorio de favoritos resuelven el mismo símbolo con el ID del acceso", () => {
+    const root = new URL("../../resources/js/System/", import.meta.url);
+    const workspace = readFileSync(new URL("Pages/Essentials/workspace/main.vue", root), "utf8");
+    const directory = readFileSync(new URL("Pages/Essentials/home/main.vue", root), "utf8");
+    const icon = readFileSync(new URL("Components/Layout/FgNavigationIcon.vue", root), "utf8");
+
+    assert.match(workspace, /<FgNavigationIcon class="fg-workspace__favorite-icon" :navigation-id="item\.id" :icon="item\.icon"/);
+    assert.match(directory, /<FgNavigationIcon class="fg-home-section__icon" kind="world" :navigation-id="section\.id" :icon="section\.dom_icon"/);
+    assert.match(directory, /<FgNavigationIcon class="fg-home-access__icon" :navigation-id="subSection\.id" :icon="subSection\.dom_icon"/);
+    assert.match(icon, /getNavigationIconHref\(props\.navigationId, props\.kind\)/);
+    assert.match(icon, /<span aria-hidden="true">\s*<svg v-if="href"[^>]*focusable="false">\s*<use :href="href"\/>/);
+    assert.match(icon, /<i v-else :class="getNavigationFallbackIcon\(icon, kind\)"/);
 });
 
 test("Inicio y navbar comparten la selección de favoritos del catálogo autorizado", () => {
@@ -46,7 +54,7 @@ test("Inicio y navbar comparten la selección de favoritos del catálogo autoriz
     ]}};
 
     assert.deepEqual(getFavoriteGroups(sections, preferences), [
-        {section: "Ventas", items: [{label: "Nueva venta", url: "/sales/create", icon: "fa-regular fa-file"}]}
+        {section: "Ventas", items: [{id: 12, label: "Nueva venta", url: "/sales/create", icon: "fa-regular fa-file"}]}
     ]);
     assert.deepEqual(getFavoriteGroups(sections, {}), []);
     assert.match(navbar, /@if\(\$favoritesEnabled\)[\s\S]*?data-fg-favorites-settings/);
@@ -66,12 +74,12 @@ test("los favoritos de caja conservan sus IDs dentro de Operaciones sin recupera
     const operations = pages => [{id: 2, dom_label: "Operaciones y clientes", sub_sections: pages}];
 
     assert.deepEqual(getFavoriteGroups(operations([cash]), preferences), [
-        {section: "Operaciones y clientes", items: [{label: "Cajas", url: "/cash-registers", icon: cash.dom_icon}]}
+        {section: "Operaciones y clientes", items: [{id: 100, label: "Cajas", url: "/cash-registers", icon: cash.dom_icon}]}
     ], "un favorito de Movimientos no concede el módulo si el servidor lo excluyó");
     assert.deepEqual(getFavoriteGroups(operations([cash, movements]), preferences), [
         {section: "Operaciones y clientes", items: [
-            {label: "Cajas", url: "/cash-registers", icon: cash.dom_icon},
-            {label: "Movimientos", url: "/cash-registers/movements", icon: movements.dom_icon}
+            {id: 100, label: "Cajas", url: "/cash-registers", icon: cash.dom_icon},
+            {id: 102, label: "Movimientos", url: "/cash-registers/movements", icon: movements.dom_icon}
         ]}
     ], "el cambio de mundo conserva preferencias por ID y las URL originales");
 });

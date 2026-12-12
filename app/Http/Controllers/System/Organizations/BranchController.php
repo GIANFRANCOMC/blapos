@@ -13,7 +13,6 @@ use App\Services\System\Customers\Tracking\{PublicAttendanceLinkService};
 use App\Services\System\Organizations\Branches\{BranchCashRegisterService, BranchConfigService, BranchRestaurantLayoutService, BranchService};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
 use Illuminate\Http\{JsonResponse, Request};
-use Illuminate\Validation\{ValidationException};
 
 class BranchController extends BaseController {
 
@@ -36,10 +35,15 @@ class BranchController extends BaseController {
         $params->config->cashRegisterActions = BranchCashRegisterService::actions($this->getAuthUser());
         $params->config->restaurantLayoutActions = BranchRestaurantLayoutService::actions($this->getAuthUser());
         $params->config->restaurantLayoutRoutes = BranchRestaurantLayoutService::routes();
-        $params->config->actions = [
-            "create" => RolePermissionService::canPerformAction($this->getAuthUser(), "branches.index", "create"),
-            "update" => RolePermissionService::canPerformAction($this->getAuthUser(), "branches.index", "update"),
-        ];
+        $attendanceLinkRoute = "branches.public-attendance-link";
+        $canIssueAttendanceLink = RolePermissionService::canAccessRoute($this->getAuthUser(), $attendanceLinkRoute);
+        $params->config->branchAttendanceLinkRoute = $canIssueAttendanceLink
+            ? route($attendanceLinkRoute, ["id" => "__branch__"], false)
+            : null;
+        $params->config->branchAttendanceLinkValidity = $canIssueAttendanceLink
+            ? PublicAttendanceLinkService::validityConfig()
+            : null;
+        $params->config->actions = array_fill_keys(["create", "update"], $canIssueAttendanceLink);
 
         return $params;
 
@@ -117,10 +121,6 @@ class BranchController extends BaseController {
 
             return $this->updatedResponse($branch, "updated", "branch");
 
-        }catch(ValidationException $e) {
-
-            throw $e;
-
         }catch(\Exception $e) {
 
             return $this->handleException($e, "update");
@@ -146,7 +146,7 @@ class BranchController extends BaseController {
         return response()->json([
             "bool" => true,
             "data" => $link,
-        ]);
+        ], 200, ["Cache-Control" => "no-store, private"]);
 
     }
 

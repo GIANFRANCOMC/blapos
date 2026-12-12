@@ -27,7 +27,7 @@ Cada maestro aplica los límites del FormRequest de su recurso en los campos y e
 ## Pantalla administrativa
 
 - Ruta UI: `/master-data`.
-- Maestros internos se encuentra en **Configuración → Configuración del negocio**.
+- Maestros internos se encuentra en **Mi negocio → Configuración del negocio → Maestros internos**.
 - Recursos administrables: configuraciones, tributos, métodos de pago, documentos de identidad, tipos de comprobante y monedas.
 - Los tipos de maestros se eligen en una fila horizontal compacta. Cada pestaña ocupa el ancho de su contenido. Cuando hace falta, la barra permite desplazarse de forma horizontal y revela la opción enfocada con el teclado.
 - **Automáticos** muestra el valor actual, su condición y su origen como consulta de solo lectura.

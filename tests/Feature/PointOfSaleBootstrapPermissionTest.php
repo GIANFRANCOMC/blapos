@@ -37,8 +37,8 @@ final class PointOfSaleBootstrapPermissionTest extends TestCase {
         $this->actingAs($this->actor);
     }
 
-    public function test_operate_only_loads_pos_and_its_options_without_other_sales_or_restaurant_access(): void {
-        $this->grant([32 => ["operate"]]);
+    public function test_pos_module_only_loads_pos_and_its_options_without_other_sales_or_restaurant_access(): void {
+        $this->grant([32]);
         DB::table("quotation_headers")->insert([
             "holder_id" => DB::table("customers")->value("id"), "seller_id" => $this->actor->id,
             "currency_id" => DB::table("currencies")->value("id"), "reference" => "PRIVATE-NORMAL-QUOTATION",
@@ -61,20 +61,18 @@ final class PointOfSaleBootstrapPermissionTest extends TestCase {
         $this->postJson(route("sales.store"), ["source_channel" => "pos"])->assertUnprocessable()
             ->assertJsonPath("msg", "Revisa los campos marcados para continuar.")
             ->assertJsonValidationErrors(["branch_id", "holder_id", "details"]);
-        $this->assertFalse(RolePermissionService::canAccessRoute($this->actor, "sales.initParams", "POST", "pos"));
+        $this->postJson(route("sales.initParams"), ["page" => "pos"])->assertMethodNotAllowed();
         $this->assertSame($before, $this->protectedSnapshot());
     }
 
     public function test_each_sales_configuration_requires_its_own_screen_and_disabled_pos_stays_denied(): void {
         foreach([
-            [32, ["view"], []],
-            [31, ["create"], ["main"]],
-            [31, ["view"], ["main"]],
-            [30, ["view"], ["list"]],
-            ["deliveries", ["view"], ["deliveries"]],
-        ] as [$moduleId, $actions, $allowedPages]) {
+            [31, ["main"]],
+            [30, ["list"]],
+            ["deliveries", ["deliveries"]],
+        ] as [$moduleId, $allowedPages]) {
             if($moduleId === "deliveries") $moduleId = (int) DB::table("sub_sections")->where("dom_route", "sales.deliveries.index")->value("id");
-            $this->grant([$moduleId => $actions]);
+            $this->grant([$moduleId]);
             foreach(["main", "pos", "list", "deliveries"] as $page) {
                 $response = $this->getJson(route("sales.initParams", ["page" => $page]));
                 if(in_array($page, $allowedPages, true)) $response->assertOk();
@@ -82,7 +80,7 @@ final class PointOfSaleBootstrapPermissionTest extends TestCase {
             }
             $this->getJson(route("options.sales-pos", ["entity" => "items"]))->assertForbidden();
         }
-        $this->grant([32 => ["operate"]]);
+        $this->grant([32]);
         foreach(["company", "catalog"] as $layer) {
             if($layer === "company") DB::table("companies_sub_sections")->where("sub_section_id", 32)->update(["status" => "inactive"]);
             else {
@@ -98,7 +96,7 @@ final class PointOfSaleBootstrapPermissionTest extends TestCase {
     }
 
     public function test_both_pos_screens_start_with_collapsed_submodules_and_other_screens_keep_their_context(): void {
-        $this->grant([10 => ["view"], 11 => ["view"], 32 => ["operate"], 40 => ["view"], 100 => ["view"], 105 => ["view"]]);
+        $this->grant([10, 11, 32, 40, 100, 105]);
         $routes = [32 => "sales.pos", 105 => "restaurant_pos.index", 100 => "cash_registers.index"];
         foreach(array_keys($routes) as $id) {
             $this->patchJson(route("favorites.update", $id), [
@@ -167,7 +165,7 @@ final class PointOfSaleBootstrapPermissionTest extends TestCase {
 
     private function grant(array $modules): void {
         DB::table("role_sub_sections")->where("role_id", $this->roleId)->delete();
-        foreach($modules as $module => $actions) DB::table("role_sub_sections")->insert(["role_id" => $this->roleId, "sub_section_id" => $module, "actions" => json_encode($actions, JSON_THROW_ON_ERROR), "status" => "active"]);
+        foreach($modules as $module) DB::table("role_sub_sections")->insert(["role_id" => $this->roleId, "sub_section_id" => $module, "status" => "active"]);
         RolePermissionService::clearRoleCache($this->roleId);
     }
 

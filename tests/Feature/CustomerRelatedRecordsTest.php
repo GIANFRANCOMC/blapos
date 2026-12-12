@@ -180,7 +180,7 @@ final class CustomerRelatedRecordsTest extends TestCase {
         Storage::disk("local")->put($path, "Private local evidence");
         $attachment = DB::table("book_complaint_attachments")->insertGetId(["book_complaint_id" => $complaint, "file_name" => "prueba.txt", "mime_type" => "text/plain", "file_size" => 22, "file_path" => $path]);
         $url = $this->url("complaints")."/{$complaint}/attachments/{$attachment}/download";
-        $this->grant([40 => ["history"], 45 => ["view"]]);
+        $this->grant([40, 45]);
         $this->get($url)->assertOk()->assertDownload("prueba.txt");
         $this->get("/book-complaints/attachments/{$attachment}")->assertOk()->assertDownload("prueba.txt");
         $this->getJson($this->url("complaints")."/{$foreign}/attachments/{$attachment}/download")->assertNotFound();
@@ -191,7 +191,7 @@ final class CustomerRelatedRecordsTest extends TestCase {
     }
 
     public function test_permissions_require_both_existing_customer_access_and_the_related_domain_view(): void {
-        foreach([[40 => ["view"]], [42 => ["view"], 45 => ["view"]], [40 => ["notifications"], 42 => ["view"], 45 => ["view"]]] as $index => $grants) {
+        foreach([[40], [42, 45], [40, 42, 45]] as $index => $grants) {
             $this->grant($grants);
             $config = $this->getJson("/customers/init-params");
             if($index === 1) $config->assertForbidden();
@@ -203,8 +203,8 @@ final class CustomerRelatedRecordsTest extends TestCase {
                 $index === 2 ? $detail->assertNotFound() : $detail->assertForbidden();
             }
         }
-        $this->getJson("/customers/{$this->customer}")->assertForbidden();
-        $this->postJson("/customers", [])->assertForbidden();
+        $this->getJson("/customers/{$this->customer}")->assertOk();
+        $this->postJson("/customers", [])->assertUnprocessable();
     }
 
     public function test_branch_scope_is_applied_before_pages_details_choices_and_downloads(): void {
@@ -215,7 +215,7 @@ final class CustomerRelatedRecordsTest extends TestCase {
         $branch = (int) DB::table("branches")->insertGetId($otherBranch);
         $subscription = $this->subscription(["branch_id" => $branch]);
         $complaint = $this->complaint(["branch_id" => $branch]);
-        $role = $this->grant([40 => ["history"], 42 => ["view"], 45 => ["view", "update"]]);
+        $role = $this->grant([40, 42, 45]);
         DB::table("roles")->where("id", $role)->update(["branch_scope_mode" => "restricted"]);
         DB::table("role_branches")->insert(["role_id" => $role, "branch_id" => $this->branch, "status" => "active"]);
         AccessScopeService::clearUserCache((int) $this->actor->id);
@@ -270,7 +270,7 @@ final class CustomerRelatedRecordsTest extends TestCase {
 
     private function grant(array $grants): int {
         $role = (int) DB::table("roles")->insertGetId(["slug" => "related-".bin2hex(random_bytes(4)), "name" => "Related reader", "is_full_access" => false, "status" => "active"]);
-        foreach($grants as $module => $actions) DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "actions" => json_encode($actions, JSON_THROW_ON_ERROR), "status" => "active"]);
+        foreach($grants as $module) DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "status" => "active"]);
         $this->actor->update(["role_id" => $role]);
         RolePermissionService::clearRoleCache($role);
         AccessScopeService::clearUserCache((int) $this->actor->id);

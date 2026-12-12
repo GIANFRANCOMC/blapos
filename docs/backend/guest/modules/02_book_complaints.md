@@ -21,6 +21,7 @@ Permite que un visitante registre quejas, reclamos o sugerencias sin iniciar ses
 ## UI/UX Implementado
 
 - La pantalla separa dos modos: **Registrar solicitud** y **Consultar código**.
+- El enlace **Libro de reclamaciones** usa un SVG de libro abierto y conserva su marca activa en ambos modos. [Navegación e iconos de Guest](../README.md#navegación-e-iconos)
 - El formulario muestra tipos como opciones claras: queja, reclamo o sugerencia.
 - El formulario muestra un selector de sucursal antes de registrar datos personales.
 - El CAPTCHA se renderiza solo cuando existe `CAPTCHA_KEY_FRONTEND`.

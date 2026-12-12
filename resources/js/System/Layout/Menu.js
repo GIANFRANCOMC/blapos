@@ -1,5 +1,18 @@
 const PREFERENCES_UPDATED_EVENT = "br:preferences-updated";
 const EXCLUDED_FAVORITE_ROUTES = new Set(["home.index", "favorites.index"]);
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const DEFAULT_SUBMODULE_ICON = "fa-regular fa-file";
+
+export function getNavigationIconHref(id, kind = "submodule") {
+    const symbol = document.getElementById(`fg-${kind}-icon-${id}`);
+    return symbol ? `#${symbol.id}` : null;
+}
+
+export function getNavigationFallbackIcon(icon, kind = "submodule") {
+    if(typeof icon === "string" && /^fa-[a-z0-9-]+(?: fa-[a-z0-9-]+)+$/.test(icon)) return icon;
+
+    return kind === "world" ? "fa-solid fa-folder" : DEFAULT_SUBMODULE_ICON;
+}
 
 export function canFavoritePage(page) {
     return !EXCLUDED_FAVORITE_ROUTES.has(page?.dom_route);
@@ -16,17 +29,18 @@ export function getFavoriteGroups(sections, preferences) {
         const items = (section?.sub_sections || section?.subSections || [])
             .filter(page => canFavoritePage(page) && favoriteIds.has(Number(page.id)))
             .map(page => ({
+                id: page.id,
                 label: page.dom_label,
                 url: page.dom_route_url,
-                icon: page.dom_icon || "fa-regular fa-file",
+                icon: page.dom_icon || DEFAULT_SUBMODULE_ICON,
             }));
 
         return {section: section?.dom_label, items};
     }).filter(group => group.items.length > 0);
 }
 
-export function initializeMenu(createTooltip) {
-    const closeMobilePanel = initializeWorldNavigation(createTooltip);
+export function initializeMenu() {
+    const closeMobilePanel = initializeWorldNavigation();
     initializeNavbarSearch(closeMobilePanel);
     initializeFavorites();
 
@@ -51,7 +65,7 @@ export function updateMenuPreferences(preferences) {
     window.dispatchEvent(new CustomEvent(PREFERENCES_UPDATED_EVENT, {detail: {preferences}}));
 }
 
-function initializeWorldNavigation(createTooltip) {
+function initializeWorldNavigation() {
 
     const navigation = document.getElementById("fg-layout-menu");
     const layout = navigation?.closest(".fg-layout");
@@ -78,9 +92,6 @@ function initializeWorldNavigation(createTooltip) {
     let panelOpener = null;
 
     const triggers = [desktopTrigger, mobileTrigger];
-    const desktopTooltips = layout.querySelectorAll("[data-fg-desktop-tooltip]");
-    const syncRailTooltips = () => desktopTooltips.forEach(element => createTooltip(element));
-    syncRailTooltips();
 
     function setVisiblePanel(selectedPanel, {animate = true, returnFocus = false, drawerOpen = mobile.matches && Boolean(mobileTrigger && selectedPanel)} = {}) {
         const hasSubmenu = Boolean(selectedPanel);
@@ -159,14 +170,10 @@ function initializeWorldNavigation(createTooltip) {
         if(!isNavigationOpen()) return;
 
         setVisiblePanel(null, {returnFocus});
-        desktopTooltips.forEach(element => {
-            window.bootstrap?.Tooltip?.getInstance(element)?.hide();
-        });
     }
 
     setVisiblePanel(mobile.matches ? null : initialPanel, {animate: false});
     mobile.addEventListener("change", () => {
-        syncRailTooltips();
         const previousTrigger = mobile.matches ? desktopTrigger : mobileTrigger;
         const focusedElement = document.activeElement;
         const hadTriggerFocus = previousTrigger && focusedElement === previousTrigger;
@@ -198,7 +205,6 @@ function initializeWorldNavigation(createTooltip) {
     modules.forEach(function (moduleButton) {
 
         moduleButton.addEventListener("click", event => {
-            window.bootstrap?.Tooltip?.getInstance(moduleButton)?.hide();
             if(moduleButton.tagName === "A") return;
 
             const panel = panels.find(candidate => candidate.dataset.navigationPanel === moduleButton.dataset.navigationSection);
@@ -516,9 +522,21 @@ function initializeFavorites() {
                 const iconSlot = document.createElement("span");
                 iconSlot.className = "fg-topbar__module-icon";
                 iconSlot.setAttribute("aria-hidden", "true");
-                const icon = document.createElement("i");
-                icon.className = item.icon;
-                iconSlot.append(icon);
+                const href = getNavigationIconHref(item.id);
+                if(href) {
+                    const svg = document.createElementNS(SVG_NAMESPACE, "svg");
+                    svg.classList.add("fg-submodule-icon");
+                    svg.setAttribute("viewBox", "0 0 24 24");
+                    svg.setAttribute("focusable", "false");
+                    const use = document.createElementNS(SVG_NAMESPACE, "use");
+                    use.setAttribute("href", href);
+                    svg.append(use);
+                    iconSlot.append(svg);
+                } else {
+                    const icon = document.createElement("i");
+                    icon.className = getNavigationFallbackIcon(item.icon);
+                    iconSlot.append(icon);
+                }
                 link.append(iconSlot, item.label);
                 section.append(link);
             });

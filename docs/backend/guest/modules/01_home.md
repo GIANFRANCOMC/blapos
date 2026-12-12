@@ -35,6 +35,7 @@ La página pública obtiene el catálogo desde `guest.home.initParams`, en `GET 
 - Los textos públicos usan lenguaje directo para visitantes y no mencionan configuraciones internas.
 - El número de WhatsApp se normaliza en frontend para evitar enlaces rotos por espacios, guiones o prefijos escritos con `+`.
 - Los controles públicos tienen foco visible para navegación por teclado.
+- **Ver catálogo** comparte el SVG de vitrina con **Catálogo público** en el menú. [Navegación e iconos de Guest](../README.md#navegación-e-iconos)
 
 ## Verificación
 

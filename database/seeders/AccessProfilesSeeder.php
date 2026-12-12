@@ -4,112 +4,86 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Services\System\Organizations\Roles\{RolePermissionService};
 use Illuminate\Database\{Seeder};
 use Illuminate\Support\Facades\{DB};
+use RuntimeException;
 
 final class AccessProfilesSeeder extends Seeder {
 
-    private const PROFILE_PERMISSIONS = [
-        // Stable catalog identities include internal modules; they need no standalone HTTP page.
+    private const ADMINISTRATOR = [
+        "slug" => "administrador",
+        "name" => "Administrador",
+        "is_full_access" => true,
+        "status" => "active",
+    ];
+
+    private const OPERATIONAL_PROFILES = [
         "vendedor" => [
-            ["routes" => ["home.index", "products.index", "services.index", "subscriptions.index", "categories.index", "brands.index"], "actions" => ["view"]],
-            ["routes" => ["customers.index", "sales.create", "sales.index", "sales.pos", "quotations.create", "quotations.index", "service_sessions.index"], "actions" => ["view", "create", "update", "operate"]],
-            ["routes" => ["cash_movements.index"], "actions" => ["view", "operate"]],
-            ["routes" => ["cash_registers.index"], "actions" => ["history", "operate"]],
+            "name" => "Vendedor",
+            "modules" => [
+                "customers.index", "sales.create", "sales.index", "sales.pos", "quotations.create",
+                "quotations.index", "service_sessions.index", "cash_registers.index", "cash_movements.index",
+            ],
         ],
         "compras" => [
-            ["routes" => ["home.index", "products.index", "services.index", "subscriptions.index", "categories.index", "brands.index", "stocks_management.kardex.index", "stocks_management.valued.index"], "actions" => ["view"]],
-            ["routes" => ["purchases.create", "purchases.index", "purchases.receipts.index", "suppliers.index", "stocks_management.stock.index", "stocks_management.transfers.index", "stocks_management.guides.index"], "actions" => ["view", "create", "update", "operate", "import", "export"]],
-        ],
-        "gestion" => [
-            ["routes" => ["home.index", "reports.index", "companies.index", "branches.index", "users.index", "products.index", "services.index", "subscriptions.index", "categories.index", "brands.index", "customers.index", "sales.index", "purchases.index", "suppliers.index", "stocks_management.stock.index", "stocks_management.transfers.index", "stocks_management.guides.index", "stocks_management.kardex.index", "stocks_management.valued.index", "cash_summary.index"], "actions" => ["view", "export"]],
-            ["routes" => ["branches.index", "users.index", "products.index", "services.index", "subscriptions.index", "categories.index", "brands.index", "customers.index", "sales.index", "purchases.index", "suppliers.index"], "actions" => ["view", "create", "update", "import", "export"]],
-        ],
-        "auditoria" => [
-            ["routes" => ["home.index", "reports.index", "companies.index", "branches.index", "users.index", "customers.index", "products.index", "services.index", "subscriptions.index", "sales.index", "purchases.index", "stocks_management.stock.index", "stocks_management.transfers.index", "stocks_management.guides.index", "stocks_management.kardex.index", "stocks_management.valued.index", "cash_summary.index", "cash_movements.index"], "actions" => ["view", "export"]],
-        ],
-        "contador" => [
-            ["routes" => ["home.index", "reports.index", "companies.index", "sales.index", "purchases.index", "accounts_receivable.index", "accounts_payable.index", "cash_registers.index", "cash_movements.index", "cash_summary.index", "misc_expenses.index", "stocks_management.valued.index"], "actions" => ["view", "export"]],
-            ["routes" => ["cash_registers.index"], "actions" => ["history"]],
-            ["routes" => ["accounts_receivable.index", "accounts_payable.index", "misc_expenses.index", "cash_movements.index"], "actions" => ["view", "create", "update", "operate", "export"]],
+            "name" => "Compras",
+            "modules" => [
+                "purchases.create", "purchases.index", "purchases.receipts.index", "suppliers.index",
+                "stocks_management.stock.index", "stocks_management.transfers.index", "stocks_management.guides.index",
+                "stocks_management.kardex.index", "stocks_management.valued.index",
+            ],
         ],
     ];
 
-    private const PROFILE_NAMES = [
-        "vendedor" => "Vendedor",
-        "compras" => "Compras",
-        "gestion" => "Gestión",
-        "auditoria" => "Auditoría",
-        "contador" => "Contador",
-    ];
-
+    /** @return list<int> */
     public function run(?int $actorId = null): array {
 
-        $routeIds = DB::table("sub_sections")->pluck("id", "dom_route")->all();
-        $roleIds = [];
-
-        foreach(self::PROFILE_NAMES as $slug => $name) {
-
-            $roleId = (int) DB::table("roles")->where("slug", $slug)->value("id");
-
-            if(!$roleId) {
-
-                $roleId = (int) DB::table("roles")->insertGetId([
-                    "slug" => $slug,
-                    "name" => $name,
-                    "is_full_access" => false,
-                    "status" => "active",
-                    "created_at" => now(),
-                    "created_by" => $actorId,
-                ]);
-
+        return DB::transaction(function() use ($actorId): array {
+            $now = now();
+            if(!DB::table("roles")->where("is_full_access", true)->exists()) {
+                DB::table("roles")->insert(self::ADMINISTRATOR + ["created_at" => $now, "created_by" => $actorId]);
             }
 
-            $roleIds[] = $roleId;
+            $routeIds = DB::table("sub_sections")->pluck("id", "dom_route")->all();
+            $roleIds = [];
 
-            $permissions = [];
-
-            foreach(self::PROFILE_PERMISSIONS[$slug] as $group) {
-
-                foreach($group["routes"] as $route) {
-
-                    if(isset($routeIds[$route])) {
-
-                        $id = (int) $routeIds[$route];
-                        $permissions[$id] = array_values(array_unique(array_merge(
-                            $permissions[$id] ?? [],
-                            $group["actions"]
-                        )));
-
-                    }
-
+            foreach(self::OPERATIONAL_PROFILES as $slug => $profile) {
+                $existing = DB::table("roles")->where("slug", $slug)->first(["id", "is_full_access"]);
+                if($existing !== null) {
+                    if(!$existing->is_full_access) $roleIds[] = (int) $existing->id;
+                    continue;
                 }
 
-            }
-
-            foreach($permissions as $subSectionId => $actions) {
-
-                DB::table("role_sub_sections")->insertOrIgnore([
-                    "role_id" => $roleId,
-                    "sub_section_id" => $subSectionId,
-                    "actions" => json_encode($actions, JSON_THROW_ON_ERROR),
+                $roleId = DB::table("roles")->insertGetId([
+                    "slug" => $slug,
+                    "name" => $profile["name"],
+                    "is_full_access" => false,
                     "status" => "active",
-                    "updated_at" => now(),
-                    "updated_by" => $actorId,
+                    "created_at" => $now,
+                    "created_by" => $actorId,
                 ]);
+                $roleIds[] = $roleId;
 
+                $moduleIds = array_intersect_key($routeIds, array_flip($profile["modules"]));
+                DB::table("role_sub_sections")->insert(array_values(array_map(fn($moduleId): array => [
+                    "role_id" => $roleId,
+                    "sub_section_id" => $moduleId,
+                    "status" => "active",
+                    "created_at" => $now,
+                    "created_by" => $actorId,
+                ], $moduleIds)));
             }
 
-            RolePermissionService::clearRoleCache($roleId);
-
-        }
-
-        return $roleIds;
+            return $roleIds;
+        });
 
     }
 
     public static function roleIdForEmail(string $email, array $roleIds): int {
+
+        if($roleIds === []) {
+            throw new RuntimeException("Debe existir un perfil parcial para cargar colaboradores de prueba.");
+        }
 
         return $roleIds[hexdec(substr(hash("sha256", strtolower($email)), 0, 8)) % count($roleIds)];
 

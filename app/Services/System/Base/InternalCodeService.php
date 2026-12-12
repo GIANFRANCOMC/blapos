@@ -44,7 +44,6 @@ final class InternalCodeService {
             "brand" => "brands",
             "category" => "categories",
             "branch" => "branches",
-            "asset" => "assets",
         };
 
         $storedCode = DB::table($table)->where("id", $id)

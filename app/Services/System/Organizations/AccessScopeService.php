@@ -93,7 +93,7 @@ final class AccessScopeService {
 
         $role = Role::query()
             ->where("status", "active")
-            ->find($user->role_id);
+            ->find($user->role_id, ["id", "is_full_access", "branch_scope_mode"]);
 
         if(!$role) {
 
@@ -107,52 +107,36 @@ final class AccessScopeService {
 
         }
 
-        $branchIds = self::resolveType($user, $role, self::BRANCH);
+        $branchIds = self::userScopeIds($user, self::BRANCH);
 
-        $cashRegisterIds = self::resolveType($user, $role, self::CASH_REGISTER);
-        $warehouseIds = self::resolveType($user, $role, self::WAREHOUSE);
+        if($role->branch_scope_mode === "restricted") {
+            $roleBranchIds = self::pivotIds("role_branches", "role_id", (int) $role->id, "branch_id");
+            $branchIds = $branchIds === null
+                ? $roleBranchIds
+                : array_values(array_intersect($roleBranchIds, $branchIds));
+        }
 
-        $cashRegisterIds = self::applyBranchHierarchy(
-            self::CASH_REGISTER,
-            $cashRegisterIds,
-            $branchIds
-        );
-
-        $warehouseIds = self::applyBranchHierarchy(
-            self::WAREHOUSE,
-            $warehouseIds,
-            $branchIds
-        );
+        $cashRegisterIds = self::userScopeIds($user, self::CASH_REGISTER);
+        $warehouseIds = self::userScopeIds($user, self::WAREHOUSE);
 
         return [
             self::BRANCH => $branchIds,
-            self::CASH_REGISTER => $cashRegisterIds,
-            self::WAREHOUSE => $warehouseIds,
+            self::CASH_REGISTER => self::applyBranchHierarchy(self::CASH_REGISTER, $cashRegisterIds, $branchIds),
+            self::WAREHOUSE => self::applyBranchHierarchy(self::WAREHOUSE, $warehouseIds, $branchIds),
         ];
 
     }
 
-    private static function resolveType(User $user, Role $role, string $type): ?array {
+    private static function userScopeIds(User $user, string $type): ?array {
 
-        $definition = self::definition($type);
-        $roleMode = (string) ($role->{$definition["role_mode"]} ?? "all");
-        $roleIds = $roleMode === "all"
-            ? null
-            : self::pivotIds($definition["role_table"], "role_id", (int) $role->id, $definition["resource_key"]);
+        if($user->{"{$type}_scope_mode"} !== "restricted") {
 
-        $userMode = (string) ($user->{$definition["user_mode"]} ?? "inherit");
-
-        if($userMode !== "restricted") {
-
-            return $roleIds;
-
+            return null;
         }
 
-        $userIds = self::pivotIds($definition["user_table"], "user_id", (int) $user->id, $definition["resource_key"]);
+        $definition = self::definition($type);
 
-        return $roleIds === null
-            ? $userIds
-            : array_values(array_intersect($roleIds, $userIds));
+        return self::pivotIds($definition["user_table"], "user_id", (int) $user->id, $definition["resource_key"]);
 
     }
 
@@ -218,26 +202,17 @@ final class AccessScopeService {
             self::BRANCH => [
                 "resource_table" => "branches",
                 "resource_key" => "branch_id",
-                "role_table" => "role_branches",
                 "user_table" => "user_branches",
-                "role_mode" => "branch_scope_mode",
-                "user_mode" => "branch_scope_mode",
             ],
             self::CASH_REGISTER => [
                 "resource_table" => "cash_registers",
                 "resource_key" => "cash_register_id",
-                "role_table" => "role_cash_registers",
                 "user_table" => "user_cash_registers",
-                "role_mode" => "cash_register_scope_mode",
-                "user_mode" => "cash_register_scope_mode",
             ],
             self::WAREHOUSE => [
                 "resource_table" => "warehouses",
                 "resource_key" => "warehouse_id",
-                "role_table" => "role_warehouses",
                 "user_table" => "user_warehouses",
-                "role_mode" => "warehouse_scope_mode",
-                "user_mode" => "warehouse_scope_mode",
             ],
             default => throw new InvalidArgumentException("Tipo de alcance no soportado.")
         };

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\System\Organizations\{UserAttendanceController};
+use App\Http\Controllers\System\Organizations\{UserController};
 use Illuminate\Http\{Request};
 use Illuminate\Support\Facades\{Route};
 use Tests\{TestCase};
@@ -25,16 +25,16 @@ final class HttpRouteConventionTest extends TestCase {
 
     }
 
-    public function test_attendance_route_name_and_controller_action_generate_the_same_protected_url(): void {
-        $parameters = ["attendanceId" => 73];
-        $url = route("user_attendances.breaks.start", $parameters, false);
-        $this->assertSame("/user-attendances/73/breaks", $url);
-        $this->assertSame($url, action([UserAttendanceController::class, "startBreak"], $parameters, false));
+    public function test_user_authentication_events_route_and_controller_action_generate_the_same_protected_url(): void {
+        $parameters = ["id" => 73];
+        $url = route("users.authentication-events", $parameters, false);
+        $this->assertSame("/users/73/authentication-events", $url);
+        $this->assertSame($url, action([UserController::class, "authenticationEvents"], $parameters, false));
 
-        $matched = Route::getRoutes()->match(Request::create($url, "POST"));
-        $this->assertSame("user_attendances.breaks.start", $matched->getName());
+        $matched = Route::getRoutes()->match(Request::create($url, "GET"));
+        $this->assertSame("users.authentication-events", $matched->getName());
         $this->assertContains("module.permission", $matched->gatherMiddleware());
-        $this->assertSame("73", $matched->parameter("attendanceId"));
+        $this->assertSame("73", $matched->parameter("id"));
 
     }
 

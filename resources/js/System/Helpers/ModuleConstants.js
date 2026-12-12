@@ -9,9 +9,7 @@ const STATUS = {
     PENDING: "pending",
     CANCELED: "canceled",
     SENT: "sent",
-    FAILED: "failed",
-    MAINTENANCE: "maintenance",
-    RETIRED: "retired"
+    FAILED: "failed"
 };
 
 const STATUS_LABELS = Object.freeze({
@@ -21,8 +19,6 @@ const STATUS_LABELS = Object.freeze({
     [STATUS.CANCELED]: "Anulado",
     [STATUS.SENT]: "Enviado",
     [STATUS.FAILED]: "Fallido",
-    [STATUS.MAINTENANCE]: "En mantenimiento",
-    [STATUS.RETIRED]: "Retirado",
     approved: "Aprobado",
     closed: "Cerrado",
     completed: "Completado",
@@ -57,9 +53,7 @@ const STATUS_BADGE_VARIANTS = {
     [STATUS.PENDING]: "warning",
     [STATUS.CANCELED]: "danger",
     [STATUS.SENT]: "success",
-    [STATUS.FAILED]: "danger",
-    [STATUS.MAINTENANCE]: "warning",
-    [STATUS.RETIRED]: "danger"
+    [STATUS.FAILED]: "danger"
 };
 
 /** Membresías en tracking: inactive como primary (no danger). */
@@ -80,11 +74,6 @@ export const STATUS_BADGE_CUSTOM_BOOK_COMPLAINTS = {
     in_progress: "primary",
     resolved: "success",
     pending: "danger"
-};
-
-/** Activos en mantenimiento — variante primary (detalle). */
-export const STATUS_BADGE_CUSTOM_ASSET_MAINTENANCE_PRIMARY = {
-    maintenance: "primary"
 };
 
 const BADGE_MODIFIERS_ALLOWED = new Set([

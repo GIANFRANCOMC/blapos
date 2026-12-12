@@ -58,7 +58,7 @@ final class CashInternalNavigationTest extends TestCase {
     }
 
     public function test_summary_only_keeps_its_permission_in_the_catalog_without_a_grant_or_dead_favorite_link(): void {
-        $role = RoleService::create((int) $this->admin->id, ["name" => "Summary only", "is_full_access" => false, "status" => "active", "permissions" => [["sub_section_id" => 103, "actions" => ["view"]]]]);
+        $role = RoleService::create((int) $this->admin->id, ["name" => "Summary only", "is_full_access" => false, "status" => "active", "sub_section_ids" => [103]]);
         $actor = $this->admin->replicate();
         $actor->email = "summary-only@example.test";
         $actor->document_number = "97770003";
@@ -67,10 +67,9 @@ final class CashInternalNavigationTest extends TestCase {
         $actor->unsetRelations();
         $this->assertSame([103], RolePermissionService::allowedSubSectionIds((int) $role->id));
         $this->assertSame([103], CompanySectionService::getSections((int) $role->id)->flatMap->subSections->pluck("id")->all());
-        $this->assertSame([100], CompanySectionService::getNavigationSections((int) $role->id)->flatMap->subSections->pluck("id")->all());
+        $this->assertEqualsCanonicalizing([11, 100], CompanySectionService::getNavigationSections((int) $role->id)->flatMap->subSections->pluck("id")->all());
         $copy = RoleService::duplicate((int) $role->id, (int) $this->admin->id, "Duplicated summary only");
         $this->assertSame(103, (int) $copy->roleSubSections->sole()->sub_section_id);
-        $this->assertSame(["view"], $copy->roleSubSections->sole()->actions);
         DB::table("user_preferences")->insert(["user_id" => $actor->id, "slug" => "config_companies_sub_sections", "value" => json_encode(["sub_sections" => [["sub_section_id" => 102, "is_favorite" => true], ["sub_section_id" => 103, "is_favorite" => true]]]), "status" => "active"]);
         DB::table("user_navigation_metrics")->insert([["user_id" => $actor->id, "sub_section_id" => 102, "visit_count" => 88], ["user_id" => $actor->id, "sub_section_id" => 103, "visit_count" => 99]]);
         $saved = DB::table("user_preferences")->where("user_id", $actor->id)->value("value");

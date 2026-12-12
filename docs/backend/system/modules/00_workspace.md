@@ -70,4 +70,4 @@ La propia ruta `home.index`, los endpoints AJAX, las respuestas JSON y los error
 - La tabla y el modelo no contienen `recent_rank`.
 - Los contadores permanecen agregados por usuario y página.
 - `/home` es el destino autenticado predeterminado.
-- [Ubicación de Mi cuenta y Configuración del negocio](../../../frontend/patrones/00_menu_order.md#mi-cuenta-y-configuración-del-negocio).
+- [Ubicación de Configuración del negocio y Mis favoritos](../../../frontend/patrones/00_menu_order.md#mi-negocio).

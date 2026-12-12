@@ -1,0 +1,364 @@
+{
+  "fg-world-workspace": {
+    "previous": "fa-solid fa-house",
+    "paths": [
+      "M5 3.5h4A1.5 1.5 0 0 1 10.5 5v4A1.5 1.5 0 0 1 9 10.5H5A1.5 1.5 0 0 1 3.5 9V5A1.5 1.5 0 0 1 5 3.5Z",
+      "M15 3.5h4A1.5 1.5 0 0 1 20.5 5v4A1.5 1.5 0 0 1 19 10.5h-4A1.5 1.5 0 0 1 13.5 9V5A1.5 1.5 0 0 1 15 3.5Z",
+      "M5 13.5h4A1.5 1.5 0 0 1 10.5 15v4A1.5 1.5 0 0 1 9 20.5H5A1.5 1.5 0 0 1 3.5 19v-4A1.5 1.5 0 0 1 5 13.5Z",
+      "M15 13.5h4A1.5 1.5 0 0 1 20.5 15v4A1.5 1.5 0 0 1 19 20.5h-4A1.5 1.5 0 0 1 13.5 19v-4A1.5 1.5 0 0 1 15 13.5Z"
+    ]
+  },
+  "fg-world-operations": {
+    "previous": "fa-solid fa-bolt",
+    "paths": [
+      "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2",
+      "M10 3h4a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z",
+      "m8 11.5 1.2 1.2 2-2M13.5 12H16m-8 4.2 1.2 1.2 2-2M13.5 16.7H16"
+    ]
+  },
+  "fg-world-sales": {
+    "previous": "fa-solid fa-store",
+    "paths": [
+      "M5 3.5h14v17l-3.5-2-3.5 2-3.5-2-3.5 2v-17Z",
+      "M8.5 7.5h7m-7 4h3.5m2.5 0h1m-7 4h7"
+    ]
+  },
+  "fg-world-purchases": {
+    "previous": "fa-solid fa-cart-flatbed",
+    "paths": [
+      "M3 4h2.5L8 14a1.5 1.5 0 0 0 1.45 1.15h8.9a1.5 1.5 0 0 0 1.45-1.15L21 7H6.25",
+      "M11 19a1.65 1.65 0 1 1-3.3 0 1.65 1.65 0 0 1 3.3 0Zm8.8 0a1.65 1.65 0 1 1-3.3 0 1.65 1.65 0 0 1 3.3 0Z"
+    ]
+  },
+  "fg-world-inventory": {
+    "previous": "fa-solid fa-warehouse",
+    "paths": [
+      "M12 3 3.5 7.5v9L12 21l8.5-4.5v-9L12 3Z",
+      "M3.5 7.5 12 12l8.5-4.5M12 12v9M8 5.1l8.5 4.5v3"
+    ]
+  },
+  "fg-world-people": {
+    "previous": "fa-solid fa-user-group",
+    "paths": [
+      "M9 11a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5Z",
+      "M3.5 19.5v-1.2a4.3 4.3 0 0 1 4.3-4.3h2.4a4.3 4.3 0 0 1 4.3 4.3v1.2M16.7 5.2a2.9 2.9 0 0 1 0 5.7m.3 3.3h.6a3.9 3.9 0 0 1 3.9 3.9v1.4"
+    ]
+  },
+  "fg-world-configuration": {
+    "previous": "fa-solid fa-gear",
+    "paths": [
+      "M10.35 2.35h3.3l.56 2.13 1.55.64 1.9-1.1 2.33 2.33-1.1 1.9.64 1.55 2.13.56v3.3l-2.13.56-.64 1.55 1.1 1.9-2.33 2.33-1.9-1.1-1.55.64-.56 2.13h-3.3l-.56-2.13-1.55-.64-1.9 1.1-2.33-2.33 1.1-1.9-.64-1.55-2.13-.56v-3.3l2.13-.56.64-1.55-1.1-1.9 2.33-2.33 1.9 1.1 1.55-.64Z",
+      "M14.85 12a2.85 2.85 0 1 1-5.7 0 2.85 2.85 0 0 1 5.7 0Z"
+    ]
+  },
+  "fg-submodule-workspace": {
+    "previous": "fa-solid fa-house",
+    "paths": [
+      "M3.5 10.5 12 3l8.5 7.5v9.25a1.25 1.25 0 0 1-1.25 1.25H4.75a1.25 1.25 0 0 1-1.25-1.25V10.5Z",
+      "M9 21v-6h6v6"
+    ]
+  },
+  "fg-submodule-dashboard": {
+    "previous": "fa-solid fa-chart-line",
+    "paths": [
+      "M4 18.5h16a9 9 0 1 0-16 0ZM12 16l4.5-4.5M6.5 14.5 5 14m7-5V7.5m5.5 7 1.5-.5"
+    ]
+  },
+  "fg-submodule-analytics-commercial-performance": {
+    "previous": "fa-solid fa-chart-simple",
+    "paths": [
+      "M3.5 4.5v15h17m-14-4 4-4 3 2 6-7m-4.25 0h4.25v4.25"
+    ]
+  },
+  "fg-submodule-analytics-stock-turnover-replenishment": {
+    "previous": "fa-solid fa-boxes-stacked",
+    "paths": [
+      "M4 10a8.25 8.25 0 0 1 14-3.7l2.6 2.5M20.6 4.5v4.3h-4.25M20 14a8.25 8.25 0 0 1-14 3.7l-2.6-2.5M3.4 19.5v-4.3h4.25",
+      "M10 10h4v4h-4z"
+    ]
+  },
+  "fg-submodule-sales-create": {
+    "previous": "fa-solid fa-cart-plus",
+    "paths": [
+      "M5 8l3-4m8 0 3 4M3 8.5h18l-2 9.75A2.15 2.15 0 0 1 16.9 20H7.1A2.15 2.15 0 0 1 5 18.25L3 8.5Z",
+      "M9 14h6m-3-3v6"
+    ]
+  },
+  "fg-submodule-sales-list": {
+    "previous": "fa-solid fa-receipt",
+    "paths": [
+      "M6 3.5h12a1.5 1.5 0 0 1 1.5 1.5v15.5l-3.75-2-3.75 2-3.75-2-3.75 2V5A1.5 1.5 0 0 1 6 3.5Z",
+      "M8 8h8m-8 4h3m3 0h2m-8 3.5h3m3 0h2"
+    ]
+  },
+  "fg-submodule-sales-pos": {
+    "previous": "fa-solid fa-cash-register",
+    "paths": [
+      "M7.5 3h9A2.5 2.5 0 0 1 19 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18.5v-13A2.5 2.5 0 0 1 7.5 3Z",
+      "M8 6h8v4H8Zm.5 7h1m2 0h1m2 0h1m-7 3h1m2 0h4"
+    ]
+  },
+  "fg-submodule-restaurant-pos": {
+    "previous": "fa-solid fa-utensils",
+    "paths": [
+      "M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z",
+      "M2.5 4.5V8a1.75 1.75 0 0 0 3.5 0V4.5m-1.75 0v15",
+      "M21.5 19.5v-15C19.8 5.8 19 7.8 19 10v2h2.5"
+    ]
+  },
+  "fg-submodule-cash-management": {
+    "previous": "fa-solid fa-cash-register",
+    "paths": [
+      "M4.5 9h15a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Z",
+      "M6 9V5h12v4m-7-2h2M2.5 12.5h19M10 16h4"
+    ]
+  },
+  "fg-submodule-quotations-create": {
+    "previous": "fa-solid fa-file-invoice",
+    "paths": [
+      "M12.5 3.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h3m8.5-10.5v-1l-5-5.5V9h5M7.5 12h4m-4 3.5h2",
+      "m12 18.75 5.75-5.75a1.6 1.6 0 1 1 2.25 2.25L14.25 21H12v-2.25Z"
+    ]
+  },
+  "fg-submodule-quotations-list": {
+    "previous": "fa-regular fa-file-lines",
+    "paths": [
+      "M8 3h10a2 2 0 0 1 2 2v12M6 6.5h9.5a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2Z",
+      "M7.5 11h6.5m-6.5 3.5h6.5m-6.5 3.5h4"
+    ]
+  },
+  "fg-submodule-sales-deliveries": {
+    "previous": "fa-solid fa-truck-fast",
+    "paths": [
+      "M2.75 15.5v-8a1.5 1.5 0 0 1 1.5-1.5H14v10h-4.5m-4 0H3M14 9h3.75l3.5 3.5V16H20m-6 0h2.25M14 12.5h7.25",
+      "M9.5 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm10.75 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"
+    ]
+  },
+  "fg-submodule-sales-accounts-receivable": {
+    "previous": "fa-solid fa-wallet",
+    "paths": [
+      "M7 7.5H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12.5a2 2 0 0 0 2-2V16m0-4.5v-2a2 2 0 0 0-2-2H16m3.5 4H17a2.25 2.25 0 0 0 0 4.5h2.5a1 1 0 0 0 1-1v-2.5a1 1 0 0 0-1-1ZM17 13.75h.01",
+      "M11.5 3v8m-2.75-2.75 2.75 2.75 2.75-2.75"
+    ]
+  },
+  "fg-submodule-purchases-new": {
+    "previous": "fa-solid fa-cart-shopping",
+    "paths": [
+      "M2.5 4.5H5l2 10a1.75 1.75 0 0 0 1.75 1.5h9.1a1.75 1.75 0 0 0 1.7-1.35L21 8h-3.5M9 8H5.7",
+      "M10.5 8h5m-2.5-2.5v5M11 19.75a1.4 1.4 0 1 1-2.8 0 1.4 1.4 0 0 1 2.8 0Zm7 0a1.4 1.4 0 1 1-2.8 0 1.4 1.4 0 0 1 2.8 0Z"
+    ]
+  },
+  "fg-submodule-purchases-list": {
+    "previous": "fa-solid fa-bag-shopping",
+    "paths": [
+      "M4.75 8h14.5l1.15 10.5A2 2 0 0 1 18.4 21H5.6a2 2 0 0 1-2-2.5L4.75 8ZM8.5 8V6a3.5 3.5 0 1 1 7 0v2",
+      "m9.25 14.5 1.75 1.75 3.75-4"
+    ]
+  },
+  "fg-submodule-purchases-receipts": {
+    "previous": "fa-solid fa-box-open",
+    "paths": [
+      "M6 11.5v6.75L12 21l6-2.75V11.5M12 14.25V21M6 11.5l-3-3 2.75-2 3.5 1.6M18 11.5l3-3-2.75-2-3.5 1.6M6 11.5l6 2.75 6-2.75",
+      "M12 3v8m-2.25-2.25L12 11l2.25-2.25"
+    ]
+  },
+  "fg-submodule-purchases-accounts-payable": {
+    "previous": "fa-solid fa-money-bill-transfer",
+    "paths": [
+      "M21 8V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-1M6 8.5h1m-1 7h1m1.75-3.5a2 2 0 0 0 2 2",
+      "M12.5 12h9m-2.75-2.75L21.5 12l-2.75 2.75"
+    ]
+  },
+  "fg-submodule-purchases-suppliers": {
+    "previous": "fa-solid fa-truck",
+    "paths": [
+      "M3 20V11l4.75-3v4l5.25-3.5V12l5.25-3.5V12H21v8H3ZM4.75 9.5 5 4h2.25l.5 4",
+      "M7 16h2m2 0h2m2 0h2"
+    ]
+  },
+  "fg-submodule-cash-movements": {
+    "previous": "fa-solid fa-right-left",
+    "paths": [
+      "M3.5 7h16.75m-3.5-3.5 3.5 3.5-3.5 3.5M20.5 17H3.75m3.5-3.5-3.5 3.5 3.5 3.5",
+      "M8.5 12h7"
+    ]
+  },
+  "fg-submodule-cash-summary": {
+    "previous": "fa-solid fa-chart-pie",
+    "paths": [
+      "M10 4.5a8 8 0 1 0 9.5 9.5H10V4.5Z",
+      "M13.5 3v7.5H21A7.5 7.5 0 0 0 13.5 3Z"
+    ]
+  },
+  "fg-submodule-misc-expenses": {
+    "previous": "fa-solid fa-receipt",
+    "paths": [
+      "M6 3.5h12a1.5 1.5 0 0 1 1.5 1.5v15.5l-3.75-2-3.75 2-3.75-2-3.75 2V5A1.5 1.5 0 0 1 6 3.5Z",
+      "M8.5 8h7m-7 3.5h7M9.5 15h5"
+    ]
+  },
+  "fg-submodule-service-sessions": {
+    "previous": "fa-regular fa-clock",
+    "paths": [
+      "M12 5a8 8 0 1 1 0 16 8 8 0 0 1 0-16Z",
+      "M10 2.75h4M12 2.75V5m5.75 1.25 1.5-1.5M10.25 9.75v6.5l5-3.25-5-3.25Z"
+    ]
+  },
+  "fg-submodule-customers-subscriptions": {
+    "previous": "fa-solid fa-id-card",
+    "paths": [
+      "M5 4.5h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM3 8h18",
+      "M8.5 10.5a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5ZM5.75 17a2.75 2.75 0 0 1 5.5 0m2.5-3 1.6 1.6 2.9-2.9"
+    ]
+  },
+  "fg-submodule-customers-book-complaints": {
+    "previous": "fa-solid fa-book-open",
+    "paths": [
+      "M12 6.5C9.5 4.25 6 4 3 4.75v14c3-.75 6.5-.5 9 1.75 2.5-2.25 6-2.5 9-1.75v-14c-3-.75-6.5-.5-9 1.75Zm0 0v14",
+      "M6 9h2.5M6 12.5h2.5M17 8.5v4.75m0 2.75h.01"
+    ]
+  },
+  "fg-submodule-customers": {
+    "previous": "fa-solid fa-users",
+    "paths": [
+      "M7 3.5h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM3 7h4m-4 5h4m-4 5h4",
+      "M13 7a2.25 2.25 0 1 1 0 4.5A2.25 2.25 0 0 1 13 7Zm-3.5 9.75v-.5A2.75 2.75 0 0 1 12.25 13.5h1.5a2.75 2.75 0 0 1 2.75 2.75v.5"
+    ]
+  },
+  "fg-submodule-customers-attendances": {
+    "previous": "fa-solid fa-user-check",
+    "paths": [
+      "M9 8V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-3m8-4h.01",
+      "M3 12h10m-3-3 3 3-3 3"
+    ]
+  },
+  "fg-submodule-inventory-stock": {
+    "previous": "fa-solid fa-cube",
+    "paths": [
+      "M3.5 4v16m17-16v16m-17-9h17m-17 7h17",
+      "M6.5 11V5.5H11V11m2.5 0V7H18v4M8 18v-4h8v4"
+    ]
+  },
+  "fg-submodule-inventory-transfers": {
+    "previous": "fa-solid fa-right-left",
+    "paths": [
+      "M3.5 7.5h16.75m-4-4 4 4-4 4",
+      "M20.5 16.5H3.75m4-4-4 4 4 4"
+    ]
+  },
+  "fg-submodule-inventory-guides": {
+    "previous": "fa-regular fa-file-lines",
+    "paths": [
+      "M18 9V7.5l-4-4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V17M14 3.5v4h4",
+      "M7 10.5h4.5M7 15h2.5m4-1.5h7.75m-2.75-2.75 2.75 2.75-2.75 2.75"
+    ]
+  },
+  "fg-submodule-inventory-kardex": {
+    "previous": "fa-solid fa-list-check",
+    "paths": [
+      "M4 4h13a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2V4Z",
+      "M4 18a2 2 0 0 1 2-2h13M8 8h7m-7 4h4m2 4.5V22l2-1.5 2 1.5v-5.5"
+    ]
+  },
+  "fg-submodule-inventory-valued": {
+    "previous": "fa-solid fa-chart-line",
+    "paths": [
+      "M4 7c0-2 3.6-3.5 8-3.5S20 5 20 7s-3.6 3.5-8 3.5S4 9 4 7Z",
+      "M4 7v5c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5V7M4 12v4.5c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5V12"
+    ]
+  },
+  "fg-submodule-items-recipes": {
+    "previous": "fa-solid fa-utensils",
+    "paths": [
+      "M7 13.5a3.4 3.4 0 1 1 .6-6.7 4.5 4.5 0 0 1 8.8 0 3.4 3.4 0 1 1 .6 6.7V20H7v-6.5Z",
+      "M7 17h10"
+    ]
+  },
+  "fg-submodule-items-products": {
+    "previous": "fa-solid fa-box",
+    "paths": [
+      "M12 3.5 21 8.25v7.5L12 20.5 3 15.75v-7.5L12 3.5Z",
+      "M3 8.25 12 13l9-4.75M12 13v7.5M7.5 5.9l9 4.7"
+    ]
+  },
+  "fg-submodule-items-services": {
+    "previous": "fa-solid fa-bell-concierge",
+    "paths": [
+      "M4.5 16a7.5 7.5 0 0 1 15 0M3 16h18M5.5 19.5h13",
+      "M12 8.5V6m-1.5 0h3"
+    ]
+  },
+  "fg-submodule-items-subscriptions": {
+    "previous": "fa-solid fa-id-card",
+    "paths": [
+      "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z",
+      "M3 9h18M6.5 13h4m-4 3h3m9.25-1.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"
+    ]
+  },
+  "fg-submodule-items-categories": {
+    "previous": "fa-solid fa-tags",
+    "paths": [
+      "M9 3.5h6v5H9ZM3.5 15.5H9v5H3.5Zm11.5 0h5.5v5H15Z",
+      "M12 8.5V12m-5.75 3.5V12h11.5v3.5"
+    ]
+  },
+  "fg-submodule-items-brands": {
+    "previous": "fa-solid fa-tag",
+    "paths": [
+      "M3.5 4.5h8.25L21 13.75a1.7 1.7 0 0 1 0 2.4L16.15 21a1.7 1.7 0 0 1-2.4 0L3.5 10.75V4.5Z",
+      "M9.25 8.25a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"
+    ]
+  },
+  "fg-submodule-configuration-my-company": {
+    "previous": "fa-regular fa-building",
+    "paths": [
+      "M3 20.5h18M7.5 20.5V3.5h9v17M3.5 20.5V10h4m9 3h4v7.5M10.5 7h3m-3 4h3m-3 4h3M12 17.75v2.75"
+    ]
+  },
+  "fg-submodule-configuration-branches": {
+    "previous": "fa-solid fa-building",
+    "paths": [
+      "M19.75 8.25c0 3.2-4.75 8.1-4.75 8.1s-4.75-4.9-4.75-8.1a4.75 4.75 0 0 1 9.5 0ZM16.35 8.25a1.35 1.35 0 1 1-2.7 0 1.35 1.35 0 0 1 2.7 0Z",
+      "M7.5 11.5 3 13.25V20l5-2 5 2 8-3.1v-3.4M8 11.5V18m5 0v2"
+    ]
+  },
+  "fg-submodule-configuration-users": {
+    "previous": "fa-solid fa-user-group",
+    "paths": [
+      "M5 4.5h14A2.5 2.5 0 0 1 21.5 7v10A2.5 2.5 0 0 1 19 19.5H5A2.5 2.5 0 0 1 2.5 17V7A2.5 2.5 0 0 1 5 4.5Z",
+      "M10 9.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm-5.25 6.25a3.35 3.35 0 0 1 6.5 0M14 9h4.5M14 13h4.5M14 16h2.5"
+    ]
+  },
+  "fg-submodule-configuration-biometric-devices": {
+    "previous": "fa-solid fa-fingerprint",
+    "paths": [
+      "M3.5 12a8.5 8.5 0 0 1 17 0v2.5M6.75 13v-1a5.25 5.25 0 0 1 10.5 0v3a8 8 0 0 1-1.6 4.8",
+      "M5 17.75a7.5 7.5 0 0 0 1.75-3.5M8.25 20.25A10.5 10.5 0 0 0 10 14.5V12a2 2 0 1 1 4 0v3a12.5 12.5 0 0 1-1.3 5.5"
+    ]
+  },
+  "fg-submodule-configuration-roles": {
+    "previous": "fa-solid fa-user-shield",
+    "paths": [
+      "M12 3 4.75 6v4.6c0 4.3 2.9 7.8 7.25 10.4 4.35-2.6 7.25-6.1 7.25-10.4V6L12 3Z",
+      "M14 10.25a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM12 12.25V16"
+    ]
+  },
+  "fg-submodule-configuration-master-data": {
+    "previous": "fa-solid fa-sliders",
+    "paths": [
+      "M20 6.5c0 1.7-3.58 3-8 3s-8-1.3-8-3 3.58-3 8-3 8 1.3 8 3ZM4 6.5v11c0 1.7 3.58 3 8 3s8-1.3 8-3v-11M4 12c0 1.7 3.58 3 8 3s8-1.3 8-3"
+    ]
+  },
+  "fg-submodule-home": {
+    "previous": "fa-solid fa-star",
+    "paths": [
+      "m12 3 2.85 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.85 6.25 20.9l1.1-6.45-4.7-4.6 6.5-.95L12 3Z"
+    ]
+  },
+  "fg-submodule-reports": {
+    "previous": "fa-solid fa-chart-column",
+    "paths": [
+      "M6.5 3.5h7L19 9v10a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5ZM13.5 3.5V9H19M8.5 17v-2.5M12 17v-4m3.5 4v-5"
+    ]
+  }
+}

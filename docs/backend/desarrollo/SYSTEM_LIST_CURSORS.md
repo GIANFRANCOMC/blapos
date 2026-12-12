@@ -9,8 +9,8 @@ Los listados de registros de System comparten la navegación **Anterior** y **Si
 | Ventas y compras | Ventas, entregas, cotizaciones, compras, recepciones pendientes y proveedores. |
 | Finanzas y operaciones | Cuentas por cobrar, cuentas por pagar y atenciones de servicios. |
 | Inventario | Existencias, alertas, trazabilidad, traslados, guías, kardex y kardex valorizado. La consulta de mermas de recetas también acepta cursor. |
-| Organización | Colaboradores e historial de accesos, sucursales, perfiles de acceso, asistencia del personal y reclamaciones. |
-| Activos y dispositivos | Activos, gestión de activos, dispositivos biométricos e historial de eventos. |
+| Organización | Colaboradores e historial de accesos, sucursales, perfiles de acceso y reclamaciones. |
+| Dispositivos biométricos | Dispositivos e historial de eventos. |
 | Seguimiento y analítica | Asistencias y membresías de clientes, rendimiento comercial y rotación y reposición. |
 | Configuración | Maestros internos editables. |
 
@@ -24,7 +24,7 @@ Las listas exponen `pagination_type`, `data`, `per_page`, `count`, `next_cursor`
 
 El token cifrado se vincula durante una hora con la ruta y sus parámetros, el tenant, el usuario, la sesión, los filtros y el orden. Un token fuera de ese contexto responde `422` bajo `errors.cursor`. El frontend usa su propia ruta y extrae del enlace únicamente el token y, cuando corresponde, el tamaño. Al quedarse sin filas en una página avanzada, puede volver al inicio con los filtros aplicados. **Volver a intentar** conserva la consulta fallida.
 
-Sucursales, Colaboradores, Reclamaciones, Activos y Dispositivos biométricos reutilizan el mismo ciclo de consulta de directorios. El helper toma los filtros aplicados, vacía el listado durante la carga y acepta solo el resultado vigente. Cada pantalla conserva la decisión de mostrar avisos de consulta y los historiales conservan su propio estado. `ListLoadingState.test.mjs` comprueba la navegación, el fallo de consulta y las respuestas que llegan fuera de orden.
+Sucursales, Colaboradores, Reclamaciones y Dispositivos biométricos reutilizan el mismo ciclo de consulta de directorios. El helper toma los filtros aplicados, vacía el listado durante la carga y acepta solo el resultado vigente. Cada pantalla conserva la decisión de mostrar avisos de consulta y los historiales conservan su propio estado. `ListLoadingState.test.mjs` comprueba la navegación, el fallo de consulta y las respuestas que llegan fuera de orden.
 
 ## Verificación
 

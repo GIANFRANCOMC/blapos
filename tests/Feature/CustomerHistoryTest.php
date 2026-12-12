@@ -139,7 +139,7 @@ final class CustomerHistoryTest extends TestCase {
         DB::table("roles")->where("id", $this->actor->role_id)->update(["is_full_access" => false, "branch_scope_mode" => "restricted"]);
         DB::table("role_branches")->insertOrIgnore(["role_id" => $this->actor->role_id, "branch_id" => $this->branchId, "status" => "active"]);
         $module = (int) DB::table("sub_sections")->where("dom_route", "customers.index")->value("id");
-        DB::table("role_sub_sections")->updateOrInsert(["role_id" => $this->actor->role_id, "sub_section_id" => $module], ["actions" => '["history"]', "status" => "active"]);
+        DB::table("role_sub_sections")->updateOrInsert(["role_id" => $this->actor->role_id, "sub_section_id" => $module], ["status" => "active"]);
         $this->clearPermissions();
         $this->getJson($this->url(["type" => "sales"]))->assertOk()->assertJsonCount(1, "data.page.data")->assertJsonPath("data.page.data.0.id", $sale);
         $this->getJson($this->url(["type" => "attendances"]))->assertOk()->assertJsonCount(1, "data.page.data")->assertJsonPath("data.page.data.0.id", $attendance);
@@ -171,7 +171,7 @@ final class CustomerHistoryTest extends TestCase {
         DB::table("roles")->where("id", $this->actor->role_id)->update(["is_full_access" => false, "branch_scope_mode" => "restricted"]);
         DB::table("role_branches")->insert(array_map(fn(int $branch) => ["role_id" => $this->actor->role_id, "branch_id" => $branch, "status" => "active"], $allowed));
         $module = (int) DB::table("sub_sections")->where("dom_route", "customers.index")->value("id");
-        DB::table("role_sub_sections")->updateOrInsert(["role_id" => $this->actor->role_id, "sub_section_id" => $module], ["actions" => '["history"]', "status" => "active"]);
+        DB::table("role_sub_sections")->updateOrInsert(["role_id" => $this->actor->role_id, "sub_section_id" => $module], ["status" => "active"]);
         $this->clearPermissions();
 
         $response = $this->getJson($this->url(["type" => "subscriptions"], true))->assertOk()
@@ -191,23 +191,23 @@ final class CustomerHistoryTest extends TestCase {
 
     }
 
-    public function test_history_permission_does_not_grant_customer_details_or_transfer_actions(): void {
+    public function test_customer_module_revocation_blocks_all_customer_endpoints(): void {
 
         $module = (int) DB::table("sub_sections")->where("dom_route", "customers.index")->value("id");
         DB::table("roles")->where("id", $this->actor->role_id)->update(["is_full_access" => false]);
-        DB::table("role_sub_sections")->updateOrInsert(["role_id" => $this->actor->role_id, "sub_section_id" => $module], ["actions" => '["history"]', "status" => "active"]);
+        DB::table("role_sub_sections")->updateOrInsert(["role_id" => $this->actor->role_id, "sub_section_id" => $module], ["status" => "active"]);
         $this->clearPermissions();
         $this->getJson($this->url())->assertOk();
         $this->getJson($this->url([], true))->assertOk();
+        DB::table("role_sub_sections")->where("role_id", $this->actor->role_id)->where("sub_section_id", $module)->update(["status" => "inactive"]);
+        $this->clearPermissions();
+        $this->getJson($this->url())->assertForbidden();
+        $this->getJson($this->url([], true))->assertForbidden();
         $this->getJson("/customers/".$this->customerId)->assertForbidden();
         $this->postJson("/customers", [])->assertForbidden();
         $this->patchJson("/customers/".$this->customerId, [])->assertForbidden();
         $this->postJson("/customers/exports")->assertForbidden();
         $this->postJson("/customers/import", [])->assertForbidden();
-        DB::table("role_sub_sections")->where("role_id", $this->actor->role_id)->where("sub_section_id", $module)->update(["actions" => '["view"]']);
-        $this->clearPermissions();
-        $this->getJson($this->url())->assertForbidden();
-        $this->getJson($this->url([], true))->assertForbidden();
         $this->assertFalse(Route::has("tracking_customers.index"));
         $this->getJson("/tracking_customers")->assertNotFound();
 

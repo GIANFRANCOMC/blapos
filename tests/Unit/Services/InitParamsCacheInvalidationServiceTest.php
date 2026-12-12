@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Services;
 
-use App\Services\System\Assets\{AssetManagementConfigService};
 use App\Services\System\Base\{InitParamsCacheInvalidationService};
 use App\Services\System\Catalogs\Brands\{BrandConfigService};
 use App\Services\System\Catalogs\Categories\{CategoryConfigService};
@@ -99,8 +98,8 @@ class InitParamsCacheInvalidationServiceTest extends TestCase {
             TrackingAttendanceConfigService::cacheKey("main", $this->userId($scopeSeed)),
             TrackingSubscriptionConfigService::cacheKey("main", $this->userId($scopeSeed)),
             BiometricDeviceConfigService::cacheKey("main", $this->userId($scopeSeed)),
-            AssetManagementConfigService::cacheKey("main", $this->userId($scopeSeed)),
             StockManagementConfigService::cacheKey("main", $this->userId($scopeSeed)),
+            RoleConfigService::cacheKey("main", $this->userId($scopeSeed)),
         ];
 
         $this->seedCache($keys, $scopeSeed);
@@ -121,20 +120,23 @@ class InitParamsCacheInvalidationServiceTest extends TestCase {
 
     }
 
-    public function test_cash_register_changes_invalidate_assignment_catalogs_for_cached_users_without_clearing_branch_configuration(): void {
+    public function test_cash_register_changes_refresh_operational_catalogs_without_invalidating_branch_or_profile_configuration(): void {
         $keys = [];
+        $unrelatedKeys = [BranchConfigService::cacheKey()];
         foreach([95, 96] as $scopeSeed) {
             $actorKeys = [];
-            foreach([CashRegisterConfigService::class, SaleConfigService::class, RoleConfigService::class, UserConfigService::class] as $service) $actorKeys[] = $service::cacheKey("main", $this->userId($scopeSeed));
+            foreach([CashRegisterConfigService::class, SaleConfigService::class, UserConfigService::class] as $service) $actorKeys[] = $service::cacheKey("main", $this->userId($scopeSeed));
             $this->seedCache($actorKeys, $scopeSeed);
             array_push($keys, ...$actorKeys);
+            $unrelatedKeys[] = RoleConfigService::cacheKey("main", $this->userId($scopeSeed));
         }
-        $unrelated = BranchConfigService::cacheKey();
-        Cache::put($unrelated, "branch-reference", 3600);
+        foreach($unrelatedKeys as $key) Cache::put($key, "cached-reference", 3600);
         InitParamsCacheInvalidationService::invalidate(InitParamsCacheInvalidationService::CASH_REGISTERS);
         $this->assertCacheKeysWereForgotten($keys);
-        $this->assertSame("branch-reference", Cache::get($unrelated));
-        Cache::forget($unrelated);
+        foreach($unrelatedKeys as $key) {
+            $this->assertSame("cached-reference", Cache::get($key));
+            Cache::forget($key);
+        }
     }
 
     public function test_all_registered_resources_can_be_invalidated(): void {
@@ -142,7 +144,6 @@ class InitParamsCacheInvalidationServiceTest extends TestCase {
         ProductConfigService::registerUserCacheScope($this->userId(94));
 
         $resources = [
-            InitParamsCacheInvalidationService::ASSETS,
             InitParamsCacheInvalidationService::BIOMETRIC_DEVICES,
             InitParamsCacheInvalidationService::BRANCHES,
             InitParamsCacheInvalidationService::BRANDS,

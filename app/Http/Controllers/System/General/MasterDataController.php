@@ -14,7 +14,7 @@ use Illuminate\Validation\{ValidationException};
 final class MasterDataController extends BaseController {
 
     public function index() {
-        $actor = $this->getAuthUser();
+        $allowed = RolePermissionService::canAccessModule($this->getAuthUser(), "master_data.index");
 
         return view("system.page", [
             "entry" => "resources/js/System/Pages/General/master_data/main.js",
@@ -23,10 +23,7 @@ final class MasterDataController extends BaseController {
                 "masterDataDirectory" => [
                     "route" => route("master_data.list", ["resource" => "__resource__"], false),
                     "wordLimit" => ListMasterDataRequest::WORD_LIMIT,
-                    "actions" => [
-                        "create" => RolePermissionService::canAccessRoute($actor, "master_data.store", "POST"),
-                        "update" => RolePermissionService::canAccessRoute($actor, "master_data.update", "PATCH"),
-                    ],
+                    "actions" => array_fill_keys(["create", "update"], $allowed),
                 ],
             ],
         ]);

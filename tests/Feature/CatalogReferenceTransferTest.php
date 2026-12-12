@@ -11,7 +11,6 @@ use App\Services\System\Catalogs\Brands\BrandService;
 use App\Services\System\Catalogs\Categories\CategoryService;
 use App\Services\System\Catalogs\CatalogUsageService;
 use App\Services\Guest\{GuestCatalogService};
-use App\Services\System\Organizations\Roles\{RolePermissionService};
 use App\Services\System\Tenancy\TenantCompanyContext;
 use Illuminate\Foundation\Testing\{RefreshDatabase};
 use Illuminate\Support\Facades\{DB, Schema};
@@ -195,11 +194,6 @@ final class CatalogReferenceTransferTest extends TestCase {
             }
         }
 
-        $this->assertSame("import", RolePermissionService::actionForRoute("products.import.template", "GET"));
-        $this->assertSame("import", RolePermissionService::actionForRoute("categories.import.template", "GET"));
-        $this->assertSame("import", RolePermissionService::actionForRoute("brands.import.template", "GET"));
-        $this->assertSame("export", RolePermissionService::actionForRoute("categories.export", "GET"));
-        $this->assertSame("export", RolePermissionService::actionForRoute("brands.export", "GET"));
 
     }
 

@@ -19,13 +19,13 @@ test("el buscador prioriza nombres y reconoce acentos, mundos, grupos y descripc
         {label: "Control de stock", world: "Inventario", description: "Consultar existencias"},
         {label: "Clientes", world: "Gestión", description: "Datos y estado"},
         {label: "Gestión de servicios", world: "Servicios", description: "Atención al cliente"},
-        {label: "Resumen del negocio", world: "Configuración", group: "Analítica"},
+        {label: "Resumen del negocio", world: "Mi negocio", group: "Analítica"},
     ];
 
     assert.deepEqual(rankNavigationItems(items, "gestion"), [items[2], items[1]]);
     assert.deepEqual(rankNavigationItems(items, "atencion cliente"), [items[2]]);
     assert.deepEqual(rankNavigationItems(items, "EXISTENCIAS"), [items[0]]);
-    assert.deepEqual(rankNavigationItems(items, "analitica configuracion"), [items[3]]);
+    assert.deepEqual(rankNavigationItems(items, "analitica mi negocio"), [items[3]]);
     assert.deepEqual(rankNavigationItems(items, "sin coincidencias"), []);
     assert.deepEqual(rankNavigationItems(items, "", 2), items.slice(0, 2));
 });

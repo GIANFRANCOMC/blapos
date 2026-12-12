@@ -20,28 +20,21 @@ class EnsureModulePermission {
 
         $routeName = $request->route()?->getName();
         $routeContext = config("permissions.route_contexts", [])[$routeName] ?? null;
-        $context = $routeContext === null
-            ? $request->input("source_channel")
-            : $request->input($routeContext["input"], $routeContext["default"]);
-        $validContext = is_string($context) || ($context === null && $routeContext === null);
+        $context = $routeContext === null ? null : $request->input($routeContext["input"]);
+        $validContext = $context === null || is_string($context);
 
-        if(!$validContext || !RolePermissionService::canAccessRoute(
-            $user,
-            $routeName,
-            $request->method(),
-            $context
-        )) {
+        if(!$validContext || !RolePermissionService::canAccessRoute($user, $routeName, $context)) {
 
             if($request->expectsJson()) {
 
                 return response()->json([
                     "bool" => false,
-                    "msg" => "No tienes permiso para realizar esta acción en el módulo.",
+                    "msg" => "Tu perfil no tiene acceso a este módulo.",
                 ], 403);
 
             }
 
-            abort(403, "No tienes permiso para realizar esta acción en el módulo.");
+            abort(403, "Tu perfil no tiene acceso a este módulo.");
 
         }
 

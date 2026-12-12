@@ -102,10 +102,10 @@ function deferred() {
 }
 
 const lists = [
-    ...["Assets/assets", "Catalogs/brands", "Catalogs/categories", "Catalogs/products", "Catalogs/services", "Catalogs/subscriptions", "Devices/biometric_devices", "Organizations/book_complaints", "Organizations/branches", "Organizations/users"]
+    ...["Catalogs/brands", "Catalogs/categories", "Catalogs/products", "Catalogs/services", "Catalogs/subscriptions", "Devices/biometric_devices", "Organizations/book_complaints", "Organizations/branches", "Organizations/users"]
         .map(path => [path + "/main.vue", "listEntity", "entityList.records", "entityList.extras.loading", path.startsWith("Catalogs/") ? "catalogCursor" : "object"]),
     ["Customers/customers/main.vue", "listEntity", "entityList.records", "entityList.extras.loading", "customerCursor"],
-    ...["Assets/assets_management", "Customers/tracking_attendances", "Customers/tracking_subscriptions"]
+    ...["Customers/tracking_attendances", "Customers/tracking_subscriptions"]
         .map(path => [path + "/main.vue", "listEntity", "lists.entity.records", "lists.entity.extras.loading", "object"]),
     ["Sales/sales/list.vue", "listEntity", "lists.entity.records", "lists.entity.extras.loading", "object"],
     ["Catalogs/recipes/main.vue", "listRecipes", "records", "loading", "catalogCursor"],
@@ -116,7 +116,6 @@ const lists = [
     ["Essentials/reports/main.vue", "consultSettlements", "settlements.records", "settlements.loading", "array"],
     ["Organizations/roles/main.vue", "listRoles", "records", "loading", "object"],
     ["Organizations/users/main.vue", "listAuthenticationEvents", "authenticationEvents.records", "authenticationEvents.loading", "object"],
-    ["Organizations/user_attendances/main.vue", "getRecords", "records", "loading"],
     ["Purchases/purchases/main.vue", "listPurchases", "records", "loading", "object"],
     ["Purchases/suppliers/main.vue", "listSuppliers", "records", "loading", "object"],
     ["Sales/quotations/main.vue", "listQuotations", "records", "loading.list", "object"],
@@ -143,7 +142,7 @@ function catalogTransport(Requests) {
     });
 }
 
-for(const [path, name, recordsPath, loadingPath, argType] of lists.filter(([path]) => ["Assets/assets/", "Catalogs/", "Devices/biometric_devices/", "Organizations/book_complaints/", "Organizations/branches/", "Organizations/users/"].some(prefix => path.startsWith(prefix))).filter(([,name]) => ["listEntity", "listRecipes"].includes(name))) {
+for(const [path, name, recordsPath, loadingPath, argType] of lists.filter(([path]) => ["Catalogs/", "Devices/biometric_devices/", "Organizations/book_complaints/", "Organizations/branches/", "Organizations/users/"].some(prefix => path.startsWith(prefix))).filter(([,name]) => ["listEntity", "listRecipes"].includes(name))) {
     test(`${path}: una respuesta anterior no sustituye la búsqueda nueva ni libera su loader`, async () => {
         const requests = [];
         const Requests = {get: options => {const pending = deferred(); requests.push({...options, ...pending}); return pending.promise;}};
@@ -247,55 +246,6 @@ test("el listado compartido conserva el estado aplicado al paginar y lo omite en
     await context.loadEntityCursorPage(null, get);
     assert.equal(Object.hasOwn(requests[1].data, "status"), false);
     assert.equal(Object.hasOwn(requests[1].data, "cursor"), false);
-});
-
-test("Asistencia del personal muestra el resumen del último colaborador consultado", async () => {
-    const requests = [];
-    const Requests = {
-        valid: ({result}) => Boolean(result?.bool && result.data?.bool),
-        get: options => {
-            const reply = deferred();
-            requests.push({...options, ...reply});
-            return reply.promise;
-        }
-    };
-    const path = root + "Organizations/user_attendances/main.vue";
-    const load = method(path, "getSummary", {Requests, createLatestRequest});
-    const context = {config: {routes: {weekly: "/weekly"}}, appliedFilters: {user: {id: 1}, branch: {id: 4}, weekStart: "2026-12-07"}};
-    const first = load.call(context);
-    context.appliedFilters.user = {id: 2};
-    const second = load.call(context);
-    assert.equal(requests[0].signal.aborted, true);
-    assert.deepEqual(requests[1].data, {user_id: 2, branch_id: 4, week_start: "2026-12-07"});
-    requests[0].resolve({bool: true, data: {bool: true, summary: {total_hours: 4}}});
-    await first;
-    assert.equal(context.summary, null);
-    assert.equal(context.summaryLoading, true);
-    requests[1].resolve({bool: true, data: {bool: true, summary: {total_hours: 8}}});
-    await second;
-    assert.equal(context.summary.total_hours, 8);
-    assert.equal(context.summaryLoading, false);
-});
-
-test("la nómina usa los filtros aplicados y el orden, sin llevar el cursor al CSV", async () => {
-    const path = root + "Organizations/user_attendances/main.vue";
-    const context = {
-        actions: {export: true},
-        config: {routes: {export: "/user-attendances/export"}},
-        appliedFilters: {user: {id: 2}, branch: {id: 4}, weekStart: "2026-12-07"},
-        filters: {user: {id: 42}},
-        sortDirection: "asc",
-        listHasCursor: true,
-        listFilters: method(path, "listFilters", {})
-    };
-    // The extraction helper wraps methods in async functions, so test its returned value independently.
-    const data = await context.listFilters();
-    context.listFilters = () => data;
-    let exported;
-    const download = method(path, "exportPayroll", {Requests: {downloadExport: options => {exported = options;}}});
-    await download.call(context);
-    assert.equal(exported.format, "CSV");
-    assert.deepEqual(exported.data, {user_id: 2, branch_id: 4, date_from: "2026-12-07", sort_direction: "asc"});
 });
 
 for(const [path, name, recordsPath, loadingPath, argType] of lists) {

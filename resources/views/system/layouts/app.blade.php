@@ -52,6 +52,7 @@
     $workspaceHome = $workspaceSection?->subSections->firstWhere("dom_route", "home.index");
     $worldNavigationSections = $navigationSections->filter(fn($section) => $section->slug !== "sc_workspace"
         || $section->subSections->contains(fn($page) => $page->dom_route !== "home.index"));
+    $navigationIconPaths = \App\Support\System\NavigationIcons::pathsFor($navigationSections->concat($allowedNavigationPages));
     $navigationWorldLabel = fn($section) => $section->slug === "sc_workspace" ? "Espacio de trabajo" : $section->dom_label;
     $isWorkspaceHome = request()->routeIs("home.index");
     $initialHomeWorld = $isWorkspaceHome ? $worldNavigationSections->first() : null;
@@ -82,7 +83,7 @@
     $showNavigationContext = $hasActiveNavigationContext && !request()->routeIs("sales.pos", "restaurant_pos.index");
     $favoritesEnabled = \App\Services\System\General\AutomaticMasterDataService::enabled(
         \App\Services\System\General\AutomaticMasterDataService::MENU_FAVORITES
-    ) && $allowedNavigationPages->contains("dom_route", "favorites.index");
+    ) && \App\Services\System\Organizations\Roles\RolePermissionService::canAccessRoute($user, "favorites.index");
 
     $favoritePreferences = collect($valuePreferences)
         ->filter(fn($preference) => data_get($preference, "is_favorite", false))
@@ -106,11 +107,7 @@
 
         $favoriteMenuGroups->push([
             "section" => $section->dom_label,
-            "items" => $favoriteSubSections->map(fn($subSection) => [
-                "label" => $subSection->dom_label,
-                "url" => $subSection->dom_route_url,
-                "icon" => $subSection->dom_icon ?: "fa-regular fa-file",
-            ])->values(),
+            "items" => $favoriteSubSections->values(),
         ]);
 
     }
@@ -143,6 +140,8 @@
         @vite(["resources/css/System/fg/index.css", "resources/js/System/Layout/main.js"])
     </head>
     <body class="fg-theme">
+        @include("system.components.navigation-icon-sprite", ["spriteId" => "fg-world-icon", "entries" => $navigationSections, "strokeWidth" => "1.7"])
+        @include("system.components.navigation-icon-sprite", ["spriteId" => "fg-submodule-icon", "entries" => $allowedNavigationPages, "strokeWidth" => "1.8"])
         <div class="fg-layout">
             <div class="fg-layout__container">
                 @include("system.layouts.partials.navbar")

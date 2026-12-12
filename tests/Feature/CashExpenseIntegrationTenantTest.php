@@ -100,10 +100,11 @@ final class CashExpenseIntegrationTenantTest extends TestCase {
             $this->getJson($this->url($source, '/movements'))->assertForbidden();
             $this->getJson($this->url($source, '/movements/expenses'))->assertOk();
             $options = $this->getJson($this->url($source, '/movements/expenses/init-params'))->assertOk()->json('data');
-            $this->assertSame(['create' => false, 'operate' => false], $options['actions']);
-            foreach(['cashSessions', 'currencies', 'categories', 'users'] as $formReference) $this->assertArrayNotHasKey($formReference, $options);
-            $this->postJson($this->url($source, '/movements/expenses'), [])->assertForbidden();
-            $this->patchJson($this->url($source, '/movements/expenses/'.$refs['global_expense_id'].'/cancel'), [])->assertForbidden();
+            $this->assertSame(['create' => true, 'operate' => true], $options['actions']);
+            foreach(['cashSessions', 'currencies', 'categories', 'users'] as $formReference) $this->assertArrayHasKey($formReference, $options);
+            $this->postJson($this->url($source, '/movements/expenses'), [])->assertUnprocessable();
+            $this->patchJson($this->url($source, '/movements/expenses/'.$refs['global_expense_id'].'/cancel'), ['branch_id' => $refs['branch_id']])
+                ->assertUnprocessable()->assertJsonValidationErrors('branch_id');
             $this->getJson($this->url($source, '/movements/export'))->assertForbidden();
 
             $this->login($source, 'movementManager');

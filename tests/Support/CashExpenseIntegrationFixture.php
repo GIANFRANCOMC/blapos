@@ -18,18 +18,19 @@ final class CashExpenseIntegrationFixture {
             $db = DB::connection();
             $refs = &$tenants[$source];
             $admin = User::findOrFail($refs['admin']['id']);
-            foreach(['expenseManager' => [109 => ['view', 'create', 'operate']], 'movementManager' => [102 => ['view', 'create', 'export']]] as $kind => $grants) {
-                $role = (int) $db->table('roles')->insertGetId(['slug' => 'expense-integration-'.$kind, 'name' => 'QA '.$kind, 'is_full_access' => false, 'branch_scope_mode' => 'restricted', 'cash_register_scope_mode' => 'restricted', 'status' => 'active']);
-                foreach($grants as $module => $actions) $db->table('role_sub_sections')->insert(['role_id' => $role, 'sub_section_id' => $module, 'actions' => json_encode($actions, JSON_THROW_ON_ERROR), 'status' => 'active']);
+            foreach(['expenseManager' => [109], 'movementManager' => [102]] as $kind => $grants) {
+                $role = (int) $db->table('roles')->insertGetId(['slug' => 'expense-integration-'.$kind, 'name' => 'QA '.$kind, 'is_full_access' => false, 'branch_scope_mode' => 'restricted', 'status' => 'active']);
+                foreach($grants as $module) $db->table('role_sub_sections')->insert(['role_id' => $role, 'sub_section_id' => $module, 'status' => 'active']);
                 $db->table('role_branches')->insert(['role_id' => $role, 'branch_id' => $refs['branch_id'], 'status' => 'active']);
-                foreach([$refs['history_register_id'], $refs['cycle_register_id']] as $register) $db->table('role_cash_registers')->insert(['role_id' => $role, 'cash_register_id' => $register, 'status' => 'active']);
                 $actor = $admin->replicate();
                 $actor->role_id = $role;
+                $actor->cash_register_scope_mode = 'restricted';
                 $actor->email = $kind.'@example.test';
                 $actor->document_number = $kind === 'expenseManager' ? '99000801' : '99000802';
                 $actor->name = 'QA '.$kind.' '.strtoupper($source);
                 $actor->password = 'password';
                 $actor->save();
+                foreach([$refs['history_register_id'], $refs['cycle_register_id']] as $register) $db->table('user_cash_registers')->insert(['user_id' => $actor->id, 'cash_register_id' => $register, 'status' => 'active']);
                 $refs['users'][$kind] = ['id' => (int) $actor->id, 'email' => $actor->email, 'role_id' => $role, 'grants' => $grants, 'branch_ids' => [$refs['branch_id']], 'cash_register_ids' => [$refs['history_register_id'], $refs['cycle_register_id']]];
             }
             $outside = (int) $db->table('misc_expenses')->insertGetId(['branch_id' => $refs['restricted_branch_id'], 'cash_session_id' => null, 'payment_method_id' => $refs['payment_method_id'], 'currency_id' => $refs['currency_id'], 'expense_date' => now()->subDays(2)->toDateString(), 'reference' => 'HIST-QA OUTSIDE '.strtoupper($source), 'concept' => 'HIST-QA gasto sin caja de sucursal ajena '.strtoupper($source), 'amount' => '13.00', 'status' => 'active', 'created_by' => $admin->id, 'created_at' => now()->subDays(2)]);

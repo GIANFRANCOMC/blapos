@@ -7,13 +7,12 @@ namespace App\Services\System\Database;
 use App\Services\System\Organizations\Companies\{CompanySectionService};
 use App\Services\System\Tenancy\{TenantCompanyContext};
 use App\Support\System\{NavigationOrder};
-use Illuminate\Support\Facades\{DB, Route, Schema};
+use Illuminate\Support\Facades\{DB, Route};
 use Illuminate\Support\{Collection};
 use RuntimeException;
 
 /**
- * Projects the navigation already stored in the database to companies and
- * full-access roles. Layout changes require an explicit application.
+ * Projects the stored navigation to companies. Layout changes require an explicit application.
  */
 final class SystemCatalogSyncService {
 
@@ -37,25 +36,44 @@ final class SystemCatalogSyncService {
             ], $layout["groups"]);
 
             $this->writeLayout("sections", $layout["sections"], [
-                "menu_category_id", "order", "dom_id", "dom_label", "dom_icon", "description", "has_sub_menu",
+                "menu_category_id", "order", "dom_id", "dom_label", "description", "has_sub_menu",
             ]);
             $this->writeLayout("menu_groups", $groups, ["section_id", "name", "dom_icon", "order"]);
             $this->stageRouteChanges($layout["items"]);
             $this->writeLayout("sub_sections", $layout["items"], [
-                "section_id", "menu_group_id", "order", "dom_id", "dom_label", "dom_route", "description", "dom_icon",
+                "section_id", "menu_group_id", "order", "dom_id", "dom_label", "dom_route", "description",
             ], ["is_enabled_by_default" => true]);
-            foreach($layout["retired_items"] ?? [] as $id => $slug) {
-                DB::table("sub_sections")->where("id", $id)->where("slug", $slug)
-                    ->where("status", "active")
-                    ->update(["status" => "inactive", "is_enabled_by_default" => false, "updated_at" => now()]);
-            }
-
+            $retiredItemIds = $this->retireItems($layout["retired_items"] ?? []);
             $this->releasePendingItems($layout["released_items"] ?? []);
-            $this->retireEmptyGroups($layout["retired_groups"] ?? []);
-            $this->retireEmptySections($layout["retired_sections"] ?? []);
+            $this->retireUnusedGroups($layout["retired_groups"] ?? [], $retiredItemIds);
+            $this->retireUnusedSections($layout["retired_sections"] ?? [], $retiredItemIds);
             $this->removeEmptySections($layout["removed_sections"] ?? []);
 
             return $this->projectNavigation(array_column($layout["items"], "id"));
+
+        });
+
+    }
+
+    public function applyIcons(array $layout, array $icons): void {
+
+        // MySQL confirma implícitamente la creación de una tabla.
+        NavigationIconCatalog::ensureTable();
+
+        DB::transaction(function() use ($layout, $icons): void {
+
+            NavigationIconCatalog::insertDefaults($icons);
+
+            foreach(["sections" => $layout["sections"], "sub_sections" => $layout["items"]] as $table => $records) {
+                foreach($records as $record) {
+                    $key = $record["dom_icon"];
+                    DB::table($table)->where("id", $record["id"])->where("slug", $record["slug"])
+                        ->whereIn("dom_icon", ["", $icons[$key]["previous"]])
+                        ->update(["dom_icon" => $key, "updated_at" => now()]);
+                }
+            }
+
+            DB::afterCommit(fn() => CompanySectionService::clearTenantCache());
 
         });
 
@@ -75,21 +93,38 @@ final class SystemCatalogSyncService {
 
     }
 
-    private function retireEmptyGroups(array $retiredGroups): void {
+    private function retireItems(array $retiredItems): array {
+        $retiredIds = [];
+        foreach($retiredItems as $id => $slug) {
+            $item = DB::table("sub_sections")->where("id", $id)->where("slug", $slug);
+            if((clone $item)->lockForUpdate()->first(["id"]) === null) {
+                continue;
+            }
+
+            $retiredIds[] = $id;
+            $item->where(fn($query) => $query->where("status", "active")->orWhere("is_enabled_by_default", true))
+                ->update(["status" => "inactive", "is_enabled_by_default" => false, "updated_at" => now()]);
+        }
+
+        return $retiredIds;
+    }
+
+    private function retireUnusedGroups(array $retiredGroups, array $retiredItemIds): void {
 
         foreach($retiredGroups as $id => $slug) {
 
             DB::table("menu_groups")->where("id", $id)->where("slug", $slug)
                 ->where("status", "active")
                 ->whereNotExists(fn($query) => $query->selectRaw("1")->from("sub_sections")
-                    ->whereColumn("sub_sections.menu_group_id", "menu_groups.id"))
+                    ->whereColumn("sub_sections.menu_group_id", "menu_groups.id")
+                    ->whereNotIn("sub_sections.id", $retiredItemIds))
                 ->update(["status" => "inactive", "updated_at" => now()]);
 
         }
 
     }
 
-    private function retireEmptySections(array $retiredSections): void {
+    private function retireUnusedSections(array $retiredSections, array $retiredItemIds): void {
 
         foreach($retiredSections as $id => $slug) {
 
@@ -101,7 +136,7 @@ final class SystemCatalogSyncService {
             }
 
             if(DB::table("menu_groups")->where("section_id", $id)->where("status", "active")->exists()
-                || DB::table("sub_sections")->where("section_id", $id)->exists()) {
+                || DB::table("sub_sections")->where("section_id", $id)->whereNotIn("id", $retiredItemIds)->exists()) {
                 throw new RuntimeException("La sección {$slug} conserva grupos o páginas. Reubícalos antes de aplicar la distribución.");
             }
 
@@ -270,35 +305,6 @@ final class SystemCatalogSyncService {
             );
 
         }
-
-        if(!Schema::hasTable("role_sub_sections")) {
-
-            return;
-
-        }
-
-        $fullAccessRoleIds = DB::table("roles")
-            ->where("is_full_access", true)
-            ->pluck("id");
-
-        $roleModules = $fullAccessRoleIds
-            ->flatMap(fn($roleId) => $items
-                ->map(fn(object $item): array => [
-                    "role_id" => (int) $roleId,
-                    "sub_section_id" => (int) $item->id,
-                    "status" => "active",
-                    "updated_at" => $timestamp,
-                ]))
-            ->values()
-            ->all();
-
-        if($roleModules === []) {
-
-            return;
-
-        }
-
-        DB::table("role_sub_sections")->insertOrIgnore($roleModules);
 
     }
 

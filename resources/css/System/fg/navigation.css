@@ -69,7 +69,8 @@ i.fg-world__icon { display: grid; place-items: center; font-size: var(--fg-space
     background: var(--fg-table-head);
     color: var(--fg-navigation-rail);
 }
-.fg-context__page-icon > svg { inline-size: var(--fg-control-icon-size); block-size: var(--fg-control-icon-size); }
+.fg-submodule-icon-sprite { position: absolute; pointer-events: none; }
+.fg-submodule-icon { display: block; inline-size: var(--fg-control-icon-size); block-size: var(--fg-control-icon-size); }
 .fg-context__page-icon > i { font-size: var(--fg-control-icon-size); line-height: 1; }
 .fg-context__page:hover { background: var(--fg-table-head); }
 .fg-context__page[aria-current="page"] { background: var(--fg-primary-soft); color: var(--fg-primary-hover); font-weight: var(--fg-title-weight); }

@@ -2,7 +2,7 @@
 
 ## Qué hace
 
-Este acceso se encuentra en **Configuración → Analítica → Resumen del negocio**. La ruta interna es `dashboard.index`.
+Este acceso se encuentra en **Mi negocio → Analítica → Resumen del negocio**. La ruta interna es `dashboard.index`.
 
 Entrega indicadores operativos agregados para una fecha empresarial y, opcionalmente, una sucursal permitida. No carga ventas, asistencias ni membresías completas: toda suma y conteo se resuelve en SQL.
 

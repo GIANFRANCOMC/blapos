@@ -57,33 +57,26 @@ final class RestaurantPosRefundTenantTest extends TestCase {
             $path = '/sales/'.$refs['sale_id'].'/refund';
             $before = $this->snapshot();
 
-            $this->assertContains('refund', RolePermissionService::actionCodesForModule('sales.index'));
-            $this->assertNotContains('refund', RolePermissionService::actionCodesForModule('restaurant_pos.index'));
-
             $this->login($source, 'reader');
             $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()->assertJsonPath('config.actions.refund', false);
             $this->getJson($this->url($source, $path))->assertOk()->assertJsonPath('data.canRefund', false)
                 ->assertJsonPath('data.confirmationToken', null)->assertJsonPath('data.sessions', []);
             $this->postJson($this->url($source, $path), [])->assertForbidden();
+
             $this->login($source, 'cashierOnly');
-            $this->postJson($this->url($source, $path), [])->assertForbidden();
-            $this->login($source, 'operator');
+            $this->getJson($this->url($source, $path))->assertForbidden();
             $this->postJson($this->url($source, $path), [])->assertForbidden();
             $this->assertSame($before, $this->snapshot());
 
-            // Neither the old cancellation grant nor cash creation alone grants refunds.
-            $this->grant($refs, 'operator', 102, ['create']);
+            $this->login($source, 'operator');
+            $this->grant($refs, 'operator', 102, false);
             $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()->assertJsonPath('config.actions.refund', false);
             $this->postJson($this->url($source, $path), [])->assertForbidden();
-            $this->grant($refs, 'operator', $refs['sales_module_id'], ['view', 'operate', 'refund']);
-            $this->grant($refs, 'operator', 102, []);
-            $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()->assertJsonPath('config.actions.refund', false);
-            $this->postJson($this->url($source, $path), [])->assertForbidden();
-            $this->grant($refs, 'operator', 102, ['create']);
+            $this->grant($refs, 'operator', 102);
             $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()->assertJsonPath('config.actions.refund', true);
 
-            $this->grant($refs, 'outsideScope', $refs['sales_module_id'], ['view', 'refund']);
-            $this->grant($refs, 'outsideScope', 102, ['create']);
+            $this->grant($refs, 'outsideScope', $refs['sales_module_id']);
+            $this->grant($refs, 'outsideScope', 102);
             $outsideBefore = $this->snapshot();
             $this->login($source, 'outsideScope');
             $this->getJson($this->url($source, $path))->assertForbidden();
@@ -163,18 +156,14 @@ final class RestaurantPosRefundTenantTest extends TestCase {
             $this->assertSame($brokenLedger, $this->snapshot());
             DB::table('cash_movements')->where('id', $saleMovement->id)->update(['status' => 'active']);
 
-            // Reading sales and creating cash movements still requires an explicit refund grant.
-            $this->grant($refs, 'reader', $refs['sales_module_id'], ['view']);
-            $this->grant($refs, 'reader', 102, ['create']);
+            // The token belongs to the actor who prepared it even when both have the two modules.
+            $this->grant($refs, 'reader', 102);
             $this->login($source, 'reader');
-            $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()->assertJsonPath('config.actions.refund', false);
-            $this->postJson($this->url($source, $path), $payload)->assertForbidden();
-            $this->grant($refs, 'reader', $refs['sales_module_id'], ['view', 'refund']);
+            $this->getJson($this->url($source, '/sales/init-params?page=list'))->assertOk()->assertJsonPath('config.actions.refund', true);
             $wrongActorToken = $this->preview($source, $refs['sale_id'])['confirmationToken'];
             $this->login($source, 'operator');
             $this->postJson($this->url($source, $path), array_replace($payload, ['confirmation_token' => $wrongActorToken]))->assertUnprocessable();
-            $this->grant($refs, 'reader', $refs['sales_module_id'], ['view']);
-            $this->grant($refs, 'reader', 102, []);
+            $this->grant($refs, 'reader', 102, false);
 
             $preview = $this->preview($source, $refs['sale_id']);
             $payload = $this->payload($refs, $preview);
@@ -330,10 +319,10 @@ final class RestaurantPosRefundTenantTest extends TestCase {
         return (int) $sale->id;
     }
 
-    private function grant(array $refs, string $kind, int $module, array $actions): void {
+    private function grant(array $refs, string $kind, int $module, bool $allowed = true): void {
         $role = $refs['users'][$kind]['role_id'];
-        if($actions === []) DB::table('role_sub_sections')->where('role_id', $role)->where('sub_section_id', $module)->delete();
-        else DB::table('role_sub_sections')->updateOrInsert(['role_id' => $role, 'sub_section_id' => $module], ['actions' => json_encode($actions, JSON_THROW_ON_ERROR), 'status' => 'active']);
+        if(!$allowed) DB::table('role_sub_sections')->where('role_id', $role)->where('sub_section_id', $module)->delete();
+        else DB::table('role_sub_sections')->updateOrInsert(['role_id' => $role, 'sub_section_id' => $module], ['status' => 'active']);
         RolePermissionService::clearRoleCache($role);
     }
 
@@ -367,7 +356,7 @@ final class RestaurantPosRefundTenantTest extends TestCase {
     private function snapshot(?string $source = null): array {
         if($source !== null) $this->fixture->connect($source);
         $state = $this->historicalState();
-        foreach(['cash_sessions', 'cash_movements', 'cash_session_payments', 'cash_session_inventory_counts', 'sale_refunds', 'sale_refund_payments', 'roles', 'role_sub_sections', 'role_branches', 'role_cash_registers'] as $table) $state[$table] = DB::table($table)->orderBy('id')->get()->toJson();
+        foreach(['cash_sessions', 'cash_movements', 'cash_session_payments', 'cash_session_inventory_counts', 'sale_refunds', 'sale_refund_payments', 'roles', 'role_sub_sections', 'role_branches', 'user_cash_registers'] as $table) $state[$table] = DB::table($table)->orderBy('id')->get()->toJson();
 
         return $state;
     }

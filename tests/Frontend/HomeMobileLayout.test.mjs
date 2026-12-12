@@ -21,7 +21,7 @@ test("Home inicia con búsqueda y filtros a la izquierda sin encabezado redundan
     assert.equal(switchInput.nodes.find(declaration => declaration.prop === "float")?.value, "none");
     assert.equal(switchInput.nodes.find(declaration => declaration.prop === "margin")?.value, "0");
     assert.match(component, /<header class="fg-home__header">\s*<div class="fg-home__filters">/);
-    assert.match(component, /id: "menu-parent-configuration"/);
+    assert.doesNotMatch(component, /id: "menu-(parent-configuration|home)"/);
 
 });
 

@@ -6,6 +6,7 @@ namespace App\Services\System\Organizations\Companies;
 
 use App\Models\System\General\{Section, SubSection};
 use App\Models\System\Organizations\{Role, User};
+use App\Services\System\Base\{InitParamsCacheInvalidationService};
 use App\Services\System\Organizations\Roles\{RolePermissionService};
 use App\Services\System\Tenancy\{TenantCompanyContext, TenantContext};
 use App\Support\System\{NavigationCacheRevision};
@@ -60,6 +61,7 @@ final class CompanySectionService {
         Cache::forget(self::cacheKey(null, $previousRevision));
         Cache::forget(self::cacheKey(null, $previousRevision, true));
         self::clearCache();
+        InitParamsCacheInvalidationService::invalidate(InitParamsCacheInvalidationService::ROLES);
 
         Role::query()
             ->pluck("id")
@@ -90,7 +92,7 @@ final class CompanySectionService {
 
     }
 
-    private static function enabledModules(): Builder {
+    public static function enabledModules(): Builder {
 
         $companyId = app(TenantCompanyContext::class)->id();
 
@@ -142,8 +144,8 @@ final class CompanySectionService {
             $actor = new User(["role_id" => $roleId]);
             $entries = SubSection::query()->whereIn("dom_route", config("permissions.navigation_entry_routes", []))->get(["id", "dom_route"]);
             $entryIds = $entries->filter(fn($entry) => RolePermissionService::canAccessRoute($actor, $entry->dom_route))->pluck("id")->all();
-            // Configuration-only grants stay in the administrative catalog, never in a denied page entry.
-            $allowedSubSectionIds = array_values(array_unique([...array_diff($allowedSubSectionIds, $entries->pluck("id")->all()), ...$entryIds]));
+            $homeId = self::enabledModules()->where("dom_route", "home.index")->value("id");
+            $allowedSubSectionIds = array_values(array_unique([...$allowedSubSectionIds, ...$entryIds, ...($homeId === null ? [] : [$homeId])]));
         }
 
         $query = Section::query()
@@ -213,6 +215,7 @@ final class CompanySectionService {
                         ->selectRaw("MIN(companies_sub_sections.sub_section_order)");
 
                 }, "company_sub_section_order")
+                ->where("sub_sections.status", "active")
                 ->whereHas("companiesSubSections", function($companyQuery) use ($companyId) {
 
                     $companyQuery->where("company_id", $companyId)
@@ -225,7 +228,12 @@ final class CompanySectionService {
                 $query->whereIn("id", $allowedSubSectionIds);
 
             }
-            if($navigationOnly) $query->whereNotIn("dom_route", config("permissions.internal_modules", []));
+            if($navigationOnly) {
+                $query->whereNotIn("dom_route", [
+                    ...config("permissions.internal_modules", []),
+                    ...config("permissions.navigation_hidden_routes", []),
+                ]);
+            }
 
             $query->orderByRaw("COALESCE(company_sub_section_order, `sub_sections`.`order`, 999)")
                 ->orderBy("sub_sections.order");

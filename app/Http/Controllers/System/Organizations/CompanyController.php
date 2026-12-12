@@ -23,7 +23,7 @@ class CompanyController extends BaseController {
             static fn($company) => (clone $company)->makeHidden("token_api_misc"),
             $params->config->company->records
         );
-        $params->config->actions = ["update" => RolePermissionService::canAccessRoute($this->getAuthUser(), "companies.update", "PATCH")];
+        $params->config->actions = ["update" => RolePermissionService::canAccessModule($this->getAuthUser(), "companies.index")];
         $params->config->brandingUpload = UpdateCompanyRequest::brandingUpload();
 
         return $params;

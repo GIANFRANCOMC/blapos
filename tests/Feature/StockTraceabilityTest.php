@@ -51,11 +51,11 @@ final class StockTraceabilityTest extends TestCase {
 
     }
 
-    public function test_a_stock_reader_can_consult_without_edit_or_general_kardex_permissions(): void {
+    public function test_stock_access_includes_traceability_and_levels_and_respects_the_kardex_module(): void {
 
         [$warehouseId, $itemId] = $this->fixture();
         $this->readerRole();
-        $this->assertFalse(RolePermissionService::canAccessRoute(auth()->user(), "stocks_management.levels.update", "POST"));
+        $this->assertTrue(RolePermissionService::canAccessRoute(auth()->user(), "stocks_management.levels.update"));
         $this->assertFalse(RolePermissionService::canAccessRoute(auth()->user(), "stocks_management.movements"));
         $this->assertTrue(RolePermissionService::canAccessRoute(auth()->user(), "stocks_management.traceability"));
         $this->assertSame(13, app(StockManagementController::class)->traceability($this->request($warehouseId, $itemId))->total());
@@ -96,13 +96,13 @@ final class StockTraceabilityTest extends TestCase {
 
         $roleId = DB::table("roles")->insertGetId([
             "slug" => "trace-reader", "name" => "Lector de inventario", "is_full_access" => false,
-            "branch_scope_mode" => "all", "cash_register_scope_mode" => "all", "warehouse_scope_mode" => $restricted ? "restricted" : "all", "status" => "active",
+            "branch_scope_mode" => "all", "status" => "active",
         ]);
         DB::table("role_sub_sections")->insert([
             "role_id" => $roleId, "sub_section_id" => DB::table("sub_sections")->where("dom_route", "stocks_management.stock.index")->value("id"),
-            "actions" => json_encode(["view"]), "status" => "active",
+            "status" => "active",
         ]);
-        auth()->user()->update(["role_id" => $roleId, "warehouse_scope_mode" => "inherit"]);
+        auth()->user()->update(["role_id" => $roleId, "warehouse_scope_mode" => $restricted ? "restricted" : "inherit"]);
         $this->actingAs(auth()->user()->fresh());
         AccessScopeService::clearUserCache((int) auth()->id());
 

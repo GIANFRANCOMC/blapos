@@ -61,14 +61,14 @@ final class WorkspaceWorkTest extends TestCase {
         DB::table("companies_sub_sections")->whereIn("sub_section_id", $moduleIds->values())->update(["status" => "active"]);
         $role = DB::table("roles")->insertGetId([
             "slug" => "operador-inicio", "name" => "Operador de Inicio", "is_full_access" => false,
-            "branch_scope_mode" => "restricted", "warehouse_scope_mode" => "restricted", "status" => "active",
+            "branch_scope_mode" => "restricted", "status" => "active",
         ]);
         DB::table("role_branches")->insert(["role_id" => $role, "branch_id" => $branch]);
-        DB::table("role_warehouses")->insert(["role_id" => $role, "warehouse_id" => $warehouse]);
+        DB::table("user_warehouses")->insert(["user_id" => $user->id, "warehouse_id" => $warehouse]);
         foreach($moduleIds->except("cash_registers.index") as $moduleId) {
-            DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $moduleId, "actions" => '["view"]', "status" => "active"]);
+            DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $moduleId, "status" => "active"]);
         }
-        $user->update(["role_id" => $role]);
+        $user->update(["role_id" => $role, "warehouse_scope_mode" => "restricted"]);
         CompanySectionService::clearTenantCache();
         $this->actingAs($user->fresh());
 

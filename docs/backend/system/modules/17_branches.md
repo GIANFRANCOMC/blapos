@@ -2,11 +2,11 @@
 
 ## Navegación con cursor
 
-La interfaz solicita `pagination=cursor&per_page=10` en `branches.list`. `ListBranchesRequest` valida la consulta y el servidor aplica el alcance de sucursal, la búsqueda y el estado antes de paginar. Ordena por nombre y usa el ID como desempate en la dirección solicitada. El cursor cifrado se vincula a ruta, filtros, tenant, actor y sesión. Un cursor ajeno o vencido devuelve 422 en `errors.cursor` y permite volver al inicio. La respuesta incluye `data`, `count`, `next_cursor`, `prev_cursor` y enlaces anterior y siguiente. Omitir el modo cursor conserva el contrato anterior de la ruta. La prueba de las rutas reales está en `SystemOrganizationAssetDeviceCursorTest`.
+La interfaz solicita `pagination=cursor&per_page=10` en `branches.list`. `ListBranchesRequest` valida la consulta y el servidor aplica el alcance de sucursal, la búsqueda y el estado antes de paginar. Ordena por nombre y usa el ID como desempate en la dirección solicitada. El cursor cifrado se vincula a ruta, filtros, tenant, actor y sesión. Un cursor ajeno o vencido devuelve 422 en `errors.cursor` y permite volver al inicio. La respuesta incluye `data`, `count`, `next_cursor`, `prev_cursor` y enlaces anterior y siguiente. Omitir el modo cursor conserva el contrato anterior de la ruta. La prueba de las rutas reales está en `SystemOrganizationDeviceCursorTest`.
 
 ## Qué hace
 
-En **Configuración → Configuración del negocio → Sucursales** se administran las sedes físicas de la empresa.
+En **Mi negocio → Configuración del negocio → Sucursales** se administran las sedes físicas de la empresa.
 
 Los editores de sucursales, cajas, pisos y mesas usan los límites de sus FormRequest. Los campos muestran el contador cuando corresponde y el diálogo de validación dirige al campo observado. El límite del código interno incluye su prefijo.
 
@@ -47,15 +47,24 @@ El formulario compartido de alta y edición usa tres pestañas verticales a la i
 - Cada sucursal pertenece a una empresa.
 - El servidor usa el alcance de sucursales del actor tanto para listar como para editar. La actualización bloquea la sucursal durante la transacción que guarda sus cambios y ajusta los nombres de los almacenes asociados si corresponde.
 - Al crear sucursal pueden crearse series y almacén por defecto.
-- Ventas, asistencias, activos, cajas, almacenes y biométricos dependen de sucursal.
+- Ventas, asistencias, cajas, almacenes y biométricos dependen de sucursal.
 - Crear o editar una sucursal invalida también `ProductConfigService`, porque Productos carga almacenes por sucursal.
+
+## Enlace de asistencia pública
+
+En **Acciones → Enlace de asistencia**, quien tiene permiso de ver una sucursal activa de su alcance puede elegir la **Vigencia del enlace** antes de generarlo. El servidor publica ocho opciones de 5 minutos a 7 días. El diálogo comienza en 24 horas cada vez que se abre. **Generar enlace** y **Abrir escáner** usan el SVG compartido del lector. Al generar la URL, el diálogo muestra la sucursal y el vencimiento en hora de Lima, junto a **Copiar enlace** y **Abrir escáner**. Esta última acción abre esa misma URL firmada en otra pestaña. El servidor vuelve a comprobar el permiso y el alcance al emitir el enlace y marca la respuesta como privada y sin almacenamiento en caché. [Asistencia pública](../../guest/modules/03_tracking_attendances.md)
+
+En la demo, se abrió desde el portapapeles el enlace de **Sede Principal** en escritorio y el de **Sucursal QA Pisos 1210** en móvil emulado. En ambos casos, el valor copiado coincidió con el generado, Guest mostró la sede elegida y el vencimiento coincidió con el del diálogo en hora de Lima. Pasaron 116 pruebas dirigidas de frontend, tres casos MySQL aislados con 68 aserciones y la compilación de Vite.
+
+También se comprobó **Abrir escáner** para esas dos sedes en sus respectivos tamaños. La nueva pestaña recibió la URL firmada exacta del diálogo, mostró la sede elegida y conservó el mismo vencimiento. El diálogo de Sucursales siguió abierto con ambos botones juntos. Pasaron 44 pruebas dirigidas de frontend.
+
+La selección de vigencia se probó con **24 horas** en escritorio para Sede Principal y **15 minutos** en móvil emulado para Sucursal QA Pisos 1210. El vencimiento de la firma, el del diálogo y el que mostró Guest coincidieron en hora de Lima en ambos casos. Al reabrir el diálogo, volvió a seleccionarse 24 horas. Pasaron 44 pruebas dirigidas de frontend, tres pruebas MySQL aisladas con 106 aserciones y la compilación de Vite.
 
 ## Estado de mejoras
 
 - Crear una sucursal genera sus series activas por tipo documental y un almacén predeterminado con relaciones de producto en cero.
 - **Aforo** (`capacity`) acepta enteros de 0 a 2 147 483 647, el máximo de la columna. El mismo límite se proyecta al formulario. **Aforo** es la etiqueta del editor, del listado y del Excel.
 - El Excel general de Sucursales en **Reportes** incluye la columna **Aforo** entre nombre y estado. [Reportes](23_reports.md).
-- Antes de inactivar una sucursal se deben reasignar sus activos en asignaciones activas o en mantenimiento. Al intentar guardarla, el editor muestra la corrección en el campo **Estado**.
 - Las emisiones y anulaciones quedan registradas en la bitácora interna de correlativos. Se retiraron de Sucursales su consulta y descarga. [Historial de correlativos](92_series_warehouses.md#historial-de-correlativos).
 
 ## Configuración y validación compartida
@@ -68,7 +77,7 @@ El formulario compartido de alta y edición usa tres pestañas verticales a la i
 
 ## Verificación del directorio
 
-En escritorio y móvil emulado a 390 px se comprobaron búsqueda con lupa y texto, filtro **Estado**, orden por nombre y estado sin coincidencias. Con Sucursal QA Pisos 1210 temporalmente inactiva, el filtro **Inactivo** la mostró sin incluir Sede Principal y se mantuvo al ordenar. **Activo** devolvió la sede original. Al terminar, la sucursal de QA volvió al estado activo. Las comprobaciones de consulta sin permiso, restauración de filtros, cursor y retirada de rutas de auditoría pasaron en `SystemOrganizationAssetDeviceCursorTest` y `BranchCashRegisterTest` con 10 casos y 2268 aserciones.
+En escritorio y móvil emulado a 390 px se comprobaron búsqueda con lupa y texto, filtro **Estado**, orden por nombre y estado sin coincidencias. Con Sucursal QA Pisos 1210 temporalmente inactiva, el filtro **Inactivo** la mostró sin incluir Sede Principal y se mantuvo al ordenar. **Activo** devolvió la sede original. Al terminar, la sucursal de QA volvió al estado activo. Las comprobaciones de consulta sin permiso, restauración de filtros, cursor y retirada de rutas de auditoría pasaron en `SystemOrganizationDeviceCursorTest` y `BranchCashRegisterTest` con 10 casos y 2268 aserciones.
 
 En la revisión visual posterior, el panel tuvo el mismo fondo, relleno y radio que Clientes y Productos. Se comprobó el código como texto simple, la búsqueda con Enter y el retorno del foco al limpiar. El alta y la edición mostraron **Aforo** y **Estado** en la misma fila. Se verificaron escritorio y móvil emulado a 390 y 320 px, el menú vertical de secciones y el foco en correo electrónico tras elegir su error de validación. La revisión usó un borrador sin guardar y la sucursal de QA existente.
 
@@ -88,17 +97,17 @@ La acción **Gestionar cajas** de una sucursal abre una modal FG con la lista au
 
 | Ruta | Autorización efectiva |
 | --- | --- |
-| GET /branches/{branchId}/cash-registers | branches:view y al menos 100:view/create/update. |
-| POST /branches/{branchId}/cash-registers | branches:view y 100:create. |
-| PATCH /branches/{branchId}/cash-registers/{registerId} | branches:view y 100:update. |
+| GET /branches/{branchId}/cash-registers | Sucursales y Gestión de cajas. |
+| POST /branches/{branchId}/cash-registers | Sucursales y Gestión de cajas. |
+| PATCH /branches/{branchId}/cash-registers/{registerId} | Sucursales y Gestión de cajas. |
 
-Los grants permanecen en100 y60; no se trasladan ni se amplían por ubicar la acción en Sucursales. branches:update no reemplaza branches:view ni100:update. El servidor comprueba permiso y alcance de sucursal/caja. El path fija la sucursal, la caja debe pertenecer exactamente a ella y no se aceptan company_id/tenant_id/branch_id/register_id/cash_register_id del cuerpo. El listado de Sucursales ahora aplica el alcance de sucursales del actor.
+Los módulos Sucursales y Gestión de cajas se autorizan juntos para este flujo. El servidor comprueba permiso y alcance de sucursal/caja. El path fija la sucursal, la caja debe pertenecer exactamente a ella y no se aceptan company_id/tenant_id/branch_id/register_id/cash_register_id del cuerpo. El listado de Sucursales ahora aplica el alcance de sucursales del actor.
 
 GET devuelve bool/data con branch:{id,name,status}, actions:{create,update} y records:{id,code,name,is_main,status,has_open_session}. Las capacidades de entrada se calculan fuera de caché en `GET /branches/init-params` y se entregan en `config.cashRegisterActions`. No devuelve sesiones completas, saldos, movimientos ni auditoría general. POST/PATCH devuelve identidad mínima, visible_in_scope y un mensaje confirmado. Configurar no crea grants ni asigna cajas: con cashScope restricted, una caja nueva puede quedar fuera del alcance y el mensaje pide su asignación por un administrador; la lista no la revela. Con branchScope restricted/cashScope all, la siguiente consulta sí incorpora el nuevoID.
 
 Los campos son nombre obligatorio(max100), código opcional(max30, generado al agregar si queda vacío), estado y principal. Nombre único por sucursal y código único dentro del tenant se validan en Request y servicio. La sucursal es inmutable. Alta exige sucursal activa. Principal debe estar activa; cambiar estado/principal exige que las cajas afectadas no tengan turnos abiertos. Nombre/código pueden corregirse con turno abierto conservando la misma caja/sesión. No se desmarca un principal que quede fuera del alcance del actor.
 
-BranchCashRegisterService serializa la configuración mediante bloqueos de empresa/sucursal/cajas y vuelve a comprobar estado bajo bloqueo. No escribe tablas financieras. Al confirmar rota NavigationCacheRevision e invalida CashRegisterConfigService, SaleConfigService, RoleConfigService y UserConfigService. Los catálogos precalentados de asignación se reconstruyen tras alta, cambio de nombre o inactivación, usando el índice de usuarios cacheados y sin escanear todos los colaboradores. AccessScopeService incluye esa revisión en sus claves, por lo que los alcances derivados de sucursal incorporan la caja nueva sin esperar 30 min y sin recorrer usuarios para la revisión. El giro sólo afecta al tenant conectado; no modifica las restricciones ni el alcance de otro tenant.
+BranchCashRegisterService serializa la configuración mediante bloqueos de empresa, sucursal y cajas y vuelve a comprobar el estado bajo bloqueo. Al confirmar rota NavigationCacheRevision e invalida CashRegisterConfigService, SaleConfigService y UserConfigService. Los catálogos precalentados de asignación se reconstruyen tras alta, cambio de nombre o inactivación, usando el índice de usuarios cacheados. AccessScopeService incluye esa revisión en sus claves, por lo que los alcances derivados de sucursal incorporan la caja nueva tras guardar. La revisión se aplica al tenant conectado.
 
 La entrada ID100 se llama **Gestión de cajas**, con la misma ruta cash_registers.index e IDs/grants. El [SystemNavigationSeeder](../../../../database/seeders/SystemNavigationSeeder.php) registra esa identidad con el nombre vigente. POST /cash-registers queda retirado y devuelve 405 natural mientras GET sigue disponible; no existe cash_registers.store ni controlador mutador raíz. El aprovisionamiento automático de la caja predeterminada se conserva y no depende de la UI.
 
@@ -108,18 +117,18 @@ Archivos específicos: BranchCashRegisterController, BranchCashRegisterRequest, 
 
 **Pisos y mesas** abre la configuración física de la sucursal elegida. Cada sucursal puede tener varios pisos y cada piso puede dividirse en áreas, por ejemplo Salón principal, Juegos o Bar. Las mesas y estaciones se pueden asignar a un área del mismo piso o quedar en **Sin área**. El plano conserva las coordenadas de la mesa dentro del piso al cambiar su área.
 
-`GET /branches/init-params` proyecta `config.restaurantLayoutActions:{view,create,update}` fuera de caché y `restaurantLayoutRoutes` contiene las rutas registradas con placeholders, incluidas `areas` y `updateArea`. Las acciones son conjuntas, sin trasladar grants entre Sucursales60 y POS restaurante105.
+`GET /branches/init-params` proyecta `config.restaurantLayoutActions:{view,create,update}` fuera de caché y `restaurantLayoutRoutes` contiene las rutas registradas con placeholders, incluidas `areas` y `updateArea`. La configuración requiere Sucursales y POS restaurante.
 
 | Ruta | Autorización efectiva |
 | --- | --- |
-| GET /branches/{branchId}/restaurant-layout | 60:view y al menos105:view/create/update. |
-| POST /branches/{branchId}/restaurant-layout/floors | 60:view y105:create. |
-| PATCH /branches/{branchId}/restaurant-layout/floors/{floorId} | 60:view y105:update. |
-| POST /branches/{branchId}/restaurant-layout/areas | 60:view y105:create. |
-| PATCH /branches/{branchId}/restaurant-layout/areas/{areaId} | 60:view y105:update. |
-| POST /branches/{branchId}/restaurant-layout/tables | 60:view y105:create. |
-| PATCH /branches/{branchId}/restaurant-layout/tables/{tableId} | 60:view y105:update. |
-| PATCH /branches/{branchId}/restaurant-layout/tables/{tableId}/layout | 60:view y105:update. |
+| GET /branches/{branchId}/restaurant-layout | Sucursales y POS restaurante. |
+| POST /branches/{branchId}/restaurant-layout/floors | Sucursales y POS restaurante. |
+| PATCH /branches/{branchId}/restaurant-layout/floors/{floorId} | Sucursales y POS restaurante. |
+| POST /branches/{branchId}/restaurant-layout/areas | Sucursales y POS restaurante. |
+| PATCH /branches/{branchId}/restaurant-layout/areas/{areaId} | Sucursales y POS restaurante. |
+| POST /branches/{branchId}/restaurant-layout/tables | Sucursales y POS restaurante. |
+| PATCH /branches/{branchId}/restaurant-layout/tables/{tableId} | Sucursales y POS restaurante. |
+| PATCH /branches/{branchId}/restaurant-layout/tables/{tableId}/layout | Sucursales y POS restaurante. |
 
 GET devuelve `bool/data` con `branch:{id,name,status}`, acciones conjuntas, `floors`, `areas`, `tables` y opciones mínimas (`stationTypes`, `stationColors`, `stationColorOptions`, `stationMaterials`, `stationShapes`, `statuses`). Incluye activos e inactivos para su gestión. Cada piso lleva identidad, nombre/código, nivel, orden, fondo, descripción, estado y `tables_count`. Cada área lleva `id`, `service_floor_id`, `code`, `name`, `sort_order`, `description` y `status`. Cada mesa lleva identidad, piso, `service_floor_area_id` nullable, nombre/código, tipo, capacidad, posición porcentual, color, material, forma, descripción, estado y `has_active_session`. POST devuelve 201 y PATCH 200, con la identidad y propiedades físicas confirmadas.
 

@@ -37,7 +37,7 @@ final class CashRegisterProfileQueriesTest extends TestCase {
         $this->provisionSystemDatabase();
         $this->actor = User::query()->where("email", "admin@example.test")->firstOrFail();
         $role = (int) DB::table("roles")->insertGetId(["slug" => "profile-queries-test", "name" => "Profile queries test", "status" => "active", "is_full_access" => false]);
-        foreach([100 => ["history"], 102 => ["view"], 109 => ["view"]] as $module => $actions) DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "actions" => json_encode($actions), "status" => "active"]);
+        foreach([100, 102, 109] as $module) DB::table("role_sub_sections")->insert(["role_id" => $role, "sub_section_id" => $module, "status" => "active"]);
         $this->actor->update(["role_id" => $role]);
         $this->actingAs($this->actor);
         $this->withoutMiddleware([ResolveTenant::class, TrustHosts::class, EnsureTenantSession::class, EnsureAuthenticatedSession::class]);

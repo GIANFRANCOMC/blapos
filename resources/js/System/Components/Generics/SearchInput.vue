@@ -7,6 +7,9 @@
         :disabled="disabled"
         @update:model-value="$emit('update:modelValue', $event)"
         @enterKeyPressed="$emit('search')">
+        <template #inputGroupPrepend>
+            <i v-if="icon" :class="['fg-field__prefix', icon]" aria-hidden="true"></i>
+        </template>
         <template #inputGroupAppend>
             <button
                 v-if="String(modelValue ?? '').length > 0"
@@ -32,7 +35,8 @@ export default {
     emits: ["update:modelValue", "search", "clear"],
     props: {
         modelValue: {type: [String, Number], default: ""},
-        disabled: {type: Boolean, default: false}
+        disabled: {type: Boolean, default: false},
+        icon: {type: String, default: ""}
     },
     methods: {
         clear() {

@@ -121,9 +121,8 @@ final class CustomerTransferTenantIsolationTest extends TestCase {
         $actor = User::query()->where('email', 'admin@example.test')->firstOrFail();
         $role = (int) $actor->role_id;
         $this->assertSame($roleA, $role);
-        $module = (int) DB::table('sub_sections')->where('dom_route', 'customers.index')->value('id');
         DB::table('roles')->where('id', $role)->update(['is_full_access' => false]);
-        DB::table('role_sub_sections')->where('role_id', $role)->where('sub_section_id', $module)->update(['actions' => '["view"]']);
+
         RolePermissionService::clearRoleCache($role);
         CompanySectionService::clearTenantCache();
         $countB = Customer::query()->count();
@@ -131,7 +130,7 @@ final class CustomerTransferTenantIsolationTest extends TestCase {
         $this->postExport('b')->assertForbidden();
         $this->upload('b', $fileA)->assertForbidden();
         $this->assertSame($countB, Customer::query()->count());
-        $this->read('b', '/customers/list?pagination=cursor')->assertOk();
+        $this->read('b', '/customers/list?pagination=cursor')->assertForbidden();
 
         // A session cannot be carried into B merely because both users have the same local ID.
         $this->login('a');

@@ -6,7 +6,10 @@
         <div class="fg-guest-container fg-guest-attendance__grid">
             <aside class="fg-guest-attendance__context">
                 <img :src="companyLogo" :alt="companyName" class="fg-guest-attendance__logo">
-                <p class="fg-guest-eyebrow">Asistencia pública</p>
+                <div class="fg-guest-access fg-guest-attendance__location" aria-current="page">
+                    <span class="fg-guest-access__icon"><AttendanceScannerIcon/></span>
+                    <span>Escáner de asistencia</span>
+                </div>
                 <h1>Escanea tu carnet</h1>
                 <p>Este enlace solo funciona para la sucursal indicada y durante el tiempo autorizado por la empresa.</p>
 
@@ -55,22 +58,14 @@
 <script>
 import InitialPageMixin from "@System/Helpers/InitialPageMixin.js";
 import CodeScanner from "../../Components/CodeScanner.vue";
+import AttendanceScannerIcon from "@/Shared/AttendanceScannerIcon.vue";
+import {formatAttendanceExpiry} from "@/Shared/AttendanceExpiry.js";
 import * as Constants from "../../Helpers/Constants.js";
 import * as Requests from "../../Helpers/Requests.js";
 import * as Utils from "../../Helpers/Utils.js";
 
-const limaExpiryFormatter = new Intl.DateTimeFormat("es-PE", {
-    timeZone: "America/Lima",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-});
-
 export default {
-    components: {CodeScanner},
+    components: {CodeScanner, AttendanceScannerIcon},
     mixins: [InitialPageMixin],
     props: {
         companyLogo: {type: String, required: true}
@@ -172,9 +167,7 @@ export default {
             const expiresAt = this.access.expires_at;
             if(!Number.isSafeInteger(expiresAt) || expiresAt <= 0) return "";
 
-            const expiry = new Date(expiresAt * 1000);
-
-            return Number.isFinite(expiry.getTime()) ? limaExpiryFormatter.format(expiry) : "";
+            return formatAttendanceExpiry(new Date(expiresAt * 1000));
         },
         scannerStateClass() {
             return `is-${this.scannerState}`;

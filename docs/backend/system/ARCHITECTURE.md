@@ -132,16 +132,16 @@ Los modelos no deben exponer métodos genéricos como `getAll($type, $companyId)
 - `Company` ya no contiene `getActiveSections`; la consulta pertenece al servicio que conoce su uso y caché.
 - No se utiliza un listener de autenticación para precargar el menú.
 
-El riel contiene los nueve mundos del catálogo base. El control del navbar abre o cierra el panel contextual desde 768 px y toda la navegación lateral en móvil. Si `home.index` está en la colección autorizada, el isotipo de Blapos enlaza a Inicio. Las demás páginas autorizadas de `sc_workspace`, si existen, se agrupan en Espacio de trabajo en el riel. [Patrón visual y de interacción](../../frontend/patrones/TENANT_NAVIGATION.md).
+El riel contiene los cinco mundos del catálogo base. El botón del riel controla el panel contextual desde 768 px y el botón de la barra superior controla la navegación lateral completa en móvil. Si `home.index` está en la colección autorizada, el isotipo de Blapos enlaza a Inicio. Las demás páginas autorizadas de `sc_workspace`, si existen, se agrupan en Espacio de trabajo en el riel. [Patrón visual y de interacción](../../frontend/patrones/TENANT_NAVIGATION.md).
 
 En una instalación existente, `tenant:navigation-sync <slug> --apply-layout` concilia el catálogo por identificadores estables y recalcula `section_order` y `sub_section_order` para los accesos del diseño. Las asignaciones existentes conservan su estado y los roles conservan sus permisos. La caché se invalida al confirmar la transacción. [Mapa y reglas de navegación](../../frontend/patrones/00_menu_order.md).
 
-La consolidación usa las secciones existentes con ID 2 para **Operaciones y clientes** e ID 11 para **Equipo y activos**. Primero reasigna los grupos y páginas manteniendo sus IDs y rutas. Esto conserva los vínculos con permisos, favoritos y métricas por submódulo. En un tenant existente, los mundos `sc_customers` y `sc_equipment` conservan sus filas y pasan a `inactive` cuando quedan vacíos. Si todavía contienen un grupo o una página local, la conciliación se revierte e indica qué mundo requiere reubicar esos elementos. Las bases nuevas cargan las diez secciones del catálogo, incluidas `sc_workspace` para Inicio y las nueve secciones de los mundos. La transición utiliza el esquema existente.
+**Mi negocio** (7, `sc_configuration`) reúne Analítica y Configuración del negocio. Colaboradores (71) y Dispositivos biométricos (63) conservan sus IDs y rutas dentro del grupo 21, con sus permisos, favoritos y métricas. Al conciliar un tenant existente, `sc_people` (11) pasa a `inactive` después de trasladar sus accesos vigentes. Si quedan grupos activos o páginas locales en esa sección, la conciliación se revierte e indica el mundo que requiere reubicar esos elementos. Las bases nuevas cargan cinco mundos y `sc_workspace` para Inicio.
 
 ## Estado actual
 
 - Los servicios de escritura, configuración, referencias y auditoría reciben contexto explícito o lo obtienen del request únicamente en observers de frontera; ningún servicio de dominio consulta el facade `Auth`.
-- Permisos combinan módulo + acción y alcances de sucursal, caja y almacén.
+- Los perfiles conceden acceso por módulo y limitan las sucursales. Las asignaciones individuales pueden acotar las sucursales y sus cajas y almacenes.
 - Los endpoints mutables usan FormRequest o validadores dedicados cuando el payload es dinámico.
 - Las rutas REST de plantilla sin implementación ya no se publican.
 - Inventario, caja, compras, ventas y POS tienen permisos y rutas diferenciadas aunque algunos reutilicen controlador o componente.

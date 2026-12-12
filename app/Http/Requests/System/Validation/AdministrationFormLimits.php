@@ -61,10 +61,7 @@ final class AdministrationFormLimits {
         ],
         "roles" => [
             "name" => ["maxLength" => 80, "required" => true, "messages" => ["required" => 'Campo obligatorio.']],
-            "permissions.*.actions" => ["type" => 'array', "minItems" => 1, "required" => true, "messages" => ["required" => 'Selecciona al menos una acción.', "minItems" => 'Selecciona al menos una acción.']],
             "branch_ids" => ["type" => 'array', "minItems" => 1, "messages" => ["minItems" => 'Selecciona al menos una sucursal.']],
-            "cash_register_ids" => ["type" => 'array', "minItems" => 1, "messages" => ["minItems" => 'Selecciona al menos una caja.']],
-            "warehouse_ids" => ["type" => 'array', "minItems" => 1, "messages" => ["minItems" => 'Selecciona al menos un almacén.']],
         ],
         "users" => [
             "name" => ["maxLength" => 100, "required" => true],
@@ -110,25 +107,9 @@ final class AdministrationFormLimits {
         "staffCorrectionReview" => [
             "note" => ["maxLength" => 500],
         ],
-        "staffFingerprint" => [
+        "customerFingerprint" => [
             "device_user_id" => ["type" => 'integer', "min" => 1],
             "finger_index" => ["type" => 'integer', "min" => 0, "max" => 9],
-        ],
-        "assets" => [
-            "internal_code" => ["maxLength" => 50, "required" => true],
-            "patrimonial_code" => ["maxLength" => 100],
-            "serial_number" => ["maxLength" => 150],
-            "name" => ["maxLength" => 50, "required" => true],
-            "description" => ["maxLength" => 500],
-        ],
-        "assetCategories" => [
-            "name" => ["maxLength" => 150, "required" => true],
-            "description" => ["maxLength" => 500],
-        ],
-        "assetAssignment" => [
-            "quantity" => ["type" => 'number', "min" => 0, "required" => true],
-            "acquisition_value" => ["type" => 'number', "min" => 0],
-            "note" => ["maxLength" => 500],
         ],
         "biometricDevices" => [
             "model" => ["maxLength" => 255],

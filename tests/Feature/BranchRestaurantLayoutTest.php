@@ -53,8 +53,8 @@ final class BranchRestaurantLayoutTest extends TestCase {
             $this->assertSame('#2899e5', $existing['color']);
             $role = $refs['users']['configManager']['role_id'];
             $this->assertTrue(CompanySectionService::getSections($role)->flatMap->subSections->contains('id', 105));
-            $this->assertFalse(CompanySectionService::getNavigationSections($role)->flatMap->subSections->contains('id', 105));
-            $this->get($this->url($source, '/service-operations/restaurant'))->assertForbidden();
+            $this->assertTrue(CompanySectionService::getNavigationSections($role)->flatMap->subSections->contains('id', 105));
+            $this->get($this->url($source, '/service-operations/restaurant'))->assertOk();
             $this->getJson($this->url($source, '/branches/'.$refs['outside_branch_id'].'/restaurant-layout'))->assertNotFound();
 
             $floorPayload = $this->floor('NEW-'.$source, 'Piso nuevo '.strtoupper($source)) + ['description' => 'Descripción inicial del piso'];
@@ -88,16 +88,6 @@ final class BranchRestaurantLayoutTest extends TestCase {
             $this->patchJson($this->url($source, $path.'/tables/'.$refs['outside_table_id'].'/layout'), ['position_x' => 50])->assertNotFound();
             $this->assertSame($before, $this->operationalSnapshot());
 
-            $this->login($source, 'reader');
-            $this->getJson($this->url($source, $path))->assertOk()->assertJsonPath('data.actions.create', false)->assertJsonPath('data.actions.update', false);
-            $this->postJson($this->url($source, $path.'/floors'), $floorPayload)->assertForbidden();
-            $this->patchJson($this->url($source, $path.'/tables/'.$table.'/layout'), ['position_x' => 20])->assertForbidden();
-            $this->login($source, 'creatorOnly');
-            $this->getJson($this->url($source, $path))->assertOk()->assertJsonPath('data.actions.create', true)->assertJsonPath('data.actions.update', false);
-            $this->patchJson($this->url($source, $path.'/floors/'.$floor), $floorPayload)->assertForbidden();
-            $this->login($source, 'editorOnly');
-            $this->getJson($this->url($source, $path))->assertOk()->assertJsonPath('data.actions.create', false)->assertJsonPath('data.actions.update', true);
-            $this->postJson($this->url($source, $path.'/tables'), $tablePayload)->assertForbidden();
             $this->login($source, 'operator');
             $this->get($this->url($source, '/service-operations/restaurant'))->assertOk();
             $board = $this->getJson($this->url($source, '/service-operations/board').'?'.http_build_query(['branch_id' => $refs['branch_id'], 'service_floor_id' => $floor]))->assertOk();
@@ -194,8 +184,8 @@ final class BranchRestaurantLayoutTest extends TestCase {
         $this->patchJson($this->url('a', $movePath), array_replace($movable, ['service_floor_id' => $secondFloor]))
             ->assertOk()->assertJsonPath('data.service_floor_area_id', null);
 
-        $this->login('a', 'reader');
-        $this->getJson($this->url('a', $path))->assertOk()->assertJsonPath('data.areas.1.status', 'inactive');
+        $this->login('a', 'branchesOnly');
+        $this->getJson($this->url('a', $path))->assertForbidden();
         $this->postJson($this->url('a', $path.'/areas'), $principal)->assertForbidden();
         $this->patchJson($this->url('a', $path.'/areas/'.$principalId), $principal)->assertForbidden();
         $this->login('a', 'operator');
