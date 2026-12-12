@@ -38,4 +38,26 @@ final class NavigationIconCatalog {
 
     }
 
+    public static function syncDefaults(array $icons): void {
+
+        self::insertDefaults($icons);
+
+        foreach($icons as $key => $icon) {
+            $previous = $icon["previous_paths_sha256"] ?? null;
+            if($previous === null) {
+                continue;
+            }
+
+            $entry = DB::table("navigation_icons")->where("key", $key);
+            $storedPaths = json_decode($entry->lockForUpdate()->value("paths") ?? "null", true);
+            // Solo se reemplaza el dibujo anterior de fábrica.
+            $fingerprint = hash("sha256", json_encode($storedPaths, JSON_THROW_ON_ERROR));
+
+            if($fingerprint === $previous) {
+                $entry->update(["paths" => json_encode($icon["paths"], JSON_THROW_ON_ERROR)]);
+            }
+        }
+
+    }
+
 }

@@ -87,6 +87,24 @@ final class AutomaticMasterDataTest extends TestCase {
         $this->assertDatabaseMissing("company_settings", ["group" => "qa_config", "key" => "api_token"]);
     }
 
+    public function test_company_settings_search_matches_the_display_label_and_preserves_status_filter(): void {
+        $this->withSession([])->withCookie(config("session.cookie"), session()->getId())->withCredentials();
+        DB::table("company_settings")->insert([
+            "company_id" => DB::table("companies")->value("id"),
+            "group" => "qa_config", "key" => "allow_automatic_checkout",
+            "value" => "false", "value_type" => "boolean", "status" => "active",
+        ]);
+        $route = route("master_data.list", ["resource" => "company-settings"]);
+        $filters = ["pagination" => "cursor", "word" => "SALIDA AUTOMATICA DE CLIENTES", "sort_direction" => "desc"];
+
+        $this->getJson($route."?".http_build_query($filters + ["status" => "active"]))
+            ->assertOk()->assertJsonPath("data.pagination_type", "cursor")->assertJsonPath("data.count", 1)
+            ->assertJsonPath("data.data.0.group", "customer_attendance")
+            ->assertJsonPath("data.data.0.key", "allow_automatic_checkout");
+        $this->getJson($route."?".http_build_query($filters + ["status" => "inactive"]))
+            ->assertOk()->assertJsonPath("data.count", 0);
+    }
+
     public function test_fingerprint_setting_follows_the_tenant_module_without_persisting_a_manual_value(): void {
 
         $key = AutomaticMasterDataService::CUSTOMER_FINGERPRINT_REGISTRATION;

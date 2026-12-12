@@ -166,7 +166,7 @@ test("si falta el símbolo, solo se admiten clases de icono y se muestra una alt
 });
 test("los mundos conservan sus nombres accesibles sin tooltips en ningún ancho", () => {
  assert.equal([...world.matchAll(/aria-label="\{\{ \$worldLabel \}\}"/g)].length, 2);
- assert.match(world, /"sc_configuration" => "Negocio"/);
+ assert.match(world, /"sc_configuration" => "Empresa"/);
  assert.doesNotMatch(world, /"sc_people"/);
  assert.doesNotMatch(world, /(?:\btitle|data-bs-toggle|data-fg-desktop-tooltip)\b/);
  assert.doesNotMatch(behavior, /createTooltip|syncRailTooltips|data-fg-desktop-tooltip/);

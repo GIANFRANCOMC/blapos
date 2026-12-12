@@ -13,8 +13,6 @@ test("colaboradores reutiliza tabla, menú y modal con pestañas sin perder acce
     assert.match(source, /class="fg-users-list__stack"/);
     assert.doesNotMatch(source, /br-users-profile-label/);
     assert.match(source, /fg-record-table__label" aria-hidden="true">Documento<\/span>\s*<div class="fg-record-table__value fg-record-codes">\s*<small v-if="record\.identity_document_type\?\.code \|\| record\.identity_document_type\?\.name"[^>]*><\/small>\s*<span>\{\{ record\.document_number \|\| '—' \}\}<\/span>/);
-    assert.match(source, /<span v-text="record.email"/);
-    assert.match(source, /<span v-text="record.phone_number"/);
     assert.match(source, /edit: "Editar colaborador"/);
     assert.match(source, /changePassword: "Cambiar contraseña"/);
     assert.match(source, /accessHistory: "Historial de acceso"/);
@@ -43,6 +41,16 @@ test("colaboradores reutiliza tabla, menú y modal con pestañas sin perder acce
     assert.match(source, /:textBottomInfo="forms\[entity\]\.createUpdate\.errors\?\.warehouse_ids"/);
     assert.doesNotMatch(source, /branchesHint|cashRegistersHint|warehousesHint/);
 
+});
+
+test("Contacto muestra una sola vez cada dato y conserva los enlaces y estados vacíos", () => {
+    const source = readFileSync(new URL("../../resources/js/System/Pages/Organizations/users/main.vue", import.meta.url), "utf8");
+    const contact = source.match(/aria-hidden="true">Contacto<\/span>([\s\S]*?)<\/td>/)?.[1];
+
+    assert.ok(contact);
+    assert.match(contact, /<a v-if="isDefined\(record\.email\)" :href="`mailto:\$\{record\.email\}`"[^>]*v-text="record\.email"><\/a>\s*<span v-else[^>]*>Sin correo electrónico<\/span>/);
+    assert.match(contact, /<a v-if="isDefined\(record\.phone_number\)" :href="`tel:\$\{record\.phone_number\}`"[^>]*v-text="record\.phone_number"><\/a>\s*<span v-else[^>]*>Sin celular<\/span>/);
+    assert.equal(Array.from(contact.matchAll(/v-text="record\.(?:email|phone_number)"/g)).length, 2);
 });
 
 test("el editor de colaboradores requiere un actor conocido y permite editar únicamente otras cuentas", () => {

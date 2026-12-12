@@ -110,15 +110,11 @@
                                     <span class="fg-record-table__label" aria-hidden="true">Contacto</span>
                                     <div class="fg-record-table__value">
                                         <div class="fg-users-list__stack">
-                                            <span v-if="isDefined(record.email)" class="fg-copy-value">
-                                                <a :href="`mailto:${record.email}`" class="fg-entity-table__meta fg-users-contact__link" v-text="record.email"></a>
-                                                <span v-text="record.email"/>
-                                            </span>
+                                            <a v-if="isDefined(record.email)" :href="`mailto:${record.email}`"
+                                                class="fg-entity-table__meta fg-users-contact__link" v-text="record.email"></a>
                                             <span v-else class="fg-entity-table__meta">Sin correo electrónico</span>
-                                            <span v-if="isDefined(record.phone_number)" class="fg-copy-value">
-                                                <a :href="`tel:${record.phone_number}`" class="fg-entity-table__meta fg-users-contact__link" v-text="record.phone_number"></a>
-                                                <span v-text="record.phone_number"/>
-                                            </span>
+                                            <a v-if="isDefined(record.phone_number)" :href="`tel:${record.phone_number}`"
+                                                class="fg-entity-table__meta fg-users-contact__link" v-text="record.phone_number"></a>
                                             <span v-else class="fg-entity-table__meta">Sin celular</span>
                                         </div>
                                     </div>

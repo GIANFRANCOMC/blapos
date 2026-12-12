@@ -23,6 +23,7 @@ final class MasterDataController extends BaseController {
                 "masterDataDirectory" => [
                     "route" => route("master_data.list", ["resource" => "__resource__"], false),
                     "wordLimit" => ListMasterDataRequest::WORD_LIMIT,
+                    "settingLabels" => MasterDataService::settingLabels(),
                     "actions" => array_fill_keys(["create", "update"], $allowed),
                 ],
             ],

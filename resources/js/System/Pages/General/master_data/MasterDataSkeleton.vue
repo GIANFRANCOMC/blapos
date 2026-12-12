@@ -30,17 +30,13 @@
                 <div class="fg-filter-bar__actions"><FgSkeletonFilterActions/></div>
             </div>
 
-            <RecordListSection title="Registros de configuraciones">
+            <RecordListSection title="Configuraciones registradas">
                 <template #heading="{headingId}">
                     <h3 :id="headingId" class="fg-section-title"><span class="fg-skeleton-line fg-master-skeleton__title"/></h3>
                     <span class="fg-skeleton-control fg-master-skeleton__order"><span class="fg-skeleton-line fg-catalog-skeleton__value"/></span>
                 </template>
                 <template #table>
-                    <table class="fg-table fg-record-table fg-master-data__table">
-                        <thead><tr><th scope="col">Registro</th><th scope="col">Detalle</th><th scope="col" class="fg-align-center">Estado</th>
-                            <th v-if="showUpdate" scope="col" class="fg-master-data__actions"><span class="visually-hidden">Acciones</span></th></tr></thead>
-                        <tbody><tr class="fg-table__state"><td :colspan="showUpdate ? 4 : 3"><FgListLoading label="Cargando configuraciones…"/></td></tr></tbody>
-                    </table>
+                    <MasterDataTable resource-code="company-settings" :can-edit="showUpdate" loading loading-label="Cargando configuraciones…"/>
                 </template>
             </RecordListSection>
         </div>
@@ -48,9 +44,9 @@
 </template>
 
 <script setup>
-import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgSkeletonFilterActions from "@System/Components/Figma/FgSkeletonFilterActions.vue";
 import RecordListSection from "@System/Components/Generics/RecordListSection.vue";
+import MasterDataTable from "./MasterDataTable.vue";
 
 defineProps({showCreate: Boolean, showUpdate: Boolean});
 </script>

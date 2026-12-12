@@ -6,7 +6,7 @@ La interfaz solicita `pagination=cursor&per_page=10` en `branches.list`. `ListBr
 
 ## Qué hace
 
-En **Mi negocio → Configuración del negocio → Sucursales** se administran las sedes físicas de la empresa.
+En **Gestión empresarial → Empresa y equipo → Sucursales** se administran las sedes físicas de la empresa.
 
 Los editores de sucursales, cajas, pisos y mesas usan los límites de sus FormRequest. Los campos muestran el contador cuando corresponde y el diálogo de validación dirige al campo observado. El límite del código interno incluye su prefijo.
 

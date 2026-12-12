@@ -8,7 +8,7 @@
         "sc_sales" => "Ventas",
         "sc_purchases" => "Compras",
         "sc_inventory" => "Inventario",
-        "sc_configuration" => "Negocio",
+        "sc_configuration" => "Empresa",
         default => $worldLabel,
     };
 @endphp

@@ -40,8 +40,6 @@ test("empresa, colaboradores y perfiles mantienen acciones y estilos compartidos
 
     assert.match(company, /save: "Guardar información"/);
     assert.doesNotMatch(company, /fa-solid fa-floppy-disk/);
-    assert.match(users, /<span v-text="record.email"/);
-    assert.match(users, /<span v-text="record.phone_number"/);
     assert.match(users, /<SectionNavigation/);
     assert.match(roles, /<TableActionsDropdown/);
     assert.match(roles, /<StatusBadge/);

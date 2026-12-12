@@ -41,8 +41,9 @@
 .fg-master-data__header .fg-help { margin-block: var(--fg-space-1) 0; }
 .fg-filters.fg-master-data__filters { grid-template-columns: minmax(0, 2fr) minmax(11rem, 1fr) max-content; }
 .fg-master-data__filters > * { min-inline-size: 0; }
-.fg-master-data__table .fg-record-table__value { overflow-wrap: anywhere; }
-.fg-master-data__actions { inline-size: 5.5rem; }
+.fg-master-data__detail-column { inline-size: 32%; }
+.fg-master-data__status-column { inline-size: 6.5rem; }
+.fg-master-data__action-column { inline-size: 4.5rem; }
 .fg-master-data-field--wide { grid-column: 1 / -1; }
 
 .fg-master-skeleton__header-copy {

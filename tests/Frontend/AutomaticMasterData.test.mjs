@@ -4,6 +4,7 @@ import test from "node:test";
 import {parse} from "@vue/compiler-sfc";
 import {parse as parseScript} from "@babel/parser";
 import {cursorRequest, emptyCursorPagination} from "../../resources/js/System/Helpers/CursorPagination.js";
+import {settingValueLabel} from "../../resources/js/System/Pages/General/master_data/masterDataPresentation.js";
 
 const masterSource = () => readFileSync(new URL("../../resources/js/System/Pages/General/master_data/main.vue", import.meta.url), "utf8");
 
@@ -19,6 +20,7 @@ function masterMethod(name, variables = {}) {
 test("maestros automáticos es de solo lectura y clientes condiciona Registrar huella", () => {
 
     const masters = masterSource();
+    const table = readFileSync(new URL("../../resources/js/System/Pages/General/master_data/MasterDataTable.vue", import.meta.url), "utf8");
     const customers = readFileSync(new URL("../../resources/js/System/Pages/Customers/customers/main.vue", import.meta.url), "utf8");
     const directory = readFileSync(new URL("../../resources/js/System/Pages/Customers/customers/CustomerDirectoryTable.vue", import.meta.url), "utf8");
     const styles = readFileSync(new URL("../../resources/css/System/Pages/General/master_data/skeleton.css", import.meta.url), "utf8");
@@ -29,7 +31,10 @@ test("maestros automáticos es de solo lectura y clientes condiciona Registrar h
     assert.match(masters, /code: "automatic"/);
     assert.match(masters, /editableResource\(\) \{\s*return this\.selectedResourceCode !== "automatic"/);
     assert.match(masters, /<FormModal v-if="editableResource && \(actions\.create \|\| actions\.update\)"/);
-    assert.match(masters, /<td v-if="canEditRecords"/);
+    assert.match(masters, /<MasterDataTable[^>]*:can-edit="canEditRecords"/);
+    assert.match(table, /props\.canEdit && props\.resourceCode !== "automatic"/);
+    assert.match(table, /<td v-if="showActions"[^>]*>[\s\S]*?<TableActionsDropdown[^>]*>[\s\S]*?<button[^>]*>Editar<\/button>/);
+    assert.match(table, /<RecordListStateRow[^>]*:column-count="showActions \? 4 : 3"/);
     assert.match(masters, /<FgFilterActions[^>]+@search="applySearch" @clear="clearFilters"/);
     assert.match(masters, /<CursorPaginator[^>]+@navigate="loadRecords" @reset="resetListCursor"/);
     assert.match(masters, /<AppTabs[^>]*class="fg-master-data__tabs"[^>]*:tabs="resourceTabs"[^>]*orientation="horizontal"/);
@@ -79,7 +84,7 @@ test("Maestros internos conserva los filtros aplicados al ordenar y navegar", as
 });
 
 test("Maestros internos presenta los booleanos en español y conserva su valor original", () => {
-    const label = masterMethod("settingValueLabel");
+    const label = settingValueLabel;
     const setting = {value_type: "boolean", value: "false"};
     assert.equal(label(setting), "No");
     assert.equal(setting.value, "false");

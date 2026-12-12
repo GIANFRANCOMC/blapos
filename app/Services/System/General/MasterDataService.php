@@ -42,6 +42,12 @@ final class MasterDataService {
         "company-settings" => ["group", "key", "value", "description", "value_type", "status"],
     ];
 
+    public static function settingLabels(): array {
+
+        return trans("System/General/master_data.setting_labels");
+
+    }
+
     public static function list(string $resource, array $filters = []) {
 
         $direction = $filters["sort_direction"] ?? null;
@@ -76,9 +82,19 @@ final class MasterDataService {
         if($word !== null && $word !== "") {
             $search = "%".strtr($word, ["!" => "!!", "%" => "!%", "_" => "!_"])."%";
             $grammar = $query->getQuery()->getGrammar();
-            $query->where(function($terms) use ($resource, $search, $grammar) {
+            $query->where(function($terms) use ($resource, $word, $search, $grammar) {
                 foreach(self::SEARCH_COLUMNS[$resource] as $column) {
                     $terms->orWhereRaw($grammar->wrap($column)." LIKE ? ESCAPE '!'", [$search]);
+                }
+
+                if($resource === "company-settings") {
+                    $term = Str::lower(Str::transliterate($word));
+                    foreach(self::settingLabels() as $identifier => $label) {
+                        if($term !== "" && str_contains(Str::lower(Str::transliterate($label)), $term)) {
+                            [$group, $key] = explode(".", $identifier, 2);
+                            $terms->orWhere(fn($setting) => $setting->where("group", $group)->where("key", $key));
+                        }
+                    }
                 }
             });
         }

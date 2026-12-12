@@ -22,9 +22,13 @@ final class SystemCatalogSyncService {
 
     }
 
-    public function applyLayout(array $layout): array {
+    public function applyLayout(array $layout, array $icons = []): array {
 
-        return DB::transaction(function() use ($layout): array {
+        if($icons !== []) {
+            NavigationIconCatalog::ensureTable();
+        }
+
+        return DB::transaction(function() use ($layout, $icons): array {
 
             $groups = array_map(fn(array $group): array => [
                 "id" => $group["id"],
@@ -49,6 +53,10 @@ final class SystemCatalogSyncService {
             $this->retireUnusedSections($layout["retired_sections"] ?? [], $retiredItemIds);
             $this->removeEmptySections($layout["removed_sections"] ?? []);
 
+            if($icons !== []) {
+                $this->syncIcons($layout, $icons);
+            }
+
             return $this->projectNavigation(array_column($layout["items"], "id"));
 
         });
@@ -62,20 +70,30 @@ final class SystemCatalogSyncService {
 
         DB::transaction(function() use ($layout, $icons): void {
 
-            NavigationIconCatalog::insertDefaults($icons);
-
-            foreach(["sections" => $layout["sections"], "sub_sections" => $layout["items"]] as $table => $records) {
-                foreach($records as $record) {
-                    $key = $record["dom_icon"];
-                    DB::table($table)->where("id", $record["id"])->where("slug", $record["slug"])
-                        ->whereIn("dom_icon", ["", $icons[$key]["previous"]])
-                        ->update(["dom_icon" => $key, "updated_at" => now()]);
-                }
-            }
+            $this->syncIcons($layout, $icons);
 
             DB::afterCommit(fn() => CompanySectionService::clearTenantCache());
 
         });
+
+    }
+
+    private function syncIcons(array $layout, array $icons): void {
+
+        foreach(["sections" => $layout["sections"], "sub_sections" => $layout["items"]] as $table => $records) {
+            foreach($records as $record) {
+                $key = $record["dom_icon"];
+                if(!isset($icons[$key])) {
+                    continue;
+                }
+
+                DB::table($table)->where("id", $record["id"])->where("slug", $record["slug"])
+                    ->whereIn("dom_icon", ["", $icons[$key]["previous"]])
+                    ->update(["dom_icon" => $key, "updated_at" => now()]);
+            }
+        }
+
+        NavigationIconCatalog::syncDefaults($icons);
 
     }
 

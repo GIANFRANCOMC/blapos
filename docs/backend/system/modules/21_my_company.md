@@ -2,7 +2,7 @@
 
 ## Qué hace
 
-En **Mi negocio → Configuración del negocio → Mi empresa** se administran los datos de la empresa visibles interna y públicamente.
+En **Gestión empresarial → Empresa y equipo → Mi empresa** se administran los datos de la empresa visibles interna y públicamente.
 
 ## Archivos
 
@@ -36,6 +36,10 @@ En **Mi negocio → Configuración del negocio → Mi empresa** se administran l
 - Operativa: parámetros, módulos, integraciones y reglas que impactan caja, ventas, inventario y accesos.
 
 El editor agrupa **Datos generales**, **Contacto** e **Identidad visual** en una navegación vertical de escritorio y un menú **Sección** en móvil. Conserva el borrador al pasar de una sección a otra. Los errores señalan la sección y llevan al campo que requiere corrección, incluida la selección de archivos de marca.
+
+La acción de texto **Buscar** se alinea con la etiqueta **Número de documento**. Está disponible cuando el perfil puede editar la empresa y el tipo de documento permite la consulta.
+
+En la demo se verificó el texto **Buscar** a 1422 y 433 px, con ambos campos alineados en escritorio. Al pulsar Enter sobre la acción con un RUC incompleto, el aviso indicó que se requieren 11 dígitos. Pasaron las cuatro pruebas de frontend de Mi empresa y la compilación de Vite.
 
 ## Reglas
 

@@ -1,6 +1,6 @@
 # 05 - Evolución de los indicadores de inventario
 
-**Rotación y reposición** está disponible en **Mi negocio → Analítica**. La ficha operativa documenta saldo, mínimo, salidas netas y productos por reponer. [Rotación y reposición](../modules/29_stock_turnover.md).
+**Rotación y reposición** está disponible en **Gestión empresarial → Analítica**. La ficha operativa documenta saldo, mínimo, salidas netas y productos por reponer. [Rotación y reposición](../modules/29_stock_turnover.md).
 
 ## Indicadores que requieren más historial
 

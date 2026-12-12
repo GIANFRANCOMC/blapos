@@ -40,3 +40,11 @@ test("la vista de consulta no ofrece guardar ni cambiar marcas", () => {
     assert.match(page, /:readonly="!canUpdate"/);
     assert.match(page, /if\(!this\.canUpdate \|\| this\.busy \|\| !this\.entityForms\.data\.id\) return/);
 });
+
+test("Mi empresa muestra solo el texto Buscar en la cabecera del documento", () => {
+    const page = readFileSync(new URL("../../resources/js/System/Pages/Organizations/companies/main.vue", import.meta.url), "utf8");
+    const documentField = page.match(/<InputText\b[^>]*data-validation-field="document_number"[^>]*>[\s\S]*?<\/InputText>/)?.[0];
+
+    assert.ok(documentField);
+    assert.match(documentField, /<template v-if="canUpdate && isDocumentTypeSearchable" #default>\s*<button class="fg-link" type="button"[^>]*:disabled="busy"[^>]*@click="searchDocumentNumber">Buscar<\/button>/);
+});

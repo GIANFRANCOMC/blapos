@@ -37,7 +37,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
             "sc_sales" => "Ventas",
             "sc_purchases" => "Compras",
             "sc_inventory" => "Inventario y catálogo",
-            "sc_configuration" => "Mi negocio",
+            "sc_configuration" => "Gestión empresarial",
         ], DB::table("sections")
             ->join("menu_categories", "menu_categories.id", "=", "sections.menu_category_id")
             ->orderBy("menu_categories.order")
@@ -88,7 +88,8 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertSame(DB::table("sections")->count(), DB::table("sections")
             ->join("navigation_icons", "navigation_icons.key", "=", "sections.dom_icon")
             ->distinct()->count("navigation_icons.key"));
-        $this->assertSame("fa-solid fa-sliders", DB::table("menu_groups")->where("id", 21)->value("dom_icon"));
+        $this->assertDatabaseHas("menu_groups", ["id" => 21, "dom_icon" => "fa-solid fa-building"]);
+        $this->assertDatabaseHas("menu_groups", ["id" => 34, "dom_icon" => "fa-solid fa-sliders"]);
         $this->assertSame(0, DB::table("menu_groups")->where("dom_icon", "")->count());
 
     }
@@ -484,6 +485,10 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
     public function test_apply_layout_moves_the_catalog_without_reactivating_disabled_modules(): void {
 
+        DB::table("sections")->where("id", 7)->update(["dom_label" => "Mi negocio"]);
+        DB::table("menu_groups")->where("id", 21)->update(["name" => "Configuración del negocio"]);
+        DB::table("sub_sections")->whereIn("id", [63, 72, 73])->update(["menu_group_id" => 21]);
+        DB::table("menu_groups")->where("id", 34)->delete();
         DB::table("sub_sections")->where("id", 11)->update(["dom_route" => "workspace.index"]);
         DB::table("sub_sections")->where("id", 10)->update(["dom_route" => "home.index"]);
         DB::table("sections")->insert([
@@ -566,7 +571,10 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $visitsKey = ["user_id" => $admin->id, "sub_section_id" => 71];
         DB::table("user_preferences")->updateOrInsert($preferenceKey, [
             "status" => "active",
-            "value" => json_encode(["sub_sections" => [["sub_section_id" => 71, "is_favorite" => true]]], JSON_THROW_ON_ERROR),
+            "value" => json_encode(["sub_sections" => [
+                ["sub_section_id" => 71, "is_favorite" => true],
+                ["sub_section_id" => 63, "is_favorite" => true],
+            ]], JSON_THROW_ON_ERROR),
         ]);
         DB::table("user_navigation_metrics")->updateOrInsert($visitsKey, ["visit_count" => 9]);
         $preferences = DB::table("user_preferences")->where($preferenceKey);
@@ -590,8 +598,13 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertDatabaseHas("menu_groups", ["id" => 30, "status" => "inactive"]);
         $this->assertDatabaseHas("menu_groups", ["id" => 19, "section_id" => 12, "status" => "inactive"]);
         $this->assertDatabaseHas("menu_groups", ["id" => 33, "section_id" => 11, "status" => "inactive"]);
-        $this->assertSame([70, 60, 72, 73, 71, 63], DB::table("sub_sections")
+        $this->assertDatabaseHas("sections", [
+            "id" => 7, "slug" => "sc_configuration", "dom_id" => "menu-parent-configuration", "dom_label" => "Gestión empresarial",
+        ]);
+        $this->assertSame([71, 60, 70], DB::table("sub_sections")
             ->where("menu_group_id", 21)->where("status", "active")->orderBy("order")->pluck("id")->all());
+        $this->assertSame([72, 73, 63], DB::table("sub_sections")
+            ->where("menu_group_id", 34)->where("status", "active")->orderBy("order")->pluck("id")->all());
         $this->assertDatabaseHas("sub_sections", [
             "id" => 12, "slug" => "sc_account", "status" => "inactive", "is_enabled_by_default" => false,
         ]);
@@ -599,7 +612,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
             "company_id" => 1, "sub_section_id" => 60, "status" => "inactive", "sub_section_order" => NavigationOrder::item(4, 2),
         ]);
         $this->assertDatabaseHas("companies_sub_sections", [
-            "company_id" => 1, "sub_section_id" => 70, "status" => "active", "sub_section_order" => NavigationOrder::item(4, 1),
+            "company_id" => 1, "sub_section_id" => 70, "status" => "active", "sub_section_order" => NavigationOrder::item(4, 3),
         ]);
         $this->assertDatabaseHas("menu_groups", ["id" => 31, "status" => "active"]);
         $this->assertDatabaseHas("menu_groups", ["id" => 26, "status" => "inactive"]);
@@ -628,7 +641,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
                 "id" => $retiredAssetModule, "menu_group_id" => 19, "status" => "inactive", "is_enabled_by_default" => false,
             ]);
         }
-        $this->assertDatabaseHas("sub_sections", ["id" => 63, "section_id" => 7, "menu_group_id" => 21, "dom_route" => "biometric_devices.index"]);
+        $this->assertDatabaseHas("sub_sections", ["id" => 63, "section_id" => 7, "menu_group_id" => 34, "dom_route" => "biometric_devices.index"]);
         $this->assertDatabaseHas("sub_sections", [
             "id" => 104, "dom_route" => "user_attendances.index", "status" => "inactive", "is_enabled_by_default" => false,
         ]);
@@ -636,7 +649,13 @@ final class SystemNavigationProvisioningTest extends TestCase {
             "sub_section_id" => 71,
             "status" => "active",
             "section_order" => NavigationOrder::section(4, 1),
-            "sub_section_order" => NavigationOrder::item(4, 5),
+            "sub_section_order" => NavigationOrder::item(4, 1),
+        ]);
+        $this->assertDatabaseHas("companies_sub_sections", [
+            "sub_section_id" => 63,
+            "status" => "active",
+            "section_order" => NavigationOrder::section(4, 1),
+            "sub_section_order" => NavigationOrder::item(5, 3),
         ]);
         $this->assertSame($permissions, DB::table("role_sub_sections")->orderBy("id")->get()->toJson());
         $business = CompanySectionService::getNavigationSections($staffRoleId, true)->firstWhere("id", 7);
@@ -1149,7 +1168,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $response->assertDontSee("id=\"menu-parent-cash\"", false);
         $response->assertSee("id=\"menu-parent-operations\"", false);
         $response->assertDontSee("id=\"brNavigationPreview\"", false);
-        $response->assertSee('data-navigation-world="Mi negocio"', false);
+        $response->assertSee('data-navigation-world="Gestión empresarial"', false);
         $response->assertDontSee('id="menu-parent-people"', false);
         $response->assertDontSee('data-navigation-panel="11"', false);
         $response->assertSee('data-navigation-group="Analítica"', false);
@@ -1157,9 +1176,9 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $response->assertDontSee('id="menu-items-brands"', false);
         $response->assertSee('href="'.route("analytics.commercial_performance.index").'"', false);
         $response->assertSee('href="'.route("analytics.stock_turnover_replenishment.index").'"', false);
-        $response->assertSee('data-search-label="Rendimiento comercial" data-search-world="Mi negocio" data-search-group="Analítica"', false);
-        $response->assertSee('data-search-label="Colaboradores" data-search-world="Mi negocio" data-search-group="Configuración del negocio"', false);
-        $response->assertSee('data-search-label="Dispositivos biométricos" data-search-world="Mi negocio" data-search-group="Configuración del negocio"', false);
+        $response->assertSee('data-search-label="Rendimiento comercial" data-search-world="Gestión empresarial" data-search-group="Analítica"', false);
+        $response->assertSee('data-search-label="Colaboradores" data-search-world="Gestión empresarial" data-search-group="Empresa y equipo"', false);
+        $response->assertSee('data-search-label="Dispositivos biométricos" data-search-world="Gestión empresarial" data-search-group="Acceso y configuración"', false);
         $response->assertDontSee('data-search-label="Gestión de activos"', false);
         $response->assertDontSee('data-search-label="Activos"', false);
         $response->assertSee('data-search-label="Rotación y reposición"', false);
@@ -1167,9 +1186,10 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $document = new \DOMDocument("1.0", "UTF-8");
         $document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new \DOMXPath($document);
-        $configuration = '//*[@id="brNavigationWorlds"]//*[@id="menu-parent-configuration" and @aria-label="Mi negocio"]';
+        $configuration = '//*[@id="brNavigationWorlds"]//*[@id="menu-parent-configuration" and @aria-label="Gestión empresarial"]';
         $configurationIcon = $xpath->query($configuration.'/*[local-name()="svg" and @class="fg-world__icon" and @aria-hidden="true" and @focusable="false"]/*[local-name()="use"]');
         $this->assertSame(1, $configurationIcon->length);
+        $this->assertSame("Empresa", $xpath->evaluate('normalize-space('.$configuration.'//*[@class="fg-world__label"])'));
         $worldReference = $configurationIcon->item(0)->getAttribute("href");
         $this->assertSame("#fg-world-icon-7", $worldReference);
         $worldPaths = $xpath->query('//*[@id="fg-world-icon-sprite"]//*[local-name()="symbol" and @id="'.substr($worldReference, 1).'"]/*[local-name()="path"]');
@@ -1184,6 +1204,23 @@ final class SystemNavigationProvisioningTest extends TestCase {
             "Reportes",
         ], array_map(fn($row) => preg_replace('/\s+/u', ' ', trim($row->textContent)), iterator_to_array($rows)));
         $this->assertSame(4, $xpath->query($analyticsGroup.'//a')->length);
+
+        $businessPanel = '//*[@data-navigation-panel="7"]';
+        $groups = $xpath->query($businessPanel.'//section[@aria-label]');
+        $this->assertSame(
+            ["Analítica", "Empresa y equipo", "Acceso y configuración"],
+            array_map(fn($group) => $group->getAttribute("aria-label"), iterator_to_array($groups))
+        );
+        $teamLinks = $xpath->query($businessPanel.'//section[@aria-label="Empresa y equipo"]//a');
+        $this->assertSame(
+            ["menu-configuration-users", "menu-configuration-branches", "menu-configuration-my-company"],
+            array_map(fn($link) => $link->getAttribute("id"), iterator_to_array($teamLinks))
+        );
+        $settingsLinks = $xpath->query($businessPanel.'//section[@aria-label="Acceso y configuración"]//a');
+        $this->assertSame(
+            ["menu-configuration-roles", "menu-configuration-master-data", "menu-configuration-biometric-devices"],
+            array_map(fn($link) => $link->getAttribute("id"), iterator_to_array($settingsLinks))
+        );
 
         $operations = '//*[@data-navigation-panel="2"]';
         $groups = $xpath->query($operations.'//section[@aria-label]');
@@ -1272,7 +1309,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
         $home = $this->get(route("home.index"))
             ->assertOk()
-            ->assertSee('data-navigation-world="Mi negocio"', false)
+            ->assertSee('data-navigation-world="Gestión empresarial"', false)
             ->assertSee('data-search-label="Resumen del negocio"', false)
             ->assertDontSee('data-navigation-panel="2"', false);
 
@@ -1340,7 +1377,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
             \App\Http\Middleware\EnsureOperationalScope::class,
         ])->get(route("home.index"))
             ->assertOk()
-            ->assertSee('data-navigation-world="Mi negocio"', false)
+            ->assertSee('data-navigation-world="Gestión empresarial"', false)
             ->assertSee('id="menu-parent-inventory"', false)
             ->assertDontSee('id="menu-parent-operations"', false)
             ->assertDontSee('id="menu-parent-purchases"', false);
@@ -1404,6 +1441,34 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertSame($customPaths, json_decode(DB::table("navigation_icons")->where("key", "fg-submodule-customers")->value("paths"), true, flags: JSON_THROW_ON_ERROR));
         $this->assertSame($permissions, DB::table("role_sub_sections")->orderBy("id")->get()->toJson());
 
+    }
+
+    public function test_business_world_replaces_its_previous_default_svg_and_preserves_custom_geometry(): void {
+        $key = "fg-world-configuration";
+        $icons = SystemNavigationSeeder::icons();
+        $layout = SystemNavigationSeeder::layout();
+        $icon = DB::table("navigation_icons")->where("key", $key);
+        $previousPaths = [
+            "M10.35 2.35h3.3l.56 2.13 1.55.64 1.9-1.1 2.33 2.33-1.1 1.9.64 1.55 2.13.56v3.3l-2.13.56-.64 1.55 1.1 1.9-2.33 2.33-1.9-1.1-1.55.64-.56 2.13h-3.3l-.56-2.13-1.55-.64-1.9 1.1-2.33-2.33 1.1-1.9-.64-1.55-2.13-.56v-3.3l2.13-.56.64-1.55-1.1-1.9 2.33-2.33 1.9 1.1 1.55-.64Z",
+            "M14.85 12a2.85 2.85 0 1 1-5.7 0 2.85 2.85 0 0 1 5.7 0Z",
+        ];
+        $customPaths = ["M2 3L20 12 2 21Z"];
+        $catalog = app(SystemCatalogSyncService::class);
+        $this->assertNotSame($previousPaths, $icons[$key]["paths"]);
+        $this->assertSame($icons[$key]["paths"], json_decode($icon->value("paths"), true, flags: JSON_THROW_ON_ERROR));
+
+        $icon->update(["paths" => json_encode($previousPaths, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)]);
+        $catalog->applyLayout($layout, $icons);
+        $this->assertSame($icons[$key]["paths"], json_decode($icon->value("paths"), true, flags: JSON_THROW_ON_ERROR));
+
+        $icon->update(["paths" => json_encode($previousPaths, JSON_THROW_ON_ERROR)]);
+        $catalog->applyIcons($layout, $icons);
+        $this->assertSame($icons[$key]["paths"], json_decode($icon->value("paths"), true, flags: JSON_THROW_ON_ERROR));
+
+        $icon->update(["paths" => json_encode($customPaths, JSON_THROW_ON_ERROR)]);
+        $catalog->applyLayout($layout, $icons);
+        $catalog->applyIcons($layout, $icons);
+        $this->assertSame($customPaths, json_decode($icon->value("paths"), true, flags: JSON_THROW_ON_ERROR));
     }
 
     public function test_a_path_with_markup_is_never_rendered_as_an_icon(): void {
@@ -1632,7 +1697,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
 
     }
 
-    public function test_business_world_groups_configuration_users_and_biometric_devices(): void {
+    public function test_business_world_groups_analytics_company_and_system_settings(): void {
 
         $this->assertDatabaseMissing("sections", ["slug" => "sc_infrastructure"]);
         $this->assertSame(1, DB::table("sections")->where("menu_category_id", 4)->count());
@@ -1645,7 +1710,7 @@ final class SystemNavigationProvisioningTest extends TestCase {
             ->pluck("name")
             ->all();
 
-        $this->assertSame(["Analítica", "Configuración del negocio"], $groups);
+        $this->assertSame(["Analítica", "Empresa y equipo", "Acceso y configuración"], $groups);
         $this->assertDatabaseMissing("menu_groups", ["id" => 19]);
         $this->assertDatabaseMissing("menu_groups", ["id" => 20]);
         $this->assertDatabaseMissing("sub_sections", ["id" => 12]);
@@ -1664,11 +1729,11 @@ final class SystemNavigationProvisioningTest extends TestCase {
                 "analytics.commercial_performance.index",
                 "analytics.stock_turnover_replenishment.index",
                 "reports.index",
-                "companies.index",
+                "users.index",
                 "branches.index",
+                "companies.index",
                 "roles.index",
                 "master_data.index",
-                "users.index",
                 "biometric_devices.index",
             ],
             DB::table("companies_sub_sections as company_modules")
@@ -1702,30 +1767,38 @@ final class SystemNavigationProvisioningTest extends TestCase {
         $this->assertDatabaseMissing("company_settings", ["group" => "internal_code_prefixes", "key" => "asset"]);
     }
 
-    public function test_configuration_access_is_inserted_in_its_final_group(): void {
+    public function test_company_and_system_access_are_inserted_in_their_final_groups(): void {
 
         $this->assertDatabaseHas("menu_groups", [
             "id" => 21,
             "section_id" => 7,
-            "name" => "Configuración del negocio",
+            "slug" => "access",
+            "name" => "Empresa y equipo",
             "order" => 4,
+        ]);
+        $this->assertDatabaseHas("menu_groups", [
+            "id" => 34,
+            "section_id" => 7,
+            "slug" => "system_settings",
+            "name" => "Acceso y configuración",
+            "order" => 5,
         ]);
         $this->assertDatabaseMissing("menu_groups", ["id" => 22]);
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable("business_industries"));
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable("business_industry_module_sets"));
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn("companies", "business_industry_id"));
         $this->assertFalse(Route::has("business_profile.index"));
-        $modules = DB::table("sub_sections")->where("menu_group_id", 21)->orderBy("order")->get();
-        $this->assertSame([70, 60, 72, 73, 71, 63], $modules->pluck("id")->all());
-        $this->assertSame(["companies.index", "branches.index", "roles.index", "master_data.index", "users.index", "biometric_devices.index"], $modules->pluck("dom_route")->all());
-        $this->assertSame([1, 2, 3, 4, 5, 6], $modules->pluck("order")->all());
+        $modules = DB::table("sub_sections")->whereIn("menu_group_id", [21, 34])->orderBy("menu_group_id")->orderBy("order")->get();
+        $this->assertSame([71, 60, 70, 72, 73, 63], $modules->pluck("id")->all());
+        $this->assertSame(["users.index", "branches.index", "companies.index", "roles.index", "master_data.index", "biometric_devices.index"], $modules->pluck("dom_route")->all());
+        $this->assertSame([1, 2, 3, 1, 2, 3], $modules->pluck("order")->all());
         $this->assertSame([7, 7, 7, 7, 7, 7], $modules->pluck("section_id")->all());
 
         foreach($modules as $module) {
             $this->assertDatabaseHas("companies_sub_sections", [
                 "company_id" => 1,
                 "sub_section_id" => $module->id,
-                "sub_section_order" => NavigationOrder::item(4, $module->order),
+                "sub_section_order" => NavigationOrder::item($module->menu_group_id === 21 ? 4 : 5, $module->order),
             ]);
         }
 

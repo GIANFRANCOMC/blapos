@@ -44,7 +44,7 @@ Las cuatro categorías se conservan para organización interna y aprovisionamien
 
 Dentro de cada seccion, los archivos de `modules` siguen la numeracion del menu y luego agregan modulos tecnicos de soporte.
 
-**Mi negocio** reúne Analítica y Configuración del negocio. En Configuración del negocio se administran Colaboradores y Dispositivos biométricos. **Mis favoritos** se abre desde Inicio y la barra superior. [Mis favoritos](modules/01_home.md) · [Colaboradores](modules/22_users.md) · [Dispositivos biométricos](modules/20_biometric_devices.md)
+**Gestión empresarial** reúne Analítica, Empresa y equipo y Acceso y configuración. **Mis favoritos** se abre desde Inicio y la barra superior. [Orden de Gestión empresarial](../../frontend/patrones/00_menu_order.md#gestión-empresarial) · [Mis favoritos](modules/01_home.md).
 
 [Rendimiento comercial](modules/28_commercial_performance.md) documenta los indicadores de ventas por periodo, sucursal e ítem y sus permisos.
 

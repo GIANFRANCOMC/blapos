@@ -11,7 +11,7 @@
 
 ## Configurar iconos
 
-En un tenant existente, `php artisan tenant:navigation-sync demo --icons-only` incorpora la tabla y los iconos iniciales. Sustituye `demo` por el slug correspondiente. La operación completa asignaciones vacías o que conservan el valor inicial de Font Awesome y mantiene las personalizaciones existentes. El comando identifica cada mundo y submódulo por su ID y slug.
+En un tenant existente, `php artisan tenant:navigation-sync demo --icons-only` sincroniza solo los iconos. `php artisan tenant:navigation-sync demo --apply-layout` sincroniza también la distribución del menú. Sustituye `demo` por el slug correspondiente. El comando identifica cada mundo y submódulo por su ID y slug, completa asignaciones vacías o que conservan el valor inicial de Font Awesome y mantiene las asignaciones personalizadas. Si el catálogo actualiza un dibujo de fábrica, solo se sustituye el SVG cuyos trazados coinciden con la versión de fábrica anterior.
 
 Para cambiar un dibujo, edita `navigation_icons.paths` en la base del tenant. Para asignar otro icono, usa su `key` en la columna `dom_icon` del mundo o submódulo y ejecuta `php artisan optimize:clear` en el entorno actualizado. Las claves admiten letras minúsculas, cifras y guiones, empiezan con una letra y tienen hasta 100 caracteres. Guarda hasta 16 trazados de 4096 caracteres cada uno con los datos `d` de SVG. El menú usa esa asignación en el riel, el panel lateral, el buscador, Mis favoritos e Inicio.
 

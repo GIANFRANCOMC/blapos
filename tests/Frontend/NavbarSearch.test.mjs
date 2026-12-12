@@ -19,13 +19,17 @@ test("el buscador prioriza nombres y reconoce acentos, mundos, grupos y descripc
         {label: "Control de stock", world: "Inventario", description: "Consultar existencias"},
         {label: "Clientes", world: "Gestión", description: "Datos y estado"},
         {label: "Gestión de servicios", world: "Servicios", description: "Atención al cliente"},
-        {label: "Resumen del negocio", world: "Mi negocio", group: "Analítica"},
+        {label: "Resumen del negocio", world: "Gestión empresarial", group: "Analítica"},
+        {label: "Colaboradores", world: "Gestión empresarial", group: "Empresa y equipo"},
+        {label: "Dispositivos biométricos", world: "Gestión empresarial", group: "Acceso y configuración"},
     ];
 
-    assert.deepEqual(rankNavigationItems(items, "gestion"), [items[2], items[1]]);
+    assert.deepEqual(rankNavigationItems(items, "gestion"), [items[2], items[1], items[3], items[4], items[5]]);
     assert.deepEqual(rankNavigationItems(items, "atencion cliente"), [items[2]]);
     assert.deepEqual(rankNavigationItems(items, "EXISTENCIAS"), [items[0]]);
-    assert.deepEqual(rankNavigationItems(items, "analitica mi negocio"), [items[3]]);
+    assert.deepEqual(rankNavigationItems(items, "analitica gestion empresarial"), [items[3]]);
+    assert.deepEqual(rankNavigationItems(items, "empresa y equipo"), [items[4]]);
+    assert.deepEqual(rankNavigationItems(items, "acceso y configuracion"), [items[5]]);
     assert.deepEqual(rankNavigationItems(items, "sin coincidencias"), []);
     assert.deepEqual(rankNavigationItems(items, "", 2), items.slice(0, 2));
 });

@@ -136,7 +136,7 @@ El riel contiene los cinco mundos del catálogo base. El botón del riel control
 
 En una instalación existente, `tenant:navigation-sync <slug> --apply-layout` concilia el catálogo por identificadores estables y recalcula `section_order` y `sub_section_order` para los accesos del diseño. Las asignaciones existentes conservan su estado y los roles conservan sus permisos. La caché se invalida al confirmar la transacción. [Mapa y reglas de navegación](../../frontend/patrones/00_menu_order.md).
 
-**Mi negocio** (7, `sc_configuration`) reúne Analítica y Configuración del negocio. Colaboradores (71) y Dispositivos biométricos (63) conservan sus IDs y rutas dentro del grupo 21, con sus permisos, favoritos y métricas. Al conciliar un tenant existente, `sc_people` (11) pasa a `inactive` después de trasladar sus accesos vigentes. Si quedan grupos activos o páginas locales en esa sección, la conciliación se revierte e indica el mundo que requiere reubicar esos elementos. Las bases nuevas cargan cinco mundos y `sc_workspace` para Inicio.
+**Gestión empresarial** (7, `sc_configuration`) reúne Analítica (24), Empresa y equipo (21) y Acceso y configuración (34). La conciliación actualiza la etiqueta y la proyección de orden, con los mismos IDs de submódulo y las relaciones existentes de habilitación, permisos, favoritos y métricas. El retiro de `sc_people` (11) se completa cuando sus accesos vigentes están en sus grupos de destino. Si quedan grupos activos o páginas locales en esa sección, la conciliación se revierte e indica el mundo que requiere reubicar esos elementos. Las bases nuevas cargan cinco mundos y `sc_workspace` para Inicio.
 
 ## Estado actual
 

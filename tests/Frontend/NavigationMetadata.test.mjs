@@ -16,15 +16,11 @@ test("descripciones de mundos e iconos de grupos provienen del catálogo de nave
     assert.equal(worlds.length, 6);
     assert.ok(worlds.every(line => !line.includes('"slug" => "sc_cash"') && !line.includes('"dom_id" => "menu-parent-cash"')));
     assert.ok(worlds.some(line => line.includes('"dom_label" => "Operaciones y clientes"')));
-    assert.ok(worlds.some(line => line.includes('"dom_label" => "Mi negocio"')));
+    assert.ok(worlds.some(line => line.includes('"slug" => "sc_configuration"') && line.includes('"dom_label" => "Gestión empresarial"')));
     assert.ok(worlds.every(line => !line.includes('"slug" => "sc_people"')));
     assert.ok(worlds.every(line => !line.includes('"dom_id" => "menu-parent-analytics"')));
-    assert.ok(groups.some(line => line.includes('"section_id" => 7') && line.includes('"label" => "Analítica"')));
     assert.ok(groups.every(line => !line.includes('"label" => "Personal"') && !line.includes('"label" => "Mi cuenta"')));
-    assert.ok(groups.some(line => line.includes('"id" => 21') && line.includes('"section_id" => 7') && line.includes('"label" => "Configuración del negocio"')));
     assert.ok(groups.every(line => !line.includes('"id" => 19')));
-    const devices = seeder.split("\n").find(line => line.includes('"dom_route" => "biometric_devices.index"'));
-    assert.match(devices ?? "", /"id" => 63, "section_id" => 7, "menu_group_id" => 21, "order" => 6/);
     assert.ok(worlds.some(line => line.includes('"dom_id" => "menu-parent-inventory"') && line.includes('"dom_label" => "Inventario y catálogo"')));
     assert.ok(worlds.every(line => !line.includes('"dom_id" => "menu-parent-items"')));
     assert.ok(worlds.every(line => /"description" => "[^"]+"/.test(line)));
@@ -36,4 +32,25 @@ test("descripciones de mundos e iconos de grupos provienen del catálogo de nave
     assert.doesNotMatch(layout, /\{\{ \$menuGroup->dom_icon \}\}/);
     assert.doesNotMatch(layout, /\$section->slug === "sc_workspace"\) \$section->dom_icon/);
 
+});
+
+test("Gestión empresarial separa sus accesos por tarea y conserva el orden de cada grupo", () => {
+    const catalog = readFileSync(new URL("../../database/seeders/SystemNavigationSeeder.php", import.meta.url), "utf8");
+    const groups = [...catalog.matchAll(/\["id" => (\d+), "section_id" => 7, "code" => "[^"]+", "label" => "([^"]+)", [^\n]*"order" => (\d+)\]/g)]
+        .map(([, id, label, order]) => ({id: Number(id), label, order: Number(order)}))
+        .sort((first, second) => first.order - second.order);
+    const items = [...catalog.matchAll(/\["id" => \d+, "section_id" => 7, "menu_group_id" => (\d+), "order" => (\d+), [^\n]*"dom_route" => "([^"]+)"/g)]
+        .map(([, groupId, order, route]) => ({groupId: Number(groupId), order: Number(order), route}))
+        .sort((first, second) => first.order - second.order);
+
+    assert.deepEqual(groups.map(({id, label}) => [id, label]), [
+        [24, "Analítica"],
+        [21, "Empresa y equipo"],
+        [34, "Acceso y configuración"],
+    ]);
+    assert.deepEqual(groups.map(group => items.filter(item => item.groupId === group.id).map(item => item.route)), [
+        ["dashboard.index", "analytics.commercial_performance.index", "analytics.stock_turnover_replenishment.index", "reports.index"],
+        ["users.index", "branches.index", "companies.index"],
+        ["roles.index", "master_data.index", "biometric_devices.index"],
+    ]);
 });

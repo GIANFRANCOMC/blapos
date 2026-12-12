@@ -1,6 +1,6 @@
 # 26 - Perfiles de acceso
 
-En **Mi negocio → Configuración del negocio → Perfiles de acceso**, un administrador define qué módulos o vistas puede abrir cada perfil y en qué sucursales puede trabajar.
+En **Gestión empresarial → Acceso y configuración → Perfiles de acceso**, un administrador define qué módulos o vistas puede abrir cada perfil y en qué sucursales puede trabajar.
 
 ## Acceso de un perfil
 

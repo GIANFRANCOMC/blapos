@@ -52,52 +52,12 @@
                         <ListOrderSelect :model-value="sortDirection" :options="sortOptions" :disabled="loading" @update:modelValue="changeSort"/>
                     </template>
                     <template #table>
-                        <ResponsiveTable :aria-busy="loading">
-                            <table class="fg-table fg-record-table fg-master-data__table" role="table">
-                                <thead role="rowgroup">
-                                    <tr role="row">
-                                        <th scope="col" role="columnheader">{{ editableResource ? 'Registro' : 'Dato automático' }}</th>
-                                        <th scope="col" role="columnheader">{{ editableResource ? 'Detalle' : 'Valor' }}</th>
-                                        <th scope="col" role="columnheader" class="fg-align-center">Estado</th>
-                                        <th v-if="canEditRecords" scope="col" role="columnheader" class="fg-master-data__actions"><span class="visually-hidden">Acciones</span></th>
-                                    </tr>
-                                </thead>
-                                <tbody role="rowgroup">
-                                    <tr v-if="loading" class="fg-table__state" role="row">
-                                        <td :colspan="columnCount" role="cell"><FgListLoading :label="'Buscando ' + selectedResource.label.toLocaleLowerCase('es-PE') + '…'"/></td>
-                                    </tr>
-                                    <tr v-else-if="listFailed || !records.length" class="fg-table__state" role="row">
-                                        <td :colspan="columnCount" role="cell">
-                                            <FgEmptyState :illustration="!hasListCursor && hasAppliedFilters ? 'search' : 'documents'" :state="listFailed ? 'error' : 'empty'"
-                                                :title="emptyTitle" :description="emptyDescription">
-                                                <div v-if="listFailed || hasListCursor" class="fg-empty__actions">
-                                                    <FgButton v-if="listFailed" tone="secondary" @click="loadRecords(listRequestLink)">Volver a intentar</FgButton>
-                                                    <FgButton v-if="hasListCursor" tone="secondary" @click="resetListCursor">Volver al inicio</FgButton>
-                                                </div>
-                                            </FgEmptyState>
-                                        </td>
-                                    </tr>
-                                    <tr v-else v-for="record in records" :key="editableResource ? record.id : record.code" role="row">
-                                        <td role="cell" class="fg-record-table__identity">
-                                            <div class="fg-record-codes">
-                                                <strong class="fg-entity-table__name">{{ recordTitle(record) }}</strong>
-                                                <small>{{ recordSubtitle(record) }}</small>
-                                            </div>
-                                        </td>
-                                        <td role="cell">
-                                            <span class="fg-record-table__label" aria-hidden="true">{{ editableResource ? 'Detalle' : 'Valor' }}</span>
-                                            <span class="fg-record-table__value">{{ recordMeta(record) }}</span>
-                                        </td>
-                                        <td class="fg-align-center fg-record-table__state" role="cell">
-                                            <StatusBadge :status="recordStatus(record)" :formatted-status="statusLabel(recordStatus(record))"/>
-                                        </td>
-                                        <td v-if="canEditRecords" class="fg-align-end fg-record-table__actions" role="cell">
-                                            <FgButton tone="link" :aria-label="'Editar ' + recordTitle(record)" :disabled="saving || imageLimitLoading" @click="startEdit(record)">Editar</FgButton>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </ResponsiveTable>
+                        <MasterDataTable :resource-code="selectedResourceCode" :records="records" :setting-labels="directory?.settingLabels"
+                            :can-edit="canEditRecords" :edit-disabled="saving || imageLimitLoading" :loading="loading" :failed="listFailed"
+                            :loading-label="'Buscando ' + selectedResource.label.toLocaleLowerCase('es-PE') + '…'"
+                            :has-cursor="hasListCursor" :has-filters="hasAppliedFilters" :empty-title="emptyTitle"
+                            :empty-description="emptyDescription" :error-description="listError"
+                            @edit="startEdit" @retry="loadRecords(listRequestLink)" @reset="resetListCursor"/>
                     </template>
                     <template v-if="editableResource && (records.length || loading || hasListCursor)" #footer>
                         <CursorPaginator :pagination="recordPage" :loading="loading" :failed="listFailed"
@@ -176,7 +136,6 @@ import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
 import {clearModalFocusReturn, showModalWithFocusReturn} from "@/Shared/modal-focus.js";
 import {closeModal} from "@/Shared/modal-results.js";
-import ResponsiveTable from "@/Shared/ResponsiveTable.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
 import * as Alerts from "@System/Helpers/Alerts.js";
 import * as Constants from "@System/Helpers/Constants.js";
@@ -187,19 +146,18 @@ import SearchInput from "@System/Components/Generics/SearchInput.vue";
 import ListOrderSelect from "@System/Components/Generics/ListOrderSelect.vue";
 import {normalizePrecision, precisionOptions} from "../../../../Shared/Numbers.js";
 import MasterDataSkeleton from "./MasterDataSkeleton.vue";
+import MasterDataTable from "./MasterDataTable.vue";
+import {masterDataRecordPresentation, MASTER_SETTING_VALUE_TYPES} from "./masterDataPresentation.js";
 import FormModal from "@System/Components/Generics/FormModal.vue";
 import RecordListSection from "@System/Components/Generics/RecordListSection.vue";
 import FgButton from "@System/Components/Figma/FgButton.vue";
 import FgField from "@System/Components/Figma/FgField.vue";
 import FgFilterActions from "@System/Components/Figma/FgFilterActions.vue";
-import FgListLoading from "@System/Components/Figma/FgListLoading.vue";
 import FgSelect from "@System/Components/Figma/FgSelect.vue";
 import InputText from "@System/Components/InputText.vue";
 import InputTextArea from "@System/Components/InputTextArea.vue";
 import {systemFieldAttrs, systemFormBound, systemFormLimitErrors} from "@System/Helpers/SystemFormLimits.js";
-import FgEmptyState from "@System/Components/Figma/FgEmptyState.vue";
 import CursorPaginator from "@System/Components/CursorPaginator.vue";
-import StatusBadge from "@System/Components/Generics/StatusBadge.vue";
 import {cursorRequest, emptyCursorPagination, hasListCursor} from "@System/Helpers/CursorPagination.js";
 
 function isDecimalPrecisionSetting(record) {
@@ -227,13 +185,7 @@ const OPTION = {
     scopesBoth: [{code: "sale", label: "Ventas"}, {code: "purchase", label: "Compras"}, {code: "both", label: "Ventas y compras"}],
     calculationTypes: [{code: "percentage", label: "Porcentaje"}, {code: "fixed", label: "Monto fijo"}],
     operationTypes: [{code: "addition", label: "Suma"}, {code: "subtraction", label: "Resta"}],
-    valueTypes: [
-        {code: "string", label: "Texto"},
-        {code: "boolean", label: "Booleano"},
-        {code: "integer", label: "Entero"},
-        {code: "decimal", label: "Decimal"},
-        {code: "json", label: "JSON"}
-    ]
+    valueTypes: MASTER_SETTING_VALUE_TYPES
 };
 
 const FORM_CONTRACTS = {
@@ -249,6 +201,7 @@ const RESOURCES = [
     {
         code: "automatic",
         label: "Automáticos",
+        listTitle: "Datos automáticos",
         icon: "fa-solid fa-bolt",
         shortHelp: "Valores condicionados",
         help: "Valores de solo lectura calculados a partir de condiciones reales de la empresa.",
@@ -257,10 +210,11 @@ const RESOURCES = [
     {
         code: "company-settings",
         label: "Configuraciones",
+        listTitle: "Configuraciones registradas",
         singular: "configuración",
         icon: "fa-solid fa-sliders",
         shortHelp: "Políticas y parámetros",
-        help: "Administra políticas tipadas por grupo y clave. No almacena secretos ni credenciales.",
+        help: "Consulta y ajusta las reglas de asistencia, catálogo y otras operaciones de la empresa.",
         notice: "Describe siempre qué hace la clave y qué módulo consume el valor.",
         deactivationImpact: "La clave dejará de ser usada por consumidores que lean solo configuraciones activas.",
         fields: [
@@ -275,6 +229,7 @@ const RESOURCES = [
     {
         code: "taxes",
         label: "Tributos",
+        listTitle: "Tributos registrados",
         singular: "tributo",
         icon: "fa-solid fa-receipt",
         shortHelp: "IGV, ICBP y cargos",
@@ -299,6 +254,7 @@ const RESOURCES = [
     {
         code: "payment-methods",
         label: "Métodos de pago",
+        listTitle: "Métodos de pago registrados",
         singular: "método de pago",
         icon: "fa-solid fa-wallet",
         shortHelp: "Efectivo, tarjetas, billeteras",
@@ -319,6 +275,7 @@ const RESOURCES = [
     {
         code: "identity-documents",
         label: "Documentos de identidad",
+        listTitle: "Documentos de identidad registrados",
         singular: "documento",
         icon: "fa-solid fa-id-card",
         shortHelp: "DNI, RUC, CE",
@@ -337,6 +294,7 @@ const RESOURCES = [
     {
         code: "document-types",
         label: "Tipos de comprobante",
+        listTitle: "Tipos de comprobante registrados",
         singular: "tipo de comprobante",
         icon: "fa-solid fa-file-invoice",
         shortHelp: "Boleta, factura, notas",
@@ -352,6 +310,7 @@ const RESOURCES = [
     {
         code: "currencies",
         label: "Monedas",
+        listTitle: "Monedas registradas",
         singular: "moneda",
         icon: "fa-solid fa-coins",
         shortHelp: "Signo y nombre",
@@ -371,8 +330,8 @@ const RESOURCES = [
 export default {
     mixins: [EntityFormFeedback],
     components: {
-        FgButton, FgField, FgFilterActions, FgListLoading, FgSelect, FgEmptyState, FgPageHeader, InputText, InputTextArea,
-        InitialLoadTransition, AppTabs, SearchInput, ListOrderSelect, MasterDataSkeleton, FormModal, RecordListSection, ResponsiveTable, CursorPaginator, StatusBadge
+        FgButton, FgField, FgFilterActions, FgSelect, FgPageHeader, InputText, InputTextArea,
+        InitialLoadTransition, AppTabs, SearchInput, ListOrderSelect, MasterDataSkeleton, MasterDataTable, FormModal, RecordListSection, CursorPaginator
     },
     data() {
         return {
@@ -431,9 +390,6 @@ export default {
         canEditRecords() {
             return this.editableResource && this.actions.update;
         },
-        columnCount() {
-            return this.canEditRecords ? 4 : 3;
-        },
         statusFilterOptions() {
             return [ALL_STATUSES, ...OPTION.statuses];
         },
@@ -474,7 +430,7 @@ export default {
         },
         recordsTitle() {
             if(this.appliedSearch) return `Resultados de «${this.appliedSearch}»`;
-            return this.selectedResourceCode === "automatic" ? "Datos automáticos" : `Registros de ${this.selectedResource.label.toLocaleLowerCase("es-PE")}`;
+            return this.selectedResource.listTitle;
         },
         sortOptions() {
             const criterion = this.selectedResourceCode === "company-settings" ? "Grupo y clave" :
@@ -485,7 +441,6 @@ export default {
             return hasListCursor(this.listRequestLink);
         },
         emptyTitle() {
-            if(this.listFailed) return "No se pudo cargar el listado";
             if(this.hasListCursor) return "No hay registros en esta página";
             if(this.hasAppliedFilters) return "No encontramos registros con estos filtros";
             return this.editableResource
@@ -493,7 +448,6 @@ export default {
                 : "Aún no hay datos automáticos disponibles";
         },
         emptyDescription() {
-            if(this.listFailed) return this.listError;
             if(this.hasListCursor) return "Vuelve al inicio para continuar con la búsqueda.";
             if(this.hasAppliedFilters) return "Cambia el término de búsqueda o el estado.";
             return this.selectedResource.help;
@@ -781,7 +735,7 @@ export default {
             const confirmation = await Swal.fire({
                 title: "¿Inactivar registro?",
                 icon: "warning",
-                text: `${this.recordTitle(this.form)} dejará de estar disponible para nuevas operaciones. ${this.selectedResource.deactivationImpact}`,
+                text: `${masterDataRecordPresentation(this.selectedResourceCode, this.form, this.directory?.settingLabels).title} dejará de estar disponible para nuevas operaciones. ${this.selectedResource.deactivationImpact}`,
                 showCancelButton: true,
                 showCloseButton: true,
                 closeButtonAriaLabel: "Cerrar confirmación",
@@ -838,58 +792,6 @@ export default {
         },
         resourceRoute() {
             return this.directory.route.replace("__resource__", this.selectedResourceCode);
-        },
-        recordTitle(record) {
-            if(this.selectedResourceCode === "company-settings") {
-                if(isDecimalPrecisionSetting(record)) return "Decimales de operación";
-                if(isCatalogImageLimitSetting(record)) return "Máximo de imágenes por ítem";
-                return `${record.group || ""}.${record.key || ""}`;
-            }
-
-            return record.name || record.code || "-";
-        },
-        recordSubtitle(record) {
-            if(!this.editableResource) return record.description;
-            if(this.selectedResourceCode === "company-settings") return record.description || "Sin descripción";
-            if(this.selectedResourceCode === "taxes") return record.description || `${this.scopeLabel(record.scope)} · ${this.calculationLabel(record)}`;
-            if(this.selectedResourceCode === "payment-methods") return `${this.scopeLabel(record.scope)} · ${record.requires_reference ? "Requiere referencia" : "Sin referencia obligatoria"}`;
-            if(this.selectedResourceCode === "currencies") return `${record.sign || ""} · ${record.singular_name || ""} / ${record.plural_name || ""}`;
-
-            return record.code || "Sin código";
-        },
-        recordMeta(record) {
-            if(!this.editableResource) return `${record.value ? "Sí" : "No"} · ${record.condition_label} · ${record.source}`;
-            if(this.selectedResourceCode === "company-settings") return `Tipo: ${this.valueTypeLabel(record.value_type)} · Valor: ${this.settingValueLabel(record)}`;
-            if(this.selectedResourceCode === "taxes") return `${record.operation_type === "subtraction" ? "Resta" : "Suma"} · ${record.is_required ? "Obligatorio" : "Opcional"}`;
-            if(this.selectedResourceCode === "payment-methods") return `Código: ${record.code}${record.sunat_code ? ` · SUNAT: ${record.sunat_code}` : ""}`;
-
-            return `Código: ${record.code}`;
-        },
-        settingValueLabel({value, value_type: type}) {
-            if(value == null || value === "") return "Sin valor";
-            if(type !== "boolean") return value;
-
-            const normalized = String(value).trim().toLowerCase();
-            if(["true", "1", "yes", "on"].includes(normalized)) return "Sí";
-            if(["false", "0", "no", "off"].includes(normalized)) return "No";
-            return value;
-        },
-        recordStatus(record) {
-            return this.editableResource ? record.status : (record.value ? "active" : "inactive");
-        },
-        statusLabel(status) {
-            return status === "active" ? "Activo" : "Inactivo";
-        },
-        scopeLabel(scope) {
-            return {sale: "Ventas", purchase: "Compras", both: "Ventas y compras"}[scope] || "Empresa";
-        },
-        valueTypeLabel(type) {
-            return OPTION.valueTypes.find(option => option.code === type)?.label || (type ? "Tipo no identificado" : "-");
-        },
-        calculationLabel(record) {
-            if(record.calculation_type === "percentage") return `${record.rate}%`;
-
-            return `Monto fijo ${record.rate}`;
         }
     }
 };

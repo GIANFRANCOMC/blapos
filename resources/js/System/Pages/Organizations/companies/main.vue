@@ -23,7 +23,8 @@
                                 is-required :maxlength="documentBounds.max" length-unit="codePoint" :readonly="!canUpdate" :disabled="busy"
                                 has-text-bottom :text-bottom-info="entityForms.errors.document_number" data-validation-field="document_number">
                                 <template v-if="canUpdate && isDocumentTypeSearchable" #default>
-                                    <SearchButton label="Buscar" title="Buscar datos del documento" :loading="searchingDocument" :disabled="isSaving" @click="searchDocumentNumber"/>
+                                    <button class="fg-link" type="button" title="Buscar datos del documento" :disabled="busy"
+                                        :aria-busy="searchingDocument || undefined" @click="searchDocumentNumber">Buscar</button>
                                 </template>
                             </InputText>
                             <div v-for="field in generalFields" :key="field.name" :class="{'fg-company-settings__full': field.full}">
@@ -93,7 +94,6 @@ import EntityFormFeedback from "@System/Helpers/EntityFormFeedback.js";
 import {getValidationIssues} from "@/Shared/ValidationFeedback.js";
 import FgPageHeader from "@System/Components/Figma/FgPageHeader.vue";
 import {navbarItem} from "@System/Layout/Menu.js";
-import SearchButton from "@/Shared/SearchButton.vue";
 import SectionNavigation from "@/Shared/SectionNavigation.vue";
 import InitialLoadTransition from "@System/Components/Generics/InitialLoadTransition.vue";
 import * as Alerts from "@System/Helpers/Alerts.js";
@@ -143,7 +143,7 @@ const initialData = {
 export default {
     name: "CompaniesMain",
     mixins: [EntityFormFeedback],
-    components: {InputText, FgSelect, FgField, FgButton, FgEmptyState, FgPageHeader, SearchButton, SectionNavigation, InitialLoadTransition, CompanySettingsSkeleton},
+    components: {InputText, FgSelect, FgField, FgButton, FgEmptyState, FgPageHeader, SectionNavigation, InitialLoadTransition, CompanySettingsSkeleton},
     props: {brandingPreviewUrls: {type: Object, required: true}},
     data() {
         const crudModule = initCrudModule({entity: "companies", menuId: "menu-configuration-my-company", pageTitle: "Mi empresa", pageTitleSingular: "Mi empresa"});

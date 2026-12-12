@@ -68,7 +68,7 @@ final class SyncTenantNavigation extends Command {
                 }else {
                     $navigation->run();
                     if($applyLayout) {
-                        $catalog->applyLayout(SystemNavigationSeeder::layout());
+                        $catalog->applyLayout(SystemNavigationSeeder::layout(), SystemNavigationSeeder::icons());
                     }else {
                         $catalog->sync();
                     }

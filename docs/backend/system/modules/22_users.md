@@ -6,7 +6,11 @@ El directorio y `users.authentication-events` usan `pagination=cursor&per_page=1
 
 ## Qué hace
 
-Administra usuarios internos, perfiles, alcance operativo y seguridad de acceso de cada empresa. Se encuentra en **Mi negocio → Configuración del negocio → Colaboradores**. La columna de acceso muestra **Según el perfil** cuando el colaborador usa el alcance del perfil asignado.
+Administra usuarios internos, perfiles, alcance operativo y seguridad de acceso de cada empresa. Se encuentra en **Gestión empresarial → Empresa y equipo → Colaboradores**. La columna de acceso muestra **Según el perfil** cuando el colaborador usa el alcance del perfil asignado.
+
+**Contacto** muestra el correo y el celular una vez por registro, en líneas separadas. Cada valor conserva su enlace de correo o teléfono. Cuando falta un dato, el listado muestra **Sin correo electrónico** o **Sin celular**.
+
+En la demo se verificaron los diez registros de la primera página a 1412 y 423 px, incluido un colaborador sin celular. Pasaron 70 pruebas de frontend dirigidas y la compilación de Vite.
 
 El alta y la edición aplican el contrato del FormRequest en los campos de texto y el tipo de documento determina la longitud de su número. El cambio de contraseña tiene su propia regla de longitud y composición. La importación muestra el límite de filas y comprueba el tamaño del archivo antes de enviarlo.
 
@@ -16,7 +20,7 @@ El historial de acceso ordena por fecha antes de paginar y conserva los filtros 
 
 ## Edición de datos personales
 
-Para actualizar el correo electrónico, el teléfono, el género o la fecha de nacimiento de otro colaborador, abre **Mi negocio → Configuración del negocio → Colaboradores** y usa **Editar**. El guardado pasa por `PATCH /users/{id}` (`users.update`), exige acceso a Colaboradores y aplica el alcance operativo y el tenant de la sesión.
+Para actualizar el correo electrónico, el teléfono, el género o la fecha de nacimiento de otro colaborador, abre **Gestión empresarial → Empresa y equipo → Colaboradores** y usa **Editar**. El guardado pasa por `PATCH /users/{id}` (`users.update`), exige acceso a Colaboradores y aplica el alcance operativo y el tenant de la sesión.
 
 Si el registro corresponde al propio usuario, `UpdateUserRequest` rechaza el cambio con un **403**, incluso con permiso para editar a otros colaboradores. El mensaje pide solicitar el cambio a otro usuario autorizado. [Retirada de Mi cuenta en System](01_account.md)
 

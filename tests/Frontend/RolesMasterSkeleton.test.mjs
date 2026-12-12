@@ -41,7 +41,7 @@ test("Maestros internos alinea las pestañas, los filtros y la tabla durante la 
     assert.match(page, /try \{[\s\S]*?this\.resetEditor\(\)[\s\S]*?await this\.loadRecords\(\)[\s\S]*?finally \{[\s\S]*?this\.initialLoading = false/);
     assert.match(page, /async selectResource\(resourceCode\)[\s\S]*?await this\.loadRecords\(\)/);
     assert.match(skeleton, /role="status" aria-live="polite" aria-busy="true" aria-label="Cargando datos maestros"/);
-    assert.match(skeleton, /fg-tabs fg-master-data__tabs[\s\S]*?fg-master-data__filters[\s\S]*?<RecordListSection[\s\S]*?<FgListLoading label="Cargando configuraciones…"\/>/);
+    assert.match(skeleton, /fg-tabs fg-master-data__tabs[\s\S]*?fg-master-data__filters[\s\S]*?<RecordListSection[\s\S]*?<MasterDataTable resource-code="company-settings" :can-edit="showUpdate" loading loading-label="Cargando configuraciones…"\/>/);
     assert.doesNotMatch(skeleton, /fg-master-data-form/);
     assert.match(styles, /\.fg-master-data,\s*\.fg-master-data__workspace\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
     assert.match(readSharedSkeleton(), /height: var\(--fg-control-height, 36px\)/);
